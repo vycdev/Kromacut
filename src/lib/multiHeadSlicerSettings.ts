@@ -1,4 +1,5 @@
 import { normalizeHexColor } from './colorUtils.ts';
+import { LAYER_CHANGE_RESET_GCODE } from './slicerDefaults.ts';
 
 /**
  * Slicer project settings and pause markers for true multi-head (toolchanger)
@@ -135,7 +136,7 @@ export function applyMultiHeadProjectSettings(
     // and layer_change_gcode — "layer_gcode" is a PrusaSlicer key name that doesn't
     // exist in Orca at all, so the value we used to write here was silently dropped
     // and never satisfied the check. Write the real Orca key instead.
-    projectSettings.before_layer_change_gcode = ';BEFORE_LAYER_CHANGE\n;[layer_z]\nG92 E0\n';
+    projectSettings.before_layer_change_gcode = LAYER_CHANGE_RESET_GCODE;
 }
 
 export interface HeadSwapLayer {
@@ -146,27 +147,47 @@ export interface HeadSwapLayer {
 }
 
 /**
+ * Print height a slicer gives layer `layer` (1-based), the top of that layer: `firstLayerHeight`
+ * for layer 1, then `layerHeight` more per layer.
+ */
+export function layerPrintZ(layer: number, layerHeight: number, firstLayerHeight: number): number {
+    return Number((firstLayerHeight + (layer - 1) * layerHeight).toFixed(5));
+}
+
+/** How the markers of a custom_gcode_per_layer.xml read; the default is for head swaps. */
+export interface PauseMarkerText {
+    mode: 'MultiExtruder' | 'SingleExtruder';
+    /** The marker's note in the slicer. */
+    note: (swap: HeadSwapLayer) => string;
+}
+
+const HEAD_SWAP_MARKERS: PauseMarkerText = {
+    mode: 'MultiExtruder',
+    note: ({ layer }) => `Swap heads (layer ${layer})`,
+};
+
+/**
  * Metadata/custom_gcode_per_layer.xml with one PausePrint (type=1) entry per
- * head swap. Each entry sits at the layer's print_z: firstLayerHeight for
- * layer 1, then +layerHeight per layer, so OrcaSlicer inserts the pause
- * (machine_pause_gcode, e.g. M600) at the start of that layer. The gcode
- * attribute is informational; Orca re-derives the real pause gcode from the
- * type at slice time. Layers below 2 can't pause and are dropped; returns null
- * when nothing is left.
+ * swap. Each entry sits at the layer's print_z (see layerPrintZ), so OrcaSlicer
+ * inserts the pause (machine_pause_gcode, e.g. M600) at the start of that layer.
+ * The gcode attribute is informational; Orca re-derives the real pause gcode
+ * from the type at slice time. Layers below 2 can't pause and are dropped;
+ * returns null when nothing is left.
  */
 export function customGcodePerLayerXml(
     swapLayers: readonly HeadSwapLayer[],
     layerHeight: number,
-    firstLayerHeight: number
+    firstLayerHeight: number,
+    { mode, note }: PauseMarkerText = HEAD_SWAP_MARKERS
 ): string | null {
     const pauses = swapLayers.filter((s) => s.layer >= 2);
     if (pauses.length === 0) return null;
     const layerLines = pauses
         .map((s) => {
-            const topZ = Number((firstLayerHeight + (s.layer - 1) * layerHeight).toFixed(5));
+            const topZ = layerPrintZ(s.layer, layerHeight, firstLayerHeight);
             const hex = normalizeHexColor(s.color, '');
             const color = hex ? hex.toUpperCase() : '#888888';
-            return `<layer top_z="${topZ}" type="1" extruder="1" color="${color}" extra="Swap heads (layer ${s.layer})" gcode="M600"/>`;
+            return `<layer top_z="${topZ}" type="1" extruder="1" color="${color}" extra="${note(s)}" gcode="M600"/>`;
         })
         .join('\n');
     return `<?xml version="1.0" encoding="utf-8"?>
@@ -174,7 +195,7 @@ export function customGcodePerLayerXml(
 <plate>
 <plate_info id="1"/>
 ${layerLines}
-<mode value="MultiExtruder"/>
+<mode value="${mode}"/>
 </plate>
 </custom_gcodes_per_layer>
 `;

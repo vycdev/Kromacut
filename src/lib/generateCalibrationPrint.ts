@@ -185,6 +185,18 @@ function buildTileGeometry(options: CalibrationPrintOptions): TileGeometry {
     return { baseBoxes, colorBoxes };
 }
 
+/** Footprint of one calibration strip in mm, its orientation tab included. */
+export function calibrationStripSize(options: CalibrationPrintOptions): {
+    width: number;
+    height: number;
+} {
+    const { baseBoxes } = buildTileGeometry(options);
+    const span = (start: 'x0' | 'y0', size: 'w' | 'd') =>
+        Math.max(...baseBoxes.map((box) => box[start] + box[size])) -
+        Math.min(...baseBoxes.map((box) => box[start]));
+    return { width: span('x0', 'w'), height: span('y0', 'd') };
+}
+
 function appendSharpBox(mesh: IndexedMesh, box: Box) {
     const base = mesh.vertices.length / 3;
     const { x0, y0, z0, w, d, h } = box;
@@ -444,7 +456,9 @@ export async function generateCalibration3mf(
                 tileObjId,
                 tile.name,
                 colorExtruder,
-                base.settings + color.settings
+                base.settings + color.settings,
+                // Kept when the user picks a printer, whose own process would replace it.
+                { layer_height: options.layerHeight.toString() }
             )
         );
         tileIds.push(tileObjId);

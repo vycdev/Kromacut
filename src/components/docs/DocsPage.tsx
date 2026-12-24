@@ -1,13 +1,16 @@
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Search } from 'lucide-react';
 import { docs, defaultDocSlug } from '@/docs';
 import type { DocLinkTarget, DocRecord, TocEntry } from '@/types/docs';
 import { applyDocSeo } from '@/lib/seo';
 import { buildDocsPath, parseDocsLocation } from '@/lib/docs/navigation';
 import NotFoundPage from '@/components/NotFoundPage';
+import DocsSearch from './DocsSearch';
 import MarkdownRenderer from './MarkdownRenderer';
+import { useDocSearch } from '@/hooks/useDocSearch';
 import { useLocalizedDoc } from '@/hooks/useLocalizedDoc';
+import { isOverlayOpen, isTyping } from '@/hooks/shortcutContext';
 import { matchLanguage } from '@/lib/languagePreferences';
 
 function getInitialTarget(): DocLinkTarget | null {
@@ -96,7 +99,33 @@ export default function DocsPage() {
     const [pendingHeading, setPendingHeading] = useState(initialTarget?.headingSlug);
     const [activeHeading, setActiveHeading] = useState(initialTarget?.headingSlug);
     const [openMenu, setOpenMenu] = useState<'contents' | 'headings' | null>(null);
+    const [query, setQuery] = useState('');
     const scrollRef = useRef<HTMLElement | null>(null);
+    const language = matchLanguage(i18n.resolvedLanguage) ?? 'en';
+    const search = useDocSearch(query, language);
+
+    const openSearch = useCallback(() => {
+        setOpenMenu('contents');
+        // The phone panel is shown by the next frame, and only then takes focus.
+        requestAnimationFrame(() => {
+            const panel = document.getElementById('docs-contents-panel');
+            panel?.scrollTo(0, 0);
+            const input = panel?.querySelector('input');
+            input?.focus();
+            input?.select();
+        });
+    }, []);
+
+    useEffect(() => {
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key !== '/' || event.defaultPrevented || event.isComposing) return;
+            if (event.ctrlKey || event.metaKey || isTyping(event) || isOverlayOpen()) return;
+            event.preventDefault();
+            openSearch();
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [openSearch]);
 
     // Position the short phone menu once on opening, leaving it free to scroll afterwards.
     useLayoutEffect(() => {
@@ -106,11 +135,7 @@ export default function DocsPage() {
     }, [openMenu]);
 
     const canonical = findDoc(activeDocSlug);
-    const {
-        doc: activeDoc,
-        failed,
-        retry,
-    } = useLocalizedDoc(canonical, matchLanguage(i18n.resolvedLanguage) ?? 'en');
+    const { doc: activeDoc, failed, retry } = useLocalizedDoc(canonical, language);
     const localizedDocs = useMemo<DocRecord[]>(
         () =>
             docs.map((doc) => ({
@@ -248,14 +273,38 @@ export default function DocsPage() {
                     open={openMenu === 'headings'}
                     onToggle={toggleHeadings}
                 />
+                <button
+                    type="button"
+                    aria-label={t('docs.search')}
+                    title={t('docs.search')}
+                    aria-keyshortcuts="/"
+                    data-testid="docs-search-open"
+                    onClick={openSearch}
+                    className="-mr-2 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                    <Search className="h-4 w-4" aria-hidden />
+                </button>
             </div>
             <nav
                 id="docs-contents-panel"
                 aria-label={t('docs.label')}
-                className={`${openMenu === 'contents' ? 'block' : 'hidden'} max-h-48 shrink-0 overflow-y-auto border-b border-border bg-card/70 px-4 py-2 lg:block lg:max-h-none lg:w-72 lg:border-b-0 lg:border-r lg:py-4`}
+                className={`${openMenu === 'contents' ? 'block' : 'hidden'} ${search.searching ? 'max-h-[60dvh]' : 'max-h-60'} shrink-0 overflow-y-auto border-b border-border bg-card/70 px-4 py-2 lg:block lg:max-h-none lg:w-72 lg:border-b-0 lg:border-r lg:py-4`}
             >
-                <h2 className="hidden text-sm font-semibold lg:block">{t('docs.contents')}</h2>
-                <div className="space-y-5 lg:mt-3">
+                <DocsSearch
+                    query={query}
+                    onQueryChange={setQuery}
+                    results={search.results}
+                    failed={search.failed}
+                    onNavigate={navigate}
+                />
+                <h2
+                    className={
+                        search.searching ? 'hidden' : 'mt-4 hidden text-sm font-semibold lg:block'
+                    }
+                >
+                    {t('docs.contents')}
+                </h2>
+                <div className={search.searching ? 'hidden' : 'mt-4 space-y-5 lg:mt-3'}>
                     {DOC_NAV_GROUPS.map((group) => {
                         const groupDocs = group.slugs
                             .map((slug) => localizedDocs.find((doc) => doc.meta.slug === slug))

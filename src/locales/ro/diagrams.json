@@ -463,7 +463,7 @@
     "completeBuiltGeometry": "Geometria completă generată",
     "confirmRealSpools": "Confirmă rolele reale",
     "settingsChangedBuildAgain": "Ai schimbat setările? Generează din nou.",
-    "cameraShadingAndSimulatedPhysicalColorsOnlyChange": "Camera, umbrirea și culorile Simulate / Fizice schimbă doar vederea.",
+    "cameraShadingAndSimulatedPhysicalColorsOnlyChange": "Camera, umbrirea și Culori amestecate / Culorile filamentelor schimbă doar vederea.",
     "schematicLayersNotACalibratedColorPrediction": "Straturi schematice, nu o predicție calibrată de culoare."
   },
   "41_swap_layers": {

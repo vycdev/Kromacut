@@ -11,7 +11,7 @@ Empieza aquí cuando un resultado parezca incorrecto o un control esté desactiv
 
 ## La pintura automática es lenta con una foto pequeña
 
-Una foto pequeña sin cuantizar puede contener miles de colores distintos, evaluados para muchas pilas candidatas. Reduce colores en **2D → Ajustes de cuantización → Aplicar** (empieza con 16–32), desactiva las repeticiones o elige **Rápido / Compacto**. A partir de 1024 colores de destino, la coincidencia mejorada muestra consejos y espera a **Iniciar pintura automática**. Usa **Cancelar pintura automática** para detener la búsqueda; reiníciala o cambia los ajustes. El porcentaje no estima el tiempo restante. Consulta [Pintura automática](auto-paint).
+Una foto pequeña sin cuantizar puede contener miles de colores distintos, evaluados para muchas pilas candidatas. Reduce colores en **2D → Reducir colores → Aplicar** (empieza con 16–32), desactiva las repeticiones o elige **Rápido / Compacto**. A partir de 1024 colores de destino, la coincidencia mejorada muestra consejos y espera a **Iniciar pintura automática**. Usa **Cancelar pintura automática** para detener la búsqueda; reiníciala o cambia los ajustes. El porcentaje no estima el tiempo restante. **Conservar sombreado** agrupa los colores parecidos y empieza sin esperar. Consulta [Pintura automática](auto-paint).
 
 ## Una Imagen No Se Abre
 
@@ -31,7 +31,7 @@ Los ajustes 3D no se aplican hasta pulsar **Generar modelo 3D**. Cambia los ajus
 
 ## Las instrucciones de cambios están desactivadas
 
-En Manual, las imágenes de más de 64 colores desactivan estas instrucciones. Vuelve a **2D**, usa **Ajustes de cuantización** y reduce a 64 colores o menos. Pintura plana no tiene secuencia manual deliberadamente, porque cada capa puede contener varios filamentos.
+En Manual, las imágenes de más de 64 colores desactivan estas instrucciones. Vuelve a **2D**, usa **Reducir colores** y reduce a 64 colores o menos. Pintura plana no tiene secuencia manual deliberadamente, porque cada capa puede contener varios filamentos.
 
 ## El modelo es demasiado alto
 
@@ -58,8 +58,9 @@ Causas habituales:
 - Las distancias de ocultación son estimadas, no calibradas.
 - El conjunto de filamentos no cubre bien los colores de la imagen.
 - **Altura máxima** comprime demasiado las transiciones.
-- El optimizador necesita **Correspondencia de color mejorada**.
-- El sujeto importante está en el centro o los bordes, pero **Prioridad regional** está en **Uniforme**.
+- El optimizador necesita **Correspondencia de colores mejorada**.
+- El sujeto importante está en el centro o los bordes, pero **Prioridad de zonas** está en **Uniforme**.
+- El motivo importante ocupa poco espacio en la imagen. [Márcalo](loading-images#mark-the-important-area) para que sus colores cuenten más.
 
 Calibra los filamentos y abre **Resultados** para obtener pistas: la lista **Colores** muestra qué colores fallan y **Siguiente paso** indica qué imprimir o añadir.
 
@@ -67,7 +68,7 @@ Comprueba por separado **Modelo de apariencia**. Una puntuación global alta no 
 
 ## Una opción ha desactivado otra
 
-**Conservar separación de colores** y **Tramado de altura** siguen siendo excluyentes porque asignan los colores originales a las alturas imprimibles de forma distinta. **Pintura plana** y **Modo multicabezal** se desactivan entre sí, igual que **Modo multicabezal** y **Pilas por región**. Desactivar **Correspondencia de color mejorada** también desactiva **Conservar separación de colores** y **Tramado de altura**. **Malla suavizada** y **Pintura plana** pueden usarse juntas; reconstruye después de cambiar cualquiera de los ajustes. Consulta [Pintura plana](flat-paint) y [Pintura automática](auto-paint).
+**Pintura plana** y **Modo multicabezal** se desactivan entre sí, igual que **Modo multicabezal** y **Pilas por región**. Desactivar **Correspondencia de colores mejorada** también oculta **Detalle**; si vuelves a activarla antes de recargar, se recupera tu elección. **Malla suavizada** y **Pintura plana** pueden usarse juntas; reconstruye después de cambiar cualquiera de los ajustes. Consulta [Pintura plana](flat-paint) y [Pintura automática](auto-paint).
 
 ## La separación de colores no encuentra resultado
 
@@ -92,7 +93,7 @@ Imágenes grandes, muchos colores, muchas capas y malla suavizada aumentan el ti
 - Recortar la imagen.
 - Reducir el número de colores.
 - Desactivar **Malla suavizada**.
-- Reducir la resolución con **Redimensionar imagen**. Bajar solo Tamaño de píxel hace la misma malla más pequeña, no más sencilla.
+- Reducir la resolución con **Cambiar tamaño de imagen**. Bajar solo Tamaño de píxel hace la misma malla más pequeña, no más sencilla.
 - Simplificar las opciones de pintura automática.
 
 ## El archivo exportado se abre con colores inesperados
@@ -101,7 +102,7 @@ En 3MF, revisa las asignaciones de materiales o filamentos del laminador. Kromac
 
 STL no incluye asignaciones de color de filamento. Usa las **Instrucciones de impresión** para los cambios.
 
-La vista Simulados muestra mezclas estimadas; los laminadores suelen mostrar colores físicos. Cambia Kromacut a **Físicos** para revisar las asignaciones y después comprueba las bobinas reales. Ninguna vista demuestra el color final impreso.
+La vista **Colores mezclados** muestra mezclas estimadas; los laminadores suelen mostrar colores físicos. Cambia Kromacut a **Colores de filamento** para revisar las asignaciones y después comprueba las bobinas reales. Ninguna vista demuestra el color final impreso.
 
 ## El laminador no se abre
 
@@ -119,6 +120,6 @@ Usa **Deshacer**. Rehacer está disponible si deshaces demasiado. Deshacer no re
 
 ## La aplicación se ha cerrado inesperadamente o se ha recargado
 
-Si Kromacut muestra **Algo salió mal**, haz clic en **Recargar**. Si una creación o exportación indica **No hay memoria suficiente**, cierra otras pestañas o cambia el tamaño de la imagen o reduce sus colores, y vuelve a intentarlo. Vuelve a abrir Kromacut en el mismo navegador o en la misma aplicación de escritorio. La última imagen de trabajo vuelve con hasta 30 pasos de Deshacer y 30 de Rehacer. Los ajustes sin aplicar, las selecciones de recorte, los borradores de texto y los modelos 3D generados no vuelven, así que genera el modelo de nuevo. No se restaura nada después de **Quitar imagen**, en una ventana privada que descarta los datos del sitio ni después de borrar los datos de la aplicación o del navegador. Consulta [Deshacer, descargar y borrar](loading-images#undo-download-and-clear).
+Si Kromacut muestra **Algo salió mal**, haz clic en **Recargar**. Si una creación o exportación indica **No hay memoria suficiente**, cierra otras pestañas o cambia el tamaño de la imagen o reduce sus colores, y vuelve a intentarlo. Vuelve a abrir Kromacut en el mismo navegador o en la misma aplicación de escritorio. La última imagen de trabajo vuelve con hasta 30 pasos de Deshacer y 30 de Rehacer, el nombre del proyecto y sus ajustes de imagen; un proyecto abierto conserva también su configuración. Las selecciones de recorte, los borradores de texto, los resultados conservados para comparar y los modelos 3D generados no vuelven, así que genera el modelo de nuevo. No se restaura nada después de **Quitar imagen**, en una ventana privada que descarta los datos del sitio ni después de borrar los datos de la aplicación o del navegador. Consulta [Deshacer, descargar y borrar](loading-images#undo-download-and-clear).
 
 Siguiente: [Preguntas frecuentes](faq).

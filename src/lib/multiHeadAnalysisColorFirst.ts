@@ -5,7 +5,7 @@
  */
 
 import type { AutoPaintResult } from './autoPaint.ts';
-import type { Filament, MultiHeadDitherContext, MultiHeadRangeAssignment } from '../types';
+import type { Filament, LayerPixels, MultiHeadDitherContext, MultiHeadRangeAssignment } from '../types';
 import type { AppearanceEffectiveOpticsModelV1, AppearanceRankModelV1 } from '../types/appearance';
 import {
     hexToRgb,
@@ -814,6 +814,8 @@ export interface ColorFirstResult {
     colorPrintTopLayers?: Map<string, number>;
     /** Actual per-color lowest printed tops when dither pixels were supplied. -1 means absent. */
     colorPrintBottomLayers?: Map<string, number>;
+    /** With an important area, the layers each color's dithered pixels print up to. */
+    colorPrintLayerPixels?: Map<string, LayerPixels>;
     /**
      * Unique filament IDs required by final printable color paths in each window.
      * These slots index nozzleAssignments; windows[w].filamentIds retains the
@@ -1188,7 +1190,11 @@ export function runMultiHeadLayerAnalysisColorFirst(
     // considers only the layers each physical color can print, including those
     // reachable through shared height-dithering blocks. Zero-weight
     // regions remain requirements; complete path suffixes above them do not.
-    const { tops: colorTopLayers, bottoms: colorBottomLayers } = multiHeadColorPrintedLayers(
+    const {
+        tops: colorTopLayers,
+        bottoms: colorBottomLayers,
+        pixels: colorLayerPixels,
+    } = multiHeadColorPrintedLayers(
         result.finalStack, colorLayerFilaments.keys(),
         layers.map((layer) => layer.startZ + layer.thickness),
         heightDithering ? layerHeight : undefined,
@@ -1309,7 +1315,11 @@ export function runMultiHeadLayerAnalysisColorFirst(
         patchedLayers: layers.slice(),
         colorLayerFilaments,
         ...(heightDithering && ditherContext
-            ? { colorPrintTopLayers: colorTopLayers, colorPrintBottomLayers: colorBottomLayers }
+            ? {
+                  colorPrintTopLayers: colorTopLayers,
+                  colorPrintBottomLayers: colorBottomLayers,
+                  colorPrintLayerPixels: colorLayerPixels,
+              }
             : {}),
         windowRunFilaments,
         nozzleAssignments,

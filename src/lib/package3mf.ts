@@ -4,9 +4,14 @@
  * The image export, the calibration prints, the Stack Matrix and the Palette Proof all use it,
  * so slicers see the same package layout, settings and plate setup from each of them.
  */
-import { MINIMAL_PROJECT_SETTINGS } from './slicerDefaults.ts';
+import { LAYER_CHANGE_RESET_GCODE, MINIMAL_PROJECT_SETTINGS } from './slicerDefaults.ts';
 import { escapeXmlAttribute } from './xml.ts';
-import { StreamingZipWriter, type ZipEntryOptions, type ZipEntryWriter } from './zipWriter.ts';
+import {
+    StreamingZipWriter,
+    type StreamingZipWriterOptions,
+    type ZipEntryOptions,
+    type ZipEntryWriter,
+} from './zipWriter.ts';
 
 export const MODEL_PATH = '3D/3dmodel.model';
 export const MODEL_SETTINGS_PATH = 'Metadata/model_settings.config';
@@ -125,6 +130,25 @@ export function applySingleHeadFilamentSettings(
     projectSettings.filament_diameter = expand('1.75', colors.length);
 }
 
+/**
+ * What Orca-family slicers need from the made-up Kromacut printer, so a file slices as it is and
+ * keeps its nozzle size when the user picks a real printer. Only for files without a linked
+ * printer preset, which brings its own. Call it once the nozzle and filament slots are written.
+ */
+export function applyGenericPrinterSettings(projectSettings: Record<string, unknown>): void {
+    const nozzles = projectSettings.nozzle_diameter as readonly string[];
+    projectSettings.before_layer_change_gcode = LAYER_CHANGE_RESET_GCODE;
+    // Without it the slicer picks the real printer's smallest nozzle.
+    projectSettings.printer_variant = nozzles[0];
+    if (nozzles.length === 1) {
+        // The command line stops when this has fewer entries than there are colors.
+        projectSettings.filament_is_support = expand(
+            '0',
+            (projectSettings.filament_colour as readonly string[]).length
+        );
+    }
+}
+
 export interface ModelSettingsPart {
     id: number;
     name: string;
@@ -147,12 +171,20 @@ export function modelSettingsObjectXml(
     id: number,
     name: string,
     extruder: number | undefined,
-    partsXml: string
+    partsXml: string,
+    /** Slicer settings that belong to this object. */
+    settings: Readonly<Record<string, string>> = {}
 ): string {
     return (
         ` <object id="${id}">\n` +
         `  <metadata key="name" value="${escapeXmlAttribute(name)}"/>\n` +
         (extruder === undefined ? '' : `  <metadata key="extruder" value="${extruder}"/>\n`) +
+        Object.entries(settings)
+            .map(
+                ([key, value]) =>
+                    `  <metadata key="${key}" value="${escapeXmlAttribute(value)}"/>\n`
+            )
+            .join('') +
         partsXml +
         ` </object>\n`
     );
@@ -202,6 +234,9 @@ export interface Package3mfOptions {
     overrides?: readonly { partName: string; contentType: string }[];
     /** Package relationships after the model and model_settings.config ones. */
     relationships?: readonly Package3mfRelationship[];
+    /** The WebAssembly kernel that writes the model faster, and what to do if it fails. */
+    wasm?: StreamingZipWriterOptions['wasm'];
+    onWasmFailure?: StreamingZipWriterOptions['onWasmFailure'];
 }
 
 /**
@@ -210,11 +245,13 @@ export interface Package3mfOptions {
  * and Zip64 keeps a model over 4 GB readable.
  */
 export class Package3mfWriter {
-    private readonly zip = new StreamingZipWriter({ level: 1 });
+    private readonly zip: StreamingZipWriter;
     private modelWritten = false;
     private metadataStarted = false;
 
     constructor(options: Package3mfOptions = {}) {
+        const { wasm, onWasmFailure } = options;
+        this.zip = new StreamingZipWriter({ level: 1, wasm, onWasmFailure });
         const overrides = (options.overrides ?? [])
             .map(
                 ({ partName, contentType }) =>
@@ -257,7 +294,7 @@ ${relationships}</Relationships>`
         if (this.metadataStarted) throw new Error('3MF model must come before Metadata/');
         this.modelWritten = true;
         this.zip.addDirectory('3D/');
-        return this.zip.beginFile(MODEL_PATH);
+        return this.zip.beginFile(MODEL_PATH, { large: true });
     }
 
     addModel(xml: string): void {

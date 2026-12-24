@@ -26,6 +26,11 @@ export function formatFixed(value: number, digits: number, language?: string): s
     return format.format(value);
 }
 
+/** `value` with at most `digits` decimals and no trailing zeros: 0.12, 0.2, 0.125. */
+export function trimDecimals(value: number, digits: number): string {
+    return Number(value.toFixed(digits)).toString();
+}
+
 /** The decimal separator of `language`: "." in English, "," in German. */
 export function decimalSeparator(language?: string): string {
     try {
@@ -42,4 +47,9 @@ export function decimalSeparator(language?: string): string {
 export function localizeDecimal(text: string, language?: string): string {
     const separator = decimalSeparator(language);
     return separator === '.' ? text : text.replace('.', separator);
+}
+
+/** Like trimDecimals, written the way `language` writes decimals. */
+export function formatTrimmed(value: number, digits: number, language?: string): string {
+    return localizeDecimal(trimDecimals(value, digits), language);
 }

@@ -263,7 +263,14 @@ export async function generateStackMatrix3mf(
         `<build p:UUID="${randomUuid()}"><item objectid="${parentId}" p:UUID="${randomUuid()}" transform="${translationTransform(placement.x, placement.y)}"/></build>` +
         `</model>`;
     const modelSettings = modelSettingsXml(
-        modelSettingsObjectXml(parentId, 'Kromacut Stack Matrix', undefined, partSettings.join('')),
+        modelSettingsObjectXml(
+            parentId,
+            'Kromacut Stack Matrix',
+            undefined,
+            partSettings.join(''),
+            // Kept when the user picks a printer, whose own process would replace it.
+            { layer_height: record.process.layerHeight.toString() }
+        ),
         plateXml([parentId])
     );
     const colors = record.filaments.map((f) => f.color);

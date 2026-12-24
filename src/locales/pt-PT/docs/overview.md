@@ -15,11 +15,11 @@ Use o Kromacut para uma impressão ao estilo HueForge, um relevo de litofania a 
 
 A maioria dos projetos segue o mesmo percurso:
 
-1. [Carregue ou importe uma imagem](loading-images).
-2. [Reduza as cores](reducing-colors) até obter uma paleta imprimível na pré-visualização.
-3. [Remova o pontilhamento ou limpe](dedithering-cleanup) píxeis isolados se a imagem tiver ruído.
-4. Passe ao [modo 3D](3d-mode) e escolha Manual ou Pintura automática.
-5. [Gere e exporte](generating-exporting-output) um ficheiro STL ou 3MF e siga as instruções de impressão.
+1. ![Fotografia do monte Fuji sobre um lago](workflow-load.webp) [Carregar uma imagem](loading-images)
+2. ![A fotografia reduzida a oito cores lisas](workflow-reduce.webp) [Reduzir cores](reducing-colors)
+3. ![Árvores com píxeis soltos à esquerda e áreas lisas à direita](workflow-clean.webp) [Limpar](dedithering-cleanup)
+4. ![O modelo 3D até à camada 9 de 14 na base de impressão](workflow-preview.webp) [Pré-visualizar em 3D](3d-mode)
+5. ![Impressão concluída do monte Fuji em preto, cinzentos e branco](workflow-export.webp) [Exportar](generating-exporting-output)
 
 ## Duas formas de pintar
 
@@ -57,9 +57,8 @@ Comece pela tarefa que pretende realizar. Cada guia explica os controlos, as int
 
 A área de trabalho tem três zonas principais:
 
-- O cabeçalho tem o logótipo do Kromacut e um botão **Definições**. As Definições incluem o tema, o idioma, as ligações para a documentação e a comunidade, a escolha do laminador e as opções experimentais. Consulte [Controlos do cabeçalho](settings-and-controls#header-controls).
-- O painel esquerdo contém os controlos do modo atual.
-    - A secção **Projeto** no topo guarda e abre projetos `.kproj` em ambos os modos.
+- O cabeçalho tem o logótipo do Kromacut, o nome do projeto com o seu menu e os botões **Guias** e **Definições**. As Definições incluem o tema, o idioma, as ligações para a comunidade, a escolha do laminador e as opções experimentais. Consulte [Controlos do cabeçalho](settings-and-controls#header-controls).
+- O painel esquerdo contém os controlos do modo atual. Os ícones no topo levam a cada cartão.
     - Em **2D**, mostra ajustes, redimensionamento, remoção de pontilhamento, quantização com paletas personalizadas, cores da imagem, limiares de cor e a pré-visualização por tamanho do bico.
     - Em **3D**, mostra definições de impressão, controlos manuais, de pintura automática e instruções de impressão.
 - A pré-visualização principal mostra a imagem 2D ou o modelo 3D.

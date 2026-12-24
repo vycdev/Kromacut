@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { decodeImage } from '../lib/decodeImage';
+import { isWorkspaceCovered } from './shortcutContext';
 
 // A small id per canvas snapshot, so cached results never hold on to a full-size canvas.
 const canvasSnapshotIds = new WeakMap<HTMLCanvasElement, number>();
@@ -20,6 +22,79 @@ export function readCanvasPixels(canvas: HTMLCanvasElement): Uint8ClampedArray {
     return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
 }
 
+let shrinkingBlends: boolean | undefined;
+
+/** Whether this browser blends the pixels of an image it shrinks, even with smoothing off. */
+function blendsWhenShrinking(): boolean {
+    // Square: Firefox doesn't blend a single row.
+    const [stripes, shrunk] = [16, 5].map((size) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = size;
+        return canvas.getContext('2d', { willReadFrequently: true });
+    });
+    if (!stripes || !shrunk) return false;
+    for (let x = 0; x < 16; x += 2) stripes.fillRect(x, 0, 1, 16);
+    shrunk.imageSmoothingEnabled = false;
+    shrunk.drawImage(stripes.canvas, 0, 0, 5, 5);
+    return shrunk.getImageData(0, 0, 5, 5).data.some((value) => value !== 0 && value !== 255);
+}
+
+/**
+ * Fills the context's canvas with `image`, shrunk by leaving pixels out: every color in it is one
+ * of the image's own. Firefox needs its rows and columns picked one by one.
+ */
+export function drawUnblended(
+    ctx: CanvasRenderingContext2D,
+    image: HTMLCanvasElement | HTMLImageElement
+): void {
+    const { width, height } = ctx.canvas;
+    const [fullWidth, fullHeight] =
+        image instanceof HTMLImageElement
+            ? [image.naturalWidth, image.naturalHeight]
+            : [image.width, image.height];
+    ctx.imageSmoothingEnabled = false;
+    if (
+        (width >= fullWidth && height >= fullHeight) ||
+        !(shrinkingBlends ??= blendsWhenShrinking())
+    ) {
+        ctx.drawImage(image, 0, 0, width, height);
+        return;
+    }
+    const columns = document.createElement('canvas');
+    columns.width = width;
+    columns.height = fullHeight;
+    const columnsCtx = columns.getContext('2d', { willReadFrequently: true });
+    if (!columnsCtx) return;
+    for (let x = 0; x < width; x++) {
+        const from = Math.floor(((x + 0.5) * fullWidth) / width);
+        columnsCtx.drawImage(image, from, 0, 1, fullHeight, x, 0, 1, fullHeight);
+    }
+    for (let y = 0; y < height; y++) {
+        const from = Math.floor(((y + 0.5) * fullHeight) / height);
+        ctx.drawImage(columns, 0, from, width, 1, 0, y, width, 1);
+    }
+}
+
+/** Pixels picked evenly from a canvas, at most `maxSide` per side. */
+export function sampleCanvasImage(canvas: HTMLCanvasElement, maxSide: number): ImageData | null {
+    const scale = Math.min(1, maxSide / Math.max(1, canvas.width, canvas.height));
+    const width = Math.max(1, Math.round(canvas.width * scale));
+    const height = Math.max(1, Math.round(canvas.height * scale));
+    const sample = document.createElement('canvas');
+    sample.width = width;
+    sample.height = height;
+    const ctx = sample.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return null;
+    // Unblended pixels, so the darkest and brightest values stay as they are.
+    drawUnblended(ctx, canvas);
+    return ctx.getImageData(0, 0, width, height);
+}
+
+/** The pixels of `sampleCanvasImage`, for statistics. */
+export function sampleCanvasPixels(canvas: HTMLCanvasElement, maxSide: number) {
+    return sampleCanvasImage(canvas, maxSide)?.data ?? null;
+}
+
 export function pixelsToCanvas(
     pixels: ArrayBuffer,
     width: number,
@@ -38,12 +113,42 @@ export function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob | null>
     return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 }
 
-/** Run `onEscape` when Escape is pressed outside dialogs, menus, and listboxes. */
+/** An encoded image on its own canvas, with the pixels an `<img>` gives it. */
+export async function decodeBlobToCanvas(blob: Blob): Promise<HTMLCanvasElement> {
+    const url = URL.createObjectURL(blob);
+    try {
+        const image = await decodeImage(url);
+        if (!image) throw new Error('The image could not be decoded');
+        const canvas = document.createElement('canvas');
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Canvas 2D context unavailable');
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        return canvas;
+    } finally {
+        URL.revokeObjectURL(url);
+    }
+}
+
+/** Like `decodeBlobToCanvas`, but only the pixels; the full-size canvas is released at once. */
+export async function decodeBlobPixels(blob: Blob): Promise<ImageData> {
+    const canvas = await decodeBlobToCanvas(blob);
+    try {
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Canvas 2D context unavailable');
+        return ctx.getImageData(0, 0, canvas.width, canvas.height);
+    } finally {
+        canvas.width = canvas.height = 1;
+    }
+}
+
+/** Run `onEscape` when Escape is pressed in the workspace, outside dialogs, menus, and listboxes. */
 export function useEscapeKey(enabled: boolean, onEscape: () => void) {
     useEffect(() => {
         if (!enabled) return;
         const onKey = (e: KeyboardEvent) => {
-            if (e.key !== 'Escape' || e.defaultPrevented) return;
+            if (e.key !== 'Escape' || e.defaultPrevented || isWorkspaceCovered()) return;
             const target = e.target instanceof Element ? e.target : null;
             if (target?.closest('[role="dialog"], [role="listbox"], [role="menu"]')) return;
             onEscape();

@@ -20,6 +20,7 @@ import {
     transactionDone,
 } from './kromacutDb.ts';
 import { deduplicateName } from './nameUtils.ts';
+import { FILAMENT_LIBRARY_ID, FILAMENT_LIBRARY_NAME } from './reservedIds.ts';
 import { STORAGE_KEYS } from './storageKeys.ts';
 
 export const PROFILES_STORAGE_KEY = STORAGE_KEYS.autoPaintProfiles;
@@ -74,6 +75,8 @@ type StorageMode =
 
 let mode: StorageMode = { kind: 'localStorage' };
 let queuedRaw: string | null = null;
+// Whether everything waiting in `queuedRaw` can be made again, so it must not cost anything else.
+let queuedOptional = false;
 // Set when a save could not be stored anywhere; another tab's list must not replace it.
 let unsavedLocalChanges = false;
 let flushing: Promise<void> | null = null;
@@ -206,10 +209,15 @@ function writeLocalList(storage: Storage, raw: string, marker: LocalMarker | und
  * before. In IndexedDB mode the in-memory copy changes at once and the write
  * completes later; a failed write is retried in localStorage and reported to
  * `subscribeToProfileSaveFailures` listeners only if that fails too.
+ *
+ * An `optional` list adds only what the app can make again. When storage is full
+ * it stays in memory until the next save, and the image recovery copy is kept.
  */
-export function writeStoredProfiles(raw: string): void {
+export function writeStoredProfiles(raw: string, optional = false): void {
     if (mode.kind === 'indexedDB') {
         mode.raw = raw;
+        // The list also holds every earlier save that is not stored yet.
+        queuedOptional = optional && !unsavedLocalChanges && (queuedRaw === null || queuedOptional);
         queuedRaw = raw;
         if (!flushing) flushing = flushQueuedWrites(mode.store);
         return;
@@ -228,10 +236,11 @@ async function flushQueuedWrites(store: ProfileRecordStore): Promise<void> {
         // Only the latest list matters; skip lists that a newer save replaced.
         while (queuedRaw !== null) {
             const raw = queuedRaw;
+            const optional = queuedOptional;
             queuedRaw = null;
             try {
                 const base = mode.kind === 'indexedDB' ? mode.confirmed : null;
-                const written = await writeWithQuotaRelief(store, raw, base);
+                const written = await writeWithQuotaRelief(store, raw, base, optional);
                 if (mode.kind === 'indexedDB' && mode.store === store) {
                     mode.confirmed = written;
                     if (written !== raw) {
@@ -249,6 +258,7 @@ async function flushQueuedWrites(store: ProfileRecordStore): Promise<void> {
                 unsavedLocalChanges = false;
                 announceProfilesChanged();
             } catch (error) {
+                if (optional && isQuotaExceeded(error)) continue;
                 console.warn('Saving profiles to IndexedDB failed', error);
                 fallBackToLocalStorage(queuedRaw ?? raw);
                 queuedRaw = null;
@@ -266,21 +276,44 @@ async function flushQueuedWrites(store: ProfileRecordStore): Promise<void> {
  * edits and deletions win, as whole-list saves did in localStorage. A profile
  * this tab left as it was in `base` follows the stored list (another tab's
  * newer version, or its deletion), and profiles the other tab added (absent
- * from both `base` and `ours`) are kept, not erased.
+ * from both `base` and `ours`) are kept, not erased. A damaged list, or one
+ * not made `fromBase`, shows no deletions: a profile missing there stays.
  */
 export function keepProfilesAddedElsewhere(
     ours: string,
     current: string | null,
-    base: string | null
+    base: string | null,
+    fromBase = parseList(current) !== null
 ): string {
     if (current === base || current === null) return ours;
-    const stored = parseList(current);
-    const mine = parseList(ours);
-    if (!stored || !mine) return ours;
-    const before = parseList(base) ?? [];
+    const [mine, stored, before] = [ours, current, base].map(parseStoredRecords);
+    const merged = mergeListEdits(mine, stored, fromBase ? before : deletedRecords(mine, before));
+    return merged ? JSON.stringify(merged) : ours;
+}
+
+/** What this tab deleted since `before`: records, and filaments of the library. */
+function deletedRecords(mine: RawProfile[], before: RawProfile[]): RawProfile[] {
+    const kept = new Map(mine.map((record) => [identity(record), record]));
+    return before.flatMap((record): RawProfile[] => {
+        const own = kept.get(identity(record));
+        if (own === undefined) return [record];
+        if (record?.id !== FILAMENT_LIBRARY_ID) return [];
+        const filaments = deletedRecords(filamentsOf(own), filamentsOf(record));
+        return filaments.length > 0 ? [{ ...record, filaments } as RawProfile] : [];
+    });
+}
+
+/** The merged list, or null when `mine` can be stored as it is. */
+function mergeListEdits(
+    mine: RawProfile[],
+    stored: RawProfile[],
+    before: RawProfile[],
+    normalize = normalizeProfile,
+    mergeRecords = mergeRecordEdits
+): RawProfile[] | null {
     // Stored lists can be in an older form than the loaded ones this tab saves,
     // so profiles are compared in the form loading gives them.
-    const key = (profile: RawProfile) => JSON.stringify(normalizeProfile(profile));
+    const key = (profile: RawProfile) => JSON.stringify(normalize(profile) ?? profile);
     // Identical text needs no sanitizing, which keeps the usual case cheap.
     const same = (a: RawProfile, b: RawProfile) =>
         JSON.stringify(a) === JSON.stringify(b) || key(a) === key(b);
@@ -302,7 +335,14 @@ export function keepProfilesAddedElsewhere(
         const original = id === undefined ? undefined : baseById.get(id);
         const untouched = original !== undefined && same(original, profile);
         if (!untouched) {
-            merged.push(profile);
+            // A library edit reaches many profiles, so a record both tabs changed keeps both edits.
+            const other = id === undefined ? undefined : storedById.get(id);
+            // Two tabs can both start the library, each with its own filaments.
+            const before =
+                original ?? (id === FILAMENT_LIBRARY_ID ? { ...other, filaments: [] } : undefined);
+            const both = other && before && mergeRecords(profile, other, before, normalize);
+            if (both) changed = true;
+            merged.push(both ?? profile);
             continue;
         }
         const other = storedById.get(id!);
@@ -316,16 +356,111 @@ export function keepProfilesAddedElsewhere(
             merged.push(other);
         }
     }
-    const known = new Set(
-        [...before, ...mine].flatMap((profile) =>
-            typeof profile?.id === 'string' ? [profile.id] : []
-        )
-    );
-    const added = stored.filter(
-        (profile) => typeof profile?.id === 'string' && !known.has(profile.id)
-    );
-    if (!changed && added.length === 0) return ours;
-    return JSON.stringify([...merged, ...added]);
+    const known = new Set([...before, ...mine].map(identity));
+    const added = stored.filter((profile) => !known.has(identity(profile)));
+    if (!changed && added.length === 0) return null;
+    return [...merged, ...added];
+}
+
+type Fields = Record<string, unknown>;
+
+/**
+ * `mine` with what another tab changed in the same profile, library or filament. For a field both
+ * changed, this tab's value wins. Null when the other tab changed nothing.
+ */
+function mergeRecordEdits(
+    mine: RawProfile,
+    stored: RawProfile,
+    before: RawProfile,
+    normalize: (record: unknown) => unknown
+): RawProfile | null {
+    // One form for all three, so only real edits differ.
+    const ours = (normalize(mine) ?? mine) as Fields;
+    const theirs = normalize(stored) as Fields | null;
+    const base = normalize(before) as Fields | null;
+    if (!theirs || !base || JSON.stringify(theirs) === JSON.stringify(base)) return null;
+    const merged = { ...theirs };
+    const changed = (key: string) => JSON.stringify(ours[key]) !== JSON.stringify(base[key]);
+    // A hiding distance and the calibration it came from only make sense together.
+    const measured = changed('td') || changed('calibration');
+    for (const key of new Set([...Object.keys(theirs), ...Object.keys(ours)])) {
+        const together = measured && (key === 'td' || key === 'calibration');
+        if (!changed(key) && !together) continue;
+        if (key in ours) merged[key] = ours[key];
+        else delete merged[key];
+    }
+    if (Array.isArray(ours.filaments)) {
+        merged.filaments =
+            mergeListEdits(
+                ours.filaments,
+                filamentsOf(theirs),
+                filamentsOf(base),
+                (filament) => filament
+            ) ?? ours.filaments;
+    }
+    if (changed('appearance') && isFields(ours.appearance) && isFields(theirs.appearance)) {
+        merged.appearance = mergeAppearanceEdits(
+            ours.appearance,
+            theirs.appearance,
+            isFields(base.appearance) ? base.appearance : {}
+        );
+    }
+    return merged;
+}
+
+const isFields = (value: unknown): value is Fields =>
+    !!value && typeof value === 'object' && !Array.isArray(value);
+
+/** Palette Proof and Stack Matrix records two tabs added or changed in the same profile. */
+function mergeAppearanceEdits(ours: Fields, theirs: Fields, base: Fields): Fields {
+    const list = (fields: Fields, key: string) =>
+        (Array.isArray(fields[key]) ? fields[key] : []) as RawProfile[];
+    const merged = { ...ours };
+    for (const key of ['proofs', 'viewingSessions', 'targetJudgments', 'stackMatrices']) {
+        const mine = list(ours, key);
+        merged[key] =
+            mergeListEdits(
+                mine,
+                list(theirs, key),
+                list(base, key),
+                (record) => record,
+                laterCompletion
+            ) ?? mine;
+    }
+    return merged;
+}
+
+/**
+ * For a record this tab changed, the other tab's if it was completed there since `before`:
+ * downloading a board again must not undo the photo another tab saved for it. Null, which keeps
+ * this tab's record, also when it was completed later here or only reopened.
+ */
+function laterCompletion(
+    mine: RawProfile,
+    stored: RawProfile,
+    before: RawProfile
+): RawProfile | null {
+    const completed = (record: Fields) => Date.parse(String(record.completedAt ?? '')) || 0;
+    const [ours, theirs] = [mine as Fields, stored as Fields];
+    if (completed(theirs) <= Math.max(completed(ours), completed(before as Fields))) return null;
+    const merged: Fields = { ...theirs };
+    if ('exportedAt' in ours) merged.exportedAt = ours.exportedAt;
+    return merged as RawProfile;
+}
+
+const filamentsOf = (record: RawProfile): RawProfile[] => {
+    const { filaments } = record as { filaments?: unknown };
+    return Array.isArray(filaments) ? filaments : [];
+};
+
+/** Both libraries' filaments; the library saved last wins for one that is in both. */
+function joinLibraries(a: RawProfile, b: RawProfile): RawProfile {
+    const [first, second] = updatedAt(b) > updatedAt(a) ? [b, a] : [a, b];
+    const ids = new Set(filamentsOf(first).map((filament) => filament?.id));
+    const added = filamentsOf(second).filter((filament) => !ids.has(filament?.id));
+    return added.length === 0
+        ? first
+        : ({ ...first, filaments: [...filamentsOf(first), ...added] } as RawProfile);
 }
 
 let normalizeProfile: (profile: unknown) => unknown = (profile) => profile;
@@ -338,12 +473,14 @@ export function setStoredProfileNormalizer(normalize: (profile: unknown) => unkn
 /**
  * Writes in one transaction against what IndexedDB holds at that moment, so
  * profiles another tab added are kept. Profiles outrank the image recovery
- * copy: its space is freed before giving up. Resolves to the stored list.
+ * copy: its space is freed before giving up, unless the list is optional.
+ * Resolves to the stored list.
  */
 async function writeWithQuotaRelief(
     store: ProfileRecordStore,
     raw: string,
-    base: string | null
+    base: string | null,
+    optional: boolean
 ): Promise<string> {
     let written = raw;
     const write = () =>
@@ -354,7 +491,7 @@ async function writeWithQuotaRelief(
     try {
         await write();
     } catch (error) {
-        if (!isQuotaExceeded(error) || !quotaRelief) throw error;
+        if (optional || !isQuotaExceeded(error) || !quotaRelief) throw error;
         await quotaRelief().catch(() => {});
         await write();
     }
@@ -374,9 +511,16 @@ function fallBackToLocalStorage(raw: string): void {
         // unless IndexedDB has changed since (another tab saved): then both are kept.
         const base = mode.kind === 'indexedDB' ? (mode.confirmed ?? '') : '';
         const marker: LocalMarker = { source: 'fallback', base: profileListChecksum(base) };
-        writeLocalList(storage, raw, marker);
+        // Keep what localStorage holds already: another tab's fallback list, or a list or damaged
+        // text startup left there. Only a fallback from the same list shows what it deleted.
+        const left = storage.getItem(PROFILES_STORAGE_KEY);
+        const other = readMarker(storage.getItem(PROFILES_SOURCE_KEY), left);
+        const fromBase = other?.source === 'fallback' && other.base === marker.base;
+        const list = keepProfilesAddedElsewhere(raw, left, base, fromBase);
+        writeLocalList(storage, list, marker);
         mode = { kind: 'localStorage', marker };
         unsavedLocalChanges = false;
+        if (list !== raw) for (const listener of changeListeners) listener();
     } catch (error) {
         // Keep the in-memory list and try IndexedDB again on the next save.
         console.warn('Saving profiles to localStorage failed', error);
@@ -421,6 +565,26 @@ function updatedAt(profile: RawProfile): number {
 }
 
 /**
+ * The stored records. Text that is not a list becomes one entry nothing can read, which every
+ * save then carries along instead of erasing it. So does a library record this build cannot read:
+ * as text it stays beside the library this build saves, instead of being taken for it. One that
+ * has filaments can be read; its name is always the same, so a lost one is filled in.
+ */
+export function parseStoredRecords(raw: string | null): RawProfile[] {
+    const records: unknown[] = raw ? (parseList(raw) ?? [raw]) : [];
+    return (records as (RawProfile & { filaments?: unknown })[]).map((record) => {
+        if (record?.id !== FILAMENT_LIBRARY_ID) return record;
+        return Array.isArray(record.filaments)
+            ? { ...record, name: FILAMENT_LIBRARY_NAME }
+            : (JSON.stringify(record) as RawProfile);
+    });
+}
+
+/** What tells records apart: the id, or the content of an entry that has none. */
+const identity = (profile: RawProfile): string =>
+    typeof profile?.id === 'string' ? `id ${profile.id}` : JSON.stringify(profile);
+
+/**
  * Combines a localStorage list with the IndexedDB list without dropping either
  * side's profiles. Without a source marker, localStorage holds data from before
  * the move or from an older app version: for a profile in both lists the newer
@@ -438,18 +602,18 @@ export function mergeStoredProfileLists(
     indexedRaw: string | null,
     marker?: LocalMarker
 ): string | null {
-    const local = parseList(localRaw);
-    if (!local) return null;
+    if (!parseList(localRaw)) return null;
+    const local = parseStoredRecords(localRaw);
     let source = marker?.source;
     if (source === 'fallback') {
         if (marker?.base === profileListChecksum(indexedRaw ?? '')) return localRaw;
         source = 'degraded';
     }
-    const indexed = parseList(indexedRaw) ?? [];
+    const indexed = parseStoredRecords(indexedRaw);
     if (indexed.length === 0) return localRaw;
-    const indexedById = new Map<unknown, RawProfile>();
+    const indexedById = new Map<string, RawProfile>();
     for (const profile of indexed) {
-        if (profile && !indexedById.has(profile.id)) indexedById.set(profile.id, profile);
+        if (!indexedById.has(identity(profile))) indexedById.set(identity(profile), profile);
     }
     let merged: RawProfile[];
     if (source === 'degraded') {
@@ -458,9 +622,11 @@ export function mergeStoredProfileLists(
             indexed.flatMap((profile) => (typeof profile?.name === 'string' ? [profile.name] : []))
         );
         for (const profile of local) {
-            const other = profile ? indexedById.get(profile.id) : undefined;
-            if (!other) {
+            const other = indexedById.get(identity(profile));
+            if (!indexedById.has(identity(profile))) {
                 merged.push(profile);
+            } else if (other && profile.id === FILAMENT_LIBRARY_ID) {
+                merged[merged.indexOf(other)] = joinLibraries(other, profile);
             } else if (JSON.stringify(other) !== JSON.stringify(profile)) {
                 // The copy's id comes from its content, so a repeated or concurrent
                 // migration of the same list adds it only once. A different profile
@@ -491,13 +657,16 @@ export function mergeStoredProfileLists(
             }
         }
     } else {
-        const localIds = new Set(local.map((profile) => profile?.id));
+        const localIds = new Set(local.map(identity));
         merged = local.map((profile) => {
-            const other = profile ? indexedById.get(profile.id) : undefined;
+            const other = indexedById.get(identity(profile));
+            if (other && profile.id === FILAMENT_LIBRARY_ID) {
+                return joinLibraries(profile, other);
+            }
             return other && updatedAt(other) > updatedAt(profile) ? other : profile;
         });
         for (const profile of indexed) {
-            if (profile && !localIds.has(profile.id)) merged.push(profile);
+            if (!localIds.has(identity(profile))) merged.push(profile);
         }
     }
     const mergedRaw = JSON.stringify(merged);
@@ -641,6 +810,7 @@ export function resetProfileStorageForTests(storage: Storage | null = null): voi
     testStorage = storage;
     mode = { kind: 'localStorage' };
     queuedRaw = null;
+    queuedOptional = false;
     flushing = null;
     quotaRelief = null;
     unsavedLocalChanges = false;

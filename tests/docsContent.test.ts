@@ -51,6 +51,24 @@ test('every guide has matching navigation metadata in every language', () => {
     }
 });
 
+test('guides and messages name the build button as the app does in every language', () => {
+    for (const { code } of SUPPORTED_LANGUAGES) {
+        const localeDir = join(root, 'src/locales', code);
+        const printing = JSON.parse(readFileSync(join(localeDir, 'printing.json'), 'utf8'));
+        const label: string = printing.threeDControls.build3DModel;
+        for (const message of [
+            printing.threeDView.buildFailedDetails,
+            printing.multiHead.buildSchedulePrompt,
+        ])
+            assert.ok(message.includes(label), `${code}: ${message}`);
+        for (const doc of docs) {
+            if (code === 'en' || !doc.raw.includes('**Build 3D model**')) continue;
+            const guide = readFileSync(join(localeDir, 'docs', doc.file), 'utf8');
+            assert.ok(guide.includes(`**${label}**`), `${code}/${doc.file}: **${label}**`);
+        }
+    }
+});
+
 test('every SVG has translated accessible text, catalogs, and label bounds', () => {
     const diagramsDir = join(root, 'src/assets/diagrams');
     const layout = JSON.parse(readFileSync(join(diagramsDir, 'layout.json'), 'utf8'));
@@ -92,6 +110,43 @@ test('documentation links resolve to existing pages and headings', () => {
     }
 });
 
+const headingDepths = (raw: string) =>
+    [...raw.matchAll(/^(#{1,6}) .+$/gm)].map((match) => match[1].length);
+
+test('Learn more links in help tips resolve to existing guide sections', () => {
+    const components = join(root, 'src/components');
+    let links = 0;
+    for (const file of readdirSync(components, { recursive: true, encoding: 'utf8' })) {
+        if (!file.endsWith('.tsx')) continue;
+        const source = readFileSync(join(components, file), 'utf8');
+        // As the attribute, or as `page#heading` where the code chooses one.
+        const hrefs = [
+            ...source.matchAll(/\bguide="([^"]+)"/g),
+            ...source.matchAll(/'([a-z0-9-]+#[a-z0-9-]+)'/g),
+        ].map((match) => match[1]);
+        for (const href of hrefs) {
+            const [slug, heading] = href.split('#');
+            const target = docs.find((entry) => entry.slug === slug);
+            assert.ok(target, `${file}: unknown guide ${href}`);
+            if (heading) {
+                const index = target.headings.indexOf(heading);
+                assert.ok(index >= 0, `${file}: missing ${href}`);
+                // Translated guides keep the English anchors, heading by heading.
+                const depth = headingDepths(target.raw)[index];
+                for (const { code } of SUPPORTED_LANGUAGES) {
+                    if (code === 'en') continue;
+                    const guide = join(root, 'src/locales', code, 'docs', target.file);
+                    const depths = headingDepths(readFileSync(guide, 'utf8'));
+                    assert.equal(depths.length, target.headings.length, `${code}: ${href}`);
+                    assert.equal(depths[index], depth, `${code}: ${href}`);
+                }
+            }
+            links++;
+        }
+    }
+    assert.ok(links > 0);
+});
+
 test('documentation images are local, accessible and available to both renderers', () => {
     for (const doc of docs) {
         for (const match of doc.raw.matchAll(/!\[([^\]]*)\]\(([^)]+)\)/g)) {
@@ -103,6 +158,11 @@ test('documentation images are local, accessible and available to both renderers
                     'kromacut-logo.png': 'logo.png',
                     'hd-wedges-eight-colors-2026-09-13.jpg':
                         'hd-wedges-eight-colors-2026-09-13.jpg',
+                    'workflow-load.webp': 'workflow/fuji-photo.webp',
+                    'workflow-reduce.webp': 'workflow/fuji-reduced.webp',
+                    'workflow-clean.webp': 'workflow/fuji-clean.webp',
+                    'workflow-preview.webp': 'workflow/fuji-layers.webp',
+                    'workflow-export.webp': 'workflow/fuji-printed.webp',
                 };
                 const asset = rasterAssets[src];
                 assert.ok(asset, `Unknown image: ${src}`);

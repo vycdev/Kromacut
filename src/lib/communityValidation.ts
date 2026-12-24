@@ -109,6 +109,12 @@ function hex(bytes: Uint8Array): string {
 
 const quote = (value: string) => JSON.stringify(value);
 
+/** A real day written as YYYY-MM-DD; JavaScript moves February 30 to March and refuses month 13. */
+function isDate(value: string): boolean {
+    const date = new Date(`${value}T00:00:00Z`);
+    return DATE.test(value) && !isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
+
 class Reporter {
     problems: CommunityProblem[] = [];
     readonly path: string;
@@ -226,11 +232,7 @@ function checkSource(value: unknown, report: Reporter): CommunitySource | undefi
         sourceReport.add('"source.kind" must be "manufacturer" or "community".');
     }
     const checkedOn = value.checkedOn;
-    if (
-        typeof checkedOn !== 'string' ||
-        !DATE.test(checkedOn) ||
-        new Date(`${checkedOn}T00:00:00Z`).toISOString().slice(0, 10) !== checkedOn
-    ) {
+    if (typeof checkedOn !== 'string' || !isDate(checkedOn)) {
         sourceReport.add(
             '"source.checkedOn" must be the date you checked the source, as YYYY-MM-DD.'
         );
@@ -365,8 +367,10 @@ function validateProfile(
             );
             return;
         }
-        if (!HEX.test(filament.color)) {
-            report.add(`${label} has color ${quote(filament.color)}; use #RRGGBB.`);
+        // As written: importing also reads other notations.
+        const { color } = value as Filament;
+        if (!HEX.test(color)) {
+            report.add(`${label} has color ${quote(color)}; use #RRGGBB.`);
         }
         if (filament.td < HD_RANGE[0] || filament.td > HD_RANGE[1]) {
             report.add(
@@ -379,6 +383,15 @@ function validateProfile(
         if (isRecord(value) && value.calibration !== undefined && !filament.calibration) {
             report.add(
                 `${label} has calibration data Kromacut can't read. Calibrate it again and export.`
+            );
+        }
+        if (
+            isRecord(value) &&
+            value.slicer !== undefined &&
+            JSON.stringify(value.slicer) !== JSON.stringify(filament.slicer)
+        ) {
+            report.add(
+                `${label} has slicer settings Kromacut can't use. Set them again in the filament library and export.`
             );
         }
         filaments.push(filament);

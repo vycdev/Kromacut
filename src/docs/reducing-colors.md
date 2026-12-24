@@ -46,6 +46,8 @@ These methods group colors. None adds a spatial dither pattern or guarantees tha
 
 There is no universally best algorithm. Inspect the subject, small lettering, and important accents at the intended physical size.
 
+The button next to the list, **Compare algorithms**, shows your image reduced by each of them side by side. Pick one and choose **Apply** to use it. The previews use a smaller copy of the image, so the colors can differ slightly from the final result.
+
 ## Fixed and supplier palettes
 
 A fixed palette offers only its chosen colors. After any first-stage reduction, each nontransparent pixel maps to the nearest available color in Lab color space. This is image-color matching, not filament optical simulation.
@@ -68,29 +70,32 @@ Built-in palettes are read-only; clone one to customize it. A downloaded supplie
 
 | Control                 | What to do                                                                                                                                     |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Create new palette      | Name it and add at least one enabled valid color. It becomes the only checked palette.                                                         |
-| Edit selected palette   | Changes a custom palette, not current image pixels. Apply quantization afterward.                                                              |
+| Create new palette      | Name it and add at least one enabled valid color. It becomes the only checked palette. **From image** adds the colors of an image with up to 256 colors, most used first. **Paste** adds the hex codes or the coolors.co link you copied. |
+| Edit palette            | Changes a custom palette, not current image pixels. Apply quantization afterward.                                                              |
 | Add                     | Adds a picker, hex field, and optional name. Valid entries use `#RGB` or `#RRGGBB`; invalid rows are omitted on Save.                          |
 | Optional color name     | Labels a color, for example a spool name. It does not change matching.                                                                         |
 | Eye toggle              | Disables a saved color without deleting it. At least one valid color must remain enabled.                                                      |
+| Drag handle             | Moves the color up or down in the palette. With the keyboard, press Space, use the arrow keys, then press Space again.                         |
 | Remove row              | Deletes the row; you cannot remove the last row.                                                                                               |
 | Clone                   | Copies a non-Auto palette to an editable custom palette, preserving names and disabled flags.                                                  |
 | Import                  | **From file…** reads a `.kpal` file and reports imported, overwritten, duplicate, or renamed entries. Checks only the first imported palette when applicable. **Community palettes…** downloads a supplier palette. |
 | Export                  | Saves the selected custom palette as `.kpal`, including names and disabled colors. Clone built-ins first to export an editable copy.           |
-| Delete selected palette | Removes the saved palette and unchecks it; with nothing else checked, Palette returns to Auto. Does not erase image pixels.                    |
+| Delete palette          | Removes the saved palette and unchecks it; with nothing else checked, Palette returns to Auto. Does not erase image pixels.                    |
 | Save / Cancel           | Commits or discards the editor draft.                                                                                                          |
 
-Edit, Clone, Export and Delete act on one palette, so they are available while exactly one palette is checked. A selector label such as **My Spools (5/8)** means five enabled colors out of eight saved entries. Only enabled colors participate. Palettes and which of them are checked are saved locally; export backups before clearing app/browser storage. They are separate from [filament profiles](settings-and-controls#filament-profile-files).
+Edit, Clone, Export and Delete act on one palette, so they are available while exactly one palette is checked. Edit, Export and Delete are in the **⋯** menu. A selector label such as **My Spools (5/8)** means five enabled colors out of eight saved entries. Only enabled colors participate. Palettes and which of them are checked are saved locally; export backups before clearing app/browser storage. They are separate from [filament profiles](settings-and-controls#filament-profile-files).
 
 ## Image colors
 
 Image colors describes the underlying image, not live unbaked adjustments. Its badge excludes fully transparent pixels. Tooltips show hex, alpha, and pixel count. Different alpha values can create separate entries with the same RGB. Very colorful images have a bounded displayed list rather than every photographic color.
 
-Colors are listed **Most used** first. The bar under each swatch compares its pixel count with the most used color on a square-root scale, so rarely used colors stay visible. Hovering over or focusing a swatch shows its hex, its percentage of the nontransparent pixels, and its pixel count below the colors. **Hue** groups colors by hue instead. The list button shows a compact list with each color's hex, bar, and percentage. Both choices are remembered.
+Colors are listed **Most used** first. The bar under each swatch compares its pixel count with the most used color on a square-root scale, so rarely used colors stay visible. Hovering over or focusing a swatch shows its hex, a plain color name such as Olive and its share of the image below the colors; the swatch's tooltip adds the pixel count. Transparent pixels don't count toward the share. **Hue** groups colors by hue instead. The list button shows a compact list with each color's hex, name, bar, and percentage; there, the bars are as long as the percentages say. Above 256 colors it leaves out the names. Both choices are remembered.
 
 Hovering over, focusing, or opening a swatch dims every other color on the image, so you can see where that color is used. **Pick from image** turns the pointer into an eyedropper: click a pixel to open its color. Press Escape to stop picking.
 
-Click a swatch to open **Merge into…** for that color, with its share and pixel count. It suggests where the pixels could go: **Touching it in the image** lists the colors that share an edge with it (for a blur tone, the regions it sits between), and **Closest colors** lists the nearest colors by ΔE (CIEDE2000, plus any difference in alpha). You can also click the image to pick any color as the target. While a target is chosen, the image previews the merge, with a small before/after close-up; nothing changes until you click **Merge into #…**, which is one Undo step. Escape or the close button discards it.
+Click a swatch to open **Merge into…** for that color, with its share of the image; point at the share for the pixel count. The button beside the hex copies it. It suggests where the pixels could go in one list, closest color first by ΔE (CIEDE2000, plus any difference in alpha). The two-circles mark, **Touching it in the image**, shows the colors that share an edge with it (for a blur tone, the regions it sits between). You can also click the image to pick any color as the target. While a target is chosen, the image previews the merge, with a small before/after close-up; nothing changes until you click **Merge into #…**, which is one Undo step. Escape or the close button discards it.
+
+To merge several colors at once, choose **Merge several colors** and select them, or hold Ctrl (⌘ on a Mac) and click each one. Shift-click selects everything between two swatches. Then pick which of them to keep, and **Merge into #…** moves all the others there as one Undo step.
 
 **Recolor…** opens **Edit color** for any new color. Use the RGBA picker or hex field, then Apply. Six-digit hex changes RGB while retaining the picker's current alpha; eight-digit hex explicitly includes alpha. Use the transparency control or an explicit alpha suffix when opacity matters.
 
@@ -118,9 +123,9 @@ Reference colors are approximate sRGB swatches from brand color charts, not cali
 
 ## Live brightness thresholds
 
-Below **Image colors**, the **Color thresholds** card has **Edit thresholds**, which maps image brightness to 2–64 colors. When the image already has 8 or fewer colors, the editor starts with those colors from darkest to brightest. Images that are not reduced yet start with black, gray and white.
+In the **Tools** card below **Image colors**, open **Color thresholds** to map image brightness to 2–64 colors. When the image already has 8 or fewer colors, the editor starts with those colors from darkest to brightest. Images that are not reduced yet start with black, gray and white.
 
-Drag the two-tone triangles, move a focused triangle with the arrow keys, or enter boundary values from 1 to 255. A pixel exactly on a boundary uses the brighter band. Set each color with its swatch or hex field, or choose a palette under **Saved / brand palettes** to use its colors from darkest to brightest. Raising **Number of colors** keeps your colors and blends new ones between them. Lowering it keeps the brightest color and drops colors from just below it. Changing the count, or choosing a palette with a different number of colors, spaces the boundaries evenly again. A typed count applies when you press Enter or leave the field; the field's arrows apply at once. **Space thresholds evenly** resets the boundaries, and each time the editor opens they start evenly spaced.
+Drag the two-tone triangles, move a focused triangle with the arrow keys, or enter boundary values from 1 to 255. A pixel exactly on a boundary uses the brighter band. Set each color with its swatch or hex field, or choose a palette under **Saved / brand palettes** to use its colors from darkest to brightest. Raising **Number of colors** keeps your colors and blends new ones between them. Lowering it keeps the brightest color and drops colors from just below it. Changing the count, or choosing a palette with a different number of colors, spaces the boundaries evenly again. A typed count applies when you press Enter or leave the field; the field's arrows apply at once. **Space thresholds evenly** resets the boundaries, and each time the editor opens they start evenly spaced. The curve above the triangles shows how much of the image has each brightness. Click a dip in it to move the nearest triangle there.
 
 The bounded preview updates while you move a triangle. **Show original** compares the adjusted source before band mapping. **Apply thresholds** commits the full-resolution result, keeps transparent and partially transparent pixels, and creates an undo step. It bakes in any live adjustments and resets their sliders, as **Apply** in the adjustments panel does. **Cancel** or Escape discards the draft and stops any pending Apply.
 

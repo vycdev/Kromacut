@@ -61,7 +61,7 @@ async function buildModel(page: Page, savedSlicer: unknown = null) {
 /** Imports a small image into the already open app and builds its 3D model. */
 async function buildLoadedModel(page: Page) {
     await uploadStripesPng(page, 'slicer-handoff.png', 24, 8, ['#000000', '#808080', '#ffffff']);
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await chooseManualPaint(page);
     await build3DModel(page);
     await expect(page.getByTestId('download-3d-model')).toBeEnabled();

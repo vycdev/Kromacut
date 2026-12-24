@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Locator } from '@playwright/test';
 import type { ImageEditRequest, ImageEditResponse } from '../../src/types/imageEditing';
+import { fingers } from './helpers/touch';
 import { canvasSize } from './helpers/workspace';
 
 async function fixture(page: Page, width = 48) {
@@ -31,8 +32,7 @@ const pixel = (canvas: Locator) =>
         return [...data];
     });
 
-const editButton = (page: Page) =>
-    page.getByRole('button', { name: 'Edit thresholds', exact: true });
+const editButton = (page: Page) => page.getByTestId('threshold-open');
 const thresholdDialog = (page: Page) => page.getByRole('dialog', { name: 'Color thresholds' });
 
 async function openEditor(page: Page) {
@@ -133,6 +133,40 @@ test('@smoke threshold handles move by dragging and with the arrow keys', async 
     expect(band.x + band.width).toBeCloseTo(moved.x + moved.width / 2, 0);
     // Dragged above 155, the same half now previews black.
     await expect.poll(async () => (await pixel(preview)).slice(0, 3)).toEqual([0, 0, 0]);
+
+    // A click in the brightness curve moves the nearest triangle there.
+    const curve = (await dialog.getByTestId('threshold-curve').boundingBox())!;
+    await page.mouse.click(curve.x + curve.width / 2, curve.y + curve.height / 2);
+    await expect(field).toHaveValue('128');
+});
+
+test.describe('on a phone', () => {
+    test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+    test('@smoke a swipe over the threshold slider changes nothing at the end of the scroll', async ({
+        page,
+    }) => {
+        await fixture(page);
+        const dialog = await openEditor(page);
+        const handle = dialog.getByRole('slider').first();
+        // The dialog slides in, and its slider is in view without scrolling.
+        await dialog.evaluate((element) =>
+            Promise.all(element.getAnimations().map(({ finished }) => finished))
+        );
+        await expect(handle).toBeInViewport({ ratio: 1 });
+        const before = (await handle.getAttribute('aria-valuenow'))!;
+        const box = (await handle.boundingBox())!;
+        const [x, y] = [box.x - 20, box.y + box.height / 2];
+        const touch = await fingers(page);
+        await touch.down([x, y]);
+        for (const by of [20, 40, 60, 80]) await touch.move([x, y + by]);
+        await touch.lift();
+        // A tap at the same place moves it.
+        await expect(handle).toHaveAttribute('aria-valuenow', before);
+        await touch.down([x, y]);
+        await touch.lift();
+        await expect(handle).not.toHaveAttribute('aria-valuenow', before);
+    });
 });
 
 test('@smoke band colors keep their order, so inverted maps work, and added bands blend', async ({
@@ -192,6 +226,14 @@ test('@smoke typing a multi-digit color count keeps custom colors', async ({ pag
     await count.press('ArrowDown');
     await expect(count).toHaveValue('31');
     await expect(dialog.getByTestId('threshold-marker')).toHaveCount(30);
+    // Firefox calls a step a replacement.
+    await count.evaluate((input: HTMLInputElement) => {
+        input.stepDown();
+        input.dispatchEvent(
+            new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText' })
+        );
+    });
+    await expect(dialog.getByTestId('threshold-marker')).toHaveCount(29);
 });
 
 test('@smoke reopening the threshold editor starts from evenly spaced boundaries', async ({
@@ -236,7 +278,7 @@ test('@smoke the editor reads pending adjustments and takes a saved palette', as
     await original.click();
 
     await dialog.getByRole('combobox', { name: 'Saved / brand palettes' }).click();
-    await page.getByRole('option', { name: '4', exact: true }).click();
+    await page.getByRole('option', { name: 'Primary (4)', exact: true }).click();
     const count = dialog.getByRole('spinbutton', { name: 'Number of colors' });
     await expect(count).toHaveValue('4');
     await expect(dialog.getByTestId('threshold-marker')).toHaveCount(3);

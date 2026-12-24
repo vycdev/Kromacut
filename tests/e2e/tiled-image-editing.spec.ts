@@ -185,9 +185,9 @@ test('@smoke Dedither still lands when 3D opens while its input is being prepare
     await page.getByTestId('dedither-apply').click();
     // The input export is waiting in the worker; leaving 2D unmounts the preview.
     await expect.poll(png.held).toBe(1);
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await png.release();
-    await page.getByRole('button', { name: '2D', exact: true }).click();
+    await page.getByRole('button', { name: '2D image', exact: true }).click();
     await expect(page.getByTestId('dedither-apply')).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
 });
@@ -203,8 +203,8 @@ test('@smoke touch-ups wait while Apply renders, and the panel keeps its values 
     await slider.press('Tab');
     const value = await slider.getAttribute('aria-valuenow');
     // The panel remounts after a trip to 3D; it shows the values still in effect.
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('button', { name: '2D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
+    await page.getByRole('button', { name: '2D image', exact: true }).click();
     await expect(page.getByRole('slider').first()).toHaveAttribute('aria-valuenow', value!);
 
     await page.getByTestId('touchup-tool-fill').click();
@@ -306,7 +306,7 @@ test('@smoke threshold Apply waits for a pending touch-up to land as its own und
     await expect.poll(png.held).toBe(1);
     await expect.poll(() => centerPixel(canvas)).toEqual(filled);
 
-    await page.getByRole('button', { name: 'Edit thresholds', exact: true }).click();
+    await page.getByTestId('threshold-open').click();
     const dialog = page.getByRole('dialog', { name: 'Color thresholds' });
     const apply = dialog.getByRole('button', { name: 'Apply thresholds', exact: true });
     await expect(dialog).toBeVisible();

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openWithSample } from './helpers/sampleImage';
 import { uploadRectsPng } from './helpers/testImages';
-import { currentSize } from './helpers/workspace';
+import { currentSize, fittedImage } from './helpers/workspace';
 
 const colorCount = (page: Page) =>
     page.getByTitle('Number of opaque color swatches (transparent excluded)', { exact: true });
@@ -15,12 +15,8 @@ const swatchTitles = (page: Page, testId: 'swatch-grid' | 'swatch-list' = 'swatc
 
 /** Client point at the center of image pixel (x, y) on the fitted, unzoomed 2D canvas. */
 async function imagePoint(page: Page, x: number, y: number) {
-    const box = (await page.getByTestId('canvas-preview').boundingBox())!;
-    const scale = Math.min(box.width / 40, box.height / 10);
-    return {
-        x: box.x + (box.width - 40 * scale) / 2 + (x + 0.5) * scale,
-        y: box.y + (box.height - 10 * scale) / 2 + (y + 0.5) * scale,
-    };
+    const { box, scale, left, top } = await fittedImage(page, 40, 10);
+    return { x: box.x + left + (x + 0.5) * scale, y: box.y + top + (y + 0.5) * scale };
 }
 
 /** RGBA shown on the 2D canvas at image pixel (x, y). */
@@ -47,10 +43,7 @@ async function shownPixel(page: Page, x: number, y: number) {
 
 /** Every pixel of the 40×10 image as shown on the 2D canvas, row by row. */
 async function shownImage(page: Page) {
-    const box = (await page.getByTestId('canvas-preview').boundingBox())!;
-    const scale = Math.min(box.width / 40, box.height / 10);
-    const left = (box.width - 40 * scale) / 2;
-    const top = (box.height - 10 * scale) / 2;
+    const { scale, left, top } = await fittedImage(page, 40, 10);
     return page.getByTestId('canvas-preview').evaluate(
         (el, { left, top, scale }) => {
             const canvas = el.querySelector('canvas')!;
@@ -120,12 +113,15 @@ test('@smoke Pick a color from the image, see where it is, and merge it into a t
     await expect(grid.getByTitle(/^#800000 /)).toHaveAttribute('aria-expanded', 'true');
     const popover = page.getByTestId('swatch-merge-popover');
     await expect(popover).toContainText('#800000');
-    await expect(popover).toContainText('20 px');
+    await expect(popover.getByText('5.0% of the image')).toHaveAttribute('title', '20 px');
     // While selected, the rest of the image is dimmed.
     await expect.poll(() => isDimRed(page)).toBe(true);
 
-    // Both regions the blur tone sits between are suggested.
-    const touching = popover.getByTestId('merge-touching').getByTestId('merge-target');
+    // One list, no color twice; both regions the blur tone sits between are marked.
+    const targets = popover.getByTestId('merge-suggestions').getByTestId('merge-target');
+    const colors = await targets.evaluateAll((b) => b.map((x) => x.getAttribute('data-color')));
+    expect(new Set(colors).size).toBe(colors.length);
+    const touching = targets.filter({ hasText: 'Touching it in the image' });
     await expect(touching).toHaveCount(2);
     expect(await touching.evaluateAll((b) => b.map((x) => x.getAttribute('data-color')))).toEqual(
         expect.arrayContaining(['#ff0000', '#0000ff'])
@@ -133,7 +129,7 @@ test('@smoke Pick a color from the image, see where it is, and merge it into a t
     await expect(page.getByTestId('merge-apply')).toBeDisabled();
 
     // Choosing a target previews the merge live, with a before/after inset, without applying it.
-    await popover.getByTestId('merge-touching').locator('[data-color="#0000ff"]').click();
+    await targets.and(popover.locator('[data-color="#0000ff"]')).click();
     await expect(page.getByTestId('swatch-canvas-caption')).toHaveText(
         'Live preview: #800000 → #0000ff · not applied yet'
     );
@@ -189,8 +185,14 @@ test('@smoke The merge popover works in the list view and keeps Recolor', async 
     await row.click();
     const popover = page.getByTestId('swatch-merge-popover');
     await expect(popover).toContainText('#ffffff');
-    // Closest colors list the other colors by ΔE, nearest first.
-    await expect(popover.getByTestId('merge-closest').getByTestId('merge-target')).toHaveCount(4);
+    // The four closest colors are listed; the one touching white is among them.
+    await expect(popover.getByTestId('merge-suggestions').getByTestId('merge-target')).toHaveCount(
+        4
+    );
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await popover.getByRole('button', { name: 'Copy #ffffff', exact: true }).click();
+    await expect(popover.getByRole('status')).toHaveText('Copied');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('#ffffff');
 
     // Escape closes the popover and returns focus to the color it opened from.
     await page.keyboard.press('Escape');
@@ -259,9 +261,108 @@ test('@smoke The merge popover works in the list view and keeps Recolor', async 
             '#ffff00  alpha:128  count:20',
             '#000000 (transparent)  alpha:0  count:20',
         ]);
+
+    // A color typed without alpha fills the transparent pixels.
+    await page
+        .getByTestId('swatch-list')
+        .getByTitle(/transparent/)
+        .click();
+    await popover.getByRole('button', { name: 'Recolor…', exact: true }).click();
+    await picker.getByPlaceholder('#RRGGBBAA').fill('#123456');
+    await picker.getByRole('button', { name: 'Apply', exact: true }).click();
+    await expect
+        .poll(() => swatchTitles(page, 'swatch-list'))
+        .toContain('#123456  alpha:255  count:20');
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(colorCount(page)).toHaveText('5');
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(colorCount(page)).toHaveText('6');
     await expect.poll(() => swatchTitles(page, 'swatch-list')).toEqual(titles2);
+});
+
+test('@smoke Several colors merge into the one that is kept, as one Undo step', async ({
+    page,
+}) => {
+    await openWithSample(page);
+    await uploadMergeFixture(page);
+    await expect(colorCount(page)).toHaveText('6');
+    const before = await swatchTitles(page);
+    const grid = page.getByTestId('swatch-grid');
+    const several = page.getByTestId('swatch-merge-several');
+    const group = page.getByTestId('swatch-merge-group');
+    const apply = page.getByTestId('merge-several-apply');
+
+    // The button starts it for touch: plain clicks add and remove colors.
+    await several.click();
+    await expect(apply).toBeDisabled();
+    await grid.getByTitle(/^#0000ff /).click();
+    await grid.getByTitle(/^#ffffff /).click();
+    await expect(apply).toHaveText('Merge into #0000ff');
+    await grid.getByTitle(/^#ffffff /).click();
+    await grid.getByTitle(/^#ff0000 /).click();
+    await expect(grid.getByTitle(/^#ff0000 /)).toHaveAttribute('aria-pressed', 'true');
+    // The most used color is kept unless another is chosen, and the image previews it.
+    await expect(apply).toHaveText('Merge into #ff0000');
+    await expect.poll(() => shownPixel(page, 25, 5)).toEqual([255, 0, 0, 255]);
+    await page.keyboard.press('Escape');
+    await expect(group).toHaveCount(0);
+    // A tooltip takes the title of its swatch while it shows.
+    await expect.poll(() => swatchTitles(page)).toEqual(before);
+
+    // From a color's open popover, Ctrl-click adds to it; Shift-click takes the range.
+    await grid.getByTitle(/^#0000ff /).click();
+    await expect(page.getByTestId('swatch-merge-popover')).toBeVisible();
+    await grid.getByTitle(/^#00ff00 /).click({ modifiers: ['ControlOrMeta'] });
+    await expect(page.getByTestId('swatch-merge-popover')).toHaveCount(0);
+    await grid.getByTitle(/^#ffff00 /).click({ modifiers: ['Shift'] });
+    await expect(group.getByTestId('merge-keep')).toHaveCount(4);
+    await group.getByRole('button', { name: '#00ff00', exact: true }).click();
+    await expect(apply).toHaveText('Merge into #00ff00');
+    await apply.click();
+    await expect(colorCount(page)).toHaveText('3');
+    await expect
+        .poll(() => swatchTitles(page))
+        .toEqual([
+            '#ff0000  alpha:255  count:200',
+            '#00ff00  alpha:255  count:180',
+            '#ffffff  alpha:255  count:20',
+        ]);
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect.poll(() => swatchTitles(page)).toEqual(before);
+});
+
+test('@smoke the colors to keep stay under the pointer at the end of the sidebar', async ({
+    page,
+}) => {
+    await openWithSample(page);
+    await uploadMergeFixture(page);
+    await expect(colorCount(page)).toHaveText('6');
+    const grid = page.getByTestId('swatch-grid');
+    await page.getByTestId('swatch-merge-several').click();
+    await grid.getByTitle(/^#0000ff /).click();
+    await grid.getByTitle(/^#00ff00 /).click();
+    // Scrolled to the end with the readout open, so closing it moves everything above it. Not with
+    // hover(), which scrolls the sidebar itself when it has to try again.
+    const sidebar = page.getByTestId('workspace-sidebar');
+    const toEnd = () => sidebar.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    const readout = page.getByTestId('swatch-readout');
+    await toEnd();
+    await page.mouse.move(700, 20);
+    await expect(readout).toHaveCount(0);
+    const swatch = (await grid.getByTitle(/^#00ff00 /).boundingBox())!;
+    // Near its top: the swatch moves up under the pointer as the sidebar scrolls on.
+    await page.mouse.move(swatch.x + swatch.width / 2, swatch.y + 3);
+    await expect(readout).toBeVisible();
+    await toEnd();
+    await expect(readout).toBeVisible();
+    const keep = page.getByTestId('merge-keep').last();
+    const box = (await keep.boundingBox())!;
+    await page.mouse.move(box.x + 14, box.y + 14, { steps: 4 });
+    await expect(grid.locator(':hover')).toHaveCount(0);
+    expect((await keep.boundingBox())!.y).toBe(box.y);
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(page.getByTestId('merge-several-apply')).toHaveText('Merge into #00ff00');
 });
 
 /**

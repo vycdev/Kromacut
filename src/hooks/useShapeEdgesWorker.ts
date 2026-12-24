@@ -63,9 +63,8 @@ export interface ShapeEdgeToolCommonParams {
     imageCanvas: HTMLCanvasElement | null;
     /** 3D mode, a load, or another edit in progress. */
     blocked: boolean;
-    /** A touch-up stroke is still being saved; its Undo step must land first. */
-    hasPendingTouchUps: () => boolean;
-    beginProcessingEdit: () => (() => boolean) | null;
+    /** Lets touch-up strokes still being saved land first, as steps of their own. */
+    beginProcessingEdit: () => Promise<(() => boolean) | null>;
     onWorkingChange: (working: boolean, label: MessageCode) => void;
     onProgress: (fraction: number) => void;
     /** Commits the result; `canvas` already holds its pixels. */
@@ -78,6 +77,7 @@ const PREVIEW_DELAY_MS = 120;
 /** Debounced worker preview state shared by Border and Round edges tools. */
 export function useShapeEdgePreview<R extends { key: string; snapshot: number }>({
     active,
+    applying,
     wanted,
     key,
     snapshot,
@@ -87,6 +87,7 @@ export function useShapeEdgePreview<R extends { key: string; snapshot: number }>
     onInactive,
 }: {
     active: boolean;
+    applying: boolean;
     wanted: boolean;
     key: string;
     snapshot: number;
@@ -99,12 +100,13 @@ export function useShapeEdgePreview<R extends { key: string; snapshot: number }>
     const [failedKey, setFailedKey] = useState<string | null>(null);
 
     useEffect(() => {
-        if (active) return;
+        // An Apply goes on after the switch to 3D, in the worker `cancel` would stop.
+        if (active || applying) return;
         setPreview(null);
         setFailedKey(null);
         onInactive?.();
         cancel();
-    }, [active, cancel, onInactive]);
+    }, [active, applying, cancel, onInactive]);
 
     const current = preview && preview.key === key ? preview : null;
     const failed = failedKey === key;

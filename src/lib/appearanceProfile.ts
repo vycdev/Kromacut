@@ -5,6 +5,7 @@ import type {
     TargetSampleContext,
 } from '../types/appearance';
 import { formatHexRgb } from './colorSpace.ts';
+import { expandShortHex } from './colorUtils.ts';
 import { fingerprintJson } from './fingerprint.ts';
 import type { PaletteProofCandidateRole, PaletteProofSpec } from '../types/paletteProof.ts';
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
@@ -629,13 +630,29 @@ export function createEmptyAppearanceProfile(): AppearanceProfileV1 {
     };
 }
 
+/** Whether `record` holds a photo saved after the one in `other`, or `other` has none. */
+export function hasNewerStackMatrixPhoto(
+    record: StackMatrixCalibrationV1,
+    other: StackMatrixCalibrationV1
+): boolean {
+    const savedAt = (matrix: StackMatrixCalibrationV1) => Date.parse(matrix.completedAt ?? '') || 0;
+    return savedAt(record) > savedAt(other);
+}
+
 export function upsertStackMatrixCalibration(
     appearance: AppearanceProfileV1 | undefined,
     record: StackMatrixCalibrationV1
 ): AppearanceProfileV1 {
     const current = appearance ?? createEmptyAppearanceProfile();
     const previous = current.stackMatrices?.find((matrix) => matrix.id === record.id);
-    const nextRecord = previous ? { ...record, createdAt: previous.createdAt } : record;
+    // Downloading a board again carries the record it started from. It must not undo a photo
+    // saved in the meantime, here or in another tab.
+    const nextRecord =
+        previous && hasNewerStackMatrixPhoto(previous, record)
+            ? { ...previous, exportedAt: record.exportedAt }
+            : previous
+              ? { ...record, createdAt: previous.createdAt }
+              : record;
     return {
         ...current,
         stackMatrices: retainStackMatrixCalibrations([
@@ -1268,8 +1285,9 @@ function sanitizeStackMatrixFilament(value: unknown): StackMatrixFilamentV1 | nu
     const id = boundedString(value.id, 128);
     const color = boundedString(value.color, 16);
     const name = boundedString(value.name, 256);
-    return id && color && /^#[0-9a-f]{6}$/i.test(color) && name
-        ? { id, color: color.toLowerCase(), name }
+    // Boards made before short colors were expanded can still hold `#rgb`.
+    return id && color && /^#(?:[0-9a-f]{3}){1,2}$/i.test(color) && name
+        ? { id, color: expandShortHex(color).toLowerCase(), name }
         : null;
 }
 

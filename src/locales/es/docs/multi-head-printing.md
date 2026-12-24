@@ -12,7 +12,7 @@ El modo multicabezal reorganiza la pila imprimible elegida por la [pintura autom
 ## Requisitos
 
 - Usa **Pintura automática** con al menos un filamento en su lista y activa el **Modo multicabezal**.
-- Elige **2–8 cabezales** y una **Profundidad de búsqueda**, y pulsa **Crear modelo 3D**. El análisis necesita al menos dos filamentos disponibles para formar una ventana útil.
+- Elige **2–8 cabezales** y una **Profundidad de búsqueda**, y pulsa **Generar modelo 3D**. El análisis necesita al menos dos filamentos disponibles para formar una ventana útil.
 
 Al activar el modo multicabezal se desactivan **Pintura plana** y **Pilas por región**, y al activar cualquiera de las dos se desactiva el modo multicabezal. Calibra los filamentos que realmente tienes; consulta [Teoría de calibración](calibration-theory). El modo, el número de cabezales y la profundidad de búsqueda se recuerdan entre sesiones. Vuelve a crear el modelo tras cambiar los datos.
 
@@ -53,7 +53,7 @@ La agrupación de colores se guarda en cuanto la cambias, antes de construir. Re
 
 ## Programa de cabezales y exportación
 
-Tras crear el modelo correctamente, la vista previa muestra el color simulado asignado a cada región. **Colores físicos** muestra el filamento real. Abre las **Instrucciones de impresión** y sigue el **Programa de cabezales**:
+Tras crear el modelo correctamente, la vista previa muestra el color simulado asignado a cada región. **Colores de filamento** muestra el filamento real. Abre las **Instrucciones de impresión** y sigue el **Programa de cabezales**:
 
 - Antes de imprimir, carga cada filamento indicado en su cabezal numerado. Deja sin usar los cabezales marcados como **VACÍO**.
 - En cada punto de control de capa indicado, recarga solo los cabezales marcados. Las cargas sin cambios se mantienen; no todos los límites de ventana requieren una pausa.
@@ -62,7 +62,7 @@ Tras crear el modelo correctamente, la vista previa muestra el color simulado as
 
 ![Tres cabezales mantienen los filamentos sin cambios entre fases; solo las cargas modificadas requieren recargas manuales.](02_nozzle_swap_schedule.svg)
 
-Usa una impresora multicabezal compatible. El 3MF solo incluye un perfil de impresora genérico, así que selecciona tu impresora en el laminador antes de laminar, por ejemplo **Snapmaker U1** en Snapmaker Orca. Antes de imprimir, comprueba en el laminador la asignación de cabezales, las alturas de la primera capa y las capas normales y la gestión de pausas. Un punto de control puede requerir recargar varios cabezales.
+Usa una impresora multicabezal compatible. El 3MF solo incluye un perfil de impresora genérico, así que selecciona tu impresora en el laminador antes de laminar, por ejemplo **Snapmaker U1** en Snapmaker Orca. Antes de imprimir, comprueba en el laminador la asignación de cabezales, las alturas de la primera capa y las capas normales y la gestión de pausas. Un punto de control puede requerir recargar varios cabezales. Un [perfil de impresión](3d-mode#print-profiles) puede seleccionarla por ti.
 
 Las impresiones de calibración usan el mismo número de cabezales. Consulta [Flujos de calibración](calibration-workflows) para los lotes de distancia de ocultación, el programa de cabezales de la prueba de paleta y el límite de filamentos de la matriz de apilamientos.
 

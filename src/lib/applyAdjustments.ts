@@ -1,8 +1,9 @@
 // Image adjustments utility applying a set of sliders to ImageData.
-// Each adjustment key corresponds to the sliderDefs keys.
+// Each adjustment key corresponds to the sliderDefs keys, or to the style preset that runs after them.
 // Returns a new ImageData instance (does not mutate source).
 
 import { srgbLuma } from './colorSpace.ts';
+import { applyImageStyle, readImageStyle } from './imageStyles.ts';
 
 export interface Adjustments {
     [key: string]: number;
@@ -23,11 +24,22 @@ const DEFAULTS: Record<string, number> = {
     clarity: 0,
 };
 
-export function isAllDefault(adj: Adjustments): boolean {
+function slidersAtDefault(adj: Adjustments): boolean {
     for (const k in DEFAULTS) {
         if ((adj[k] ?? DEFAULTS[k]) !== DEFAULTS[k]) return false;
     }
     return true;
+}
+
+/** No slider moved and no style on. */
+export function isAllDefault(adj: Adjustments): boolean {
+    return slidersAtDefault(adj) && !readImageStyle(adj);
+}
+
+/** Whether two sets of adjustments change an image the same way; a missing one is at its default. */
+export function sameAdjustments(a: Adjustments, b: Adjustments): boolean {
+    const value = (adj: Adjustments, key: string) => adj[key] ?? DEFAULTS[key];
+    return [...Object.keys(a), ...Object.keys(b)].every((key) => value(a, key) === value(b, key));
 }
 
 // Fast RGB <-> HSL helpers (H in [0,360), S/L in [0,1])
@@ -145,7 +157,19 @@ export function applyAdjustments(
         ? scratch.output.subarray(0, sdata.length)
         : new Uint8ClampedArray(sdata.length);
     out.set(sdata);
+    if (!slidersAtDefault(adjustments)) applySliders(out, w, h, adjustments, scratch);
+    const style = readImageStyle(adjustments);
+    if (style) applyImageStyle(out, style);
+    return new ImageData(out, w, h);
+}
 
+function applySliders(
+    out: Uint8ClampedArray,
+    w: number,
+    h: number,
+    adjustments: Adjustments,
+    scratch?: AdjustmentScratch
+) {
     const exposure = adjustments.exposure ?? 0; // stops
     const exposureMul = Math.pow(2, exposure);
     const contrast = (adjustments.contrast ?? 0) / 100; // -1..1 roughly
@@ -267,8 +291,6 @@ export function applyAdjustments(
         out[i + 2] = b;
         // alpha unchanged
     }
-
-    return new ImageData(out, w, h);
 }
 
 export { DEFAULTS as ADJUSTMENT_DEFAULTS };

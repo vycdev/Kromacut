@@ -13,11 +13,11 @@ Questa guida segue un progetto tipico dal caricamento all’esportazione.
 
 Senza un’immagine caricata, la vista 2D mostra un’area di rilascio. Trascinaci un’immagine o fai clic su **Scegli immagine**. Per esplorare prima, fai clic su **Prova un esempio** per caricare il logo di Kromacut. In seguito, il pulsante **Scegli file** nella barra dell’anteprima avvia un nuovo progetto con un’altra immagine. Se l’immagine attuale o la sua cronologia di annullamento ha modifiche non salvate, Kromacut chiede prima se scegliere **Salva progetto…**, **Non salvare** o **Annulla**.
 
-Dopo il caricamento, usa la rotella per ingrandire e trascina per spostare la vista. Il pulsante della scacchiera rende più riconoscibili le aree trasparenti.
+Dopo il caricamento, usa la rotella per ingrandire e trascina per spostare la vista. Se l’immagine ha parti trasparenti, dietro compare una scacchiera. Il pulsante dello sfondo la cambia in bianco, nero o neutro.
 
 ## Regolare l’immagine
 
-In **2D**, usa **Regolazioni** prima di ridurre i colori. Esposizione, contrasto, luci, ombre, bianchi, neri, saturazione, vividezza, tonalità, temperatura, tinta e chiarezza possono cambiare i colori trovati dagli strumenti della tavolozza.
+In **2D**, usa **Regolazioni** prima di ridurre i colori. Esposizione, contrasto, luci, ombre, bianchi, neri, saturazione, vividezza, tonalità, temperatura, tinta e chiarezza possono cambiare i colori trovati dagli strumenti della tavolozza. Uno **Stile** in alto, come **Seppia**, ricolora tutta l’immagine con un clic.
 
 Fai clic su **Applica** nel pannello Regolazioni per incorporare l’aspetto corrente prima di ridurre colori, generare geometria o scaricare. Le regolazioni live sono solo un’anteprima, non una sorgente aggiornata. Vedi [Regolazioni dell’immagine](image-adjustments) per esempi prima/dopo e ripristino.
 
@@ -27,7 +27,7 @@ Se l’immagine è molto più grande del dettaglio da stampare, usa **Ridimensio
 
 ## Ridurre i colori
 
-In **Impostazioni di quantizzazione**:
+In **Riduci i colori**:
 
 1. Lascia **Tavolozza** su **Automatico**, salvo che tu abbia una tavolozza specifica.
 2. Parti da **Numero di colori** a **16**. Riducilo per meno regioni sorgente o aumentalo se manca dettaglio. Nella pittura automatica non è il numero di bobine o cambi.
@@ -38,18 +38,18 @@ Esamina **Colori dell’immagine**. Passa sopra un campione per vedere dove è u
 
 ## Rimuovere dithering o pulire
 
-Se rimangono puntini isolati, usa **Rimuovi dithering** come passaggio di pulizia. È utile perché singoli pixel dispersi possono diventare singoli pezzetti di geometria 3D.
+Se rimangono puntini isolati, usa **Rimozione dithering** come passaggio di pulizia. È utile perché singoli pixel dispersi possono diventare singoli pezzetti di geometria 3D.
 
-Parti dai valori predefiniti di **Peso** e **Passaggi**, poi **Applica**. Aumenta i passaggi solo se dopo uno restano troppi pixel isolati.
+Parti dai valori predefiniti di **Intensità** e **Passate**, poi **Applica**. Aumenta le passate solo se dopo una restano troppi pixel isolati.
 
 Per verificare se linee sottili e piccole zone sono abbastanza larghe da stampare, apri l’**Anteprima per dimensione dell'ugello**. Lì **Unisci zone strette** assegna un colore vicino alle zone troppo strette per la larghezza di linea. Vedi [Anteprima per dimensione dell'ugello](dedithering-cleanup#nozzle-size-preview).
 
 ## Attivare la modalità 3D
 
-Fai clic su **3D**. Imposta prima i parametri essenziali:
+Fai clic su **Modello 3D**. Imposta prima i parametri essenziali:
 
 - **Dimensione pixel** controlla larghezza e profondità fisiche di ogni pixel.
-- **Altezza strato** deve corrispondere allo slicer.
+- **Altezza dello strato** deve corrispondere allo slicer.
 - **Primo strato** deve corrispondere alla relativa impostazione dello slicer.
 - **Mesh levigata** può ammorbidire confini collegati tra colori.
 
@@ -66,16 +66,16 @@ Per una prima prova:
 1. Aggiungi i filamenti che userai davvero. Se l’elenco è vuoto, puoi invece scaricare da lì un profilo della community, poi rimuovere i colori che non possiedi. **Aggiungi filamenti per creare**, in cima alla barra laterale, apre lo stesso elenco. Vedi [Profili della community](auto-paint#community-profiles).
 2. Imposta ogni colore il più accuratamente possibile.
 3. Imposta **HD**. Fai clic sul chip di stato del filamento: **Stima HD dal colore** va bene per sperimentare e **Converti da TD…** converte una TD convenzionale (≈10 volte HD); valori calibrati danno in genere i risultati migliori.
-4. Lascia inizialmente **Altezza massima** su **Automatico**.
-5. Attiva **Corrispondenza colori avanzata** se mancano colori importanti o vuoi cercare un ordine migliore.
+4. Lascia inizialmente **Altezza massima** su **Auto**.
+5. Lascia attiva **Corrispondenza colori avanzata** con **Dettaglio** su **Mantieni sfumature**. Prova **Colori più vicini** se i colori esatti contano più delle sfumature, o **Separazione dei colori** per loghi e scritte.
 
 Dopo il calcolo, verifica transizioni e affidabilità prima di esportare. Una bassa affidabilità indica spesso un colore utile mancante, HD da calibrare o altezza massima troppo restrittiva.
 
 ## Generare ed esportare
 
-Fai clic su **Crea modello 3D**. Quando appare, usa **Anteprima strati** per vedere la costruzione dal basso verso l’alto.
+Fai clic su **Crea modello 3D**. Quando appare, usa **Anteprima degli strati** per vedere la costruzione dal basso verso l’alto.
 
-Apri il menu di download e scegli **Scarica STL** o **Scarica 3MF**. Copia le **Istruzioni di stampa** per conservare colore iniziale, strati di cambio e impostazioni consigliate.
+Dopo la creazione, **Scarica 3MF** prende il posto di **Crea modello 3D** finché non cambi un’impostazione. Per un STL, apri il menu di download nella barra dell’anteprima e scegli **Scarica STL**. Copia le **Istruzioni di stampa** per conservare colore iniziale, strati di cambio e impostazioni consigliate.
 
 Nell’app desktop, **Apri nello slicer** nello stesso menu esporta il 3MF e lo apre direttamente nello slicer. Se salvi uno slicer specifico anziché **Predefinita di sistema**, la voce di menu ne mostra il nome, ad esempio **Apri in Bambu Studio**. Vedi [Salvare e annullare](generating-exporting-output#saving-and-cancelling).
 

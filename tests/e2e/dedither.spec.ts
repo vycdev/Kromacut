@@ -3,10 +3,13 @@ import { readFileSync } from 'node:fs';
 import { openWithSample } from './helpers/sampleImage';
 import {
     currentSize,
-    enableExperimentalWasm,
+    setWasmEnabled,
     encodedCanvasDigests,
+    imageToolsApply,
     installEncodedCanvasDigests,
+    undoButton,
 } from './helpers/workspace';
+import { makeRectsPngFile } from './helpers/testImages';
 
 const { goldens } = JSON.parse(readFileSync('tests/assets/dedither-goldens.json', 'utf8')) as {
     goldens: Record<string, string>;
@@ -67,7 +70,7 @@ test('@smoke a dedither started in 2D still commits after switching to 3D', asyn
                     const overall = document.querySelector('[role="progressbar"]');
                     if (Number(overall?.getAttribute('aria-valuenow')) >= 30) {
                         const tab = Array.from(document.querySelectorAll('button')).find(
-                            (button) => button.textContent === '3D'
+                            (button) => button.getAttribute('aria-label') === '3D model'
                         )!;
                         tab.click();
                         resolve();
@@ -79,18 +82,57 @@ test('@smoke a dedither started in 2D still commits after switching to 3D', asyn
             })
     );
     await expect.poll(async () => (await encodedCanvasDigests(page)).length).toBe(1);
-    await page.getByRole('button', { name: '2D', exact: true }).click();
+    await page.getByRole('button', { name: '2D image', exact: true }).click();
     await expect(page.getByTestId('dedither-apply')).toBeEnabled();
     expect((await encodedCanvasDigests(page))[0]).toBe(goldens['rocco w4 p3']);
     await expect(currentSize(page)).toContainText('1000 × 835');
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
 });
 
-/** Turns on experimental WebAssembly in Settings and loads Rocco. */
-async function roccoWithWasm(page: Page) {
+test('@smoke dedither bakes the live adjustments in once and resets their sliders', async ({
+    page,
+}) => {
     await openWithSample(page);
     await expect(currentSize(page)).toContainText('1024 × 1024');
-    await enableExperimentalWasm(page);
+    // One flat gray, which Dedither itself leaves alone.
+    await page
+        .getByTestId('image-file-input')
+        .setInputFiles(
+            await makeRectsPngFile(page, 'gray.png', 48, 48, [[0, 0, 48, 48, '#505050']])
+        );
+    await expect(currentSize(page)).toContainText('48 × 48');
+    await expect(imageToolsApply(page)).toBeEnabled();
+    const center = () =>
+        page
+            .getByTestId('image-dropzone')
+            .locator('canvas')
+            .first()
+            .evaluate((canvas: HTMLCanvasElement) => [
+                ...canvas
+                    .getContext('2d')!
+                    .getImageData(canvas.width >> 1, canvas.height >> 1, 1, 1).data,
+            ]);
+    await expect.poll(center).toEqual([80, 80, 80, 255]);
+    const exposure = page.getByRole('slider', { name: 'Exposure', exact: true });
+    await exposure.focus();
+    for (let i = 0; i < 5; i++) await exposure.press('PageUp');
+    await exposure.press('Tab');
+    await expect.poll(async () => (await center())[0]).toBeGreaterThan(80);
+    const adjusted = await center();
+
+    await page.getByTestId('dedither-apply').click();
+    await expect(undoButton(page)).toBeEnabled();
+    await expect(imageToolsApply(page)).toBeEnabled();
+    // The image looks as it did in the preview: not brightened a second time.
+    await expect(exposure).toHaveAttribute('aria-valuenow', '0');
+    await expect.poll(center).toEqual(adjusted);
+    await undoButton(page).click();
+    await expect.poll(center).toEqual([80, 80, 80, 255]);
+});
+
+async function openRocco(page: Page) {
+    await openWithSample(page);
+    await expect(currentSize(page)).toContainText('1024 × 1024');
     await page.getByTestId('image-file-input').setInputFiles('tests/assets/rocco__source.png');
     await expect(currentSize(page)).toContainText('1000 × 835');
 }
@@ -102,7 +144,9 @@ async function dedither(page: Page) {
     return (await encodedCanvasDigests(page))[0];
 }
 
-test('@smoke experimental WebAssembly dedithers to the same pinned result', async ({ page }) => {
+test('@smoke dedither uses WebAssembly unless it is turned off, with the same pinned result', async ({
+    page,
+}) => {
     const wasmRequests: string[] = [];
     const warnings: string[] = [];
     page.on('request', (request) => {
@@ -111,12 +155,20 @@ test('@smoke experimental WebAssembly dedithers to the same pinned result', asyn
     page.on('console', (message) => {
         if (message.type() === 'warning') warnings.push(message.text());
     });
-    await roccoWithWasm(page);
+    await openRocco(page);
     // The kernels are only fetched once a dedither asks for them.
     expect(wasmRequests).toEqual([]);
     expect(await dedither(page)).toBe(goldens['rocco w4 p1']);
     expect(wasmRequests).toHaveLength(1);
     expect(warnings.filter((text) => text.includes('Dedither'))).toEqual([]);
+
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await setWasmEnabled(page, false);
+    await expect(page.getByTestId('dedither-apply')).toBeEnabled();
+    await page.getByTestId('dedither-apply').click();
+    await expect.poll(async () => (await encodedCanvasDigests(page)).length).toBe(2);
+    expect((await encodedCanvasDigests(page))[1]).toBe(goldens['rocco w4 p1']);
+    expect(wasmRequests).toHaveLength(1);
 });
 
 test('@smoke dedither falls back to JavaScript when WebAssembly fails to load', async ({
@@ -129,7 +181,7 @@ test('@smoke dedither falls back to JavaScript when WebAssembly fails to load', 
             message.type() === 'warning' &&
             message.text().startsWith('Dedither used JavaScript instead of WebAssembly')
     );
-    await roccoWithWasm(page);
+    await openRocco(page);
     expect(await dedither(page)).toBe(goldens['rocco w4 p1']);
     expect((await warning).text()).toContain('404');
 });
@@ -137,7 +189,7 @@ test('@smoke dedither falls back to JavaScript when WebAssembly fails to load', 
 test('@smoke dedither falls back to JavaScript when the WebAssembly download stalls', async ({
     page,
 }) => {
-    // Never answer: the loader gives up after 10 s and the job runs in JavaScript.
+    // Never answer: the loader gives up after 3 s and the job runs in JavaScript.
     await page.route('**/*.wasm', () => {});
     const warning = page.waitForEvent('console', {
         predicate: (message) =>
@@ -145,9 +197,11 @@ test('@smoke dedither falls back to JavaScript when the WebAssembly download sta
             message.text().startsWith('Dedither used JavaScript instead of WebAssembly'),
         timeout: 60_000,
     });
-    await roccoWithWasm(page);
+    await openRocco(page);
     await page.getByTestId('dedither-apply').click();
-    await expect.poll(async () => (await encodedCanvasDigests(page)).length, { timeout: 60_000 }).toBe(1);
+    await expect
+        .poll(async () => (await encodedCanvasDigests(page)).length, { timeout: 60_000 })
+        .toBe(1);
     expect((await encodedCanvasDigests(page))[0]).toBe(goldens['rocco w4 p1']);
     expect((await warning).text()).toContain('timed out');
 });

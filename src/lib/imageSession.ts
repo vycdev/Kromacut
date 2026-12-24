@@ -9,12 +9,21 @@
  * transaction, so storage never holds images that left the undo stack.
  */
 import {
+    emptyStore,
     IMAGE_BLOB_STORE,
     IMAGE_SESSION_STORE,
     openKromacutDb,
     requestResult,
     transactionDone,
 } from './kromacutDb.ts';
+import {
+    isChecksum,
+    isPendingStep,
+    readHistoryOp,
+    readTextTouchUp,
+    type StepDescriptor,
+} from './historySteps.ts';
+import type { ImportantArea } from './importantArea.ts';
 
 export const IMAGE_SESSION_VERSION = 1;
 const SESSION_KEY = 'current';
@@ -34,6 +43,30 @@ export type ImageEntryKind = 'import' | 'edit';
 export interface StoredImageEntry {
     kind: ImageEntryKind;
     blob: Blob;
+    /** The important area over the image; missing when nothing is marked. */
+    area?: ImportantArea;
+}
+
+/**
+ * An opened project's undo or redo step that has not been rebuilt: how to make its image from the
+ * step before it, and the checksum of that image.
+ */
+export interface StoredStepEntry {
+    kind: 'step';
+    step: StepDescriptor;
+    checksum: string;
+    area?: ImportantArea;
+}
+
+/** What an image session keeps of the project around the image; other storage has the rest. */
+export interface RecoveredProject {
+    name: string;
+    /** The project had changes that no project file has. */
+    unsaved: boolean;
+    /** It came from a project file, so its settings are not the saved defaults. */
+    opened: boolean;
+    /** Its `ProjectState`; only the adjustments unless `opened`. */
+    state: unknown;
 }
 
 export interface StoredImageSession {
@@ -42,18 +75,21 @@ export interface StoredImageSession {
     past: string[];
     future: string[];
     savedAt: number;
+    /** Missing in sessions of earlier versions, which ignore it. */
+    project?: RecoveredProject;
 }
 
 export interface RecoveredImageEntry {
     id: string;
     /** Null for the starter image. */
-    entry: StoredImageEntry | null;
+    entry: StoredImageEntry | StoredStepEntry | null;
 }
 
 export interface RecoveredImageSession {
-    current: RecoveredImageEntry;
+    current: { id: string; entry: StoredImageEntry };
     past: RecoveredImageEntry[];
     future: RecoveredImageEntry[];
+    project?: RecoveredProject;
     /** The stored record as read, so a later discard can check it is unchanged. */
     record?: unknown;
 }
@@ -67,7 +103,8 @@ export interface ImageHistorySnapshot {
 /**
  * The part of the history worth recovering, or null when there is nothing to
  * recover: no image (the user cleared it) or the starter image. Redo pops from
- * the end of `future`, so both sides keep their entries nearest the current image.
+ * the end of `future`, so both sides keep their entries nearest the current image. Undo steps that
+ * have not been rebuilt also keep the image they are made from.
  */
 export function planImageSessionSnapshot(
     imageSrc: string | null,
@@ -77,12 +114,21 @@ export function planImageSessionSnapshot(
     maxHistory = MAX_RECOVERED_HISTORY
 ): ImageHistorySnapshot | null {
     if (!imageSrc || imageSrc === starterSrc) return null;
-    const keep = (list: readonly string[]) => (maxHistory > 0 ? list.slice(-maxHistory) : []);
-    return { current: imageSrc, past: keep(past), future: keep(future) };
+    if (maxHistory <= 0) return { current: imageSrc, past: [], future: [] };
+    let start = Math.max(0, past.length - maxHistory);
+    while (start > 0 && isPendingStep(past[start])) start--;
+    return { current: imageSrc, past: past.slice(start), future: future.slice(-maxHistory) };
 }
 
 function isIdList(value: unknown): value is string[] {
     return Array.isArray(value) && value.every((id) => typeof id === 'string' && id.length > 0);
+}
+
+function parseRecoveredProject(value: unknown): RecoveredProject | undefined {
+    if (!value || typeof value !== 'object') return undefined;
+    const { name, unsaved, opened, state } = value as Record<string, unknown>;
+    if (typeof name !== 'string' || typeof unsaved !== 'boolean') return undefined;
+    return { name, unsaved, opened: opened === true, state };
 }
 
 export function parseImageSessionRecord(value: unknown): StoredImageSession | null {
@@ -97,12 +143,14 @@ export function parseImageSessionRecord(value: unknown): StoredImageSession | nu
     ) {
         return null;
     }
+    const project = parseRecoveredProject(record.project);
     return {
         version: IMAGE_SESSION_VERSION,
         current: record.current,
         past: record.past,
         future: record.future,
         savedAt: typeof record.savedAt === 'number' ? record.savedAt : 0,
+        ...(project ? { project } : {}),
     };
 }
 
@@ -111,7 +159,7 @@ export function parseImageSessionRecord(value: unknown): StoredImageSession | nu
  * them in ephemeral sessions (Safari private windows, some embedded views), so
  * there the encoded bytes are stored instead.
  */
-type StoredImageRecord =
+export type StoredImageRecord =
     | StoredImageEntry
     | {
           kind: ImageEntryKind;
@@ -119,12 +167,39 @@ type StoredImageRecord =
           type: string;
           name?: string;
           lastModified?: number;
+          area?: ImportantArea;
       };
+
+/** How a step that has not been rebuilt is stored: the few pixels it changed as bytes. */
+type StoredStepRecord = Omit<StoredStepEntry, 'step'> & {
+    step:
+        | Extract<StepDescriptor, { kind: 'op' }>
+        | (Omit<Extract<StepDescriptor, { kind: 'patch' }>, 'image'> & {
+              bytes: ArrayBuffer;
+              type: string;
+          });
+};
+
+/** A stored area, unless its runs don't fit the image size it names. */
+function parseStoredArea(value: unknown): ImportantArea | undefined {
+    if (!value || typeof value !== 'object') return undefined;
+    const { width, height, runs } = value as Partial<ImportantArea>;
+    if (!width || !height || !(runs instanceof Uint32Array) || !runs.length || runs.length % 2)
+        return undefined;
+    let end = -1;
+    for (let i = 0; i < runs.length; i += 2) {
+        if (runs[i] <= end || !runs[i + 1]) return undefined;
+        end = runs[i] + runs[i + 1];
+    }
+    return end <= width * height ? { width, height, runs } : undefined;
+}
 
 export function parseStoredImageEntry(value: unknown): StoredImageEntry | null {
     if (!value || typeof value !== 'object' || typeof Blob === 'undefined') return null;
     const entry = value as Record<string, unknown>;
     if (entry.kind !== 'import' && entry.kind !== 'edit') return null;
+    const storedArea = parseStoredArea(entry.area);
+    const area = storedArea ? { area: storedArea } : {};
     if (entry.bytes instanceof ArrayBuffer && entry.bytes.byteLength > 0) {
         const type = typeof entry.type === 'string' ? entry.type : '';
         const blob =
@@ -135,27 +210,71 @@ export function parseStoredImageEntry(value: unknown): StoredImageEntry | null {
                           typeof entry.lastModified === 'number' ? entry.lastModified : undefined,
                   })
                 : new Blob([entry.bytes], { type });
-        return { kind: entry.kind, blob };
+        return { kind: entry.kind, blob, ...area };
     }
     if (!(entry.blob instanceof Blob) || entry.blob.size === 0) return null;
-    return { kind: entry.kind, blob: entry.blob };
+    return { kind: entry.kind, blob: entry.blob, ...area };
 }
 
+function parseStoredStepEntry(value: unknown): StoredStepEntry | null {
+    const entry = value as Partial<StoredStepRecord> | undefined;
+    if (entry?.kind !== 'step' || !entry.step || !isChecksum(entry.checksum)) return null;
+    const { step, checksum } = entry;
+    const storedArea = parseStoredArea(entry.area);
+    const area = storedArea ? { area: storedArea } : {};
+    if (step.kind === 'op') {
+        const op = readHistoryOp(step.op);
+        return op && { kind: 'step', step: { kind: 'op', op }, checksum, ...area };
+    }
+    const { kind, x, y, bytes, type } = step;
+    if (kind !== 'patch' || !(bytes instanceof ArrayBuffer) || !bytes.byteLength) return null;
+    if (!Number.isInteger(x) || !Number.isInteger(y)) return null;
+    const text = readTextTouchUp(step.text);
+    return {
+        kind: 'step',
+        step: {
+            kind,
+            x,
+            y,
+            image: new Blob([bytes], { type }),
+            ...(text ? { text } : {}),
+            ...(step.mark ? { mark: true } : {}),
+        },
+        checksum,
+        ...area,
+    };
+}
+
+const PROBE_KEY = '__blob-probe';
+/**
+ * WebKit keeps each Blob in a numbered file, and versions up to 4.5.0 left some of those behind, not
+ * always under the next number. Each Blob of the probe takes one number and frees it again.
+ */
+const PROBE_BLOBS = 64;
 let blobStorageProbe: Promise<boolean> | null = null;
 
-/** Whether this database accepts Blob values; probed once with a tiny Blob. */
+/** Whether this database accepts Blob values; probed once with tiny Blobs. */
 function canStoreBlobs(db: IDBDatabase): Promise<boolean> {
     if (!blobStorageProbe) {
         blobStorageProbe = new Promise<boolean>((resolve) => {
             try {
-                const transaction = db.transaction(IMAGE_BLOB_STORE, 'readwrite');
-                const store = transaction.objectStore(IMAGE_BLOB_STORE);
-                const probe = store.put(new Blob([new Uint8Array(1)]), '__blob-probe');
+                const open = () =>
+                    db.transaction(IMAGE_BLOB_STORE, 'readwrite').objectStore(IMAGE_BLOB_STORE);
+                const store = open();
+                const probe = store.put(
+                    Array.from({ length: PROBE_BLOBS }, () => new Blob([new Uint8Array(1)])),
+                    PROBE_KEY
+                );
                 probe.onerror = (event) => event.preventDefault();
-                store.delete('__blob-probe');
-                transaction.oncomplete = () => resolve(probe.error === null);
-                transaction.onerror = () => resolve(false);
-                transaction.onabort = () => resolve(false);
+                store.transaction.oncomplete = () => {
+                    resolve(probe.error === null);
+                    // Not in the same transaction as the put: WebKit (Safari, the macOS and Linux
+                    // apps) then leaves the probe's file behind, and a later image that gets the
+                    // same file name keeps that file instead of its own.
+                    if (probe.error === null) open().delete(PROBE_KEY);
+                };
+                store.transaction.onerror = () => resolve(false);
+                store.transaction.onabort = () => resolve(false);
             } catch {
                 resolve(false);
             }
@@ -164,24 +283,36 @@ function canStoreBlobs(db: IDBDatabase): Promise<boolean> {
     return blobStorageProbe;
 }
 
-async function toStoredRecord(
-    entry: StoredImageEntry,
-    asBytes: boolean
-): Promise<StoredImageRecord> {
-    if (!asBytes) return entry;
-    const file = entry.blob instanceof File ? entry.blob : null;
+/** An image stored as its encoded bytes instead of a Blob. */
+export function byteRecord({ kind, blob, area }: StoredImageEntry, bytes: ArrayBuffer) {
+    const file = blob instanceof File ? blob : null;
     return {
-        kind: entry.kind,
-        bytes: await entry.blob.arrayBuffer(),
-        type: entry.blob.type,
+        kind,
+        bytes,
+        type: blob.type,
         ...(file ? { name: file.name, lastModified: file.lastModified } : {}),
+        ...(area ? { area } : {}),
     };
+}
+
+async function toStoredRecord(
+    entry: StoredImageEntry | StoredStepEntry,
+    asBytes: boolean
+): Promise<StoredImageRecord | StoredStepRecord> {
+    if (entry.kind === 'step') {
+        const { step } = entry;
+        if (step.kind === 'op') return { ...entry, step };
+        const { image, ...patch } = step;
+        return { ...entry, step: { ...patch, bytes: await image.arrayBuffer(), type: image.type } };
+    }
+    return asBytes ? byteRecord(entry, await entry.blob.arrayBuffer()) : entry;
 }
 
 /**
  * Resolves the record's ids to stored snapshots. A missing or unreadable
  * current image makes the whole record unusable; missing history steps are
- * dropped so the rest of the undo stack still works.
+ * dropped so the rest of the undo stack still works. So are steps that have not
+ * been rebuilt and are made from a missing one.
  */
 export function resolveImageSession(
     record: StoredImageSession,
@@ -189,14 +320,27 @@ export function resolveImageSession(
 ): RecoveredImageSession | null {
     const resolve = (id: string): RecoveredImageEntry | null => {
         if (id === STARTER_IMAGE_ID) return { id, entry: null };
-        const entry = parseStoredImageEntry(entries.get(id));
+        const value = entries.get(id);
+        const entry = parseStoredImageEntry(value) ?? parseStoredStepEntry(value);
         return entry ? { id, entry } : null;
     };
-    const current = resolve(record.current);
-    if (!current || current.entry === null) return null;
-    const list = (ids: string[]) =>
-        ids.map(resolve).filter((entry): entry is RecoveredImageEntry => entry !== null);
-    return { current, past: list(record.past), future: list(record.future) };
+    const current = parseStoredImageEntry(entries.get(record.current));
+    if (!current) return null;
+    /** `ids` in the order the steps were made; `based` when an image comes before the first. */
+    const list = (ids: string[], based: boolean) => {
+        const kept: RecoveredImageEntry[] = [];
+        for (const step of ids.map(resolve)) {
+            if (step?.entry?.kind !== 'step') based = step !== null;
+            if (step && based) kept.push(step);
+        }
+        return kept;
+    };
+    return {
+        current: { id: record.current, entry: current },
+        past: list(record.past, false),
+        future: list([...record.future].reverse(), true).reverse(),
+        ...(record.project ? { project: record.project } : {}),
+    };
 }
 
 async function readStoredSession(): Promise<RecoveredImageSession | null> {
@@ -292,13 +436,26 @@ export async function canStoreImageSession(): Promise<boolean> {
     return (await openKromacutDb()) !== null;
 }
 
+/** Writes that have not finished. One that waits for its events never does once the page closes. */
+const unfinished = new Set<IDBTransaction>();
+
+/** Starts a write that `writeClosingImageSession` may cancel. */
+function startWrite(db: IDBDatabase, stores: string | string[]) {
+    const transaction = db.transaction(stores, 'readwrite');
+    unfinished.add(transaction);
+    const done = transactionDone(transaction).finally(() => unfinished.delete(transaction));
+    return { transaction, done };
+}
+
 /** Stores one snapshot in its own transaction, so only one copy is in flight at a time. */
-export async function storeImageEntry(id: string, entry: StoredImageEntry): Promise<void> {
+export async function storeImageEntry(
+    id: string,
+    entry: StoredImageEntry | StoredStepEntry
+): Promise<void> {
     const db = await openKromacutDb();
     if (!db) throw new Error('IndexedDB is unavailable');
     const record = await toStoredRecord(entry, !(await canStoreBlobs(db)));
-    const transaction = db.transaction(IMAGE_BLOB_STORE, 'readwrite');
-    const done = transactionDone(transaction);
+    const { transaction, done } = startWrite(db, IMAGE_BLOB_STORE);
     transaction.objectStore(IMAGE_BLOB_STORE).put(record, id);
     await done;
 }
@@ -322,9 +479,23 @@ export class SupersededImageSaveError extends Error {
     }
 }
 
+const sessionRecord = (
+    snapshot: ImageHistorySnapshot,
+    project: RecoveredProject | undefined
+): StoredImageSession => ({
+    version: IMAGE_SESSION_VERSION,
+    ...snapshot,
+    savedAt: Date.now(),
+    ...(project ? { project } : {}),
+});
+
 export async function writeImageSession(
     snapshot: ImageHistorySnapshot,
-    stillCurrent: () => boolean = () => true
+    stillCurrent: () => boolean = () => true,
+    /** Read as the record is written, so it is never older than `updateStoredProject` calls. */
+    project: () => RecoveredProject | undefined = () => undefined,
+    /** Leaves a session that is stored by then alone. */
+    onlyIfEmpty = false
 ): Promise<void> {
     const db = await openKromacutDb();
     if (!db) throw new Error('IndexedDB is unavailable');
@@ -334,13 +505,19 @@ export async function writeImageSession(
             (id) => id !== STARTER_IMAGE_ID
         )
     );
-    const transaction = db.transaction([IMAGE_SESSION_STORE, IMAGE_BLOB_STORE], 'readwrite');
-    const done = transactionDone(transaction);
+    const { transaction, done } = startWrite(db, [IMAGE_SESSION_STORE, IMAGE_BLOB_STORE]);
     const blobs = transaction.objectStore(IMAGE_BLOB_STORE);
     let missing = false;
     let superseded = false;
+    let taken = false;
+    const existing = transaction.objectStore(IMAGE_SESSION_STORE).count(SESSION_KEY);
     const keysRequest = blobs.getAllKeys();
     keysRequest.onsuccess = () => {
+        if (onlyIfEmpty && existing.result > 0) {
+            taken = true;
+            transaction.abort();
+            return;
+        }
         // Checked inside the transaction: a Remove image made while it waited wins.
         if (!stillCurrent()) {
             superseded = true;
@@ -357,19 +534,80 @@ export async function writeImageSession(
         for (const key of keys) {
             if (typeof key !== 'string' || !kept.has(key)) blobs.delete(key);
         }
-        const record: StoredImageSession = {
-            version: IMAGE_SESSION_VERSION,
-            ...snapshot,
-            savedAt: Date.now(),
-        };
-        transaction.objectStore(IMAGE_SESSION_STORE).put(record, SESSION_KEY);
+        transaction
+            .objectStore(IMAGE_SESSION_STORE)
+            .put(sessionRecord(snapshot, project()), SESSION_KEY);
     };
     try {
         await done;
     } catch (error) {
+        if (taken) return;
         if (superseded) throw new SupersededImageSaveError();
         throw missing ? new MissingImageSnapshotError() : error;
     }
+}
+
+/**
+ * Changes only the project of the stored session, and only while its image is `current` and all its
+ * steps are `known`: the session of another tab must stay.
+ */
+export async function updateStoredProject(
+    current: string,
+    known: ReadonlySet<string>,
+    project: RecoveredProject
+): Promise<void> {
+    const db = await openKromacutDb();
+    if (!db) return;
+    const { transaction, done } = startWrite(db, IMAGE_SESSION_STORE);
+    const store = transaction.objectStore(IMAGE_SESSION_STORE);
+    const request = store.get(SESSION_KEY);
+    request.onsuccess = () => {
+        const record = parseImageSessionRecord(request.result);
+        if (
+            record?.current === current &&
+            [...record.past, ...record.future].every(
+                (id) => id === STARTER_IMAGE_ID || known.has(id)
+            )
+        ) {
+            store.put({ ...request.result, project }, SESSION_KEY);
+        }
+    };
+    await done;
+}
+
+/**
+ * The largest image `writeClosingImageSession` can store. Chromium never finishes a write with a
+ * Blob, or with a value over 1 MB, which it turns into one, once the page is closing.
+ */
+export const MAX_CLOSING_IMAGE_BYTES = 1_000_000;
+
+/**
+ * Stores the session as the page closes, with its new snapshots in `entries`. A closing page gets
+ * no more IndexedDB events, so all of it goes into one transaction that is committed at once. A save
+ * still under way would hold that up and be lost with it, so it is canceled first. Snapshots the
+ * record no longer lists stay until the next save.
+ */
+export async function writeClosingImageSession(
+    snapshot: ImageHistorySnapshot,
+    entries: ReadonlyMap<string, StoredImageRecord>,
+    project?: RecoveredProject
+): Promise<void> {
+    const db = await openKromacutDb();
+    if (!db || !(await canStoreBlobs(db))) return;
+    for (const write of unfinished) {
+        try {
+            write.abort();
+        } catch {
+            // It has just finished.
+        }
+    }
+    const transaction = db.transaction([IMAGE_SESSION_STORE, IMAGE_BLOB_STORE], 'readwrite');
+    const done = transactionDone(transaction);
+    const blobs = transaction.objectStore(IMAGE_BLOB_STORE);
+    for (const [id, entry] of entries) blobs.put(entry, id);
+    transaction.objectStore(IMAGE_SESSION_STORE).put(sessionRecord(snapshot, project), SESSION_KEY);
+    transaction.commit?.();
+    await done;
 }
 
 /**
@@ -492,7 +730,7 @@ async function clearWhere(shouldClear: (record: unknown) => boolean): Promise<vo
         if (!shouldClear(current.result)) return;
         sessions.clear();
         if (kept.size === 0) {
-            blobs.clear();
+            emptyStore(blobs);
             return;
         }
         // Without a record these are never restored; they go with the next save.

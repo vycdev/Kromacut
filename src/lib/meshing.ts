@@ -13,7 +13,8 @@ import { nextAnimationFrame } from './yield.ts';
 
 export interface MeshData {
     positions: Float32Array;
-    indices: number[];
+    /** Typed from the Flat Paint meshers, whose meshes are the largest. */
+    indices: number[] | Uint32Array;
     metrics?: MeshMetrics;
 }
 
@@ -78,7 +79,7 @@ type PixelMask = Uint8Array | Uint8ClampedArray | boolean[];
 // with that result, then uses one stable half-strength pass to remove residual
 // stair-step oscillation without enlarging the movement envelope.
 // Every move stays below half a pixel so neighboring grid vertices cannot cross.
-const SMOOTH_PRESETS = {
+export const SMOOTH_PRESETS = {
     minimal: { maxMove: 0.2, iterations: 2, relaxation: 0.5, finalRelaxation: 0.5 },
     medium: { maxMove: 0.49, iterations: 10, relaxation: 0.75, finalRelaxation: 0.75 },
     aggressive: { maxMove: 0.49, iterations: 11, relaxation: 0.75, finalRelaxation: 0.5 },
@@ -97,55 +98,63 @@ function progressInUnitSpan(index: number, count: number, start: number, span: n
     return Math.max(0, Math.min(1, start + Math.max(0, span) * fraction));
 }
 
-function repairBinaryCornerContacts(activePixels: PixelMask, width: number, height: number) {
+/**
+ * The first pixel from `from` up to `end`, all in one row, that touches the pixel before it only
+ * at a corner through the row below: both columns change between the rows, in opposite directions.
+ * Returns -1 if there is none.
+ */
+function findCornerContact(pixels: PixelMask, width: number, from: number, end: number) {
+    let left = pixels[from - 1] ? 1 : 0;
+    let leftDiffers = left !== (pixels[from - 1 + width] ? 1 : 0);
+    for (let index = from; index < end; index++) {
+        const top = pixels[index] ? 1 : 0;
+        const differs = top !== (pixels[index + width] ? 1 : 0);
+        if (differs && leftDiffers && top !== left) return index;
+        left = top;
+        leftDiffers = differs;
+    }
+    return -1;
+}
+
+/**
+ * Fill a pixel wherever two regions of a layer touch only at a corner, which would not be
+ * manifold. Returns the mask itself when nothing needs filling.
+ */
+export function repairBinaryCornerContacts(
+    activePixels: PixelMask,
+    width: number,
+    height: number
+): PixelMask {
+    if (width < 2) return activePixels;
     let repaired: Uint8Array | null = null;
-    const get = (index: number) => ((repaired ? repaired[index] : activePixels[index]) ? 1 : 0);
-    const set = (index: number) => {
-        if (!repaired) {
-            repaired = new Uint8Array(activePixels.length);
-            for (let i = 0; i < activePixels.length; i++) {
-                repaired[i] = activePixels[i] ? 1 : 0;
-            }
-        }
-
-        if (!repaired[index]) {
-            repaired[index] = 1;
-            return true;
-        }
-
-        return false;
-    };
-
+    // Filling can make a new contact, so look again, but only at rows a filled pixel touches.
+    const pending = new Uint8Array(height).fill(1);
+    // Contacts climb a zigzag one row per pass. A filled pixel never affects the rows below, so
+    // the last pass goes from the bottom up and closes the rest. The passes before it stay so
+    // that every mask they settle keeps its shape.
+    const lastPass = 8;
     let changed = true;
-    let pass = 0;
-    const maxPasses = 8;
-
-    while (changed && pass < maxPasses) {
+    for (let pass = 0; changed && pass <= lastPass; pass++) {
         changed = false;
-        pass++;
-
-        for (let y = 0; y < height - 1; y++) {
-            const row = y * width;
-            const nextRow = row + width;
-
-            for (let x = 0; x < width - 1; x++) {
-                const topLeftIndex = row + x;
-                const topRightIndex = topLeftIndex + 1;
-                const bottomLeftIndex = nextRow + x;
-                const bottomRightIndex = bottomLeftIndex + 1;
-                const topLeft = get(topLeftIndex);
-                const topRight = get(topRightIndex);
-                const bottomLeft = get(bottomLeftIndex);
-                const bottomRight = get(bottomRightIndex);
-
-                if (topLeft && bottomRight && !topRight && !bottomLeft) {
-                    changed = set(topRightIndex) || changed;
-                }
-
-                if (topRight && bottomLeft && !topLeft && !bottomRight) {
-                    changed = set(topLeftIndex) || changed;
-                }
+        for (let row = 0; row < height - 1; row++) {
+            const y = pass === lastPass ? height - 2 - row : row;
+            if (!pending[y]) continue;
+            pending[y] = 0;
+            const start = y * width + 1;
+            const end = start + width - 1;
+            let index = findCornerContact(repaired ?? activePixels, width, start, end);
+            if (index === -1) continue;
+            if (!repaired) {
+                repaired = new Uint8Array(activePixels.length);
+                for (let i = 0; i < repaired.length; i++) repaired[i] = activePixels[i] ? 1 : 0;
             }
+            for (; index !== -1; index = findCornerContact(repaired, width, index, end)) {
+                // Always the empty one of the upper two pixels.
+                repaired[repaired[index] ? index - 1 : index] = 1;
+            }
+            changed = true;
+            // This row is settled: a filled pixel now matches the one below it.
+            if (y > 0) pending[y - 1] = 1;
         }
     }
 
@@ -185,7 +194,7 @@ type MeshStage = 'rectangles' | 'caps' | 'collectWalls' | 'walls' | 'complete';
 export function meshStepLabel(mesher: MeshMetrics['mesher'], stage: MeshStage): MessageCode {
     return MESH_STEPS[mesher][stage];
 }
-const SMOOTHING_STEP = messageCode('printing:threeDView.generatingSmoothMesh');
+export const SMOOTHING_STEP = messageCode('printing:threeDView.generatingSmoothMesh');
 
 function triangleArea2(a: Vector2, b: Vector2, c: Vector2) {
     return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
@@ -310,6 +319,9 @@ function triangulateBoundaryByEarClipping(
     return faces;
 }
 
+type Face = [number, number, number];
+type SharedFaces = readonly Readonly<Face>[];
+
 /**
  * Earcut may omit collinear boundary vertices. Restore those vertices so cap
  * edges still pair exactly with wall edges, then validate both mesh and slicer precision.
@@ -318,18 +330,205 @@ export function triangulateBoundaryPreservingVertices(
     points: Vector2[],
     roundedPoints: Vector2[],
     areaEpsilon: number
-) {
-    const fastFaces = ShapeUtils.triangulateShape(roundedPoints, []).map(
-        ([a, b, c]) => [a, b, c] as [number, number, number]
-    );
-    const boundaryEdgeKeys = new Set<string>();
-    const edgeKey = (a: number, b: number) => (a < b ? `${a}|${b}` : `${b}|${a}`);
-    for (let index = 0; index < points.length; index++) {
-        boundaryEdgeKeys.add(edgeKey(index, (index + 1) % points.length));
+): Face[] | null {
+    const faces = triangulateRounded(roundedPoints, points.length);
+    const usable =
+        faces !== null &&
+        !faces.some(([a, b, c]) => triangleArea2(points[a], points[b], points[c]) <= areaEpsilon);
+    return usable
+        ? faces
+        : (triangulateBoundaryByEarClipping(points, roundedPoints, areaEpsilon) ??
+              triangulateBoundaryByEarClipping(points, roundedPoints, areaEpsilon, true));
+}
+
+/**
+ * {@link triangulateBoundaryPreservingVertices} for a mesher that makes the same outline over and
+ * over: on other layers, and all over the grid. The usual triangulation works in whole coordinate
+ * units, and exactly, so an outline gets the same faces wherever it sits, and those are kept.
+ * The check of the mesh's own Float32 points depends on the place and runs every time, as does
+ * the slower fallback. Outlines are `count` points in `xs` and `ys`, in Float32 mesh units; the
+ * returned faces are shared, so they must not be changed.
+ */
+export function createCapTriangulator(areaEpsilon: number) {
+    // Kept outlines back to back: a point count, then each point's offset from the first. The limit
+    // keeps them and their faces near 40 MB, whatever the image; later new outlines are not kept.
+    const MAX_KEPT_VALUES = 1 << 20;
+    let kept = new Float64Array(1 << 12);
+    let keptLength = 0;
+    const keptFaces: (SharedFaces | null)[] = [];
+    const keptStarts: number[] = [];
+    // Open addressing: an outline's number plus one, or 0.
+    let slots = new Int32Array(1 << 10);
+
+    const matches = (outline: number, offsets: Float64Array, length: number) => {
+        const start = keptStarts[outline];
+        if (kept[start] !== length) return false;
+        for (let i = 0; i < length; i++) if (kept[start + 1 + i] !== offsets[i]) return false;
+        return true;
+    };
+    const hash = (values: Float64Array, start: number, length: number) => {
+        let h = length;
+        for (let i = 0; i < length; i++)
+            h = Math.imul(h ^ values[start + i], 0x9e3779b1) ^ (h >>> 15);
+        return (h ^ (h >>> 16)) >>> 0;
+    };
+    const keep = (offsets: Float64Array, length: number, faces: SharedFaces | null) => {
+        if (keptLength + length + 1 > MAX_KEPT_VALUES) return;
+        if (keptLength + length + 1 > kept.length) {
+            const grown = new Float64Array(Math.max(kept.length * 2, keptLength + length + 1));
+            grown.set(kept);
+            kept = grown;
+        }
+        if ((keptStarts.length + 1) * 2 > slots.length) {
+            slots = new Int32Array(slots.length * 2);
+            for (let outline = 0; outline < keptStarts.length; outline++) {
+                const start = keptStarts[outline];
+                let slot = hash(kept, start + 1, kept[start]) & (slots.length - 1);
+                while (slots[slot] !== 0) slot = (slot + 1) & (slots.length - 1);
+                slots[slot] = outline + 1;
+            }
+        }
+        let slot = hash(offsets, 0, length) & (slots.length - 1);
+        while (slots[slot] !== 0) slot = (slot + 1) & (slots.length - 1);
+        slots[slot] = keptStarts.length + 1;
+        keptStarts.push(keptLength);
+        keptFaces.push(faces);
+        kept[keptLength] = length;
+        kept.set(offsets.subarray(0, length), keptLength + 1);
+        keptLength += length + 1;
+    };
+
+    let offsets = new Float64Array(64);
+    return (xs: Float32Array, ys: Float32Array, count: number): SharedFaces | null => {
+        if (offsets.length < 2 * count) offsets = new Float64Array(4 * count);
+        const rounded = (value: number) => Math.round(value * THREE_MF_COORD_SCALE);
+        const x0 = rounded(xs[0]);
+        const y0 = rounded(ys[0]);
+        let previousX = rounded(xs[count - 1]);
+        let widths = 0;
+        let farthestX = 0;
+        let farthestY = 0;
+        let lowest = y0;
+        let highest = y0;
+        for (let i = 0; i < count; i++) {
+            const x = rounded(xs[i]);
+            const y = rounded(ys[i]);
+            offsets[2 * i] = x - x0;
+            offsets[2 * i + 1] = y - y0;
+            widths += Math.abs(x - previousX);
+            farthestX = Math.max(farthestX, Math.abs(x));
+            farthestY = Math.max(farthestY, Math.abs(y));
+            lowest = Math.min(lowest, y);
+            highest = Math.max(highest, y);
+            previousX = x;
+        }
+        const length = 2 * count;
+        // Two of Earcut's steps depend on the place, and only by rounding, for very long or very
+        // large outlines. It finds the direction from x differences times sums of two y values,
+        // and checks whether a point is inside by comparing x with (x + a fraction of the height).
+        const exact =
+            2 * widths * farthestY <= Number.MAX_SAFE_INTEGER &&
+            6 * farthestX * (highest - lowest) <= Number.MAX_SAFE_INTEGER;
+        const place = () => {
+            const points: Vector2[] = [];
+            const roundedPoints: Vector2[] = [];
+            for (let i = 0; i < count; i++) {
+                points.push(new Vector2(xs[i], ys[i]));
+                roundedPoints.push(new Vector2(rounded(xs[i]), rounded(ys[i])));
+            }
+            return { points, roundedPoints };
+        };
+        // Earcut drops a repeated last point from its input, so leave such outlines to it.
+        if (!exact || (offsets[length - 2] === 0 && offsets[length - 1] === 0)) {
+            const { points, roundedPoints } = place();
+            return triangulateBoundaryPreservingVertices(points, roundedPoints, areaEpsilon);
+        }
+        let faces: SharedFaces | null | undefined;
+        for (
+            let slot = hash(offsets, 0, length) & (slots.length - 1);
+            slots[slot] !== 0;
+            slot = (slot + 1) & (slots.length - 1)
+        ) {
+            if (!matches(slots[slot] - 1, offsets, length)) continue;
+            faces = keptFaces[slots[slot] - 1];
+            break;
+        }
+        if (faces === undefined) {
+            faces = triangulateRounded(place().roundedPoints, count);
+            keep(offsets, length, faces);
+        }
+        if (faces) {
+            let usable = true;
+            for (const [a, b, c] of faces) {
+                const area2 = (xs[b] - xs[a]) * (ys[c] - ys[a]) - (ys[b] - ys[a]) * (xs[c] - xs[a]);
+                if (area2 <= areaEpsilon) usable = false;
+            }
+            if (usable) return faces;
+        }
+        const { points, roundedPoints } = place();
+        return (
+            triangulateBoundaryByEarClipping(points, roundedPoints, areaEpsilon) ??
+            triangulateBoundaryByEarClipping(points, roundedPoints, areaEpsilon, true)
+        );
+    };
+}
+
+// How often each pair of points forms an edge, for outlines of up to 64 points.
+const SMALL_OUTLINE = 64;
+const smallEdgeUses = new Uint8Array(SMALL_OUTLINE * SMALL_OUTLINE);
+
+/**
+ * The checks of {@link triangulateRounded} for a small outline, without its maps: whether the
+ * faces are a sound cap as they are, or undefined if Earcut left out a vertex on an outer edge.
+ */
+function isSoundSmallCap(faces: Face[], roundedPoints: Vector2[], count: number) {
+    const slot = (a: number, b: number) => (a < b ? a * SMALL_OUTLINE + b : b * SMALL_OUTLINE + a);
+    for (const [a, b, c] of faces) {
+        smallEdgeUses[slot(a, b)]++;
+        smallEdgeUses[slot(b, c)]++;
+        smallEdgeUses[slot(c, a)]++;
     }
-    const triangulateFallback = () =>
-        triangulateBoundaryByEarClipping(points, roundedPoints, areaEpsilon) ??
-        triangulateBoundaryByEarClipping(points, roundedPoints, areaEpsilon, true);
+    let sound = true;
+    let complete = true;
+    let outlineEdges = 0;
+    const checkEdge = (a: number, b: number) => {
+        const uses = smallEdgeUses[slot(a, b)];
+        const apart = Math.abs(a - b);
+        if (apart === 1 || apart === count - 1) {
+            outlineEdges++;
+            if (uses !== 1) sound = false;
+        } else if (uses === 1) complete = false;
+        else if (uses !== 2) sound = false;
+    };
+    for (const [a, b, c] of faces) {
+        checkEdge(a, b);
+        checkEdge(b, c);
+        checkEdge(c, a);
+        if (triangleArea2(roundedPoints[a], roundedPoints[b], roundedPoints[c]) <= Number.EPSILON)
+            sound = false;
+    }
+    for (const [a, b, c] of faces) {
+        smallEdgeUses[slot(a, b)] = 0;
+        smallEdgeUses[slot(b, c)] = 0;
+        smallEdgeUses[slot(c, a)] = 0;
+    }
+    return complete ? sound && outlineEdges === count : undefined;
+}
+
+/** Earcut's faces with every boundary vertex restored, or null if they are not a sound cap. */
+function triangulateRounded(roundedPoints: Vector2[], count: number): Face[] | null {
+    const fastFaces = ShapeUtils.triangulateShape(roundedPoints, []).map(
+        ([a, b, c]) => [a, b, c] as Face
+    );
+    if (count <= SMALL_OUTLINE) {
+        const sound = isSoundSmallCap(fastFaces, roundedPoints, count);
+        if (sound !== undefined) return sound ? fastFaces : null;
+    }
+    const boundaryEdgeKeys = new Set<number>();
+    const edgeKey = (a: number, b: number) => (a < b ? a * count + b : b * count + a);
+    for (let index = 0; index < count; index++) {
+        boundaryEdgeKeys.add(edgeKey(index, (index + 1) % count));
+    }
 
     const findBoundaryChain = (start: number, end: number) => {
         const a = roundedPoints[start];
@@ -344,8 +543,8 @@ export function triangulateBoundaryPreservingVertices(
         const collect = (step: 1 | -1) => {
             const chain = [start];
             let cursor = start;
-            for (let guard = 0; guard < points.length; guard++) {
-                cursor = (cursor + step + points.length) % points.length;
+            for (let guard = 0; guard < count; guard++) {
+                cursor = (cursor + step + count) % count;
                 chain.push(cursor);
                 if (cursor === end) break;
             }
@@ -371,7 +570,7 @@ export function triangulateBoundaryPreservingVertices(
         return collect(1) ?? collect(-1);
     };
 
-    const edgeUses = new Map<string, { count: number; start: number; end: number }>();
+    const edgeUses = new Map<number, { count: number; start: number; end: number }>();
     for (const face of fastFaces) {
         for (let offset = 0; offset < 3; offset++) {
             const start = face[offset];
@@ -412,25 +611,22 @@ export function triangulateBoundaryPreservingVertices(
             }
         }
         if (targetFaceIndex < 0) {
-            return triangulateFallback();
+            return null;
         }
 
         const targetFace = faces[targetFaceIndex];
         const opposite = targetFace[(targetEdgeOffset + 2) % 3];
-        const replacements: Array<[number, number, number]> = [];
+        const replacements: Face[] = [];
         for (let index = 0; index + 1 < directedChain.length; index++) {
             replacements.push([directedChain[index], directedChain[index + 1], opposite]);
         }
         faces.splice(targetFaceIndex, 1, ...replacements);
     }
 
-    const finalEdgeCounts = new Map<string, number>();
+    const finalEdgeCounts = new Map<number, number>();
     for (const [a, b, c] of faces) {
-        if (
-            triangleArea2(points[a], points[b], points[c]) <= areaEpsilon ||
-            triangleArea2(roundedPoints[a], roundedPoints[b], roundedPoints[c]) <= Number.EPSILON
-        ) {
-            return triangulateFallback();
+        if (triangleArea2(roundedPoints[a], roundedPoints[b], roundedPoints[c]) <= Number.EPSILON) {
+            return null;
         }
         for (const [start, end] of [
             [a, b],
@@ -443,12 +639,12 @@ export function triangulateBoundaryPreservingVertices(
     }
     for (const [key, count] of finalEdgeCounts) {
         if (count !== (boundaryEdgeKeys.has(key) ? 1 : 2)) {
-            return triangulateFallback();
+            return null;
         }
     }
     for (const key of boundaryEdgeKeys) {
         if (finalEdgeCounts.get(key) !== 1) {
-            return triangulateFallback();
+            return null;
         }
     }
 
@@ -510,18 +706,15 @@ function createGridVertexMapper(
 
 type GridVertexMapper = (x: number, y: number) => [number, number];
 
-/** Chunk the shared rule without changing the order of any vertex calculations. */
-function* relaxBoundaryVertices(
+function createBoundaryVertexMapper(
     boundaryNeighbors: Map<number, Set<number>>,
     width: number,
     height: number,
-    strength: SmoothMeshingStrength,
-    pinJunctions: boolean
-): Generator<number, GridVertexMapper> {
+    strength: SmoothMeshingStrength
+): GridVertexMapper {
     const { maxMove, iterations, relaxation, finalRelaxation } =
         SMOOTH_PRESETS[strength === 'none' ? 'medium' : strength];
     const stride = width + 1;
-    const chunkSize = 256;
     // Resolve grid keys once. Each offset addresses an x/y pair in both buffers.
     const offsets = new Map<number, number>();
     let positions: number[] = [];
@@ -535,10 +728,8 @@ function* relaxBoundaryVertices(
     }
 
     const movable: { offset: number; x: number; y: number; neighbors: number[] }[] = [];
-    let processed = 0;
     for (const [key, neighbors] of boundaryNeighbors) {
-        // A pinned junction can still be a neighbor. Its coordinates stay fixed in both buffers.
-        if (neighbors.size >= 2 && (!pinJunctions || neighbors.size === 2)) {
+        if (neighbors.size >= 2) {
             const offset = offsetFor(key);
             movable.push({
                 offset,
@@ -547,14 +738,11 @@ function* relaxBoundaryVertices(
                 neighbors: Array.from(neighbors, offsetFor),
             });
         }
-        if (++processed % chunkSize === 0) yield (processed / boundaryNeighbors.size) * 0.1;
     }
-    yield 0.1;
 
     let next = positions.slice();
     for (let iteration = 0; iteration < iterations; iteration++) {
         const amount = iteration === iterations - 1 ? finalRelaxation : relaxation;
-        processed = 0;
         for (const { offset, x, y, neighbors } of movable) {
             let sumX = 0;
             let sumY = 0;
@@ -577,61 +765,14 @@ function* relaxBoundaryVertices(
             }
             next[offset] = Math.max(0, Math.min(width, targetX));
             next[offset + 1] = Math.max(0, Math.min(height, targetY));
-            if (++processed % chunkSize === 0) {
-                yield 0.1 + ((iteration + processed / movable.length) / iterations) * 0.9;
-            }
         }
         [positions, next] = [next, positions];
-        yield 0.1 + ((iteration + 1) / iterations) * 0.9;
     }
 
     return (x, y) => {
         const offset = offsets.get(y * stride + x);
         return offset === undefined ? [x, y] : [positions[offset], positions[offset + 1]];
     };
-}
-
-/** Ordinary smooth meshes keep their synchronous mapper and original geometry. */
-export function createBoundaryVertexMapper(
-    boundaryNeighbors: Map<number, Set<number>>,
-    width: number,
-    height: number,
-    strength: SmoothMeshingStrength,
-    pinJunctions = false
-): GridVertexMapper {
-    const work = relaxBoundaryVertices(boundaryNeighbors, width, height, strength, pinJunctions);
-    let step = work.next();
-    while (!step.done) step = work.next();
-    return step.value;
-}
-
-/** Flat Paint can yield during both graph initialization and every relaxation pass. */
-export async function createBoundaryVertexMapperAsync(
-    boundaryNeighbors: Map<number, Set<number>>,
-    width: number,
-    height: number,
-    strength: SmoothMeshingStrength,
-    pinJunctions = false,
-    options: MeshYieldOptions = {}
-): Promise<GridVertexMapper> {
-    const work = relaxBoundaryVertices(boundaryNeighbors, width, height, strength, pinJunctions);
-    const yieldIntervalMs = options.yieldIntervalMs ?? 8;
-    const yieldControl = options.onYield ?? nextAnimationFrame;
-    let lastYield = performance.now();
-    let step = work.next();
-    while (!step.done) {
-        options.onProgress?.({
-            phase: 'smoothing',
-            label: SMOOTHING_STEP,
-            progress: step.value,
-        });
-        if (performance.now() - lastYield >= yieldIntervalMs) {
-            await yieldControl();
-            lastYield = performance.now();
-        }
-        step = work.next();
-    }
-    return step.value;
 }
 
 /**

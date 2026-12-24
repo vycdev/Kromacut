@@ -32,7 +32,7 @@ function HeadChip({
     return (
         <span
             className={cn(
-                'inline-flex min-w-0 items-center gap-1.5 rounded border border-border/70 px-1.5 py-0.5 text-[11px]',
+                'inline-flex min-w-0 items-center gap-1.5 rounded border border-border/70 px-1.5 py-0.5 text-xs',
                 changed && 'border-amber-500/70 font-medium'
             )}
             data-head={head}
@@ -70,22 +70,20 @@ export default function CalibrationHeadLoads({
     if (!initial) return null;
     return (
         <div className={cn('space-y-1.5', className)} data-testid={testId}>
-            <p className="text-[11px] font-medium text-muted-foreground">
-                {t('heads.beforePrinting')}
-            </p>
+            <p className="text-xs font-medium text-muted-foreground">{t('heads.beforePrinting')}</p>
             <div className="flex flex-wrap gap-1">
                 {initial.loads.map((id, head) => (
                     <HeadChip key={head} head={head + 1} info={info(id)} />
                 ))}
             </div>
             {pauses.length === 0 ? (
-                <p className="text-[11px] text-muted-foreground">{t('heads.noPause')}</p>
+                <p className="text-xs text-muted-foreground">{t('heads.noPause')}</p>
             ) : (
                 pauses.map((event, index) => {
                     const previous = plan.events[index].loads;
                     return (
                         <div key={event.startLayer} className="space-y-1">
-                            <p className="flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                            <p className="flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-300">
                                 <Pause className="h-3 w-3" />
                                 {t('heads.pauseAtLayer', { layer: event.startLayer })}
                             </p>

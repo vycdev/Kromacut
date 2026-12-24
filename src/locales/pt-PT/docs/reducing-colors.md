@@ -46,6 +46,8 @@ Estes métodos agrupam cores. Nenhum acrescenta pontilhamento espacial nem garan
 
 Não há algoritmo universalmente melhor. Examine o motivo, letras pequenas e detalhes importantes ao tamanho físico pretendido.
 
+O botão **Comparar algoritmos**, ao lado da lista, mostra lado a lado a sua imagem reduzida por cada um. Escolha um e prima **Aplicar** para o usar. As pré-visualizações usam uma cópia mais pequena da imagem, por isso as cores podem diferir ligeiramente do resultado final.
+
 ## Paletas fixas e de fornecedores
 
 Uma paleta fixa só oferece as cores escolhidas. Após a eventual primeira redução, cada píxel não transparente vai para a cor disponível mais próxima no espaço Lab. É correspondência de cores da imagem, não simulação ótica de filamento.
@@ -68,29 +70,32 @@ Paletas integradas são só de leitura; clone uma para personalizar. Uma paleta 
 
 | Controlo | O que fazer |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Criar paleta | Dê nome e adicione pelo menos uma cor válida ativada. Fica como a única paleta marcada. |
-| Editar paleta selecionada | Altera a paleta, não os píxeis atuais. Aplique quantização depois. |
+| Criar paleta | Dê nome e adicione pelo menos uma cor válida ativada. Fica como a única paleta marcada. **Da imagem** adiciona as cores de uma imagem com até 256 cores, primeiro as mais usadas. **Colar** adiciona os códigos hexadecimais ou a ligação do coolors.co que copiou. |
+| Editar paleta | Altera a paleta, não os píxeis atuais. Aplique quantização depois. |
 | Adicionar | Acrescenta seletor, hexadecimal e nome opcional. Use `#RGB` ou `#RRGGBB`; linhas inválidas são omitidas ao guardar. |
 | Nome opcional | Identifica a cor, por exemplo com a bobina. Não altera a correspondência. |
 | Ícone de olho | Desativa sem apagar. Tem de restar uma cor válida ativada. |
+| Pega de arrastamento | Move a cor para cima ou para baixo na paleta. Com o teclado, prima Espaço, use as setas e prima Espaço de novo. |
 | Remover linha | Apaga a linha; não pode remover a última. |
 | Clonar | Copia uma paleta diferente de Auto para uma personalizada editável, preservando nomes e estados desativados. |
 | Importar | **De um ficheiro…** lê `.kpal` e informa entradas importadas, substituídas, duplicadas ou renomeadas. Marca apenas a primeira importada quando aplicável. **Paletas da comunidade…** transfere uma paleta de fabricante. |
 | Exportar | Guarda a paleta personalizada em `.kpal`, com nomes e cores desativadas. Clone as integradas antes de exportar uma cópia editável. |
-| Eliminar paleta selecionada | Remove a paleta guardada e desmarca-a; sem outra marcada, Paleta regressa a Auto. Não apaga píxeis. |
+| Eliminar paleta | Remove a paleta guardada e desmarca-a; sem outra marcada, Paleta regressa a Auto. Não apaga píxeis. |
 | Guardar / Cancelar | Confirma ou descarta o rascunho do editor. |
 
-Editar, Clonar, Exportar e Eliminar atuam sobre uma só paleta, por isso estão disponíveis enquanto houver exatamente uma paleta marcada. **As minhas bobinas (5/8)** significa cinco cores ativadas em oito entradas. Só as ativadas participam. As paletas e quais estão marcadas guardam-se localmente; exporte cópias antes de limpar dados. São distintas dos [perfis de filamentos](settings-and-controls#filament-profile-files).
+Editar, Clonar, Exportar e Eliminar atuam sobre uma só paleta, por isso estão disponíveis enquanto houver exatamente uma paleta marcada. Editar, Exportar e Eliminar estão no menu **⋯**. **As minhas bobinas (5/8)** significa cinco cores ativadas em oito entradas. Só as ativadas participam. As paletas e quais estão marcadas guardam-se localmente; exporte cópias antes de limpar dados. São distintas dos [perfis de filamentos](settings-and-controls#filament-profile-files).
 
 ## Cores da imagem
 
 Este painel descreve a imagem subjacente, não ajustes por incorporar. O indicador exclui transparência total. As dicas mostram hexadecimal, alfa e contagem de píxeis. Alfa diferente pode criar entradas separadas com o mesmo RGB. Imagens muito coloridas mostram uma lista limitada, não todas as cores fotográficas.
 
-As cores aparecem pelas **Mais usadas** primeiro. A barra sob cada amostra compara o seu número de píxeis com a cor mais usada numa escala de raiz quadrada, para que as cores pouco usadas continuem visíveis. Ao passar o cursor ou focar uma amostra surgem por baixo das cores o hexadecimal, a percentagem dos píxeis não transparentes e o número de píxeis. **Matiz** agrupa antes as cores por matiz. O botão de lista mostra uma lista compacta com o hexadecimal, a barra e a percentagem de cada cor. Ambas as escolhas ficam memorizadas.
+As cores aparecem pelas **Mais usadas** primeiro. A barra sob cada amostra compara o seu número de píxeis com a cor mais usada numa escala de raiz quadrada, para que as cores pouco usadas continuem visíveis. Ao passar o cursor ou focar uma amostra surgem por baixo das cores o hexadecimal, um nome simples como Azeitona e a percentagem da imagem; a descrição da amostra acrescenta o número de píxeis. Os píxeis transparentes não contam para a percentagem. **Matiz** agrupa antes as cores por matiz. O botão de lista mostra uma lista compacta com o hexadecimal, o nome, a barra e a percentagem de cada cor; aí, o comprimento da barra é proporcional à percentagem. Acima de 256 cores, os nomes são omitidos. Ambas as escolhas ficam memorizadas.
 
 Passar o ponteiro sobre uma amostra, focá-la ou abri-la escurece todas as outras cores na imagem, para ver onde essa cor é usada. **Escolher na imagem** transforma o ponteiro num conta-gotas: clique num píxel para abrir a sua cor. Prima Escape para deixar de escolher.
 
-Clique numa amostra para abrir **Fundir em…** para essa cor, com a sua percentagem e número de píxeis. Sugere para onde os píxeis podem ir: **Vizinhas na imagem** lista as cores que partilham uma aresta com ela (num tom de desfocagem, as regiões entre as quais se encontra) e **Cores mais próximas** lista as cores mais próximas por ΔE (CIEDE2000, mais qualquer diferença de alfa). Também pode clicar na imagem para escolher qualquer cor como destino. Enquanto houver um destino escolhido, a imagem pré-visualiza a fusão, com um pequeno grande plano antes/depois; nada muda até clicar em **Fundir em #…**, que é um único passo de Anular. Escape ou o botão de fechar descarta-a.
+Clique numa amostra para abrir **Fundir em…** para essa cor, com a sua percentagem da imagem; passe o cursor sobre a percentagem para ver o número de píxeis. O botão ao lado do hexadecimal copia-o. Sugere numa só lista para onde os píxeis podem ir, com a cor mais próxima por ΔE (CIEDE2000, mais qualquer diferença de alfa) primeiro. A marca de dois círculos, **Vizinhas na imagem**, assinala as cores que partilham uma aresta com ela (num tom de desfocagem, as regiões entre as quais se encontra). Também pode clicar na imagem para escolher qualquer cor como destino. Enquanto houver um destino escolhido, a imagem pré-visualiza a fusão, com um pequeno grande plano antes/depois; nada muda até clicar em **Fundir em #…**, que é um único passo de Anular. Escape ou o botão de fechar descarta-a.
+
+Para fundir várias cores de uma vez, escolha **Fundir várias cores** e selecione-as, ou mantenha Ctrl (⌘ no Mac) premido e clique em cada uma. Shift+clique seleciona tudo entre duas amostras. Depois escolha qual fica: **Fundir em #…** move todas as outras para lá num único passo de Anular.
 
 **Recolorir…** abre **Editar cor** para qualquer cor nova. Use RGBA ou hexadecimal e aplique. Seis dígitos alteram RGB mantendo o alfa do seletor; oito incluem alfa explícito. Use transparência ou sufixo alfa explícito quando a opacidade importar.
 
@@ -118,9 +123,9 @@ As cores de referência são amostras sRGB aproximadas das cartas de cores das m
 
 ## Limiares de brilho em direto
 
-Em **Cores da imagem**, o cartão **Limiares de cor** tem **Editar limiares**, que associa o brilho da imagem a 2–64 cores. Se a imagem já tiver 8 cores ou menos, o editor começa com essas cores, da mais escura para a mais clara. As imagens ainda não reduzidas começam com preto, cinzento e branco.
+No cartão **Ferramentas**, abaixo de **Cores da imagem**, abra **Limiares de cor** para associar o brilho da imagem a 2–64 cores. Se a imagem já tiver 8 cores ou menos, o editor começa com essas cores, da mais escura para a mais clara. As imagens ainda não reduzidas começam com preto, cinzento e branco.
 
-Arraste os triângulos de duas cores, mova o triângulo selecionado com as teclas de seta ou introduza limites de 1 a 255. Um píxel exatamente num limite fica na banda mais clara. Defina cada cor com a respetiva amostra ou campo hexadecimal, ou escolha uma paleta em **Paletas guardadas / de marca** para usar as cores da mais escura para a mais clara. Aumentar o **Número de cores** mantém as suas cores e mistura novas entre elas. Diminuí-lo mantém a cor mais clara e remove as cores imediatamente abaixo dela. Alterar o número, ou escolher uma paleta com outro número de cores, volta a distribuir os limites uniformemente. Um número escrito aplica-se quando prime Enter ou sai do campo; as setas do campo aplicam-no de imediato. **Distribuir limiares uniformemente** repõe os limites, e sempre que o editor abre eles começam uniformemente espaçados.
+Arraste os triângulos de duas cores, mova o triângulo selecionado com as teclas de seta ou introduza limites de 1 a 255. Um píxel exatamente num limite fica na banda mais clara. Defina cada cor com a respetiva amostra ou campo hexadecimal, ou escolha uma paleta em **Paletas guardadas / de marca** para usar as cores da mais escura para a mais clara. Aumentar o **Número de cores** mantém as suas cores e mistura novas entre elas. Diminuí-lo mantém a cor mais clara e remove as cores imediatamente abaixo dela. Alterar o número, ou escolher uma paleta com outro número de cores, volta a distribuir os limites uniformemente. Um número escrito aplica-se quando prime Enter ou sai do campo; as setas do campo aplicam-no de imediato. **Distribuir limiares uniformemente** repõe os limites, e sempre que o editor abre eles começam uniformemente espaçados. A curva acima dos triângulos mostra que parte da imagem tem cada brilho. Clique numa depressão para levar até lá o triângulo mais próximo.
 
 A pré-visualização reduzida atualiza-se enquanto move um triângulo. **Mostrar original** compara com a imagem ajustada antes de atribuir as bandas. **Aplicar limiares** confirma o resultado na resolução original, preserva os píxeis transparentes e parcialmente transparentes e cria um passo para desfazer. Incorpora os ajustes em direto e repõe os respetivos controlos, tal como **Aplicar** no painel de ajustes. **Cancelar** ou Esc descarta o rascunho e interrompe uma aplicação em curso.
 

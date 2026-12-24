@@ -52,6 +52,25 @@ test('profile import leaves out filaments with unreadable colors or absurd hidin
     );
 });
 
+test('an hsl() filament color is imported as the hex color planning reads', () => {
+    const result = importProfiles(
+        [],
+        [
+            profile([
+                filament('a', 'hsl(0 100% 50%)'),
+                filament('b', 'hsl(210, 50%, 40%)'),
+                // Hex stays as written.
+                filament('c', '#Fc0'),
+                filament('d', '#AABBcc'),
+            ]),
+        ]
+    );
+    assert.deepEqual(
+        result.imported[0].filaments.map((f) => f.color),
+        ['#FF0000', '#336699', '#Fc0', '#AABBcc']
+    );
+});
+
 test('a profile with no usable filaments is skipped, not imported empty', () => {
     const result = importProfiles(
         [],

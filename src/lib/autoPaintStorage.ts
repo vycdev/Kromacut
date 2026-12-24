@@ -3,16 +3,18 @@
  * The key and the stored shape are a user-data boundary: earlier releases' records must keep
  * loading, and the filament tds of records saved before schema v2 are migrated exactly once.
  */
-import type { ThreeDControlsStateShape } from '../types/index.ts';
+import type { Filament, ThreeDControlsStateShape } from '../types/index.ts';
 import { normalizeSeparationMaxDeltaE } from './autoPaint.ts';
 import {
     DEFAULT_AUTO_PAINT_SETTINGS,
     readStoredBuildSettings,
+    SAVED_BUILD_SETTING_FALLBACKS,
     STORED_BUILD_SETTING_KEYS,
     type StoredBuildSettingKey,
 } from './buildSettings.ts';
 import { normalizeMaxFilamentsPerLayer } from './regionStacks.ts';
 import { STORAGE_KEYS } from './storageKeys.ts';
+import { writeStorage } from './storedPreference.ts';
 
 export const AUTOPAINT_STORAGE_KEY = STORAGE_KEYS.autoPaint;
 
@@ -28,7 +30,8 @@ export type AutoPaintPersisted = Pick<ThreeDControlsStateShape, StoredBuildSetti
 
 /**
  * Reads a stored record, or null when there is none or it cannot be used. Each field is read on
- * its own: a missing or invalid one takes its default and the rest still load.
+ * its own: a missing or invalid one takes its default, or its older one
+ * (`SAVED_BUILD_SETTING_FALLBACKS`), and the rest still load.
  */
 export function parseAutoPaintPersisted(raw: string | null): AutoPaintPersisted | null {
     if (!raw) return null;
@@ -44,7 +47,7 @@ export function parseAutoPaintPersisted(raw: string | null): AutoPaintPersisted 
     if (!Array.isArray(record.filaments)) return null;
     const schemaVersion = typeof record.schemaVersion === 'number' ? record.schemaVersion : 1;
     const stored = readStoredBuildSettings(record, { schemaVersion });
-    const defaults = DEFAULT_AUTO_PAINT_SETTINGS;
+    const defaults = { ...DEFAULT_AUTO_PAINT_SETTINGS, ...SAVED_BUILD_SETTING_FALLBACKS };
     return {
         filaments: stored.filaments ?? [],
         // A saved choice wins, including the legacy `autoPaintEnabled` boolean; Auto-paint is
@@ -55,7 +58,9 @@ export function parseAutoPaintPersisted(raw: string | null): AutoPaintPersisted 
         optimizerAlgorithm: stored.optimizerAlgorithm ?? defaults.optimizerAlgorithm,
         optimizerSeed: stored.optimizerSeed,
         regionWeightingMode: stored.regionWeightingMode,
+        importantAreaStrength: stored.importantAreaStrength ?? defaults.importantAreaStrength,
         enhancedColorMatch: stored.enhancedColorMatch ?? defaults.enhancedColorMatch,
+        keepShading: stored.keepShading ?? defaults.keepShading,
         preserveSeparation: stored.preserveSeparation ?? defaults.preserveSeparation,
         separationMaxDeltaE: normalizeSeparationMaxDeltaE(stored.separationMaxDeltaE),
         failOnSeparationError: stored.failOnSeparationError ?? defaults.failOnSeparationError,
@@ -109,10 +114,15 @@ export function loadAutoPaintPersisted(): AutoPaintPersisted | null {
     }
 }
 
-export function saveAutoPaintPersisted(value: AutoPaintPersisted): void {
-    try {
-        localStorage.setItem(AUTOPAINT_STORAGE_KEY, serializeAutoPaintPersisted(value));
-    } catch {
-        // Storage can be full or unavailable (private mode); the settings stay in memory.
-    }
+/** Saves the settings; false when storage is full or unavailable, and they stay in memory only. */
+export function saveAutoPaintPersisted(value: AutoPaintPersisted): boolean {
+    return writeStorage(AUTOPAINT_STORAGE_KEY, serializeAutoPaintPersisted(value));
+}
+
+/** Changes the saved working filaments, also while an open project keeps its settings unsaved. */
+export function updateStoredFilaments(update: (filaments: Filament[]) => Filament[]): void {
+    const saved = loadAutoPaintPersisted();
+    if (!saved) return;
+    const filaments = update(saved.filaments);
+    if (filaments !== saved.filaments) saveAutoPaintPersisted({ ...saved, filaments });
 }

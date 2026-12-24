@@ -3,14 +3,19 @@
  * swap's 1-based slicer layer and height. React-free so print instructions in the app and the
  * command-line tool list the same swaps.
  */
+import { recommendedStrength } from './printProfile.ts';
 import type {
+    Filament,
     InstructionBaseLayer,
     InstructionFiller,
     SmoothMeshingStrength,
     Swatch,
 } from '../types/index.ts';
 import { baseLayerInstructionKey } from './baseLayer.ts';
+import { filamentDisplayName, filamentNameForColor } from './filamentNames.ts';
 import type { MessageTranslator } from './messageCode.ts';
+import { expandShortHex, normalizeHexColor } from './colorUtils.ts';
+import { trimDecimals } from './numberFormat.ts';
 import type { MultiHeadScheduleEvent } from './multiHeadSchedule.ts';
 import { printableFirstLayerHeight, printLayerStartingAt } from './colorSliceHeight.ts';
 import {
@@ -20,9 +25,10 @@ import {
     sharedFillerSwapLayers,
 } from './fillerFilament.ts';
 
+/** `filamentId` is set for an Auto-paint filament: two of them can share a color. */
 export type SwapEntry =
-    | { type: 'start'; swatch: Swatch }
-    | { type: 'swap'; swatch: Swatch; layer: number; height: number };
+    | { type: 'start'; swatch: Swatch; filamentId?: string }
+    | { type: 'swap'; swatch: Swatch; filamentId?: string; layer: number; height: number };
 
 export interface SwapPlanOptions {
     colorOrder: number[];
@@ -33,6 +39,7 @@ export interface SwapPlanOptions {
     paintMode: 'manual' | 'autopaint';
     /** The Auto-paint layers to swap between. */
     autoPaintLayers?: ReadonlyArray<{
+        filamentId?: string;
         filamentColor: string;
         startHeight: number;
         endHeight: number;
@@ -41,11 +48,19 @@ export interface SwapPlanOptions {
      * Multi-head patched zones; they take the place of `autoPaintLayers` and
      * already carry any filler (#275).
      */
-    patchedTransitionZones?: ReadonlyArray<{ filamentColor: string; startHeight: number }>;
+    patchedTransitionZones?: ReadonlyArray<{
+        filamentId?: string;
+        filamentColor: string;
+        startHeight: number;
+    }>;
     /** The built final stack's layers, whose end heights say where a shared filler ends. */
     finalStackLayers?: ReadonlyArray<{ endHeight: number }>;
+    /** Where the printed model ends, if lower than the planned stack: no swap starts above it. */
+    printedTop?: number;
     /** Filler filament the built model prints hidden material in (#275). */
-    filler?: Pick<InstructionFiller, 'hex' | 'sharedLayers' | 'startLayer'>;
+    filler?: Pick<InstructionFiller, 'hex' | 'sharedLayers' | 'startLayer'> & {
+        filamentId?: string;
+    };
     /** Flat Paint and per-region stacks print several filaments per layer: no swap sequence. */
     multiFilamentLayers?: boolean;
 }
@@ -60,6 +75,7 @@ export function buildSwapPlan({
     autoPaintLayers,
     patchedTransitionZones,
     finalStackLayers,
+    printedTop = Infinity,
     filler,
     multiFilamentLayers = false,
 }: SwapPlanOptions): SwapEntry[] {
@@ -82,18 +98,33 @@ export function buildSwapPlan({
     const effectiveLayers =
         patchedTransitionZones ??
         (autoPaintLayers && filler && fillerTop > 0
-            ? sharedFillerSwapLayers(autoPaintLayers, fillerTop, filler.hex, fillerBottom)
+            ? sharedFillerSwapLayers(
+                  autoPaintLayers,
+                  fillerTop,
+                  filler.hex,
+                  fillerBottom,
+                  filler.filamentId
+              )
             : autoPaintLayers);
     if (paintMode === 'autopaint' && effectiveLayers && effectiveLayers.length > 0) {
         const plan: SwapEntry[] = [];
         effectiveLayers.forEach((layer, idx) => {
-            const sw: Swatch = { hex: layer.filamentColor, a: 255 };
+            const sw: Swatch = { hex: expandShortHex(layer.filamentColor), a: 255 };
+            const { filamentId } = layer;
+            const filament = filamentId === undefined ? {} : { filamentId };
             if (idx === 0) {
-                plan.push({ type: 'start', swatch: sw });
+                plan.push({ type: 'start', swatch: sw, ...filament });
             } else {
                 const heightAt = layer.startHeight;
+                if (heightAt > printedTop - 1e-6) return;
                 const layerNum = printLayerStartingAt(heightAt, layerHeight, firstLayerHeight);
-                plan.push({ type: 'swap', swatch: sw, layer: layerNum, height: heightAt });
+                plan.push({
+                    type: 'swap',
+                    swatch: sw,
+                    ...filament,
+                    layer: layerNum,
+                    height: heightAt,
+                });
             }
         });
         return plan;
@@ -132,6 +163,17 @@ export function buildSwapPlan({
     return plan;
 }
 
+/** The name of the filament a swap step loads. Manual mode's colors get a plain color name. */
+export function swapFilamentName(
+    entry: Pick<SwapEntry, 'swatch' | 'filamentId'>,
+    filaments: ReadonlyArray<Pick<Filament, 'id' | 'name' | 'color'>> = []
+): string {
+    const filament = filaments.find(({ id }) => id === entry.filamentId);
+    return filament
+        ? filamentDisplayName(filament)
+        : filamentNameForColor(entry.swatch.hex, filaments);
+}
+
 export interface PrintInstructionsTextOptions {
     swapPlan: SwapEntry[];
     multiHeadPlan?: MultiHeadScheduleEvent[] | null;
@@ -147,6 +189,12 @@ export interface PrintInstructionsTextOptions {
     filler?: InstructionFiller;
     /** Fixed base layer under the model (#95). */
     baseLayer?: InstructionBaseLayer;
+    /** The 3MF pauses at each swap of the plan (#450). */
+    pausesInFile?: boolean;
+    /** Wall loops and infill percentage; Kromacut's recommendation unless a print profile sets them. */
+    strength?: { walls: number; infill: number };
+    /** The Auto-paint filaments, to tell apart the ones in the plan that share a color. */
+    filaments?: ReadonlyArray<Pick<Filament, 'id' | 'name' | 'color'>>;
 }
 
 export interface PrintInstructionsTranslator {
@@ -156,6 +204,10 @@ export interface PrintInstructionsTranslator {
      */
     t: MessageTranslator;
 }
+
+/** Print heights as set (0.2, 0.125, 0.03125); the limit only drops floating-point noise. */
+export const INSTRUCTION_HEIGHT_DECIMALS = 6;
+const heightText = (height: number) => trimDecimals(height, INSTRUCTION_HEIGHT_DECIMALS);
 
 const INSTRUCTIONS_RULE = '---------------------';
 const SWATCH_TAG = /<swatch><\/swatch>\s*|<swatch\s*\/>\s*/g;
@@ -174,6 +226,9 @@ export function buildPrintInstructionsText(
         smoothMeshingStrength = 'none',
         filler,
         baseLayer,
+        pausesInFile = false,
+        strength: { walls, infill } = recommendedStrength(),
+        filaments,
     }: PrintInstructionsTextOptions,
     { t }: PrintInstructionsTranslator
 ): string {
@@ -190,8 +245,8 @@ export function buildPrintInstructionsText(
 
     say('title');
     lines.push(INSTRUCTIONS_RULE);
-    say('layerHeight', { height: layerHeight.toFixed(3) });
-    say('firstLayerHeight', { height: firstLayerHeight.toFixed(3) });
+    say('layerHeight', { height: heightText(layerHeight) });
+    say('firstLayerHeight', { height: heightText(firstLayerHeight) });
     const strength = smoothMeshingStrength;
     const strengthKeys = {
         none: 'printing:printSettingsCard.smoothingNone',
@@ -200,7 +255,7 @@ export function buildPrintInstructionsText(
         aggressive: 'printing:printSettingsCard.smoothingAggressive',
     };
     lines.push(`${t('printing:printSettingsCard.smoothMeshing')}: ${t(strengthKeys[strength])}`);
-    say('recommended');
+    say('recommended', { walls, infill });
     lines.push('');
 
     // The Base layer box, mirrored.
@@ -210,7 +265,7 @@ export function buildPrintInstructionsText(
         lines.push(`${t('printing:printInstructions.baseTitle')}:`);
         const line = t(`printing:${baseLayerInstructionKey(flatPaint && !flatPaintFaceUp)}`, {
             name: baseLayer.name,
-            thickness: baseLayer.thickness.toFixed(2),
+            thickness: heightText(baseLayer.thickness),
         });
         lines.push(`- ${line.replace(SWATCH_TAG, '')}`);
     };
@@ -296,9 +351,19 @@ export function buildPrintInstructionsText(
         lines.push(t('printing:multiHead.buildSchedulePrompt').replace(/<\/?action>/g, ''));
         appendFiller();
     } else {
+        const colorText = (entry: SwapEntry) => {
+            const { hex } = entry.swatch;
+            const shared = swapPlan.some(
+                (other) =>
+                    other.filamentId !== entry.filamentId &&
+                    normalizeHexColor(other.swatch.hex, other.swatch.hex) ===
+                        normalizeHexColor(hex, hex)
+            );
+            return shared ? `${hex} (${swapFilamentName(entry, filaments)})` : hex;
+        };
         if (swapPlan.length) {
             const first = swapPlan[0];
-            if (first.type === 'start') say('startColor', { color: first.swatch.hex });
+            if (first.type === 'start') say('startColor', { color: colorText(first) });
         }
         lines.push('');
         say('swapPlan');
@@ -307,16 +372,19 @@ export function buildPrintInstructionsText(
         } else {
             swapPlan.forEach((entry, index) => {
                 if (entry.type === 'start') {
-                    say('startStep', { step: index + 1, color: entry.swatch.hex });
+                    say('startStep', { step: index + 1, color: colorText(entry) });
                 } else {
                     say('swapStep', {
                         step: index + 1,
-                        color: entry.swatch.hex,
+                        color: colorText(entry),
                         layer: entry.layer,
-                        height: entry.height.toFixed(3),
+                        height: heightText(entry.height),
                     });
                 }
             });
+            if (pausesInFile) {
+                lines.push(t('printing:printInstructions.pausesInFile'));
+            }
         }
         appendBase();
     }

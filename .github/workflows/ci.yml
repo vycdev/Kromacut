@@ -26,18 +26,22 @@ concurrency:
 
 # Runners are pinned rather than ubuntu-latest: Playwright cannot install Chromium on Ubuntu 26.04.
 jobs:
-    # Decides which jobs this run needs and lists the e2e jobs. Pushes and manual runs need every
-    # job. A pull request skips the Rust tests when it changes nothing they build, and the e2e
-    # suites when it changes only documentation outside the app.
+    # Decides which jobs this run needs and lists the e2e jobs. Pushes to main and manual runs need
+    # every job. A pull request skips the Rust tests when it changes nothing they build, and the e2e
+    # suites when it changes only documentation outside the app. A push to develop skips the e2e
+    # suites when it merges a pull request that passed them on exactly the same files. The macOS Rust
+    # tests run only into main and by hand, because GitHub is often short of macOS runners.
     plan:
         name: Plan
         runs-on: ubuntu-24.04
         timeout-minutes: 5
         permissions:
+            checks: read
             contents: read
             pull-requests: read
         outputs:
             rust: ${{ steps.paths.outputs.rust }}
+            macos: ${{ steps.macos.outputs.macos }}
             e2e: ${{ steps.paths.outputs.e2e }}
             e2e_jobs: ${{ steps.e2e.outputs.jobs }}
         steps:
@@ -55,6 +59,32 @@ jobs:
                   CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
                   HEAD_SHA: ${{ github.event.pull_request.head.sha }}
               run: |
+                  # Whether this commit merges a branch that already had all of develop, so CI for
+                  # the branch tested exactly these files, and that CI ran the e2e suites and
+                  # passed. On any error the e2e suites run.
+                  tested_before_merge() {
+                      local repo="repos/$GITHUB_REPOSITORY" parents base head extra behind tree head_tree result e2e_passed
+                      parents=$(gh api "$repo/commits/$GITHUB_SHA" --jq '[.parents[].sha] | join(" ")') || return 1
+                      read -r base head extra <<< "$parents"
+                      [ -n "$head" ] && [ -z "$extra" ] || return 1
+                      behind=$(gh api "$repo/compare/$base...$head" --jq .behind_by) || return 1
+                      [ "$behind" = 0 ] || return 1
+                      tree=$(gh api "$repo/git/commits/$GITHUB_SHA" --jq .tree.sha) || return 1
+                      head_tree=$(gh api "$repo/git/commits/$head" --jq .tree.sha) || return 1
+                      [ "$tree" = "$head_tree" ] || return 1
+                      result=$(gh api "$repo/commits/$head/check-runs?check_name=CI%20passed&filter=latest" \
+                          --jq '[.check_runs[] | select(.app.slug == "github-actions") | .conclusion] | unique | join(" ")') || return 1
+                      # CI also passes without the e2e suites, when only documentation changed.
+                      e2e_passed=$(gh api "$repo/commits/$head/check-runs?filter=latest&per_page=100" \
+                          --jq 'any(.check_runs[]; .app.slug == "github-actions" and .conclusion == "success" and (.name | startswith("E2E (")))') || return 1
+                      echo "$head has the same files. CI result: ${result:-none}. E2E suites passed: $e2e_passed."
+                      [ "$result" = success ] && [ "$e2e_passed" = true ]
+                  }
+                  if [ "$EVENT" = push ] && [ "$GITHUB_REF" = refs/heads/develop ] && tested_before_merge; then
+                      echo "rust=true" >> "$GITHUB_OUTPUT"
+                      echo "e2e=false" >> "$GITHUB_OUTPUT"
+                      exit 0
+                  fi
                   # GitHub lists at most 3000 files of a pull request; run everything past that.
                   # The list is of the pull request's current head, so a rerun of a run for an
                   # older head runs everything too.
@@ -74,13 +104,17 @@ jobs:
                           # The Rust jobs build the app's Rust code and the WebAssembly kernels.
                           # A Rust test reads public/version.json (include_str!); add any other
                           # file outside src-tauri that the Rust code includes.
-                          src-tauri/* | wasm/* | scripts/build-wasm.mjs | public/version.json | .github/*)
+                          src-tauri/* | wasm/* | scripts/build-wasm.mjs | public/version.json)
+                              rust=true
+                              ;;
+                          # The workflow and the actions those jobs use.
+                          .github/workflows/ci.yml | .github/actions/rust-tests/* | .github/actions/setup-wasm/*)
                               rust=true
                               ;;
                       esac
                       case "$file" in
                           # Repository documentation the app never reads. src/docs is the app's.
-                          docs/* | LICENSE) ;;
+                          docs/* | LICENSE | .claude/CLAUDE.md) ;;
                           */*) e2e=true ;;
                           *.md) ;;
                           *) e2e=true ;;
@@ -89,6 +123,19 @@ jobs:
                   echo "Rust tests: $rust. E2E suites: $e2e."
                   echo "rust=$rust" >> "$GITHUB_OUTPUT"
                   echo "e2e=$e2e" >> "$GITHUB_OUTPUT"
+
+            - name: Check whether the macOS Rust tests run
+              id: macos
+              env:
+                  RUST: ${{ steps.paths.outputs.rust }}
+                  INTO_MAIN: >-
+                      ${{ github.event_name == 'workflow_dispatch' || github.base_ref == 'main' ||
+                      github.ref == 'refs/heads/main' }}
+              run: |
+                  macos=false
+                  if [ "$RUST" = true ] && [ "$INTO_MAIN" = true ]; then macos=true; fi
+                  echo "macOS Rust tests: $macos."
+                  echo "macos=$macos" >> "$GITHUB_OUTPUT"
 
             - name: Setup Node.js
               uses: actions/setup-node@v4
@@ -102,7 +149,7 @@ jobs:
               run: echo "jobs=$(node scripts/run-e2e-suites.mjs --list)" >> "$GITHUB_OUTPUT"
 
     checks:
-        name: Lint, build, and unit tests
+        name: Lint and build
         runs-on: ubuntu-24.04
         timeout-minutes: 30
         steps:
@@ -129,12 +176,37 @@ jobs:
             - name: Build
               run: npm run build
 
+            - name: Check that test:e2e:all runs every e2e test
+              run: npm run check:e2e
+
+            # A push to develop can skip the e2e jobs, so this job saves the cache they restore.
+            - name: Save the Playwright cache for pull requests
+              if: github.event_name != 'pull_request'
+              uses: ./.github/actions/setup-playwright
+
+    unit_tests:
+        name: Unit tests
+        runs-on: ubuntu-24.04
+        timeout-minutes: 30
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+              with:
+                  persist-credentials: false
+
+            - name: Install npm dependencies
+              uses: ./.github/actions/npm-install
+
+            - name: Set up the WebAssembly build
+              uses: ./.github/actions/setup-wasm
+
+            # Some tests compare the WebAssembly kernels with the JavaScript ones.
+            - name: Build the WebAssembly kernels
+              run: npm run build:wasm
+
             # The same test files as npm test, each in its own process.
             - name: Unit tests
               run: npm run test:parallel
-
-            - name: Check that test:e2e:all runs every e2e test
-              run: npm run check:e2e
 
     e2e:
         name: E2E (${{ matrix.job.name }})
@@ -152,17 +224,6 @@ jobs:
               with:
                   persist-credentials: false
 
-            # Installing the browser's system packages takes about 30 s, mostly apt. It runs in the
-            # background while the next steps install npm dependencies and the WebAssembly build.
-            - name: Start installing Playwright system dependencies
-              run: |
-                  version=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")
-                  (
-                      status=0
-                      npx --yes "playwright@$version" install-deps chromium > "$RUNNER_TEMP/playwright-deps.log" 2>&1 || status=$?
-                      echo "$status" > "$RUNNER_TEMP/playwright-deps.status"
-                  ) > /dev/null 2>&1 < /dev/null &
-
             - name: Install npm dependencies
               uses: ./.github/actions/npm-install
 
@@ -170,31 +231,8 @@ jobs:
             - name: Set up the WebAssembly build
               uses: ./.github/actions/setup-wasm
 
-            # ImageOS (for example ubuntu24) keys the browser cache by runner image, so a cache built on
-            # another Ubuntu release is never restored here.
-            - name: Read Playwright version
-              id: playwright
-              run: |
-                  echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-                  echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
-
-            - name: Cache Playwright browsers
-              id: browsers
-              uses: actions/cache@v4
-              with:
-                  path: ~/.cache/ms-playwright
-                  key: playwright-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-chromium
-
-            - name: Install Playwright Chromium
-              if: steps.browsers.outputs.cache-hit != 'true'
-              run: npx playwright install chromium
-
-            - name: Wait for Playwright system dependencies
-              timeout-minutes: 10
-              run: |
-                  while [ ! -f "$RUNNER_TEMP/playwright-deps.status" ]; do sleep 1; done
-                  cat "$RUNNER_TEMP/playwright-deps.log"
-                  exit "$(cat "$RUNNER_TEMP/playwright-deps.status")"
+            - name: Set up Playwright
+              uses: ./.github/actions/setup-playwright
 
             # The checks job runs the full npm run build, with its type and translation checks.
             - name: Run ${{ matrix.job.name }}
@@ -244,7 +282,7 @@ jobs:
     rust_tests_macos:
         name: Rust tests (macos-latest)
         needs: plan
-        if: needs.plan.outputs.rust == 'true'
+        if: needs.plan.outputs.macos == 'true'
         runs-on: macos-latest
         timeout-minutes: 45
         steps:
@@ -344,6 +382,7 @@ jobs:
         needs:
             - plan
             - checks
+            - unit_tests
             - e2e
             - rust_tests
             - rust_tests_macos
@@ -357,22 +396,23 @@ jobs:
             - name: Require every CI job to pass
               env:
                   NEEDS_RUST: ${{ needs.plan.outputs.rust }}
+                  NEEDS_MACOS: ${{ needs.plan.outputs.macos }}
                   NEEDS_E2E: ${{ needs.plan.outputs.e2e }}
-                  ALWAYS: ${{ needs.plan.result }} ${{ needs.checks.result }}
+                  ALWAYS: ${{ needs.plan.result }} ${{ needs.checks.result }} ${{ needs.unit_tests.result }}
                   E2E: ${{ needs.e2e.result }}
                   RUST: ${{ needs.rust_tests.result }}
                   MACOS: >-
                       ${{ needs.rust_tests_macos.result }} ${{ needs.rust_tests_macos_retry_1.result }}
                       ${{ needs.rust_tests_macos_retry_2.result }}
               run: |
-                  echo "Plan and checks: $ALWAYS. E2E: $E2E (needed: $NEEDS_E2E)."
-                  echo "Rust: $RUST, macOS attempts: $MACOS (needed: $NEEDS_RUST)."
+                  echo "Plan, checks and unit tests: $ALWAYS. E2E: $E2E (needed: $NEEDS_E2E)."
+                  echo "Rust: $RUST (needed: $NEEDS_RUST), macOS attempts: $MACOS (needed: $NEEDS_MACOS)."
                   fail() {
                       echo "::error::$1"
                       exit 1
                   }
                   for result in $ALWAYS; do
-                      [ "$result" = success ] || fail "Plan or checks did not pass."
+                      [ "$result" = success ] || fail "Plan, checks or unit tests did not pass."
                   done
                   if [ "$NEEDS_E2E" = true ]; then
                       [ "$E2E" = success ] || fail "Some e2e jobs did not pass."
@@ -381,11 +421,15 @@ jobs:
                   fi
                   if [ "$NEEDS_RUST" = true ]; then
                       [ "$RUST" = success ] || fail "Some Rust test jobs did not pass."
+                  else
+                      [ "$RUST" = skipped ] || fail "Rust test jobs ran although the plan skipped them."
+                  fi
+                  if [ "$NEEDS_MACOS" = true ]; then
                       case " $MACOS " in
                           *" success "*) ;;
                           *) fail "No macOS Rust test attempt passed." ;;
                       esac
                   else
-                      [ "$RUST $MACOS" = "skipped skipped skipped skipped" ] ||
-                          fail "Rust test jobs ran although the plan skipped them."
+                      [ "$MACOS" = "skipped skipped skipped" ] ||
+                          fail "macOS Rust test jobs ran although the plan skipped them."
                   fi

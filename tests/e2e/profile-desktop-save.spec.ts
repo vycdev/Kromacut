@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { storedProfilesText } from './helpers/appStorage';
 import { installDesktopSaveMock } from './helpers/fakeDesktop';
 import {
+    chooseProfileAction,
     collectPageErrors,
     importFilamentProfile,
     openAutoPaintTab,
@@ -18,11 +19,10 @@ test('@smoke filament profile export preserves browser downloads and uses deskto
     await expect(page.getByTestId('image-file-input')).toBeAttached();
     await openAutoPaintTab(page);
     await importFilamentProfile(page, TWO_COLOR_PROFILE_PATH);
-    const button = page.getByTitle('Export current filaments as .kfil file', { exact: true });
     const before = await storedProfilesText(page);
 
     const downloadPromise = page.waitForEvent('download');
-    await button.click();
+    await chooseProfileAction(page, 'Export as .kfil file');
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/\.kfil$/);
     const browserProfile = JSON.parse(await readFile((await download.path())!, 'utf8'));
@@ -36,7 +36,7 @@ test('@smoke filament profile export preserves browser downloads and uses deskto
 
     for (const outcome of ['cancel', 'failure', 'success'] as const) {
         await desktopSave.reset(outcome);
-        await button.click();
+        await chooseProfileAction(page, 'Export as .kfil file');
         await expect.poll(async () => (await desktopSave.state()).calls.length).toBeGreaterThan(0);
         if (outcome === 'failure') {
             await expect(
@@ -61,7 +61,7 @@ test('@smoke filament profile export preserves browser downloads and uses deskto
             },
         });
         if (outcome === 'cancel') expect(commands).toEqual(['plugin:dialog|save']);
-        else expect(commands).toContain('plugin:resources|close');
+        else expect(commands).toContain('plugin:fs|write_file');
         if (outcome !== 'success') expect(commands).not.toContain('plugin:dialog|message');
         else
             expect(JSON.parse(Buffer.from(state.chunks.flat()).toString('utf8'))).toEqual({

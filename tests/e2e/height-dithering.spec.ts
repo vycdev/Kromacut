@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
     build3DModel,
+    chooseDetail,
     downloadModelFile,
     expectValidBinaryStl,
     read3mfModelXml,
@@ -25,7 +26,7 @@ type Build = {
 };
 
 async function rebuild(page: Page, enabled: boolean) {
-    await setSwitchState(page, 'autopaint-height-dithering', enabled);
+    await chooseDetail(page, enabled ? 'Dithering' : 'Closest colors');
     const build = await build3DModel<Build>(page);
     expect(build.status).toBe('complete');
     expect(build.settings).toMatchObject({ heightDithering: enabled, enhancedColorMatch: true });

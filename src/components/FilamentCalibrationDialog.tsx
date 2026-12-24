@@ -1,5 +1,6 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { i18n, translate } from '@/lib/i18n';
+import { filamentOrBrandName } from '@/lib/filamentNames';
 import { translateMessage } from '@/lib/runtimeMessages';
 /**
  * Frontlit Filament Calibration Dialog
@@ -41,8 +42,6 @@ import {
     Grid3X3,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { parseHexRgb } from '@/lib/colorSpace';
-import { hexLuminance } from '@/lib/colorUtils';
 import { openDocsAt } from '@/lib/docs/navigation';
 import { saveBlobToFile } from '@/hooks/saveBlobToFile';
 import type { ProfileManagerState } from '@/hooks/useProfileManager';
@@ -53,26 +52,30 @@ import CalibrationHeadLoads from './CalibrationHeadLoads';
 import StackMatrixCalibrationPanel from './StackMatrixCalibrationPanel';
 import {
     activeFrontlitCalibration,
-    channelHds,
     computeFrontlitCalibration,
     computeFrontlitCalibrationSession,
     predictFrontlitColor,
-    predictOpacityLayersForTds,
-    solveOpacityTransmission,
     confidenceLabelMessage,
     getConfidenceColor,
-    OPACITY_JND,
     type FrontlitCalibration,
-    type FrontlitCalibrationRead,
 } from '@/lib/calibration';
 import {
     generateCalibrationStl,
     generateCalibration3mf,
     calibrationBaseHeight,
+    calibrationStripSize,
     DEFAULT_CALIBRATION_PRINT_OPTIONS,
     type CalibrationPrintOptions,
     type CalibrationTile,
 } from '@/lib/generateCalibrationPrint';
+import {
+    calculatePaletteProofFootprint,
+    PALETTE_PROOF_DEFAULT_TARGETS,
+    PALETTE_PROOF_MAX_CANDIDATES,
+} from '@/lib/paletteProof';
+import { plannedStackMatrixSize, STACK_MATRIX_DEFAULT_SAMPLES } from '@/lib/stackMatrixCalibration';
+import { recommendedCalibrationBaseIds } from '@/lib/calibrationBases';
+import { summarizeWedgeReads, wedgePatchNumber } from '@/lib/calibrationReads';
 import { batchCalibrationTiles } from '@/lib/calibrationHeadPlan';
 import { printableFirstLayerHeight } from '@/lib/colorSliceHeight';
 
@@ -122,57 +125,79 @@ interface CalibrationPrintPlan {
     maxLayers: number;
 }
 
+const STEPS: ReadonlyArray<readonly [Step, string]> = [
+    ['select', 'hd.stepSelect'],
+    ['base', 'hd.base'],
+    ['print', 'hd.stepPrint'],
+    ['measure', 'hd.stepResults'],
+];
+
+const PALETTE_PROOF_SIZE = calculatePaletteProofFootprint(
+    PALETTE_PROOF_DEFAULT_TARGETS,
+    PALETTE_PROOF_MAX_CANDIDATES
+);
+const STACK_MATRIX_SIZE = plannedStackMatrixSize(STACK_MATRIX_DEFAULT_SAMPLES);
+
 const MIN_MAX_LAYERS = 4;
 const MAX_MAX_LAYERS = 40;
 const MAX_BASES_PER_FILAMENT = 3;
-
-function filamentLabel(filament: Filament): string {
-    return (
-        filament.name ||
-        filament.brand ||
-        translate('calibration:hd.filamentColor', { color: filament.color })
-    );
-}
 
 // Exported names remain stable across UI language changes.
 function exportFilamentLabel(filament: Filament): string {
     return filament.name || filament.brand || `Filament ${filament.color}`;
 }
 
+/** Where the Hiding distance flow is: Select, Base, Print, Results. */
+function CalibrationSteps({ step }: { step: Step }) {
+    const { t } = useTranslation('calibration');
+    const current = STEPS.findIndex(([value]) => value === step);
+    return (
+        <ol
+            aria-label={t('hd.stepsLabel')}
+            data-testid="calibration-steps"
+            className="flex shrink-0 items-center gap-2 text-xs font-medium sm:gap-3 sm:text-sm"
+        >
+            {STEPS.map(([value, labelKey], index) => (
+                <li
+                    key={value}
+                    aria-current={index === current ? 'step' : undefined}
+                    className={cn(
+                        'flex min-w-0 items-center gap-1.5 sm:gap-2',
+                        index > current ? 'text-muted-foreground' : 'text-foreground'
+                    )}
+                >
+                    {index > 0 && (
+                        <span aria-hidden className="mr-1 h-px w-5 shrink-0 bg-border sm:w-9" />
+                    )}
+                    <span
+                        aria-hidden
+                        className={cn(
+                            'flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] tabular-nums sm:size-6 sm:text-xs',
+                            index === current
+                                ? 'bg-primary text-primary-foreground'
+                                : index < current
+                                  ? 'bg-primary/15 text-primary'
+                                  : 'border border-border'
+                        )}
+                    >
+                        {index + 1}
+                    </span>
+                    {/* A phone has room for the current step's name only. */}
+                    <span className={index === current ? undefined : 'max-sm:sr-only'}>
+                        {t(labelKey)}
+                    </span>
+                </li>
+            ))}
+        </ol>
+    );
+}
+
 function rgbCss(rgb: [number, number, number]): string {
     return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
 }
 
-function hexToRgbTuple(hex: string): [number, number, number] {
-    return parseHexRgb(hex) ?? [0, 0, 0];
-}
-
 function readKey(filamentId: string, baseId: string): string {
     return `${filamentId}::${baseId}`;
-}
-
-function parseLayerInput(value: string | undefined): number | null {
-    const parsed = Number.parseInt(value ?? '', 10);
-    return Number.isFinite(parsed) && parsed >= 1 ? parsed : null;
-}
-
-function governingChannel(
-    filamentColor: string,
-    baseColor: string,
-    td: [number, number, number]
-): number {
-    const filament = hexToRgbTuple(filamentColor);
-    const base = hexToRgbTuple(baseColor);
-    let best = 0;
-    let bestScore = -Infinity;
-    for (let channel = 0; channel < 3; channel++) {
-        const score = Math.abs(filament[channel] - base[channel]) * td[channel];
-        if (score > bestScore) {
-            best = channel;
-            bestScore = score;
-        }
-    }
-    return best;
 }
 
 function formatTwoDecimals(value: number): string {
@@ -190,16 +215,6 @@ function formatMm(value: number): string {
 
 function blurOnEnter(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'Enter') e.currentTarget.blur();
-}
-
-function extremeFilamentId(
-    filaments: readonly Filament[],
-    better: (candidate: number, current: number) => boolean
-): string | undefined {
-    if (filaments.length === 0) return undefined;
-    return filaments.reduce((best, f) =>
-        better(hexLuminance(f.color), hexLuminance(best.color)) ? f : best
-    ).id;
 }
 
 export function FilamentCalibrationDialog({
@@ -234,7 +249,6 @@ export function FilamentCalibrationDialog({
     const [mode, setMode] = useState<CalibrationMode>('quick');
     const [reads, setReads] = useState<Record<string, string>>({});
     const [mergeReads, setMergeReads] = useState<Record<string, string>>({});
-    const [isSaving, setIsSaving] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false);
     const [downloadError, setDownloadError] = useState<boolean>(false);
     // filament id -> chosen base filament ids (defaults are auto-picked).
@@ -244,103 +258,13 @@ export function FilamentCalibrationDialog({
     const [savedBatchKeys, setSavedBatchKeys] = useState<ReadonlySet<string>>(() => new Set());
     const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
     const headBatchIdPrefix = useId();
+    const surfaceIdPrefix = useId();
     const wasOpenRef = useRef(open);
     const closeResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-    const darkestFilamentId = useMemo(
-        () => extremeFilamentId(filaments, (a, b) => a < b),
-        [filaments]
-    );
-    const lightestFilamentId = useMemo(
-        () => extremeFilamentId(filaments, (a, b) => a > b),
-        [filaments]
-    );
 
     const filamentById = useMemo(
         () => new Map(filaments.map((filament) => [filament.id, filament])),
         [filaments]
-    );
-
-    const estimateChannelTds = useCallback(
-        // `td` already stores the frontlit hiding distance (schema v2).
-        (filament: Filament): [number, number, number] => channelHds(filament),
-        []
-    );
-
-    const recommendedBaseIds = useCallback(
-        (filament: Filament): string[] => {
-            const targetCount = mode === 'accurate' ? 2 : 1;
-            const td = estimateChannelTds(filament);
-            const candidates = filaments
-                .map((base) => {
-                    if (!solveOpacityTransmission(filament.color, OPACITY_JND, base.color)) {
-                        return null;
-                    }
-                    const predicted = predictOpacityLayersForTds(
-                        filament.color,
-                        td,
-                        calibrationLayerHeight,
-                        OPACITY_JND,
-                        base.color,
-                        maxLayers
-                    );
-                    if (predicted === undefined) return null;
-                    const useful = predicted > 1 && predicted <= maxLayers;
-                    return {
-                        base,
-                        predicted,
-                        useful,
-                        channel: governingChannel(filament.color, base.color, td),
-                    };
-                })
-                .filter(
-                    (candidate): candidate is NonNullable<typeof candidate> => candidate !== null
-                );
-
-            const useful = candidates.filter((candidate) => candidate.useful);
-            const pool = useful.length > 0 ? useful : candidates;
-            if (pool.length === 0) {
-                return [lightestFilamentId ?? darkestFilamentId ?? filament.id];
-            }
-
-            const selected: typeof pool = [];
-            const anchor =
-                pool.find((candidate) => candidate.base.id === darkestFilamentId) ??
-                [...pool].sort(
-                    (a, b) => hexLuminance(a.base.color) - hexLuminance(b.base.color)
-                )[0];
-            selected.push(anchor);
-
-            while (selected.length < targetCount && selected.length < pool.length) {
-                const covered = new Set(selected.map((candidate) => candidate.channel));
-                const next = pool
-                    .filter(
-                        (candidate) => !selected.some((item) => item.base.id === candidate.base.id)
-                    )
-                    .sort((a, b) => {
-                        const aDiversity = covered.has(a.channel) ? 0 : 1;
-                        const bDiversity = covered.has(b.channel) ? 0 : 1;
-                        const aMidness =
-                            1 - Math.abs(a.predicted - maxLayers / 2) / Math.max(1, maxLayers / 2);
-                        const bMidness =
-                            1 - Math.abs(b.predicted - maxLayers / 2) / Math.max(1, maxLayers / 2);
-                        return bDiversity * 10 + bMidness - (aDiversity * 10 + aMidness);
-                    })[0];
-                if (!next) break;
-                selected.push(next);
-            }
-
-            return selected.map((candidate) => candidate.base.id);
-        },
-        [
-            calibrationLayerHeight,
-            darkestFilamentId,
-            estimateChannelTds,
-            filaments,
-            lightestFilamentId,
-            maxLayers,
-            mode,
-        ]
     );
 
     const resolveBaseIds = useCallback(
@@ -349,9 +273,15 @@ export function FilamentCalibrationDialog({
             if (!filament) return [];
             const explicit = baseChoices[filamentId]?.filter((id) => filamentById.has(id));
             if (explicit && explicit.length > 0) return explicit;
-            return recommendedBaseIds(filament).filter((id) => filamentById.has(id));
+            return recommendedCalibrationBaseIds(
+                filament,
+                filaments,
+                calibrationLayerHeight,
+                maxLayers,
+                mode === 'accurate' ? 2 : 1
+            );
         },
-        [baseChoices, filamentById, recommendedBaseIds]
+        [baseChoices, calibrationLayerHeight, filamentById, filaments, maxLayers, mode]
     );
 
     const toggleBaseChoice = useCallback(
@@ -453,7 +383,6 @@ export function FilamentCalibrationDialog({
         setMode('quick');
         setReads({});
         setMergeReads({});
-        setIsSaving(false);
         setIsDownloading(false);
         setDownloadError(false);
         setBaseChoices({});
@@ -608,8 +537,7 @@ export function FilamentCalibrationDialog({
         setMergeReads((prev) => ({ ...prev, [key]: value }));
     }, []);
 
-    // Complete read inputs per filament (merge reads excluded — they never
-    // affect the fit, only the saved record).
+    // What was typed per filament, as reads for the fit.
     const readInputs = useMemo(() => {
         const grouped = new Map<string, { filament: Filament; targets: CalibrationTarget[] }>();
         for (const target of activeMeasurePlan.targets) {
@@ -625,42 +553,22 @@ export function FilamentCalibrationDialog({
         }
 
         return [...grouped.values()].map(({ filament, targets }) => {
-            const readValues: FrontlitCalibrationRead[] = [];
-            let complete = targets.length > 0;
-            // Whether the user typed anything at all, parseable or not, in
-            // either rail. A merge step alone cannot be calibrated, but it still
-            // means the row was entered, and only an untouched filament may be
-            // discarded without saying so.
-            let touched = false;
-            for (const target of targets) {
-                if (
-                    (reads[target.key] ?? '').trim() !== '' ||
-                    (mergeReads[target.key] ?? '').trim() !== ''
-                ) {
-                    touched = true;
-                }
-                const opacityLayers = parseLayerInput(reads[target.key]);
-                if (opacityLayers === null) {
-                    complete = false;
-                    continue;
-                }
-                readValues.push({
-                    baseColor: target.base.color,
-                    opacityLayers,
-                });
-            }
-            const input = complete
+            const { reads: wedgeReads, ...summary } = summarizeWedgeReads(
+                targets.map(({ key, base }) => ({ key, baseColor: base.color })),
+                reads,
+                mergeReads,
+                activeMeasurePlan.maxLayers
+            );
+            const input = wedgeReads
                 ? {
                       filamentColor: filament.color,
-                      opacityLayers: readValues[0]?.opacityLayers,
                       layerHeight: activeMeasurePlan.layerHeight,
                       firstLayerHeight: activeMeasurePlan.firstLayerHeight,
-                      baseColor: readValues[0]?.baseColor,
-                      reads: readValues,
+                      reads: wedgeReads,
                       maxLayers: activeMeasurePlan.maxLayers,
                   }
                 : null;
-            return { filament, targets, input, filled: readValues.length, touched };
+            return { filament, targets, input, ...summary };
         });
     }, [activeMeasurePlan, reads, mergeReads]);
 
@@ -668,7 +576,20 @@ export function FilamentCalibrationDialog({
     // settle. Preview and Save both consume this cached result so the values
     // shown are exactly the values saved.
     const sessionKey = useMemo(
-        () => JSON.stringify(readInputs.map((entry) => entry.input)),
+        () =>
+            JSON.stringify(
+                // Merge reads never affect the JND search, so they must not restart it.
+                readInputs.map(
+                    ({ input }) =>
+                        input && {
+                            ...input,
+                            reads: input.reads.map(({ baseColor, opacityLayers }) => ({
+                                baseColor,
+                                opacityLayers,
+                            })),
+                        }
+                )
+            ),
         [readInputs]
     );
     const [sessionJndFit, setSessionJndFit] = useState<{
@@ -684,7 +605,7 @@ export function FilamentCalibrationDialog({
     // reads; anything less always resolves to the default JND. Filaments left
     // blank are simply not part of the session — they never block the fit.
     const sessionFitEligible = useMemo(() => {
-        const multiBase = readInputs.filter((entry) => (entry.input?.reads?.length ?? 0) >= 2);
+        const multiBase = readInputs.filter((entry) => (entry.input?.reads.length ?? 0) >= 2);
         return multiBase.length >= 2;
     }, [readInputs]);
 
@@ -734,7 +655,7 @@ export function FilamentCalibrationDialog({
     // Per-filament calibration computed live from the entered reads, using the
     // fitted session JND once it is available.
     const computed = useMemo(() => {
-        return readInputs.map(({ filament, targets, input, filled, touched }) => {
+        return readInputs.map(({ filament, targets, input, filled, touched, outOfRange }) => {
             const result = input
                 ? computeFrontlitCalibration({
                       ...input,
@@ -756,10 +677,10 @@ export function FilamentCalibrationDialog({
             return {
                 filament,
                 targets,
-                input,
                 result,
                 status,
                 filled,
+                outOfRange,
                 jndSource: activeJndFit?.jndSource ?? null,
             };
         });
@@ -771,73 +692,27 @@ export function FilamentCalibrationDialog({
     const skippedCount = computed.length - readyCount;
 
     const handleSave = useCallback(() => {
-        if (isSaving || sessionFitPending) return;
-        setIsSaving(true);
-        const saveEntries = computed.filter((entry) => entry.input && entry.result?.ok);
-        window.requestAnimationFrame(() => {
-            window.setTimeout(() => {
-                try {
-                    const saveInputs = saveEntries.map((entry) => {
-                        const readsWithMerge: FrontlitCalibrationRead[] = entry.targets.map(
-                            (target) => {
-                                const opacityLayers = parseLayerInput(reads[target.key])!;
-                                const mergeLayers = parseLayerInput(mergeReads[target.key]);
-                                return {
-                                    baseColor: target.base.color,
-                                    opacityLayers,
-                                    mergeLayers: mergeLayers ?? undefined,
-                                };
-                            }
-                        );
-                        return {
-                            ...entry.input!,
-                            reads: readsWithMerge,
-                            opacityLayers: readsWithMerge[0]?.opacityLayers,
-                            baseColor: readsWithMerge[0]?.baseColor,
-                        };
-                    });
-                    // Compute exactly what the preview showed: the cached session
-                    // JND when one exists, otherwise the default JND (the only
-                    // no-cache case left is a non-eligible session, e.g. quick
-                    // mode — Save is disabled while an eligible fit is pending).
-                    const results = saveInputs.map((input) =>
-                        computeFrontlitCalibration({
-                            ...input,
-                            jnd: activeJndFit?.jnd,
-                            jndSource: activeJndFit?.jndSource,
-                        })
-                    );
-                    const updates: CalibrationApplyUpdate[] = [];
-                    results.forEach((result, index) => {
-                        if (!result.ok) return;
-                        const entry = saveEntries[index];
-                        updates.push({
-                            id: entry.filament.id,
-                            td: result.calibration.tdSingleValue,
-                            calibration: result.calibration,
-                        });
-                    });
-                    if (updates.length > 0) onApply(updates);
-                    handleClose();
-                } finally {
-                    setIsSaving(false);
-                }
-            });
-        });
-    }, [
-        computed,
-        activeJndFit,
-        sessionFitPending,
-        reads,
-        mergeReads,
-        onApply,
-        handleClose,
-        isSaving,
-    ]);
+        if (sessionFitPending) return;
+        // Store the previewed calibrations themselves, so nothing can differ from the screen.
+        const calibrationDate = new Date().toISOString();
+        const updates: CalibrationApplyUpdate[] = computed.flatMap(({ filament, result }) =>
+            result?.ok
+                ? [
+                      {
+                          id: filament.id,
+                          td: result.calibration.tdSingleValue,
+                          calibration: { ...result.calibration, calibrationDate },
+                      },
+                  ]
+                : []
+        );
+        if (updates.length > 0) onApply(updates);
+        handleClose();
+    }, [computed, sessionFitPending, onApply, handleClose]);
 
     const renderSelect = () => (
         <>
-            <AlertDialogHeader className="flex-row items-center gap-1.5 space-y-0 text-left">
+            <AlertDialogHeader className="flex-row flex-wrap items-center gap-x-1.5 gap-y-2 space-y-0 text-left">
                 <AlertDialogTitle className="flex items-center gap-2">
                     <FlaskConical className="h-5 w-5 shrink-0 text-primary" />
                     {t('hd.calibrateFilaments')}
@@ -846,22 +721,23 @@ export function FilamentCalibrationDialog({
                     label={t('printing:autoPaintTab.aboutSetting', {
                         setting: t('hd.calibrateFilaments'),
                     })}
+                    guide="calibration-workflows#hiding-distance-read-a-wedge"
                 >
                     {t('hd.pickTheFilamentsToCalibrateYouLlPrint')}
                 </InfoTip>
-            </AlertDialogHeader>
-            <div className="space-y-4">
                 <button
                     type="button"
                     onClick={() => {
                         handleClose();
                         openDocsAt('calibration-theory');
                     }}
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline sm:ml-auto"
                 >
                     <BookOpen className="h-4 w-4" />
                     {t('hd.howCalibrationWorks')}
                 </button>
+            </AlertDialogHeader>
+            <div className="space-y-4">
                 {filaments.length > 0 && (
                     <button
                         type="button"
@@ -895,7 +771,7 @@ export function FilamentCalibrationDialog({
                         </span>
                     </button>
                 )}
-                <div className="max-h-[22rem] space-y-2 overflow-y-auto pr-1">
+                <div className="grid max-h-[22rem] gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
                     {filaments.map((filament) => {
                         const selected = selectedIds.has(filament.id);
                         const isCalibrated = !!activeFrontlitCalibration(filament);
@@ -905,8 +781,9 @@ export function FilamentCalibrationDialog({
                                 type="button"
                                 onClick={() => toggleFilament(filament.id)}
                                 aria-pressed={selected}
+                                title={filament.color}
                                 className={cn(
-                                    'flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors',
+                                    'flex w-full min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors',
                                     selected
                                         ? 'border-primary/60 bg-primary/5'
                                         : 'border-border/60 bg-card hover:border-border'
@@ -928,7 +805,7 @@ export function FilamentCalibrationDialog({
                                 />
                                 <span className="min-w-0 flex-1">
                                     <span className="block truncate text-sm font-medium text-foreground">
-                                        {filamentLabel(filament)}
+                                        {filamentOrBrandName(filament)}
                                     </span>
                                     <span className="block text-xs text-muted-foreground">
                                         {t('hd.hidingDistanceValue', {
@@ -942,7 +819,7 @@ export function FilamentCalibrationDialog({
                     })}
                 </div>
             </div>
-            <AlertDialogFooter className="max-sm:gap-2">
+            <AlertDialogFooter>
                 <Button variant="outline" onClick={handleClose}>
                     {t('hd.cancel')}
                 </Button>
@@ -956,13 +833,11 @@ export function FilamentCalibrationDialog({
 
     const renderBase = () => (
         <>
-            <AlertDialogHeader>
+            <AlertDialogHeader className="text-left">
                 <AlertDialogTitle>{t('hd.pickBaseLayers')}</AlertDialogTitle>
             </AlertDialogHeader>
             <div className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                    {t('hd.quickModeUsesOneBasePerFilamentAccurate')}
-                </p>
+                <p className="text-sm text-muted-foreground">{t('hd.baseHelp')}</p>
                 <div className="grid grid-cols-2 gap-2">
                     {(
                         [
@@ -996,7 +871,7 @@ export function FilamentCalibrationDialog({
                                     />
                                     <div className="min-w-0 flex-1">
                                         <div className="truncate text-sm font-medium text-foreground">
-                                            {filamentLabel(filament)}
+                                            {filamentOrBrandName(filament)}
                                         </div>
                                         <div className="text-[11px] text-muted-foreground">
                                             {t('hd.baseReadsSelected', {
@@ -1005,7 +880,16 @@ export function FilamentCalibrationDialog({
                                         </div>
                                     </div>
                                 </div>
-                                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                                <div
+                                    className={cn(
+                                        'grid grid-cols-2 gap-1.5',
+                                        // Four per row, or three when four would leave one alone.
+                                        filaments.length % 4 === 1 && filaments.length % 3 !== 1
+                                            ? 'sm:grid-cols-3'
+                                            : 'sm:grid-cols-4'
+                                    )}
+                                    data-testid="calibration-base-choices"
+                                >
                                     {filaments.map((base) => {
                                         const selected = baseIds.includes(base.id);
                                         return (
@@ -1015,6 +899,8 @@ export function FilamentCalibrationDialog({
                                                 onClick={() =>
                                                     toggleBaseChoice(filament.id, base.id)
                                                 }
+                                                aria-pressed={selected}
+                                                title={base.color}
                                                 className={cn(
                                                     'flex min-w-0 items-center gap-2 rounded-md border px-2 py-1.5 text-left text-xs transition-colors',
                                                     selected
@@ -1027,7 +913,7 @@ export function FilamentCalibrationDialog({
                                                     style={{ backgroundColor: base.color }}
                                                 />
                                                 <span className="min-w-0 flex-1 truncate">
-                                                    {filamentLabel(base)}
+                                                    {filamentOrBrandName(base)}
                                                 </span>
                                                 {selected && (
                                                     <Check className="h-3.5 w-3.5 flex-none" />
@@ -1041,7 +927,7 @@ export function FilamentCalibrationDialog({
                     })}
                 </div>
             </div>
-            <AlertDialogFooter className="max-sm:gap-2">
+            <AlertDialogFooter>
                 <Button variant="outline" onClick={() => setStep('select')}>
                     <ArrowLeft className="mr-1 h-4 w-4" />
                     {t('hd.back')}
@@ -1057,7 +943,7 @@ export function FilamentCalibrationDialog({
     const describeHeadFilament = (id: string) => {
         const filament = filamentById.get(id);
         return filament
-            ? { name: filamentLabel(filament), color: filament.color }
+            ? { name: filamentOrBrandName(filament), color: filament.color }
             : { name: id, color: 'transparent' };
     };
 
@@ -1130,7 +1016,7 @@ export function FilamentCalibrationDialog({
 
     const renderPrint = () => (
         <>
-            <AlertDialogHeader>
+            <AlertDialogHeader className="text-left">
                 <AlertDialogTitle>{t('hd.printTheCalibrationWedge')}</AlertDialogTitle>
             </AlertDialogHeader>
             <div className="space-y-4">
@@ -1175,7 +1061,7 @@ export function FilamentCalibrationDialog({
 
                     <div className="space-y-1.5">
                         <Label className="text-xs">{t('hd.format')}</Label>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                             {(
                                 [
                                     ['stl', 'hd.stlFormat'],
@@ -1228,8 +1114,8 @@ export function FilamentCalibrationDialog({
                                                 t={t}
                                                 i18nKey="hd.swapInstruction"
                                                 values={{
-                                                    filament: filamentLabel(filament),
-                                                    base: filamentLabel(base),
+                                                    filament: filamentOrBrandName(filament),
+                                                    base: filamentOrBrandName(base),
                                                     layer: printOptions.baseLayers,
                                                     height: formatMm(swapZ),
                                                 }}
@@ -1286,7 +1172,7 @@ export function FilamentCalibrationDialog({
                     </ul>
                 </Card>
             </div>
-            <AlertDialogFooter className="max-sm:gap-2">
+            <AlertDialogFooter>
                 <Button variant="outline" onClick={() => setStep('base')} disabled={isDownloading}>
                     <ArrowLeft className="mr-1 h-4 w-4" />
                     {t('hd.back')}
@@ -1301,7 +1187,7 @@ export function FilamentCalibrationDialog({
 
     const renderMeasure = () => (
         <>
-            <AlertDialogHeader>
+            <AlertDialogHeader className="text-left">
                 <AlertDialogTitle>{t('hd.enterOpacityLayers')}</AlertDialogTitle>
             </AlertDialogHeader>
             <div className="space-y-3">
@@ -1339,7 +1225,9 @@ export function FilamentCalibrationDialog({
                     </div>
                 </div>
                 <div className="max-h-[26rem] space-y-2.5 overflow-y-auto pr-1">
-                    {computed.map(({ filament, targets, result, status, filled, jndSource }) => {
+                    {computed.map((entry) => {
+                        const { filament, targets, result, status, filled, outOfRange, jndSource } =
+                            entry;
                         const calibration = result && result.ok ? result.calibration : null;
                         const errorText = result && !result.ok ? result.error : null;
                         return (
@@ -1351,7 +1239,7 @@ export function FilamentCalibrationDialog({
                                     />
                                     <div className="min-w-0 flex-1">
                                         <div className="truncate text-sm font-medium">
-                                            {filamentLabel(filament)}
+                                            {filamentOrBrandName(filament)}
                                         </div>
                                         <div className="text-[11px] text-muted-foreground">
                                             {filament.color}
@@ -1376,8 +1264,14 @@ export function FilamentCalibrationDialog({
                                         <span className="w-[6.5rem]">{t('hd.mergeSteps')}</span>
                                     </div>
                                     {targets.map((target) => {
-                                        const opacityLayers = parseLayerInput(reads[target.key]);
-                                        const mergeLayers = parseLayerInput(mergeReads[target.key]);
+                                        const opacityLayers = wedgePatchNumber(
+                                            reads[target.key],
+                                            activeMeasurePlan.maxLayers
+                                        );
+                                        const mergeLayers = wedgePatchNumber(
+                                            mergeReads[target.key],
+                                            activeMeasurePlan.maxLayers
+                                        );
                                         const mergeAfterMatch =
                                             mergeLayers !== null &&
                                             opacityLayers !== null &&
@@ -1407,7 +1301,9 @@ export function FilamentCalibrationDialog({
                                                     />
                                                     <span className="min-w-0 truncate text-xs">
                                                         {t('hd.printedOverBase', {
-                                                            value1: filamentLabel(target.base),
+                                                            value1: filamentOrBrandName(
+                                                                target.base
+                                                            ),
                                                         })}
                                                     </span>
                                                 </div>
@@ -1546,12 +1442,16 @@ export function FilamentCalibrationDialog({
 
                                 {status === 'partial' && (
                                     <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-600 dark:text-amber-400">
-                                        {filled === 0
-                                            ? t('hd.enterAMatchRailPatchNumberOf1')
-                                            : t('hd.partialReads', {
-                                                  filled,
-                                                  total: targets.length,
-                                              })}
+                                        {outOfRange
+                                            ? t('hd.readOutOfRange', {
+                                                  max: activeMeasurePlan.maxLayers,
+                                              })
+                                            : filled === 0
+                                              ? t('hd.enterAMatchRailPatchNumberOf1')
+                                              : t('hd.partialReads', {
+                                                    filled,
+                                                    total: targets.length,
+                                                })}
                                     </p>
                                 )}
                             </Card>
@@ -1559,17 +1459,14 @@ export function FilamentCalibrationDialog({
                     })}
                 </div>
             </div>
-            <AlertDialogFooter className="max-sm:gap-2">
+            <AlertDialogFooter>
                 <Button variant="outline" onClick={() => setStep('print')}>
                     <ArrowLeft className="mr-1 h-4 w-4" />
                     {t('hd.back')}
                 </Button>
-                <Button
-                    onClick={handleSave}
-                    disabled={readyCount === 0 || isSaving || sessionFitPending}
-                >
+                <Button onClick={handleSave} disabled={readyCount === 0 || sessionFitPending}>
                     <Check className="mr-1 h-4 w-4" />
-                    {isSaving || sessionFitPending
+                    {sessionFitPending
                         ? t('hd.fitting')
                         : skippedCount > 0 && readyCount > 0
                           ? t('hd.saveCount', { ready: readyCount, total: computed.length })
@@ -1579,20 +1476,53 @@ export function FilamentCalibrationDialog({
         </>
     );
 
-    const renderEmbeddedSurface = (
-        icon: React.ReactNode,
-        title: string,
-        panel: React.ReactNode
-    ) => (
+    const surfaceSize = (key: string, width: number, height: number) =>
+        t(key, { width: Math.round(width), height: Math.round(height) });
+    const stripSize = calibrationStripSize(printOptions);
+    const surfaces = [
+        {
+            value: 'hiding-distance',
+            label: t('hd.hidingDistance'),
+            Icon: FlaskConical,
+            use: t('hd.useHd'),
+            size: surfaceSize('hd.sizeHd', stripSize.width, stripSize.height),
+        },
+        {
+            value: 'palette-proof',
+            label: t('hd.paletteProof'),
+            Icon: Palette,
+            use: t('hd.useProof'),
+            size: surfaceSize(
+                'hd.sizeProof',
+                PALETTE_PROOF_SIZE.widthMm,
+                PALETTE_PROOF_SIZE.heightMm
+            ),
+        },
+        {
+            value: 'stack-matrix',
+            label: t('hd.stackMatrix'),
+            Icon: Grid3X3,
+            use: t('hd.useMatrix'),
+            size: surfaceSize('hd.sizeMatrix', STACK_MATRIX_SIZE.width, STACK_MATRIX_SIZE.height),
+        },
+    ];
+    const activeSurface =
+        surfaces.find((surface) => surface.value === calibrationSurface) ?? surfaces[0];
+
+    const surfaceTitle = (icon: React.ReactNode, title: string) => (
+        <AlertDialogTitle className="flex items-center gap-2">
+            {icon}
+            {title}
+        </AlertDialogTitle>
+    );
+
+    const renderEmbeddedSurface = (panel: React.ReactNode) => (
         <>
-            <AlertDialogHeader>
-                <AlertDialogTitle className="flex items-center gap-2">
-                    {icon}
-                    {title}
-                </AlertDialogTitle>
-            </AlertDialogHeader>
             {panel}
-            <AlertDialogFooter className="max-sm:gap-2">
+            {/* The Stack Matrix has only the ✕, except on phones, where it scrolls out of view. */}
+            <AlertDialogFooter
+                className={calibrationSurface === 'stack-matrix' ? 'sm:hidden' : undefined}
+            >
                 <Button variant="outline" onClick={handleClose}>
                     {t('hd.close')}
                 </Button>
@@ -1638,30 +1568,39 @@ export function FilamentCalibrationDialog({
                         className="grid h-auto w-full grid-cols-3 items-stretch"
                         data-testid="calibration-surface-tabs"
                     >
-                        {(
-                            [
-                                ['hiding-distance', t('hd.hidingDistance'), FlaskConical],
-                                ['palette-proof', t('hd.paletteProof'), Palette],
-                                ['stack-matrix', t('hd.stackMatrix'), Grid3X3],
-                            ] as const
-                        ).map(([value, label, Icon]) => (
+                        {surfaces.map(({ value, label, Icon, use, size }) => (
                             <TabsTrigger
                                 key={value}
                                 value={value}
-                                className="min-w-0 gap-1.5 text-balance whitespace-normal [overflow-wrap:anywhere] max-sm:min-h-9 max-sm:px-1.5 max-sm:text-xs max-sm:leading-tight"
+                                aria-labelledby={`${surfaceIdPrefix}-${value}`}
+                                aria-describedby={`${surfaceIdPrefix}-${value}-about`}
+                                className="min-w-0 flex-col gap-1 text-balance whitespace-normal [overflow-wrap:anywhere] max-sm:min-h-9 max-sm:px-0.5 max-sm:text-xs max-sm:leading-tight sm:justify-start sm:px-2 sm:py-2.5"
                                 disabled={isDownloading}
                             >
-                                <Icon className="h-4 w-4 shrink-0 max-sm:hidden" />
-                                {label}
+                                <Icon className="h-4 w-4 shrink-0 max-sm:hidden" aria-hidden />
+                                <span id={`${surfaceIdPrefix}-${value}`}>{label}</span>
+                                <span
+                                    id={`${surfaceIdPrefix}-${value}-about`}
+                                    className="text-xs font-normal text-muted-foreground max-sm:hidden"
+                                >
+                                    <span className="block">{use}</span>
+                                    <span className="block">{size}</span>
+                                </span>
                             </TabsTrigger>
                         ))}
                     </TabsList>
                 </Tabs>
+                {/* Three columns are too narrow for the descriptions on phones. */}
+                <p aria-hidden className="-mt-2 text-xs text-muted-foreground sm:hidden">
+                    {activeSurface.use} {activeSurface.size}
+                </p>
                 {calibrationSurface === 'palette-proof' ? (
                     renderEmbeddedSurface(
-                        <Palette className="h-5 w-5 text-primary" />,
-                        t('hd.paletteProof'),
                         <PaletteProofPanel
+                            title={surfaceTitle(
+                                <Palette className="h-5 w-5 text-primary" />,
+                                t('hd.paletteProof')
+                            )}
                             snapshot={paletteProofSnapshot}
                             imageCanvas={paletteProofImageCanvas}
                             profile={paletteProofProfile}
@@ -1672,19 +1611,26 @@ export function FilamentCalibrationDialog({
                     )
                 ) : calibrationSurface === 'stack-matrix' ? (
                     renderEmbeddedSurface(
-                        <Grid3X3 className="h-5 w-5 text-primary" />,
-                        t('hd.stackMatrix'),
-                        <StackMatrixCalibrationPanel
-                            filaments={filaments}
-                            layerHeight={printLayerHeight}
-                            firstLayerHeight={firstLayerHeight}
-                            profile={paletteProofProfile}
-                            profileManager={profileManager}
-                            heads={heads}
-                        />
+                        <>
+                            <AlertDialogHeader>
+                                {surfaceTitle(
+                                    <Grid3X3 className="h-5 w-5 text-primary" />,
+                                    t('hd.stackMatrix')
+                                )}
+                            </AlertDialogHeader>
+                            <StackMatrixCalibrationPanel
+                                filaments={filaments}
+                                layerHeight={printLayerHeight}
+                                firstLayerHeight={firstLayerHeight}
+                                profile={paletteProofProfile}
+                                profileManager={profileManager}
+                                heads={heads}
+                            />
+                        </>
                     )
                 ) : (
                     <>
+                        <CalibrationSteps step={step} />
                         {step === 'select' && renderSelect()}
                         {step === 'base' && renderBase()}
                         {step === 'print' && renderPrint()}

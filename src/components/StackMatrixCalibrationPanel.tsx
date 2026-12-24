@@ -36,6 +36,7 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { hexLuminance } from '@/lib/colorUtils';
+import { filamentOrBrandName } from '@/lib/filamentNames';
 import { saveBlobToFile } from '@/hooks/saveBlobToFile';
 import type { ProfileManagerState } from '@/hooks/useProfileManager';
 import type { Filament, MessageCode, RuntimeMessage } from '@/types';
@@ -50,28 +51,30 @@ import {
 } from '@/lib/stackMatrixPanelState';
 import {
     fingerprintAppearanceFilaments,
+    hasNewerStackMatrixPhoto,
     MAX_STACK_MATRIX_RECIPE_LAYERS,
     type StackMatrixCalibrationV1,
 } from '@/lib/appearanceProfile';
 import {
     completeStackMatrixCalibration,
+    detectStackMatrixAlignment,
     lightestStackMatrixFilamentId,
     sampleStackMatrixPhoto,
-    STACK_MATRIX_GAP_MM,
-    STACK_MATRIX_PATCH_SIZE_MM,
+    plannedStackMatrixSize,
+    STACK_MATRIX_DEFAULT_SAMPLES,
+    stackMatrixMarkerColor,
     stackMatrixPhysicalSize,
     type MatrixPhotoPoint,
+    type StackMatrixPhotoAlignment,
 } from '@/lib/stackMatrixCalibration';
 import { stackMatrixFitsHeads } from '@/lib/stackMatrixExport';
 import {
     approachStackMatrixCornerMove,
     constrainStackMatrixCornerMove,
-    estimateStackMatrixMarkerCenters,
     rectifyStackMatrixPhoto,
     rotateStackMatrixPhotoPixels,
     stackMatrixOuterCorners,
     stackMatrixTemplateLines,
-    type MatrixCornerEstimate,
 } from '@/lib/stackMatrixPhotoAlignment';
 import type { StackMatrixWorkerJob } from '@/workers/stackMatrix.worker';
 import { useStackMatrixWorker } from '@/hooks/useStackMatrixWorker';
@@ -131,32 +134,11 @@ const CORNER_MARKER_LAYOUT = [
     { cornerIndex: 2, number: 3, labelKey: 'matrix.bottomRight', rightAligned: true },
 ] as const;
 
-function filamentLabel(filament: Filament): string {
-    return filament.name || filament.brand || filament.color;
-}
-
 function formatMatrixThickness(thickness: number): string {
     return thickness.toLocaleString(i18n.resolvedLanguage, {
         minimumFractionDigits: 2,
         maximumFractionDigits: 6,
     });
-}
-
-function stacksEqual(left: readonly number[], right: readonly number[]): boolean {
-    return left.length === right.length && left.every((value, index) => value === right[index]);
-}
-
-function cornerMarkerColor(record: StackMatrixCalibrationV1, cornerIndex: number): string {
-    const stack = record.cornerStacks[cornerIndex] ?? [];
-    const sample = record.samples.find((candidate) => stacksEqual(candidate.stack, stack));
-    const visibleFilamentIndex = stack.at(-1);
-    return (
-        sample?.predictedColor.hex ??
-        (visibleFilamentIndex === undefined
-            ? undefined
-            : record.filaments[visibleFilamentIndex]?.color) ??
-        '#808080'
-    );
 }
 
 function formatCalibrationTimestamp(iso: string): string {
@@ -178,10 +160,6 @@ function recordLabel(record: StackMatrixCalibrationV1): string {
                 : 'calibration:matrix.awaitingPhoto'
         ),
     });
-}
-
-function isAutoDetectedEstimate(estimate: MatrixCornerEstimate | null): boolean {
-    return Boolean(estimate && estimate.method === 'detected' && estimate.confidence >= 0.55);
 }
 
 function MatrixSwitchCard({
@@ -219,6 +197,55 @@ function MatrixSwitchCard({
                 onCheckedChange={onCheckedChange}
                 disabled={disabled}
             />
+        </div>
+    );
+}
+
+/** A field label whose help opens from an ⓘ that never wraps away from the last word. */
+function LabelWithTip({ htmlFor, label, tip }: { htmlFor: string; label: string; tip?: string }) {
+    const { t } = useTranslation('calibration');
+    const tail = /\s/.test(label) ? /\S+$/.exec(label)![0] : label.slice(-1);
+    return (
+        <div className="min-h-5 text-xs leading-5">
+            <Label htmlFor={htmlFor} className="text-xs leading-5">
+                {label.slice(0, -tail.length)}
+                <span className="whitespace-nowrap">
+                    {tail}
+                    {/* Room for the ⓘ, which sits back over it. */}
+                    {tip && <span aria-hidden className="inline-block w-6" />}
+                </span>
+            </Label>
+            {tip && (
+                <span className="-ml-5 inline-flex align-top">
+                    <InfoTip
+                        label={t('printing:autoPaintTab.aboutSetting', { setting: label })}
+                        guide="calibration-workflows#plan-the-board"
+                    >
+                        {tip}
+                    </InfoTip>
+                </span>
+            )}
+        </div>
+    );
+}
+
+/** One entry of the summary above Create and download 3MF. */
+function MatrixFact({ label, value, tip }: { label: string; value: string; tip?: string }) {
+    const { t } = useTranslation('calibration');
+    return (
+        <div className="min-w-0">
+            <dt className="flex min-h-5 items-center gap-0.5 text-xs text-muted-foreground">
+                {label}
+                {tip && (
+                    <InfoTip
+                        label={t('printing:autoPaintTab.aboutSetting', { setting: label })}
+                        guide="calibration-workflows#plan-the-board"
+                    >
+                        {tip}
+                    </InfoTip>
+                )}
+            </dt>
+            <dd className="text-sm font-medium tabular-nums text-foreground">{value}</dd>
         </div>
     );
 }
@@ -266,13 +293,13 @@ function clipToPolygon(context: CanvasRenderingContext2D, points: readonly Matri
 
 function FilamentSwatchLabel({ filament }: { filament: Filament }) {
     return (
-        <span className="flex min-w-0 items-center gap-2">
+        <span className="flex min-w-0 items-center gap-2" title={filament.color}>
             <span
                 className="h-4 w-4 flex-none rounded-sm border border-border"
                 style={{ backgroundColor: filament.color }}
                 aria-hidden="true"
             />
-            <span className="truncate">{filamentLabel(filament)}</span>
+            <span className="truncate">{filamentOrBrandName(filament)}</span>
         </span>
     );
 }
@@ -315,7 +342,7 @@ export default function StackMatrixCalibrationPanel({
         String(Math.min(0.8, layerHeight * MAX_STACK_MATRIX_RECIPE_LAYERS))
     );
     const [maximumSwapCycles, setMaximumSwapCycles] = useState<number | undefined>(160);
-    const [maximumSamples, setMaximumSamples] = useState(256);
+    const [maximumSamples, setMaximumSamples] = useState(STACK_MATRIX_DEFAULT_SAMPLES);
     const [backingId, setBackingId] = useState(() =>
         lightestStackMatrixFilamentId(filaments.slice(0, maxFilaments))
     );
@@ -332,7 +359,7 @@ export default function StackMatrixCalibrationPanel({
     });
     const [photoDragActive, setPhotoDragActive] = useState(false);
     const [corners, setCorners] = useState<MatrixPhotoPoint[]>([]);
-    const [cornerEstimate, setCornerEstimate] = useState<MatrixCornerEstimate | null>(null);
+    const [cornerEstimate, setCornerEstimate] = useState<StackMatrixPhotoAlignment | null>(null);
     const [alignmentAdjusted, setAlignmentAdjusted] = useState(false);
     const [alignmentConfirmed, setAlignmentConfirmed] = useState(false);
     const [draggingCorner, setDraggingCorner] = useState<number | null>(null);
@@ -453,10 +480,11 @@ export default function StackMatrixCalibrationPanel({
     }, [activeRecordId, profileId, resetPhotoSession]);
 
     const activeRecord = useMemo(() => {
-        if (localRecord?.id === activeRecordId) return localRecord;
-        return records.find((record) => record.id === activeRecordId) ?? null;
+        const saved = records.find((record) => record.id === activeRecordId);
+        if (localRecord?.id !== activeRecordId) return saved ?? null;
+        return saved && hasNewerStackMatrixPhoto(saved, localRecord) ? saved : localRecord;
     }, [activeRecordId, localRecord, records]);
-    const alignmentAutoAccepted = !alignmentAdjusted && isAutoDetectedEstimate(cornerEstimate);
+    const alignmentAutoAccepted = !alignmentAdjusted && cornerEstimate?.needsReview === false;
     const alignmentReady = alignmentAutoAccepted || alignmentConfirmed;
     const selectedFilaments = useMemo(
         () => filaments.filter((filament) => selectedIds.has(filament.id)).slice(0, maxFilaments),
@@ -490,14 +518,7 @@ export default function StackMatrixCalibrationPanel({
         maximumRecipeThickness <= layerHeight * MAX_STACK_MATRIX_RECIPE_LAYERS + 1e-7;
     const combinationCount = selectedFilaments.length ** stackLayerCount;
     const estimatedSamples = thicknessValid ? Math.min(combinationCount, maximumSamples) : 0;
-    const estimatedColumns = Math.ceil(Math.sqrt(estimatedSamples));
-    const estimatedRows = Math.ceil(estimatedSamples / Math.max(1, estimatedColumns));
-    const estimatedWidth =
-        (estimatedColumns + 2) * STACK_MATRIX_PATCH_SIZE_MM +
-        (estimatedColumns + 1) * STACK_MATRIX_GAP_MM;
-    const estimatedHeight =
-        (estimatedRows + 2) * STACK_MATRIX_PATCH_SIZE_MM +
-        (estimatedRows + 1) * STACK_MATRIX_GAP_MM;
+    const estimatedSize = plannedStackMatrixSize(estimatedSamples);
     const canCreate = Boolean(
         profile &&
         !profileDirty &&
@@ -650,12 +671,12 @@ export default function StackMatrixCalibrationPanel({
     }, [activeRecord, heads, runMatrixExportJob, updateOwnerState]);
 
     const applyInitialAlignment = useCallback(
-        (nextCorners: readonly MatrixPhotoPoint[], estimate: MatrixCornerEstimate | null) => {
+        (nextCorners: readonly MatrixPhotoPoint[], estimate: StackMatrixPhotoAlignment | null) => {
             const copied = copyPoints(nextCorners);
             liveCornersRef.current = copyPoints(copied);
             setCorners(copied);
             setAlignmentAdjusted(false);
-            setAlignmentConfirmed(isAutoDetectedEstimate(estimate));
+            setAlignmentConfirmed(estimate?.needsReview === false);
             clearCornerDragState();
         },
         [clearCornerDragState]
@@ -664,12 +685,11 @@ export default function StackMatrixCalibrationPanel({
     const detectPhotoAlignment = useCallback(
         (loadedPhoto: LoadedPhoto) => {
             if (!activeRecord) return;
-            const estimate = estimateStackMatrixMarkerCenters(
+            const estimate = detectStackMatrixAlignment(
                 loadedPhoto.pixels,
                 loadedPhoto.width,
                 loadedPhoto.height,
-                activeRecord.grid.rows,
-                activeRecord.grid.columns
+                activeRecord
             );
             initialCornersRef.current = copyPoints(estimate.corners);
             setCornerEstimate(estimate);
@@ -1231,6 +1251,7 @@ export default function StackMatrixCalibrationPanel({
 
     const handleSave = () => {
         if (
+            busy ||
             !activeRecord ||
             !photo ||
             photo.profileId !== profileId ||
@@ -1291,7 +1312,12 @@ export default function StackMatrixCalibrationPanel({
         label: string,
         variant?: 'outline'
     ) => (
-        <Button variant={variant} onClick={onClick} disabled={disabled}>
+        <Button
+            variant={variant}
+            onClick={onClick}
+            disabled={disabled}
+            className="h-auto min-h-9 max-w-full whitespace-normal"
+        >
             {busy ? (
                 <LoaderCircle className="mr-1.5 h-4 w-4 animate-spin" />
             ) : (
@@ -1612,10 +1638,10 @@ export default function StackMatrixCalibrationPanel({
                             </div>
                             <div className="grid grid-cols-2 gap-2">
                                 {CORNER_MARKER_LAYOUT.map((marker) => {
-                                    const color = cornerMarkerColor(
+                                    const color = stackMatrixMarkerColor(
                                         activeRecord,
                                         marker.cornerIndex
-                                    );
+                                    ).hex;
                                     const textColor =
                                         hexLuminance(color) < 140 / 255 ? '#ffffff' : '#000000';
                                     return (
@@ -1762,13 +1788,13 @@ export default function StackMatrixCalibrationPanel({
                                 </div>
                                 {photo && cornerEstimate && (
                                     <span
-                                        className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-medium ${isAutoDetectedEstimate(cornerEstimate) ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600' : 'border-amber-500/40 bg-amber-500/10 text-amber-600'}`}
+                                        className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-medium ${cornerEstimate.needsReview ? 'border-amber-500/40 bg-amber-500/10 text-amber-600' : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600'}`}
                                     >
                                         {alignmentAdjusted
                                             ? t('matrix.adjusted')
-                                            : isAutoDetectedEstimate(cornerEstimate)
-                                              ? t('matrix.autoDetected')
-                                              : t('matrix.reviewAlignment')}
+                                            : cornerEstimate.needsReview
+                                              ? t('matrix.reviewAlignment')
+                                              : t('matrix.autoDetected')}
                                     </span>
                                 )}
                             </div>
@@ -1891,6 +1917,7 @@ export default function StackMatrixCalibrationPanel({
                         <Button
                             onClick={handleSave}
                             disabled={
+                                busy ||
                                 measuredColors.length !== activeRecord.samples.length ||
                                 !alignmentReady
                             }
@@ -1921,6 +1948,7 @@ export default function StackMatrixCalibrationPanel({
                         label={t('printing:autoPaintTab.aboutSetting', {
                             setting: t('matrix.newStackMatrix'),
                         })}
+                        guide="calibration-workflows#stack-matrix-photograph-known-recipes"
                     >
                         {t('matrix.samplesColorRecipesUpToAThicknessCap')}
                     </InfoTip>
@@ -1984,6 +2012,8 @@ export default function StackMatrixCalibrationPanel({
                                     type="button"
                                     className={`flex items-center gap-2 rounded-md border px-3 py-2 text-left text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${selected ? 'border-primary bg-primary/10' : 'border-border hover:bg-muted/40'}`}
                                     onClick={() => toggleFilament(filament.id)}
+                                    aria-pressed={selected}
+                                    title={filament.color}
                                     disabled={blocked}
                                 >
                                     <span
@@ -1991,7 +2021,7 @@ export default function StackMatrixCalibrationPanel({
                                         style={{ backgroundColor: filament.color }}
                                     />
                                     <span className="min-w-0 truncate">
-                                        {filamentLabel(filament)}
+                                        {filamentOrBrandName(filament)}
                                     </span>
                                     {selected && <Check className="ml-auto h-4 w-4 text-primary" />}
                                 </button>
@@ -2003,9 +2033,20 @@ export default function StackMatrixCalibrationPanel({
                 <Card className="space-y-3 p-4">
                     <div className="grid items-end gap-3 sm:grid-cols-2">
                         <div className="space-y-1.5">
-                            <Label htmlFor="matrix-maximum-thickness" className="text-xs">
-                                {t('matrix.maxColorThicknessMm')}
-                            </Label>
+                            <LabelWithTip
+                                htmlFor="matrix-maximum-thickness"
+                                label={t('matrix.maxColorThicknessMm')}
+                                tip={
+                                    thicknessValid
+                                        ? t('matrix.upToColorLayersMmAboveAOne', {
+                                              value1: stackLayerCount,
+                                              value2: formatMatrixThickness(
+                                                  plannedColorRegionHeight
+                                              ),
+                                          })
+                                        : undefined
+                                }
+                            />
                             <NumberInput
                                 id="matrix-maximum-thickness"
                                 min={layerHeight}
@@ -2018,13 +2059,16 @@ export default function StackMatrixCalibrationPanel({
                                     setMaximumRecipeThicknessDraft(event.target.value)
                                 }
                                 aria-invalid={!thicknessValid}
-                                aria-describedby="matrix-thickness-help"
+                                aria-describedby={
+                                    thicknessValid ? undefined : 'matrix-thickness-help'
+                                }
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <Label htmlFor="matrix-maximum-cells" className="text-xs">
-                                {t('matrix.maximumCells')}
-                            </Label>
+                            <LabelWithTip
+                                htmlFor="matrix-maximum-cells"
+                                label={t('matrix.maximumCells')}
+                            />
                             <Select
                                 value={String(maximumSamples)}
                                 onValueChange={(value) => setMaximumSamples(Number(value))}
@@ -2043,24 +2087,23 @@ export default function StackMatrixCalibrationPanel({
                             </Select>
                         </div>
                     </div>
-                    <p id="matrix-thickness-help" className="text-xs text-muted-foreground">
-                        {thicknessValid
-                            ? t('matrix.upToColorLayersMmAboveAOne', {
-                                  value1: stackLayerCount,
-                                  value2: formatMatrixThickness(plannedColorRegionHeight),
-                              })
-                            : t('matrix.enterToMm1PrintLayers', {
-                                  value1: layerHeight,
-                                  value2: Number(
-                                      (layerHeight * MAX_STACK_MATRIX_RECIPE_LAYERS).toFixed(6)
-                                  ),
-                                  value3: MAX_STACK_MATRIX_RECIPE_LAYERS,
-                              })}
-                    </p>
+                    {!thicknessValid && (
+                        <p id="matrix-thickness-help" className="text-xs text-destructive">
+                            {t('matrix.enterToMm1PrintLayers', {
+                                value1: layerHeight,
+                                value2: Number(
+                                    (layerHeight * MAX_STACK_MATRIX_RECIPE_LAYERS).toFixed(6)
+                                ),
+                                value3: MAX_STACK_MATRIX_RECIPE_LAYERS,
+                            })}
+                        </p>
+                    )}
                     <div className="space-y-1.5">
-                        <Label htmlFor="matrix-swap-budget" className="text-xs">
-                            {t('matrix.plannedMaterialChangeBudget')}
-                        </Label>
+                        <LabelWithTip
+                            htmlFor="matrix-swap-budget"
+                            label={t('matrix.plannedMaterialChangeBudget')}
+                            tip={t('matrix.includesReferenceMarkersThePlannerMayUseFewer')}
+                        />
                         <Select
                             value={
                                 maximumSwapCycles === undefined
@@ -2087,14 +2130,13 @@ export default function StackMatrixCalibrationPanel({
                                 </SelectItem>
                             </SelectContent>
                         </Select>
-                        <p className="text-xs text-muted-foreground">
-                            {t('matrix.includesReferenceMarkersThePlannerMayUseFewer')}
-                        </p>
                     </div>
                     <div className="space-y-1.5">
-                        <Label htmlFor="matrix-backing-filament" className="text-xs">
-                            {t('matrix.backingFilament')}
-                        </Label>
+                        <LabelWithTip
+                            htmlFor="matrix-backing-filament"
+                            label={t('matrix.backingFilament')}
+                            tip={t('matrix.theFoundationIsOneFirstLayerWithoutAutomatic')}
+                        />
                         <Select value={backingId} onValueChange={setBackingId}>
                             <SelectTrigger id="matrix-backing-filament">
                                 <SelectValue>
@@ -2111,9 +2153,6 @@ export default function StackMatrixCalibrationPanel({
                                 ))}
                             </SelectContent>
                         </Select>
-                        <p className="text-xs text-muted-foreground">
-                            {t('matrix.theFoundationIsOneFirstLayerWithoutAutomatic')}
-                        </p>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         {(
@@ -2139,46 +2178,63 @@ export default function StackMatrixCalibrationPanel({
             </div>
 
             <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-                <div className="text-xs">
-                    <div className="font-medium text-foreground">
-                        {t('matrix.upToRecipeCellsAdaptiveCoverage', {
-                            value1: estimatedSamples.toLocaleString(i18n.resolvedLanguage),
+                <dl
+                    className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-10"
+                    data-testid="matrix-new-summary"
+                >
+                    <MatrixFact
+                        label={t('matrix.size')}
+                        value={t('matrix.upToValue', {
+                            value: `${[estimatedSize.width, estimatedSize.height]
+                                .map((side) =>
+                                    side.toLocaleString(i18n.resolvedLanguage, {
+                                        maximumFractionDigits: 1,
+                                    })
+                                )
+                                .join(' × ')} mm`,
                         })}
-                    </div>
-                    <div className="mt-0.5 text-muted-foreground">
-                        {t('matrix.upToMmMmLayersFaceUp', {
-                            value1: estimatedWidth.toFixed(1),
-                            value2: estimatedHeight.toFixed(1),
-                            value3: layerHeight.toFixed(2),
+                    />
+                    <MatrixFact
+                        label={t('matrix.cells')}
+                        value={t('matrix.upToValue', {
+                            value: estimatedSamples.toLocaleString(i18n.resolvedLanguage),
                         })}
-                    </div>
-                    {thicknessValid && (
-                        <div
-                            className="mt-0.5 text-muted-foreground"
-                            data-testid="matrix-new-height-summary"
-                        >
-                            {t('matrix.mmFoundationMmColorRegionMmTotalPrint2', {
-                                value1: formatMatrixThickness(plannedFoundationHeight),
-                                value2: formatMatrixThickness(plannedColorRegionHeight),
-                                value3: formatMatrixThickness(
-                                    plannedFoundationHeight + plannedColorRegionHeight
-                                ),
-                                value4: stackLayerCount + 1,
-                            })}
-                        </div>
-                    )}
-                    <div className="mt-0.5 text-muted-foreground">
-                        {maximumSwapCycles === undefined
-                            ? t('matrix.noPlannerMaterialChangeLimit')
-                            : t('matrix.budgetPlannedMaterialChanges', {
-                                  value1: maximumSwapCycles,
-                              })}
-                        {t('matrix.actualCountAfterPlanning')}
-                    </div>
-                    <div className="mt-0.5 max-w-2xl text-muted-foreground">
-                        {t('matrix.previousCompletedMeasurementsAreConsideredWhenTheirProfile')}
-                    </div>
-                </div>
+                        tip={t('matrix.previousCompletedMeasurementsAreConsideredWhenTheirProfile')}
+                    />
+                    <MatrixFact
+                        label={t('matrix.height')}
+                        value={
+                            thicknessValid
+                                ? t('matrix.heightValue', {
+                                      height: formatMatrixThickness(
+                                          plannedFoundationHeight + plannedColorRegionHeight
+                                      ),
+                                      count: stackLayerCount + 1,
+                                  })
+                                : '–'
+                        }
+                        tip={
+                            thicknessValid
+                                ? t('matrix.heightTip', {
+                                      foundation: formatMatrixThickness(plannedFoundationHeight),
+                                      color: formatMatrixThickness(plannedColorRegionHeight),
+                                  })
+                                : undefined
+                        }
+                    />
+                    <MatrixFact
+                        label={t('matrix.materialChanges')}
+                        value={
+                            maximumSwapCycles === undefined
+                                ? t('matrix.noLimit')
+                                : t('matrix.upToValue', {
+                                      value: maximumSwapCycles.toLocaleString(
+                                          i18n.resolvedLanguage
+                                      ),
+                                  })
+                        }
+                    />
+                </dl>
                 {renderDownloadButton(
                     handleCreateAndDownload,
                     !canCreate || busy || !effectiveSelectedIds.has(backingId),

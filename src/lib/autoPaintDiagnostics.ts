@@ -7,7 +7,10 @@ import {
     type AutoPaintResult,
     type Lab,
 } from './autoPaint.ts';
-import { resolveAppearanceRankModel, type ResolvedAppearancePrediction } from './appearanceModel.ts';
+import {
+    resolveAppearanceRankModel,
+    type ResolvedAppearancePrediction,
+} from './appearanceModel.ts';
 import type { AppearanceProfileV1 } from './appearanceProfile';
 import type { OptimizerDiagnosticEvent } from './optimizer';
 import type { FrontlitCalibrationDiagnostics } from './calibration';
@@ -38,6 +41,8 @@ export interface AutoPaintDiagnosticRunInputV1 {
         firstLayerHeight: number;
         maxHeight: number | null;
         enhancedColorMatch: boolean;
+        /** Keep shading (#449). Absent in older recordings. */
+        keepShading?: boolean;
         maxRepeatedSwaps: number;
         optimizerAlgorithm: string;
         optimizerSeed: number | null;
@@ -47,6 +52,8 @@ export interface AutoPaintDiagnosticRunInputV1 {
         failOnSeparationError: boolean;
         /** Fixed base layer filament (#95); null is none. Absent in older recordings. */
         baseFilamentId?: string | null;
+        /** Present only when part of the image was marked as important. */
+        importantAreaStrength?: number;
     };
     appearanceProfile: AppearanceProfileV1 | null;
 }
@@ -104,7 +111,11 @@ interface DiagnosticTargetMappingV1 {
     selectedDeltaE2000: number;
     selectedCandidateRankByDeltaE2000: number;
     preservedWithinThreshold: boolean | null;
-    decision: 'nearest-printable' | 'unique-within-limit' | 'merged-into-preserved';
+    decision:
+        | 'nearest-printable'
+        | 'kept-shading'
+        | 'unique-within-limit'
+        | 'merged-into-preserved';
     sampleContext: unknown;
     candidates: DiagnosticTargetCandidateV1[];
 }
@@ -218,7 +229,10 @@ function buildPaletteDiagnostics(result: AutoPaintResult): DiagnosticPaletteEntr
     });
 }
 
-function buildTargetDiagnostics(result: AutoPaintResult): DiagnosticTargetMappingV1[] {
+function buildTargetDiagnostics(
+    result: AutoPaintResult,
+    keepShading: boolean
+): DiagnosticTargetMappingV1[] {
     const limit = result.finalStack.settings.separationMaxDeltaE;
     return result.finalStack.targetMappings.map((mapping) => {
         const targetLab = tupleLab(mapping.targetLab);
@@ -250,7 +264,9 @@ function buildTargetDiagnostics(result: AutoPaintResult): DiagnosticTargetMappin
                 ? ('unique-within-limit' as const)
                 : preserved === false
                   ? ('merged-into-preserved' as const)
-                  : ('nearest-printable' as const);
+                  : keepShading && selected !== candidates[0]
+                    ? ('kept-shading' as const)
+                    : ('nearest-printable' as const);
 
         return {
             targetIndex: mapping.index,
@@ -331,10 +347,11 @@ function buildObjectiveSummary(
 export function buildAutoPaintDiagnosticRunResult(
     result: AutoPaintResult,
     optimizerEvents: OptimizerDiagnosticEvent[],
-    timing: AutoPaintDiagnosticTimingV1
+    timing: AutoPaintDiagnosticTimingV1,
+    keepShading = false
 ): AutoPaintDiagnosticRunResultV1 {
     const printablePalette = buildPaletteDiagnostics(result);
-    const targetMappings = buildTargetDiagnostics(result);
+    const targetMappings = buildTargetDiagnostics(result, keepShading);
     const model = result.finalStack.appearanceModel;
 
     return {

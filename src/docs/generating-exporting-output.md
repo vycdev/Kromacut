@@ -27,7 +27,7 @@ If Kromacut shows a **Performance warning**, the build may be slow because of im
 
 Click **Build 3D model** whenever you want the preview and export geometry to reflect current 3D settings.
 
-While building, Kromacut shows progress such as reading image color layers, mapping image colors, or building color layers. Export controls become useful again once the overlay disappears and the updated model is ready to inspect.
+While building, Kromacut shows progress such as reading image color layers, mapping image colors, or building color layers. Export controls become useful again once the overlay disappears and the updated model is ready to inspect. **Cancel** on the progress card stops the build and brings the previous model back, unless it was too large to keep in memory. The browser tab shows the percentage too, and says **Ready** if you were in another window when the build finished.
 
 Auto-paint calculating a new stack is not the same as building a new mesh. Export uses the last built model, and Print instructions stays tied to that build. After editing the image, changing a profile, saving calibration, or changing print settings, wait for the current calculation and build again before exporting. A previous preview can remain visible while new settings are being computed or rejected; its presence does not prove that the new settings succeeded.
 
@@ -42,7 +42,7 @@ Open the 3D download menu and choose:
 
 3MF export preserves physical filament colors in Auto-paint where possible. Still review slicer assignments before printing.
 
-An Auto-paint preview may show dozens of blended colors made from only a few real spools. The 3MF assigns those real filaments to the physical layers, not one material per predicted blend. A slicer's ordinary filament-color view can therefore look different from Kromacut's **Simulated** view without the material assignments being wrong. Compare against **Physical** colors when checking assignments.
+An Auto-paint preview may show dozens of blended colors made from only a few real spools. The 3MF assigns those real filaments to the physical layers, not one material per predicted blend. A slicer's ordinary filament-color view can therefore look different from Kromacut's **Blended colors** view without the material assignments being wrong. Compare against **Filament colors** when checking assignments.
 
 STL does not carry filament colors or automatic spool assignments. Use the copied swap plan with the slicer's color-change controls. A 3MF is still a model, not ready-to-run G-code: choose your own printer, nozzle, filament profiles, temperatures and speeds, then slice it. A very detailed model, such as a large photo with many colors, can be too detailed for STL; download 3MF instead.
 
@@ -60,12 +60,13 @@ The **Print instructions** panel gives you:
 
 - Recommended wall loops, infill, layer height, and first-layer height.
 - **Start with color**.
-- **Color swap plan** with layer numbers and approximate heights.
+- **Color swap plan** with layer numbers and approximate heights. After a build, tick each swap off as you print; the ticks clear when the plan changes. Click a swap to see the model up to that layer.
 - A **Copy** button for the full plain-text plan.
 - A **Base layer** box naming the base filament, when Auto-paint uses a [base layer](auto-paint#base-layer).
 - A **Filler** box naming the filler filament, when Auto-paint uses a [filler](auto-paint#filler-for-hidden-material). In Flat Paint and Per-region stacks its 3MF object is named Filler, or it shares an object with a visible filament of the same kind. With the shared swap sequence there is no box: the swap plan includes the filler.
+- A **Filament estimate** after a build: grams and meters per filament at 100% infill, for 1.75 mm PLA. Purging, filament changes and supports are not included.
 
-Use the copied plan beside your slicer preview. The layer numbers depend on **Layer height** and **First layer**, so keep those values consistent.
+Use the copied plan beside your slicer preview. The layer numbers depend on **Layer height** and **First layer**, so keep those values consistent. After a 3MF download, a short note lists the first steps, and **See instructions** opens this panel.
 
 ![A 0.10 mm first layer followed by 0.04 mm layers. A change before layer 4 sits at a 0.18 mm material boundary, while the new layer ends at 0.22 mm.](41_swap_layers.svg)
 
@@ -79,6 +80,17 @@ A **Per-region stacks** relief has no swap plan either: export 3MF, assign each 
 
 With **Multi-head mode**, a successful build shows a **Head schedule** instead of the start color and swap plan: load the listed filaments into their numbered heads before printing, leave **EMPTY** heads unused, and reload only the marked heads at each layer checkpoint. If the build fell back to a single-head model, the normal start color and swap plan appear instead. See [Multi-head printing](multi-head-printing#head-schedule-and-export).
 
+## Pauses for swaps by hand
+
+If your printer has one nozzle and no AMS or toolchanger, set **Filament swaps** in **3D print settings** to **By hand**. The 3MF then pauses at every swap listed in **Print instructions**, so you don't add pauses in the slicer. This covers Manual and normal Auto-paint models. Flat Paint, Per-region stacks and Multi-head models keep **Automatic**. STL files have no pauses.
+
+1. Download the 3MF and open it as a project. If PrusaSlicer asks, keep **Open as project**.
+2. Choose your own printer and filament. Bambu Studio and Orca-based slicers use that printer's pause command. PrusaSlicer uses its color change command, usually `M600`.
+3. Set the first layer height from **Print instructions**. The regular layer height is saved with the model.
+4. Slice, then check the stops on the layer slider in the preview.
+
+Load the starting filament before printing, then the listed filament at each stop. The file has one filament, so the slicer can show the whole model in one color. If no stops appear, the printer profile has no pause command: add the one your printer supports, such as `M600` or `M25`.
+
 ## Recommended slicer setup
 
 Kromacut recommends:
@@ -87,6 +99,8 @@ Kromacut recommends:
 - Infill: `100%`
 - Layer height: the value shown in **Print instructions**
 - First layer height: the value shown in **Print instructions**
+
+A [print profile](3d-mode#print-profiles) writes your own values and your slicer's own presets into the 3MF.
 
 Always inspect the slicer preview before printing. Heights are approximate, and slicers can display layer changes differently depending on first-layer settings.
 
@@ -98,7 +112,7 @@ Review small islands, text, disconnected transparent cutouts, foundations and th
 
 Desktop file exports open a **Save As** dialog. In a browser they use the browser's download settings, so whether you see a location prompt depends on the browser. Cancelling a file dialog does not send anything to the printer. During export, geometry writing and archive compression can take time; wait for saving to finish before closing the app.
 
-In the desktop app, **Open in slicer** in the 3D download menu builds the same 3MF as **Download 3MF** and opens it in your slicer instead of showing **Save As**. The first time, Kromacut asks which app to use. It lists Bambu Studio, Orca Slicer, PrusaSlicer, and UltiMaker Cura when they are installed in their usual locations, plus **System default**, your system's default app for `.3mf` files. Use **Browse** to choose a slicer that is installed somewhere else or is not listed. Turn on **Always use this slicer** to skip the question next time: the menu item then shows the slicer's name, and **Choose slicer** in the same menu changes or forgets it. **Settings** shows the saved slicer as well, even before a model is built: **Change** saves a different one without opening anything, and **Forget** makes Kromacut ask again. If the saved slicer has been moved or uninstalled, Kromacut asks again. With **System default**, make your slicer the default app for `.3mf` files first; otherwise the file may open in a 3D viewer. If the slicer cannot be started, or on Linux and Windows a chosen slicer closes with an error right after starting, Kromacut shows an error; use **Download 3MF** and open the saved file manually. Kromacut keeps this copy in its cache folder and may remove it after a day, so save the project in your slicer to keep it. In a browser, use **Download 3MF** and open the downloaded file in your slicer.
+In the desktop app, **Open in slicer** in the 3D download menu builds the same 3MF as **Download 3MF** and opens it in your slicer instead of showing **Save As**. The first time, Kromacut asks which app to use. It lists Bambu Studio, Orca Slicer, Snapmaker Orca, PrusaSlicer, and UltiMaker Cura when they are installed in their usual locations, plus **System default**, your system's default app for `.3mf` files. Use **Browse** to choose a slicer that is installed somewhere else or is not listed. Turn on **Always use this slicer** to skip the question next time: the menu item then shows the slicer's name, and **Choose slicer** in the same menu changes or forgets it. **Settings** shows the saved slicer as well, even before a model is built: **Change** saves a different one without opening anything, and **Forget** makes Kromacut ask again. If the saved slicer has been moved or uninstalled, Kromacut asks again. With **System default**, make your slicer the default app for `.3mf` files first; otherwise the file may open in a 3D viewer. If the slicer cannot be started, or on Linux and Windows a chosen slicer closes with an error right after starting, Kromacut shows an error; use **Download 3MF** and open the saved file manually. Kromacut keeps this copy in its cache folder and may remove it after a day, so save the project in your slicer to keep it. In a browser, use **Download 3MF** and open the downloaded file in your slicer.
 
 ## Export tips
 

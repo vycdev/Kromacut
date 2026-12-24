@@ -15,11 +15,11 @@ Kromacut将平面图像变成颜色分层叠加的3D打印作品。核心思路�
 
 多数项目遵循相同路径：
 
-1. [加载或导入图像](loading-images)。
-2. [减少颜色](reducing-colors)，直到预览具有可打印的调色板。
-3. 如果图像有噪点，对孤立像素进行[去抖动或清理](dedithering-cleanup)。
-4. 切换到[3D模式](3d-mode)，选择手动或自动配色。
-5. [构建并导出](generating-exporting-output)STL或3MF文件，按打印说明操作。
+1. ![湖面上方的富士山照片](workflow-load.webp) [加载图像](loading-images)
+2. ![减少到八种纯色的照片](workflow-reduce.webp) [减少颜色](reducing-colors)
+3. ![左侧树木带有零散像素，右侧区域平滑](workflow-clean.webp) [清理](dedithering-cleanup)
+4. ![打印床上构建到第9层（共14层）的3D模型](workflow-preview.webp) [3D预览](3d-mode)
+5. ![黑、灰、白三色的富士山打印成品](workflow-export.webp) [导出](generating-exporting-output)
 
 ## 两种配色方式
 
@@ -50,17 +50,16 @@ Kromacut在3D模式中提供两种打印流程。
 | 准备轮廓并修整像素 | [加载图像](loading-images) |
 | 调整色调和颜色，然后应用结果 | [图像调整](image-adjustments) |
 | 减少颜色并管理调色板 | [减少颜色](reducing-colors) |
-| 清除杂点，同时区分2D清理与高度抖动 | [去抖动与清理](dedithering-cleanup) |
+| 清除杂点，同时区分2D清理与高度抖动 | [去抖色与清理](dedithering-cleanup) |
 | 检查完成的叠层并传至切片软件 | [生成与导出](generating-exporting-output) |
 
 ## 工作区布局
 
 工作区有三个主要区域：
 
-- 顶部有Kromacut标志和**设置**按钮。设置中包含主题、语言、文档和社区链接、切片软件选择以及实验性选项。参阅[顶部控制](settings-and-controls#header-controls)。
-- 左侧面板包含当前模式的控制项。
-    - 顶部的**项目**部分可在两种模式下保存和打开`.kproj`项目。
-    - **2D**中显示调整、调整尺寸、去抖动、含自定义调色板的量化、图像颜色、颜色阈值及喷嘴尺寸预览。
+- 顶部有Kromacut标志、带菜单的项目名称，以及**指南**和**设置**按钮。设置中包含主题、语言、社区链接、切片软件选择以及实验性选项。参阅[顶部控制](settings-and-controls#header-controls)。
+- 左侧面板包含当前模式的控制项。顶部的图标可跳转到各个卡片。
+    - **2D**中显示调整、调整尺寸、去抖色、含自定义调色板的量化、图像颜色、颜色阈值及喷嘴尺寸预览。
     - **3D**中显示打印设置、手动控制、自动配色控制和打印说明。
 - 主预览显示2D图像画布或3D模型。
 

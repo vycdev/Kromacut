@@ -430,21 +430,21 @@
   },
   "36_dedither_neighbors": {
     "title": "पड़ोसी समर्थन, धुंधलाने की त्रिज्या नहीं",
-    "description": "उदाहरण में गुलाबी केंद्र के तीन समान-रंग पड़ोसी और पाँच सायन विकल्प हैं। भार 3 पर वह गुलाबी रहता है और भार 4 पर सायन बनता है। अधिक पास सफ़ाई दोहराते हैं और पतली आकृतियाँ हटा सकते हैं।",
+    "description": "उदाहरण में गुलाबी केंद्र के तीन समान-रंग पड़ोसी और पाँच सायन विकल्प हैं। तीव्रता 3 पर वह गुलाबी रहता है और तीव्रता 4 पर सायन बनता है। अधिक पास सफ़ाई दोहराते हैं और पतली आकृतियाँ हटा सकते हैं।",
     "neighborSupportNotABlurRadius": "पड़ोसी समर्थन, धुंधलाने की त्रिज्या नहीं",
     "aPixelChecksEightNeighborsIncludingDiagonalsExact": "पिक्सेल तिरछों सहित आठ पड़ोसी जाँचता है। सटीक RGB और अल्फ़ा मिलना चाहिए।",
     "threeMatchingNeighbors": "तीन मेल खाते पड़ोसी",
     "pinkCenter3Pink5Cyan": "गुलाबी केंद्र: 3 गुलाबी, 5 सायन",
-    "weight3": "भार 3",
+    "weight3": "तीव्रता 3",
     "label33KeepTheCenter": "3 ≥ 3: केंद्र रखें",
     "sameColorSupportIsEnough": "समान रंग का समर्थन पर्याप्त",
-    "weight4": "भार 4",
+    "weight4": "तीव्रता 4",
     "label34ChooseCyan": "3 < 4: सायन चुनें",
     "mostCommonDifferent": "सबसे सामान्य अलग-रंग",
     "neighbor": "पड़ोसी",
     "pass1NewImagePass2NewImage": "पास 1 → नया चित्र → पास 2 → नया चित्र। अधिक पास छोटी आकृतियाँ मिटा सकते हैं।",
-    "weight19Default4": "भार 1–9 (डिफ़ॉल्ट 4)",
-    "passes110Default1": "पास 1–10 (डिफ़ॉल्ट 1)",
+    "weight19Default4": "तीव्रता 1–9 (डिफ़ॉल्ट 4)",
+    "passes110Default1": "चक्र 1–10 (डिफ़ॉल्ट 1)",
     "tiesFollowAFixedPattern": "बराबरी पर तय पैटर्न से चुनाव होता है।"
   },
   "40_build_export_snapshot": {
@@ -463,7 +463,7 @@
     "completeBuiltGeometry": "पूरी निर्मित ज्यामिति",
     "confirmRealSpools": "असली स्पूल की पुष्टि करें",
     "settingsChangedBuildAgain": "सेटिंग बदली? फिर बनाएँ।",
-    "cameraShadingAndSimulatedPhysicalColorsOnlyChange": "कैमरा, शेडिंग और अनुकरण / भौतिक रंग केवल दृश्य बदलते हैं।",
+    "cameraShadingAndSimulatedPhysicalColorsOnlyChange": "कैमरा, शेडिंग और मिश्रित रंग / फ़िलामेंट रंग केवल दृश्य बदलते हैं।",
     "schematicLayersNotACalibratedColorPrediction": "सांकेतिक परतें, अंशांकित रंग अनुमान नहीं।"
   },
   "41_swap_layers": {

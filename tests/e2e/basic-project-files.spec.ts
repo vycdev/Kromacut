@@ -3,17 +3,23 @@ import { readFile } from 'node:fs/promises';
 import type { Group, Mesh } from 'three';
 import JSZip from 'jszip';
 import { decodeProject } from '../../src/lib/projectFile';
-import { makeRectsPngFile } from './helpers/testImages';
+import { FILAMENT_LIBRARY_ID } from '../../src/lib/reservedIds';
+import { STORAGE_KEYS } from '../../src/lib/storageKeys';
+import { dropFile, makeRectsPngFile } from './helpers/testImages';
 import {
     canvasSize,
     initAppStorage,
     openAutoPaintTab,
+    openProjectArchive,
     redoButton,
-    resizeApply,
     swatchTitles,
     undoButton,
+    chooseProjectAction,
+    renameProject,
+    resizeToHalf,
 } from './helpers/workspace';
 import { build3DModel } from './helpers/model3d';
+import { storedAutoPaint } from './helpers/appStorage';
 import { downloadedPalette, routeCommunityCatalog } from './helpers/community';
 import { chooseManualPaint } from './helpers/paintMode';
 
@@ -50,26 +56,6 @@ async function settledImageState(page: Page) {
 const image = (page: Page, width: number, height: number) =>
     makeRectsPngFile(page, 'fixture.png', width, height, [[0, 0, width, height, '#8848B1']]);
 
-async function openProjectArchive(
-    page: Page,
-    name: string,
-    state: Record<string, unknown>,
-    imageBytes: Buffer
-) {
-    const archive = new JSZip();
-    archive.file('project.json', JSON.stringify({ format: 'kromacut-project', version: 1, state }));
-    archive.file('image.png', imageBytes);
-    await page.getByTestId('project-file-input').setInputFiles({
-        name,
-        mimeType: 'application/zip',
-        buffer: await archive.generateAsync({ type: 'nodebuffer' }),
-    });
-    await page
-        .getByRole('dialog', { name: 'Open project' })
-        .getByRole('button', { name: 'Open project', exact: true })
-        .click();
-}
-
 test('@smoke projects save the working image and settings and restore without changing print defaults', async ({
     page,
 }) => {
@@ -89,12 +75,12 @@ test('@smoke projects save the working image and settings and restore without ch
     const input = page.getByTestId('image-file-input');
     await input.setInputFiles(await image(page, 23, 17));
     await expect(canvasSize(page, '23 × 17 px')).toBeVisible();
-    await page.getByRole('textbox', { name: 'Project name' }).fill('Round trip');
+    await renameProject(page, 'Round trip');
     await page.locator('#final-colors').fill('9');
     await page.locator('#final-colors').blur();
 
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    await chooseProjectAction(page, 'Save project');
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe('Round trip.kproj');
     const bytes = await readFile((await download.path())!);
@@ -128,7 +114,7 @@ test('@smoke projects save the working image and settings and restore without ch
     await expect(canvasSize(page, '23 × 17 px')).toBeVisible();
     await expect(page.locator('#final-colors')).toHaveValue('9');
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await expect(page.getByTestId('print-pixel-size')).toHaveValue('0.13');
     expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe(otherDefaults);
 });
@@ -137,7 +123,7 @@ test('@smoke opening another project releases the previous 3D preview', async ({
     await initAppStorage(page, { e2eHook: true });
     await page.goto('/app');
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 23, 17));
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await chooseManualPaint(page);
     expect((await build3DModel(page)).status).toBe('complete');
     const previous = await page.evaluateHandle(() => {
@@ -174,7 +160,7 @@ test('@smoke a corrupt project image leaves the current workspace and history in
     await page.getByTestId('image-file-input').setInputFiles(source);
     await expect(canvasSize(page, '15 × 11 px')).toBeVisible();
     // A resize leaves a step to undo.
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(canvasSize(page, '8 × 6 px')).toBeVisible();
     await openProjectArchive(
         page,
@@ -208,7 +194,7 @@ test('@smoke missing supplier palettes survive offline saves and reconnect witho
     );
     await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
     const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    await chooseProjectAction(page, 'Save project');
     const saved = await decodeProject(
         new Blob([new Uint8Array(await readFile((await (await download).path())!))])
     );
@@ -238,6 +224,9 @@ test('@smoke a missing supplier default stays checked until explicitly removed',
     await page.goto('/app');
     const picker = page.locator('#palette-select');
     await expect(picker).toContainText('Bambu Lab PLA Basic');
+    const warning = page.getByRole('alert').filter({ hasText: 'Community palettes' });
+    await expect(warning).toBeVisible();
+    await expect(warning).not.toContainText('Bambu Lab PLA Basic');
     await picker.click();
     const missing = page.getByRole('option', { name: /Bambu Lab PLA Basic/ });
     await expect(missing).toHaveAttribute('aria-selected', 'true');
@@ -313,6 +302,19 @@ test('@smoke project palette snapshots preserve existing palettes and find downl
         id: 'sup_bambu-pla-basic',
         name: 'Bambu Lab PLA Basic',
     });
+
+    // Deleted in another tab while it is checked here, it is still there when the project reopens.
+    await load({ id: 'sup_bambu-pla-basic', name: 'Unused', colors: [] }, false);
+    await expect(page.locator('#palette-select')).toContainText('Bambu Lab PLA Basic (30)');
+    await page.evaluate(() => {
+        const palettes = JSON.parse(localStorage.getItem('kromacut.palettes') ?? '[]');
+        localStorage.setItem(
+            'kromacut.palettes',
+            JSON.stringify(palettes.filter((p: { id: string }) => p.id !== 'sup_bambu-pla-basic'))
+        );
+    });
+    await load({ id: 'sup_bambu-pla-basic', name: 'Unused', colors: [] }, false);
+    await expect(page.locator('#palette-select')).toContainText('Bambu Lab PLA Basic (30)');
 });
 
 test('@smoke an opened project keeps its adjustments and 3D options, and defaults save again after leaving it', async ({
@@ -383,7 +385,7 @@ test('@smoke an opened project keeps its adjustments and 3D options, and default
     await expect(page.getByTestId('autopaint-region-stacks-max-filaments')).toHaveValue('3');
 
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    await chooseProjectAction(page, 'Save project');
     const saved = await decodeProject(
         new Blob([new Uint8Array(await readFile((await (await downloadPromise).path())!))])
     );
@@ -401,7 +403,7 @@ test('@smoke an opened project keeps its adjustments and 3D options, and default
     expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe(defaults);
 
     // Loading another image leaves the project; the settings in use save as defaults again.
-    await page.getByRole('button', { name: '2D', exact: true }).click();
+    await page.getByRole('button', { name: '2D image', exact: true }).click();
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 9, 7));
     await expect(canvasSize(page, '9 × 7 px')).toBeVisible();
     await expect
@@ -493,14 +495,13 @@ test('@smoke projects save undo steps as edits and rebuild them exactly on Undo 
             [5, 5, 6, 6, '#F0E020'],
         ])
     );
-    const size = (text: string) =>
-        canvasSize(page, `${text.replace('×', ' × ')} px`);
+    const size = (text: string) => canvasSize(page, `${text.replace('×', ' × ')} px`);
     await expect(size('40×30')).toBeVisible();
     await expect(undoButton(page)).toBeDisabled();
 
     // Resize (Sharp), quantize, resize (Smooth), then undo the last resize.
     await page.getByTestId('image-resize-mode-sharp').click();
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(size('20×15')).toBeVisible();
     const resized = await settledImageState(page);
     const apply = page.getByTestId('quantize-apply');
@@ -511,14 +512,14 @@ test('@smoke projects save undo steps as edits and rebuild them exactly on Undo 
     await expect(apply).toBeEnabled();
     const quantized = await settledImageState(page);
     await page.getByTestId('image-resize-mode-smooth').click();
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(size('10×8')).toBeVisible();
     const shrunk = await settledImageState(page);
     await undoButton(page).click();
     await expect(size('20×15')).toBeVisible();
 
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    await chooseProjectAction(page, 'Save project');
     const download = await downloadPromise;
     const bytes = await readFile((await download.path())!);
     const stored = await decodeProject(new Blob([new Uint8Array(bytes)]));
@@ -541,6 +542,7 @@ test('@smoke projects save undo steps as edits and rebuild them exactly on Undo 
         'images/',
         'images/0.png',
         'project.json',
+        'thumbnail.png',
     ]);
 
     // Saved, so a new image starts a new project at once and drops the history.
@@ -584,13 +586,12 @@ test('@smoke a new image asks before replacing unsaved changes', async ({ page }
     await page.goto('/app');
     const input = page.getByTestId('image-file-input');
     await input.setInputFiles(await image(page, 24, 16));
-    const size = (text: string) =>
-        canvasSize(page, `${text.replace('×', ' × ')} px`);
+    const size = (text: string) => canvasSize(page, `${text.replace('×', ' × ')} px`);
     await expect(size('24×16')).toBeVisible();
     // Loading an image alone is not an unsaved change.
     await input.setInputFiles(await image(page, 22, 16));
     await expect(size('22×16')).toBeVisible();
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(size('11×8')).toBeVisible();
 
     const dialog = page.getByTestId('unsaved-project-dialog');
@@ -612,16 +613,15 @@ test('@smoke a new image asks before replacing unsaved changes', async ({ page }
     await expect(size('13×7')).toBeVisible();
     await expect(undoButton(page)).toBeDisabled();
 
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(size('7×4')).toBeVisible();
-    // While cropping the project can't be saved: the dialog says so and offers only the others.
+    // A new image ends cropping, so the project can still be saved first.
     await page.getByRole('button', { name: 'Crop', exact: true }).click();
     await input.setInputFiles(await image(page, 9, 9));
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Save project…', exact: true })).toBeDisabled();
-    await expect(dialog).toContainText("The project can't be saved right now");
+    await expect(dialog.getByRole('button', { name: 'Save project…', exact: true })).toBeEnabled();
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await page.getByRole('button', { name: 'Cancel crop', exact: true }).click();
+    await expect(page.getByTestId('crop-options')).toHaveCount(0);
     await expect(size('7×4')).toBeVisible();
 
     // Remove image keeps the undo steps, so they still count as unsaved.
@@ -700,7 +700,7 @@ test('@smoke a saved narrow-region merge replays exactly on Redo', async ({ page
     await expect(redoButton(page)).toBeEnabled();
 
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    await chooseProjectAction(page, 'Save project');
     const bytes = await readFile((await (await downloadPromise).path())!);
     const stored = await decodeProject(new Blob([new Uint8Array(bytes)]));
     expect(stored.history?.future[0]).toMatchObject({
@@ -729,22 +729,21 @@ test('@smoke an edit after Undo replaces saved redo steps and counts as unsaved'
     await page.goto('/app');
     const input = page.getByTestId('image-file-input');
     await input.setInputFiles(await image(page, 40, 30));
-    const size = (text: string) =>
-        canvasSize(page, `${text.replace('×', ' × ')} px`);
+    const size = (text: string) => canvasSize(page, `${text.replace('×', ' × ')} px`);
     await expect(size('40×30')).toBeVisible();
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(size('20×15')).toBeVisible();
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(size('10×8')).toBeVisible();
     await undoButton(page).click();
     await expect(size('20×15')).toBeVisible();
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    await chooseProjectAction(page, 'Save project');
     await downloadPromise;
 
     // Another edit replaces the saved redo step; Undo then leaves as many steps as were saved.
     await page.getByTestId('image-resize-mode-sharp').click();
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(size('10×8')).toBeVisible();
     await undoButton(page).click();
     await expect(size('20×15')).toBeVisible();
@@ -755,17 +754,16 @@ test('@smoke an edit after Undo replaces saved redo steps and counts as unsaved'
 test('@smoke Undo after Remove image rebuilds an opened project step', async ({ page }) => {
     await page.goto('/app');
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 40, 30));
-    const size = (text: string) =>
-        canvasSize(page, `${text.replace('×', ' × ')} px`);
+    const size = (text: string) => canvasSize(page, `${text.replace('×', ' × ')} px`);
     await expect(size('40×30')).toBeVisible();
     for (const next of ['20×15', '10×8', '5×4']) {
-        await resizeApply(page).click();
+        await resizeToHalf(page);
         await expect(size(next)).toBeVisible();
     }
     await undoButton(page).click();
     await expect(size('10×8')).toBeVisible();
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    await chooseProjectAction(page, 'Save project');
     const bytes = await readFile((await (await downloadPromise).path())!);
 
     await page.getByTestId('project-file-input').setInputFiles({
@@ -779,6 +777,16 @@ test('@smoke Undo after Remove image rebuilds an opened project step', async ({ 
         .click();
     await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
     await expect(size('10×8')).toBeVisible();
+
+    // Undo in the note brings the image back with its redo step.
+    await page.getByRole('button', { name: 'Remove image', exact: true }).click();
+    await page
+        .getByTestId('removed-image-note')
+        .getByRole('button', { name: 'Undo Remove image', exact: true })
+        .click();
+    await expect(size('10×8')).toBeVisible();
+    await expect(page.getByTestId('project-unsaved')).toHaveCount(0);
+    await expect(redoButton(page)).toBeEnabled();
 
     // The undo step rebuilds from the saved first image. The redo step was made from the
     // removed image, so it goes with it rather than replaying onto another one.
@@ -795,15 +803,14 @@ test('@smoke removing the image of a project opened at its first step leaves not
     await page.goto('/app');
     const input = page.getByTestId('image-file-input');
     await input.setInputFiles(await image(page, 40, 30));
-    const size = (text: string) =>
-        canvasSize(page, `${text.replace('×', ' × ')} px`);
+    const size = (text: string) => canvasSize(page, `${text.replace('×', ' × ')} px`);
     await expect(size('40×30')).toBeVisible();
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(size('20×15')).toBeVisible();
     await undoButton(page).click();
     await expect(size('40×30')).toBeVisible();
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    await chooseProjectAction(page, 'Save project');
     const bytes = await readFile((await (await downloadPromise).path())!);
     await page.getByTestId('project-file-input').setInputFiles({
         name: 'first.kproj',
@@ -822,4 +829,212 @@ test('@smoke removing the image of a project opened at its first step leaves not
     await input.setInputFiles(await image(page, 9, 9));
     await expect(size('9×9')).toBeVisible();
     await expect(page.getByTestId('unsaved-project-dialog')).toHaveCount(0);
+});
+
+test('@smoke 3D settings mark the project unsaved, and New project asks before starting over', async ({
+    page,
+}) => {
+    await initAppStorage(page, {
+        // The last profile loads its filaments when 3D first opens; that is not a change.
+        storage: {
+            'kromacut.autopaint.lastProfileId': 'saved',
+            'kromacut.autopaint.profiles': [
+                {
+                    id: 'saved',
+                    name: 'Saved',
+                    version: 3,
+                    filaments: [{ id: 'w', color: '#ffffff', td: 0.4 }],
+                    createdAt: 1,
+                    updatedAt: 1,
+                },
+            ],
+        },
+    });
+    await page.goto('/app');
+    const input = page.getByTestId('image-file-input');
+    const dot = page.getByTestId('project-unsaved');
+    const dialog = page.getByTestId('unsaved-project-dialog');
+    await input.setInputFiles(await image(page, 24, 16));
+    await expect(canvasSize(page, '24 × 16 px')).toBeVisible();
+    await renameProject(page, 'Kept');
+    await openAutoPaintTab(page);
+    await expect(page.getByTestId('autopaint-empty-state')).toHaveCount(0);
+    const pixelSize = page.getByTestId('print-pixel-size');
+    await expect(pixelSize).toHaveValue('0.1');
+    await expect(dot).toHaveCount(0);
+
+    await pixelSize.fill('0.2');
+    await pixelSize.press('Enter');
+    await expect(dot).toBeVisible();
+    await pixelSize.fill('0.1');
+    await pixelSize.press('Enter');
+    await expect(dot).toHaveCount(0);
+    await pixelSize.fill('0.2');
+    await pixelSize.press('Enter');
+
+    await chooseProjectAction(page, 'New project');
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(pixelSize).toBeVisible();
+    await chooseProjectAction(page, 'New project');
+    const download = page.waitForEvent('download');
+    await dialog.getByRole('button', { name: 'Save project…', exact: true }).click();
+    expect((await download).suggestedFilename()).toBe('Kept.kproj');
+
+    // Nothing is left of the image, and the saved settings stay in use.
+    await expect(page.getByTestId('image-start-screen')).toBeVisible();
+    await expect(page.getByTestId('start-choose-image')).toBeFocused();
+    await expect(page.getByTestId('project-menu')).toContainText('Untitled');
+    await expect(dot).toHaveCount(0);
+    await input.setInputFiles(await image(page, 9, 9));
+    await expect(canvasSize(page, '9 × 9 px')).toBeVisible();
+    await openAutoPaintTab(page);
+    await expect(pixelSize).toHaveValue('0.2');
+});
+
+test("@smoke New project forgets the last image's Manual color heights", async ({ page }) => {
+    await page.goto('/app');
+    const input = page.getByTestId('image-file-input');
+    const openManual = async () => {
+        await openAutoPaintTab(page);
+        await page.getByRole('tab', { name: 'Manual', exact: true }).click();
+    };
+    const height = page.getByRole('slider', { name: /^Height of #/ }).last();
+    await input.setInputFiles(await image(page, 24, 16));
+    await expect(canvasSize(page, '24 × 16 px')).toBeVisible();
+    await openManual();
+    const before = (await height.getAttribute('aria-valuenow'))!;
+    await height.focus();
+    for (let i = 0; i < 3; i++) await height.press('ArrowRight');
+    await expect(height).not.toHaveAttribute('aria-valuenow', before);
+
+    await chooseProjectAction(page, 'New project');
+    const question = page.getByTestId('unsaved-project-dialog');
+    if (await question.isVisible())
+        await question.getByRole('button', { name: "Don't save", exact: true }).click();
+    await expect(page.getByTestId('image-start-screen')).toBeVisible();
+    await input.setInputFiles(await image(page, 24, 16));
+    await expect(canvasSize(page, '24 × 16 px')).toBeVisible();
+    await openManual();
+    await expect(height).toHaveAttribute('aria-valuenow', before);
+});
+
+test('@smoke projects and filament profiles open when dropped anywhere, in 2D and 3D', async ({
+    page,
+}) => {
+    await page.goto('/app');
+    await page.getByTestId('image-file-input').setInputFiles(await image(page, 24, 16));
+    await expect(canvasSize(page, '24 × 16 px')).toBeVisible();
+    await dropFile(page, page.getByRole('banner'), {
+        name: 'Two.kfil',
+        mimeType: '',
+        buffer: Buffer.from(
+            JSON.stringify({
+                id: 'two',
+                name: 'Two',
+                version: 3,
+                filaments: [{ id: 'k', color: '#101010', td: 0.1, name: 'Coal' }],
+                createdAt: 1,
+                updatedAt: 1,
+            })
+        ),
+    });
+    await expect(page.getByText(/1 imported/)).toBeVisible();
+    await expect(page.getByTestId('filament-name')).toHaveText('Coal');
+
+    const archive = new JSZip();
+    archive.file(
+        'project.json',
+        JSON.stringify({ format: 'kromacut-project', version: 1, state: { name: 'Dropped' } })
+    );
+    archive.file('image.png', (await image(page, 13, 7)).buffer);
+    const project = {
+        name: 'dropped.kproj',
+        mimeType: '',
+        buffer: await archive.generateAsync({ type: 'nodebuffer' }),
+    };
+    const dialog = page.getByRole('dialog', { name: 'Open project' });
+    await dropFile(page, page.getByRole('banner'), project);
+    // A second file is refused while the dialog waits for an answer.
+    await dropFile(page, page.getByRole('banner'), await image(page, 9, 9));
+    await dialog.getByRole('button', { name: 'Open project', exact: true }).click();
+    await expect(canvasSize(page, '13 × 7 px')).toBeVisible();
+    await expect(page.getByTestId('project-menu')).toContainText('Dropped');
+    await expect(page.getByTestId('project-unsaved')).toHaveCount(0);
+
+    // Dropping a project while cropping leaves the crop first.
+    await page.getByRole('button', { name: 'Crop', exact: true }).click();
+    await dropFile(page, page.getByRole('banner'), project);
+    await expect(dialog).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Cancel crop', exact: true })).toHaveCount(0);
+});
+
+test('@smoke an opened project keeps its filaments after library edits', async ({ page }) => {
+    const filaments = [{ id: 'red', name: 'Red', color: '#ff0000', td: 0.42 }];
+    const library = { id: FILAMENT_LIBRARY_ID, name: 'Filament library', version: 3, filaments };
+    await initAppStorage(page, {
+        onceKey: 'project-library-test',
+        storage: {
+            [STORAGE_KEYS.language]: 'en',
+            [STORAGE_KEYS.autoPaint]: { schemaVersion: 2, filaments },
+            [STORAGE_KEYS.autoPaintProfiles]: [{ ...library, createdAt: 1, updatedAt: 1 }],
+        },
+    });
+    await page.goto('/app');
+    await openAutoPaintTab(page);
+    const name = page.getByTestId('filament-name');
+    await name.click();
+    const field = page.getByTestId('library-details').getByLabel('Name', { exact: true });
+    await field.fill('Black');
+    await field.press('Enter');
+    await page.keyboard.press('Escape');
+    await expect(name).toHaveText('Black');
+
+    const openRedProject = async () => {
+        await openProjectArchive(
+            page,
+            'red.kproj',
+            { name: 'Red', working3D: { paintMode: 'autopaint', filaments } },
+            (await image(page, 12, 9)).buffer
+        );
+        await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
+        await openAutoPaintTab(page);
+        await expect(name).toHaveText('Red');
+    };
+    await openRedProject();
+
+    // The settings saved for the next start follow an edit made while a project is open.
+    await name.click();
+    await page.getByTestId('library-row').filter({ hasText: 'Black' }).getByRole('button').click();
+    await field.fill('Coal');
+    await field.press('Enter');
+    await expect
+        .poll(async () => (await storedAutoPaint(page)).filaments)
+        .toMatchObject([{ name: 'Coal', td: 0.42 }]);
+
+    // Filaments that only the saved settings have are in the library too, so none is taken for a
+    // new one.
+    await page.evaluate(
+        ([key, value]) => localStorage.setItem(key, value),
+        [
+            STORAGE_KEYS.autoPaint,
+            JSON.stringify({
+                schemaVersion: 2,
+                filaments: [
+                    { id: 'gray', color: '#808080', td: 0.37 },
+                    { id: 'copy', name: 'Gray (2) (copy)', color: '#808080', td: 0.37 },
+                ],
+            }),
+        ]
+    );
+    await page.keyboard.press('Escape');
+    await openRedProject();
+    await name.click();
+    await page.getByRole('button', { name: 'New filament', exact: true }).click();
+    await expect(field).toHaveValue('Gray (2)');
+    await page.getByRole('button', { name: 'Duplicate', exact: true }).click();
+    await expect(field).toHaveValue('Gray (2) (copy) (2)');
+    // Nor can they be deleted, which would let a new one take their place.
+    const savedOnly = page.getByTestId('library-row').filter({ hasText: /^Gray$/ });
+    await savedOnly.getByRole('button', { name: 'Gray', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeDisabled();
 });

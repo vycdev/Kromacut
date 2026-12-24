@@ -16,7 +16,8 @@ import {
 import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 
 const AUTOPAINT_KEY = STORAGE_KEYS.autoPaint;
-const LIGHT = /#c8c1aa/i;
+// The unnamed #c8c1aa filament's suggested name.
+const LIGHT = 'Sand';
 
 const fillerSelect = (page: Page) => page.getByTestId('autopaint-filler-select');
 const fillerResult = (page: Page) => page.getByTestId('autopaint-filler-result');
@@ -90,9 +91,8 @@ test('@smoke a hidden-material filler marks the model outdated, prints hidden la
     await importFilamentProfile(page, FOUR_COLOR_PROFILE_PATH);
     await page.getByTestId('autopaint-flat-paint').click();
 
-    // The Filler section sits between Print method and Optimizer, on Auto.
+    // Hidden material defaults to Auto.
     const section = page.getByTestId('autopaint-filler-section');
-    await expect(section).toContainText('Filler');
     await expect(section.getByText('Hidden material', { exact: true })).toBeVisible();
     await expect(fillerSelect(page)).toHaveText('Auto');
     await expect(fillerResult(page)).toHaveCount(0);

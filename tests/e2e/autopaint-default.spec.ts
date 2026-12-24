@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { trySample } from './helpers/sampleImage';
-import { initAppStorage } from './helpers/workspace';
+import { chooseProfileAction, initAppStorage } from './helpers/workspace';
 import { routeCommunityCatalog } from './helpers/community';
 import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 
@@ -22,7 +22,7 @@ async function openFresh(page: Page, saved?: Record<string, unknown>) {
 }
 
 async function open3D(page: Page) {
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await expect(autoPaintTab(page)).toBeVisible();
 }
 
@@ -41,6 +41,29 @@ test('@smoke a fresh start opens 3D on Auto-paint, listed before Manual', async 
     await expect(paintTabs.getByRole('tab')).toHaveText(['Auto-paint', 'Manual']);
 });
 
+test('@smoke without an image, 3D offers to choose one', async ({ page }) => {
+    await openFresh(page);
+    await open3D(page);
+    const build = page.getByTestId('build-3d-model');
+    await expect(build).toHaveText('Choose image');
+    await expect(build).toBeEnabled();
+    await expect(page.getByTestId('empty-3d-hint')).toBeVisible();
+    // A chosen file opens in 2D, so an unreadable one still reports its error.
+    const chooser = page.waitForEvent('filechooser');
+    await build.click();
+    await (
+        await chooser
+    ).setFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+    await expect(page.getByRole('button', { name: '2D image', exact: true })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+    );
+    await expect(page.getByTestId('image-import-error')).toBeVisible();
+    await trySample(page);
+    await open3D(page);
+    await expect(build).toHaveText('Add filaments to build');
+});
+
 test('@smoke the empty Auto-paint list downloads a community profile', async ({ page }) => {
     await routeCommunityCatalog(page);
     await openFresh(page);
@@ -49,6 +72,9 @@ test('@smoke the empty Auto-paint list downloads a community profile', async ({ 
     await open3D(page);
     const empty = page.getByTestId('autopaint-empty-state');
     await expect(empty).toContainText('No filaments added');
+    // The empty list already says what to do, so no second warning repeats it.
+    await expect(page.getByText(/Add at least one filament/)).toHaveCount(0);
+    await expect(page.getByTestId('empty-3d-hint')).toHaveText('Build 3D model to see it here');
     // Without filaments nothing has failed yet: the build button offers to add them instead.
     await expect(page.getByTestId('build-3d-model')).toHaveText('Add filaments to build');
     await page.getByTestId('build-3d-model').click();
@@ -68,7 +94,7 @@ test('@smoke the empty Auto-paint list downloads a community profile', async ({ 
     await expect(page.getByTestId('print-instructions-pending')).toBeVisible();
     await expect(page.getByText(/did not produce a valid stack/)).toHaveCount(0);
     // Nothing is built, so there is no model to recolor.
-    await expect(page.getByTestId('preview-color-mode-toggle')).toHaveCount(0);
+    await expect(page.getByTestId('preview-color-mode-trigger')).toHaveCount(0);
 
     await empty.getByRole('button', { name: 'Browse community profiles' }).click();
     const dialog = page.getByTestId('community-profiles-dialog');
@@ -87,7 +113,7 @@ test('@smoke the empty Auto-paint list downloads a community profile', async ({ 
     await expect(
         page.getByText('Loaded Bambu Lab PLA Basic (estimated). Calibrate before printing.')
     ).toBeVisible();
-    await expect(page.getByPlaceholder('Name', { exact: true }).first()).toHaveValue('Jade White');
+    await expect(page.getByTestId('filament-name').first()).toHaveText('Jade White');
     await expect(page.getByTestId('build-3d-model')).not.toHaveText('Add filaments to build');
 });
 
@@ -99,8 +125,7 @@ test('@smoke a downloaded Snapmaker U1 profile uses its measured stacks and keep
     await openFresh(page);
     await trySample(page);
     await open3D(page);
-    await page.getByTestId('autopaint-profile-import').click();
-    await page.getByRole('button', { name: 'Community profiles…' }).click();
+    await chooseProfileAction(page, 'Community profiles…');
     const dialog = page.getByTestId('community-profiles-dialog');
     const u1 = dialog.getByTestId('community-entry').filter({ hasText: 'Snapmaker U1' });
     await expect(u1).toContainText('Measured');
@@ -112,7 +137,7 @@ test('@smoke a downloaded Snapmaker U1 profile uses its measured stacks and keep
     await u1.getByRole('button', { name: /^Download Snapmaker U1/ }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByText('Downloaded Snapmaker U1 · SnapSpeed PLA.')).toBeVisible();
-    await expect(page.getByPlaceholder('Name', { exact: true })).toHaveCount(4);
+    await expect(page.getByTestId('filament-name')).toHaveCount(4);
 
     // Measured HDs show at the field's 0.01 step. Tabbing through one keeps the exact value
     // and its calibration.
@@ -169,15 +194,14 @@ test('@smoke a downloaded Snapmaker U1 profile uses its measured stacks and keep
     await page.reload();
     await open3D(page);
     await expect(page.getByRole('combobox').filter({ hasText: 'Snapmaker U1' })).toBeVisible();
-    await expect(page.getByPlaceholder('Name', { exact: true })).toHaveCount(4);
+    await expect(page.getByTestId('filament-name')).toHaveCount(4);
 });
 
 test('@smoke the community list can be retried after a failed download', async ({ page }) => {
     await routeCommunityCatalog(page, { failIndex: 1 });
     await openFresh(page);
     await open3D(page);
-    await page.getByTestId('autopaint-profile-import').click();
-    await page.getByRole('button', { name: 'Community profiles…' }).click();
+    await chooseProfileAction(page, 'Community profiles…');
     const dialog = page.getByTestId('community-profiles-dialog');
     await expect(dialog.getByRole('alert')).toContainText("Couldn't load the list");
     await dialog.getByRole('button', { name: 'Try again' }).click();

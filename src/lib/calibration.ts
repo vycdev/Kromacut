@@ -143,11 +143,11 @@ const CONFIDENCE_THRESHOLD_GOOD = 0.7;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 /**
- * Calibration data stores six-digit colors. Validation stays that strict so imported profiles are
- * accepted or rejected exactly as before; parsing itself is the shared `parseHexRgb`.
+ * A calibration records filament colors as the profile writes them, so `#rgb` counts as its
+ * `#rrggbb` form. Unlike the shared `parseHexRgb`, stored colors may not have spaces around them.
  */
 function hexToRgb(hex: string): CalibrationRgb | null {
-    return /^#?[0-9a-f]{6}$/i.test(hex) ? parseHexRgb(hex) : null;
+    return hex === hex.trim() ? parseHexRgb(hex) : null;
 }
 
 const isFinitePositive = (value: unknown): value is number =>
@@ -447,7 +447,7 @@ function scalarTdFromRead(
     );
 }
 
-interface ChannelFit {
+interface OpacityFit {
     td: CalibrationRgb;
     residual: number;
     dataResidual: number;
@@ -456,6 +456,9 @@ interface ChannelFit {
     tdSingleValue: number;
     selectivityStrength: number;
     selectivityRange: [number, number];
+}
+
+interface ChannelFit extends OpacityFit {
     mergeReadCount: number;
     mergeRmsLayers?: number;
 }
@@ -468,7 +471,7 @@ interface SelectivityCandidate {
     adjustment: number;
 }
 
-const calibrationFitCache = new Map<string, ChannelFit | null>();
+const calibrationFitCache = new Map<string, OpacityFit | null>();
 
 function cachedChannelFit(
     filamentColor: string,
@@ -477,14 +480,11 @@ function cachedChannelFit(
     jnd: number,
     maxLayers?: number,
     residualMode: ReadResidualMode = 'interval'
-): ChannelFit | undefined {
+): OpacityFit | undefined {
+    // Merge reads never change the fit, so they are not part of the key.
     const key = JSON.stringify([
         filamentColor.toLowerCase(),
-        reads.map((read) => [
-            read.baseColor.toLowerCase(),
-            read.opacityLayers,
-            read.mergeLayers ?? null,
-        ]),
+        reads.map((read) => [read.baseColor.toLowerCase(), read.opacityLayers]),
         layerHeight,
         jnd,
         maxLayers ?? null,
@@ -572,7 +572,7 @@ function fitChannelTdsForReadsUncached(
     jnd: number,
     maxLayers?: number,
     residualMode: ReadResidualMode = 'interval'
-): ChannelFit | undefined {
+): OpacityFit | undefined {
     const filamentRgb = hexToRgb(filamentColor);
     if (!filamentRgb || reads.length === 0) return undefined;
 
@@ -663,7 +663,6 @@ function fitChannelTdsForReadsUncached(
         Math.min(...feasibleStrengths),
         Math.max(...feasibleStrengths),
     ];
-    const merge = mergeFitMetrics(filamentRgb, best.td, reads, layerHeight, jnd, maxLayers);
 
     return {
         td: best.td,
@@ -674,8 +673,6 @@ function fitChannelTdsForReadsUncached(
         tdSingleValue: Math.max(...best.td),
         selectivityStrength: best.strength,
         selectivityRange,
-        mergeReadCount: merge.count,
-        ...(merge.rms !== undefined ? { mergeRmsLayers: merge.rms } : {}),
     };
 }
 
@@ -684,10 +681,17 @@ function fitChannelTdsForReads(
     reads: FrontlitCalibrationRead[],
     layerHeight: number,
     jnd: number,
-    maxLayers?: number,
-    residualMode: ReadResidualMode = 'interval'
+    maxLayers?: number
 ): ChannelFit | undefined {
-    return cachedChannelFit(filamentColor, reads, layerHeight, jnd, maxLayers, residualMode);
+    const fit = cachedChannelFit(filamentColor, reads, layerHeight, jnd, maxLayers);
+    const filamentRgb = hexToRgb(filamentColor);
+    if (!fit || !filamentRgb) return undefined;
+    const merge = mergeFitMetrics(filamentRgb, fit.td, reads, layerHeight, jnd, maxLayers);
+    return {
+        ...fit,
+        mergeReadCount: merge.count,
+        ...(merge.rms !== undefined ? { mergeRmsLayers: merge.rms } : {}),
+    };
 }
 
 /**
@@ -782,18 +786,9 @@ function resolveCalibrationChannelHds(
     if (calibration.channelSource !== 'measured' || !calibration.reads?.length) {
         return calibration.td;
     }
-    const reads =
-        calibration.reads && calibration.reads.length > 0
-            ? calibration.reads
-            : [
-                  {
-                      baseColor: calibration.baseColor,
-                      opacityLayers: calibration.opacityLayers,
-                  },
-              ];
-    const fit = fitChannelTdsForReads(
+    const fit = cachedChannelFit(
         filamentColor,
-        reads,
+        calibration.reads,
         calibration.layerHeight,
         calibration.jnd
     );
@@ -808,6 +803,15 @@ function quickCalibrationChannelHds(
         return calibration.td;
     }
     return deriveChannelTds(filamentColor, calibration.tdSingleValue, QUICK_SELECTIVITY_STRENGTH);
+}
+
+/** Every read behind a calibration. A single-base record stores its one read on itself. */
+function recordedReads(calibration: FrontlitCalibration): FrontlitCalibrationRead[] {
+    return (
+        calibration.reads ?? [
+            { baseColor: calibration.baseColor, opacityLayers: calibration.opacityLayers },
+        ]
+    );
 }
 
 function sameHexColor(left: string, right: string): boolean {
@@ -866,9 +870,7 @@ export function channelHdsForSubstrate(
     if (!calibration) {
         return typedChannelHds(filament);
     }
-    const reads = calibration.reads ?? [
-        { baseColor: calibration.baseColor, opacityLayers: calibration.opacityLayers },
-    ];
+    const reads = recordedReads(calibration);
     if (!calibration.reads?.length && calibration.fitModelVersion !== 'selectivity-v1') {
         return resolveCalibrationChannelHds(calibration, filament.color);
     }
@@ -884,9 +886,7 @@ export function frontlitOpticsSourceForSubstrate(
 ): FrontlitOpticsSource {
     const calibration = activeFrontlitCalibration(filament);
     if (!calibration) return 'swatch-heuristic';
-    const reads = calibration.reads ?? [
-        { baseColor: calibration.baseColor, opacityLayers: calibration.opacityLayers },
-    ];
+    const reads = recordedReads(calibration);
     const supportsSubstrate = reads.some((read) => sameHexColor(read.baseColor, substrateColor));
     if (!supportsSubstrate || reads.length === 1) return 'wedge-quick';
     return 'wedge-constrained';
@@ -910,9 +910,7 @@ export function frontlitCalibrationDiagnostics(filament: {
         };
     }
 
-    const reads = calibration.reads ?? [
-        { baseColor: calibration.baseColor, opacityLayers: calibration.opacityLayers },
-    ];
+    const reads = recordedReads(calibration);
     const quickFit = fitChannelTdsForReads(
         filament.color,
         [reads[0]],
@@ -1170,7 +1168,7 @@ export function computeFrontlitCalibration(
 function calibrationFitResidualForJnd(input: FrontlitCalibrationInput, jnd: number): number {
     const normalized = normalizeInputReads(input);
     if (!normalized.ok || normalized.reads.length < 2) return 0;
-    const fit = fitChannelTdsForReads(
+    const fit = cachedChannelFit(
         input.filamentColor,
         normalized.reads,
         input.layerHeight,

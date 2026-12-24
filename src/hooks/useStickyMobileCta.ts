@@ -1,42 +1,43 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 
-/** Show a mobile shortcut only after its original action scrolls above the page. */
+type ActionRef = RefObject<HTMLAnchorElement | null>;
+
+/**
+ * Show a mobile shortcut once the header action scrolls above the page, but never beside another
+ * action on screen that does the same.
+ */
 export function useStickyMobileCta(
     scrollRootRef: RefObject<HTMLElement | null>,
-    originalActionRef: RefObject<HTMLAnchorElement | null>
+    headerActionRef: ActionRef,
+    ...otherActionRefs: ActionRef[]
 ): boolean {
     const [visible, setVisible] = useState(false);
+    // The caller passes the same refs on every render.
+    const others = useRef(otherActionRefs);
 
     useEffect(() => {
         const root = scrollRootRef.current;
-        const action = originalActionRef.current;
-        if (!root || !action) return;
+        const header = headerActionRef.current;
+        if (!root || !header) return;
+        const otherActions = others.current.flatMap((ref) => ref.current ?? []);
 
         const mobile = window.matchMedia('(max-width: 767px)');
         const update = () => {
-            setVisible(
-                mobile.matches &&
-                    action.getBoundingClientRect().bottom <= root.getBoundingClientRect().top
-            );
+            const page = root.getBoundingClientRect();
+            const headerPassed = header.getBoundingClientRect().bottom <= page.top;
+            const anotherShown = otherActions.some((action) => {
+                const box = action.getBoundingClientRect();
+                return box.bottom > page.top && box.top < page.bottom;
+            });
+            setVisible(mobile.matches && headerPassed && !anotherShown);
         };
         const observer =
             typeof IntersectionObserver === 'undefined'
                 ? undefined
-                : new IntersectionObserver(
-                      ([entry]) => {
-                          if (!entry) return;
-                          setVisible(
-                              mobile.matches &&
-                                  !entry.isIntersecting &&
-                                  entry.boundingClientRect.bottom <=
-                                      (entry.rootBounds?.top ?? root.getBoundingClientRect().top)
-                          );
-                      },
-                      { root, threshold: 0 }
-                  );
+                : new IntersectionObserver(update, { root, threshold: 0 });
 
-        observer?.observe(action);
-        if (!observer) root.addEventListener('scroll', update, { passive: true });
+        if (observer) [header, ...otherActions].forEach((action) => observer.observe(action));
+        else root.addEventListener('scroll', update, { passive: true });
         mobile.addEventListener('change', update);
         window.addEventListener('resize', update);
         update();
@@ -47,7 +48,7 @@ export function useStickyMobileCta(
             mobile.removeEventListener('change', update);
             window.removeEventListener('resize', update);
         };
-    }, [scrollRootRef, originalActionRef]);
+    }, [scrollRootRef, headerActionRef]);
 
     return visible;
 }

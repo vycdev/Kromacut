@@ -58,8 +58,6 @@ export interface WeightedLab extends Lab {
     weight: number;
 }
 
-type ColorDistanceMetric = 'cie76' | 'ciede2000';
-
 /** One physically printable auto-paint layer, including its simulated visible color. */
 interface PrintableAutoPaintLayer extends AutoPaintLayer {
     surfaceEligible?: boolean;
@@ -181,8 +179,6 @@ export function deltaE2000Lab(lab1: Lab, lab2: Lab): number {
     return sharedDeltaE2000Lab(lab1, lab2);
 }
 
-const OPTIMIZER_DISTANCE_METRIC: ColorDistanceMetric = 'cie76';
-
 /**
  * Geometric color distance used for nearest-match and polyline projection.
  * Deliberately a Euclidean Lab metric (CIE76): projecting a target onto the
@@ -191,9 +187,7 @@ const OPTIMIZER_DISTANCE_METRIC: ColorDistanceMetric = 'cie76';
  * hot per-segment loop, where CIE76 keeps the search fast.
  */
 export function optimizerColorDistance(left: Lab, right: Lab): number {
-    return OPTIMIZER_DISTANCE_METRIC === 'ciede2000'
-        ? deltaE2000Lab(left, right)
-        : deltaELab(left, right);
+    return deltaELab(left, right);
 }
 
 /**
@@ -368,6 +362,13 @@ export function calculateTransitionThickness(
     return Math.min(thickness, maxThickness);
 }
 
+/** The optical part of a zone that prints `filamentId` over `substrateId`. */
+type TransitionResolver = (
+    filamentId: string,
+    substrateId: string
+) => Pick<TransitionZone, 'filamentTdChannels' | 'transitionOptics' | 'opticsSource'> &
+    Partial<TransitionZone>;
+
 /**
  * Calculate the ideal model height based on cumulative transition zones.
  *
@@ -389,7 +390,7 @@ export function calculateIdealHeight(
     transitionOpacity: number = DEFAULT_TRANSITION_OPACITY,
     appearanceModel: AppearanceRankModelV1 = createIdentityAppearanceRankModel(),
     baseFilament?: AutoPaintFilament
-): { idealHeight: number; zones: TransitionZone[] } {
+): { idealHeight: number; zones: TransitionZone[]; transitionOver?: TransitionResolver } {
     if (sortedFilaments.length === 0) {
         return { idealHeight: baseThickness, zones: [] };
     }
@@ -461,17 +462,37 @@ export function calculateIdealHeight(
     });
     currentHeight = foundationThickness;
 
-    // Subsequent zones: each filament transitions from the previous
-    for (let i = 1; i < stackFilaments.length; i++) {
-        const filament = stackFilaments[i];
-        const transitionTd = channelHdsForSubstrate(filament, stackFilaments[i - 1].color);
-        const substrateFilamentId = stackFilaments[i - 1].id;
+    const transitionOptical = (filament: AutoPaintFilament, substrate: AutoPaintFilament) => {
         const transitionOptics = resolveEffectiveTransitionOptics(
             effectiveOptics,
             filament.id,
-            substrateFilamentId
+            substrate.id
         )!;
-        const useEffectiveTransition = transitionOptics.maxFittedThickness > 0;
+        return {
+            filamentTdChannels: channelHdsForSubstrate(filament, substrate.color),
+            transitionOptics,
+            ...(transitionOptics.maxFittedThickness > 0
+                ? {
+                      effectiveColor: tupleRgb(transitionOptics.color),
+                      effectiveTdChannels: [...transitionOptics.hdChannels] as CalibrationRgb,
+                      transmissionExponent: transitionOptics.transmissionExponent,
+                      substrateFilamentId: substrate.id,
+                      substrateHdMultiplier: transitionOptics.substrateHdMultiplier,
+                  }
+                : {}),
+            opticsSource:
+                transitionOptics.maxFittedThickness > 0
+                    ? ('matrix-supported' as const)
+                    : frontlitOpticsSourceForSubstrate(filament, substrate.color),
+        };
+    };
+
+    // Subsequent zones: each filament transitions from the previous
+    for (let i = 1; i < stackFilaments.length; i++) {
+        const filament = stackFilaments[i];
+        const substrateFilamentId = stackFilaments[i - 1].id;
+        const optical = transitionOptical(filament, stackFilaments[i - 1]);
+        const { transitionOptics } = optical;
         const filamentRgb = tupleRgb(transitionOptics.fallbackColor);
         const modeledTransitionTd = [...transitionOptics.hdChannels] as CalibrationRgb;
         const modeledExponent = transitionOptics.transmissionExponent;
@@ -514,20 +535,7 @@ export function calculateIdealHeight(
             filamentId: filament.id,
             filamentColor: filament.color,
             filamentTd: filament.td,
-            filamentTdChannels: transitionTd,
-            transitionOptics,
-            ...(useEffectiveTransition
-                ? {
-                      effectiveColor: tupleRgb(transitionOptics.color),
-                      effectiveTdChannels: modeledTransitionTd,
-                      transmissionExponent: modeledExponent,
-                      substrateFilamentId,
-                      substrateHdMultiplier: modeledSubstrateMultiplier,
-                  }
-                : {}),
-            opticsSource: useEffectiveTransition
-                ? 'matrix-supported'
-                : frontlitOpticsSourceForSubstrate(filament, stackFilaments[i - 1].color),
+            ...optical,
             startHeight: currentHeight,
             endHeight: currentHeight + transitionThickness,
             idealThickness: transitionThickness,
@@ -546,7 +554,13 @@ export function calculateIdealHeight(
         currentHeight += transitionThickness;
     }
 
-    return { idealHeight: currentHeight, zones };
+    const byId = new Map(stackFilaments.map((filament) => [filament.id, filament]));
+    return {
+        idealHeight: currentHeight,
+        zones,
+        transitionOver: (filamentId, substrateId) =>
+            transitionOptical(byId.get(filamentId)!, byId.get(substrateId)!),
+    };
 }
 
 /**
@@ -681,11 +695,15 @@ function findTransitionZoneAtHeight(zones: TransitionZone[], height: number): nu
  * Convert continuous transition zones into the exact printable stack used by
  * preview, meshing, and export. Zone changes occur at whole layer boundaries;
  * every layer has either the first-layer height or the configured layer height.
+ *
+ * A height limit can squeeze a zone out. Measured filaments print differently over each color, so
+ * the zone above then takes its optics from what really lies below it, through `transitionOver`.
  */
 export function buildPrintableAutoPaintStack(
     zones: TransitionZone[],
     layerHeight: number,
-    firstLayerHeight: number
+    firstLayerHeight: number,
+    transitionOver?: TransitionResolver
 ): PrintableAutoPaintStack {
     if (zones.length === 0 || layerHeight <= 0) {
         return { layers: [], zones: [], totalHeight: 0, truncated: false };
@@ -739,10 +757,32 @@ export function buildPrintableAutoPaintStack(
         }
     }
 
+    const printedZone = (index: number, below: TransitionZone | undefined): TransitionZone => {
+        const zone = zones[index];
+        if (
+            !transitionOver ||
+            !below ||
+            below.filamentId === zones[index - 1].filamentId ||
+            below.filamentId === zone.filamentId
+        )
+            return zone;
+        const { filamentId, filamentColor, filamentTd, startHeight, endHeight } = zone;
+        return {
+            filamentId,
+            filamentColor,
+            filamentTd,
+            ...transitionOver(filamentId, below.filamentId),
+            startHeight,
+            endHeight,
+            idealThickness: zone.idealThickness,
+            actualThickness: zone.actualThickness,
+        };
+    };
+
     const sourceToActualZone = new Map<number, number>();
     const printableZones = actualZoneIndices.map((sourceZoneIndex, actualZoneIndex) => {
         sourceToActualZone.set(sourceZoneIndex, actualZoneIndex);
-        const source = zones[sourceZoneIndex];
+        const source = printedZone(sourceZoneIndex, zones[actualZoneIndices[actualZoneIndex - 1]]);
         const zoneLayers = uncoloredLayers.filter(
             (layer) => layer.sourceZoneIndex === sourceZoneIndex
         );
@@ -753,32 +793,25 @@ export function buildPrintableAutoPaintStack(
             ...source,
             startHeight,
             endHeight,
-            ...(source.transitionOptics && source.transitionOptics.maxFittedThickness > 0
-                ? {
-                      opticsSource:
-                          endHeight - startHeight >
-                          source.transitionOptics.maxFittedThickness + PRINTABLE_HEIGHT_EPSILON
-                              ? ('matrix-continuation' as const)
-                              : ('matrix-supported' as const),
-                  }
-                : {}),
+            ...fittedOpticsSource(source, endHeight - startHeight),
             actualThickness: roundPrintableHeight(endHeight - startHeight),
         };
     });
 
-    const zoneBackgrounds = buildZoneBackgrounds(printableZones);
-    const thicknessByZone = new Array(printableZones.length).fill(0);
+    // Zones of one filament on top of each other print as one run over what lies below the first.
+    const { zones: runs, joinedIndex: runOfZone } = joinRepeatedZones(printableZones);
+    const runBackgrounds = buildZoneBackgrounds(runs);
+    const thicknessByRun = new Array(runs.length).fill(0);
     const layers = uncoloredLayers.map((layer) => {
         const zoneIndex = sourceToActualZone.get(layer.sourceZoneIndex)!;
         const zone = printableZones[zoneIndex];
-        const thicknessInZone = roundPrintableHeight(
-            (thicknessByZone[zoneIndex] += layer.thickness)
-        );
-        const filamentColor = zone.effectiveColor ?? hexToRgb(zone.filamentColor);
+        const runIndex = runOfZone[zoneIndex];
+        const run = runs[runIndex];
+        const thicknessInRun = roundPrintableHeight((thicknessByRun[runIndex] += layer.thickness));
         const virtualColor =
-            zoneIndex === 0
-                ? filamentColor
-                : blendZoneColor(zoneBackgrounds[zoneIndex], zone, thicknessInZone);
+            runIndex === 0
+                ? (run.effectiveColor ?? hexToRgb(run.filamentColor))
+                : blendZoneColor(runBackgrounds[runIndex], run, thicknessInRun);
 
         return {
             filamentId: zone.filamentId,
@@ -800,6 +833,48 @@ export function buildPrintableAutoPaintStack(
         totalHeight: layers.at(-1)?.endHeight ?? 0,
         truncated,
     };
+}
+
+/** Where a measured zone's thickness stands against what its measurements cover. */
+export function fittedOpticsSource(
+    { transitionOptics }: TransitionZone,
+    thickness: number
+): Pick<TransitionZone, 'opticsSource'> {
+    if (!transitionOptics || !(transitionOptics.maxFittedThickness > 0)) return {};
+    return {
+        opticsSource:
+            thickness > transitionOptics.maxFittedThickness + PRINTABLE_HEIGHT_EPSILON
+                ? 'matrix-continuation'
+                : 'matrix-supported',
+    };
+}
+
+/**
+ * Join zones of one filament that lie on top of each other, because a height limit squeezed out
+ * what was between them or the search dropped it. `joinedIndex` gives each zone's place in the result.
+ */
+export function joinRepeatedZones(zones: readonly TransitionZone[]): {
+    zones: TransitionZone[];
+    joinedIndex: number[];
+} {
+    const joined: TransitionZone[] = [];
+    const joinedIndex = zones.map((zone) => {
+        const below = joined.at(-1);
+        if (below?.filamentId === zone.filamentId) {
+            const { endHeight } = zone;
+            joined[joined.length - 1] = {
+                ...below,
+                ...fittedOpticsSource(below, endHeight - below.startHeight),
+                endHeight,
+                idealThickness: below.idealThickness + zone.idealThickness,
+                actualThickness: roundPrintableHeight(endHeight - below.startHeight),
+            };
+        } else {
+            joined.push(zone);
+        }
+        return joined.length - 1;
+    });
+    return { zones: joined, joinedIndex };
 }
 
 function buildZoneBackgrounds(zones: TransitionZone[]): RGB[] {
@@ -850,19 +925,6 @@ function blendZoneColor(background: RGB, zone: TransitionZone, thickness: number
 // ENHANCED COLOR MATCHING — ORDERING OPTIMIZATION
 // =============================================================================
 
-/**
- * Build the achievable color palette for a given filament sequence.
- *
- * Simulates the Beer-Lambert blended color at each layer-height step
- * through the stack and returns an array of { height, color } entries.
- *
- * @param sequence - Ordered filament sequence (can include repeats)
- * @param layerHeight - Physical layer height
- * @param firstLayerHeight - First layer height
- * @param maxHeight - Optional height constraint applied before sampling the palette
- * @param transitionThicknessCache - Optional cache shared by optimizer evaluations
- * @returns Array of achievable { height, lab, rgb } at each layer step
- */
 export interface AchievableColor {
     surfaceEligible?: boolean;
     height: number;
@@ -908,6 +970,19 @@ function getIdentityPredictionConfidence(
     return confidence;
 }
 
+/**
+ * Build the achievable color palette for a given filament sequence.
+ *
+ * Simulates the Beer-Lambert blended color at each layer-height step
+ * through the stack and returns an array of { height, color } entries.
+ *
+ * @param sequence - Ordered filament sequence (can include repeats)
+ * @param layerHeight - Physical layer height
+ * @param firstLayerHeight - First layer height
+ * @param maxHeight - Optional height constraint applied before sampling the palette
+ * @param transitionThicknessCache - Optional cache shared by optimizer evaluations
+ * @returns Array of achievable { height, lab, rgb } at each layer step
+ */
 export function buildAchievableColorPalette(
     sequence: AutoPaintFilament[],
     layerHeight: number,
@@ -922,7 +997,7 @@ export function buildAchievableColorPalette(
     if (sequence.length === 0) return [];
 
     // Calculate zones for this sequence
-    const { zones } = calculateIdealHeight(
+    const { zones, transitionOver } = calculateIdealHeight(
         sequence,
         layerHeight,
         Math.max(firstLayerHeight, layerHeight),
@@ -942,7 +1017,12 @@ export function buildAchievableColorPalette(
         printableMaxHeight === undefined
             ? zones
             : compressZones(zones, printableMaxHeight).compressedZones;
-    const stack = buildPrintableAutoPaintStack(activeZones, layerHeight, firstLayerHeight);
+    const stack = buildPrintableAutoPaintStack(
+        activeZones,
+        layerHeight,
+        firstLayerHeight,
+        transitionOver
+    );
 
     const identityAppearance =
         !appearanceModel.applied &&
@@ -1096,16 +1176,6 @@ export function createSequenceScoringWorkspace(): SequenceScoringWorkspace {
     };
 }
 
-/**
- * Map each weighted image target onto the printable palette exactly the way the
- * 3D preview does, so the optimizer scores the colors the model actually shows.
- *
- * The preview collapses consecutive same-color layers into flat-zone nodes and
- * projects each pixel onto that node/transition polyline. Scoring against the
- * raw per-layer polyline instead let the optimizer land a target on a one-layer
- * transition sliver — a color no pixel is ever assigned — and optimize that
- * fiction. Mirroring the collapse keeps the objective and the build consistent.
- */
 /** Minimum ΔE between two printable colors for them to count as "distinct". */
 const SEPARATION_MIN_DE = 2;
 
@@ -1134,12 +1204,15 @@ const MISSING_EXACT_ANCHOR_PENALTY = 20;
 /** Maximum ΔE-equivalent cost added for a wholly uncertain predicted color. */
 export const PREDICTION_UNCERTAINTY_PENALTY = 5;
 
-function predictionConfidenceValue(entry: AchievableColor): number {
+export function predictionConfidenceValue(entry: AchievableColor): number {
     // Legacy/manual palettes without diagnostics retain their historical score.
     return Math.max(0, Math.min(1, entry.predictionConfidence?.confidence ?? 1));
 }
 
-function exactAnchorMapping(palette: AchievableColor[], target: WeightedLab): MappedTarget | null {
+export function exactAnchorMapping(
+    palette: AchievableColor[],
+    target: WeightedLab
+): MappedTarget | null {
     let bestIndex = -1;
     let bestDistance = Infinity;
     for (let index = 0; index < palette.length; index++) {
@@ -1646,6 +1719,16 @@ function selectHybridPrintableCandidate(
     return { paletteIndex, realizedDeltaE };
 }
 
+/**
+ * Map each weighted image target onto the printable palette exactly the way the
+ * 3D preview does, so the optimizer scores the colors the model actually shows.
+ *
+ * The preview collapses consecutive same-color layers into flat-zone nodes and
+ * projects each pixel onto that node/transition polyline. Scoring against the
+ * raw per-layer polyline instead let the optimizer land a target on a one-layer
+ * transition sliver — a color no pixel is ever assigned — and optimize that
+ * fiction. Mirroring the collapse keeps the objective and the build consistent.
+ */
 export function mapTargetsToPrintablePalette(
     palette: AchievableColor[],
     imageTargets: WeightedLab[],
@@ -1976,6 +2059,23 @@ function localAppearancePreference(entry: AchievableColor, target: Lab): number 
     return Math.max(-1, Math.min(1, signed));
 }
 
+export interface SequenceScoreEvaluation {
+    score: number;
+    /** Total printable layers in the simulated candidate. */
+    printableLayerCount: number;
+    /** Total filament occurrences in the candidate sequence. */
+    filamentOccurrenceCount?: number;
+    /** Layers at or below the highest uniquely preserved mapping. */
+    usedPrintableLayerCount?: number;
+    /** Filament occurrences at or below the highest uniquely preserved mapping. */
+    usedFilamentOccurrenceCount?: number;
+    /** Repeated occurrences within the physically used prefix. */
+    usedExtraRepeatCount?: number;
+    /** Highest uniquely preserved printable surface. */
+    usedHeight?: number;
+    separation?: ColorSeparationReport;
+}
+
 /**
  * Score a filament sequence against weighted image target colors.
  *
@@ -1997,23 +2097,6 @@ function localAppearancePreference(entry: AchievableColor, target: Lab): number 
  *    any target color. These are "wasted" intermediate layers that exist
  *    only as transitions and contribute no useful color to the image.
  */
-export interface SequenceScoreEvaluation {
-    score: number;
-    /** Total printable layers in the simulated candidate. */
-    printableLayerCount: number;
-    /** Total filament occurrences in the candidate sequence. */
-    filamentOccurrenceCount?: number;
-    /** Layers at or below the highest uniquely preserved mapping. */
-    usedPrintableLayerCount?: number;
-    /** Filament occurrences at or below the highest uniquely preserved mapping. */
-    usedFilamentOccurrenceCount?: number;
-    /** Repeated occurrences within the physically used prefix. */
-    usedExtraRepeatCount?: number;
-    /** Highest uniquely preserved printable surface. */
-    usedHeight?: number;
-    separation?: ColorSeparationReport;
-}
-
 export function evaluateSequenceAgainstImage(
     palette: AchievableColor[],
     imageTargets: WeightedLab[],

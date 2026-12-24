@@ -4,6 +4,7 @@ import { translateMessage } from '@/lib/runtimeMessages';
 import { messageCode } from '@/lib/messageCode';
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { Check, X } from 'lucide-react';
+import { drawUnblended } from '../hooks/canvasTools';
 import { swatchTextColor } from '../lib/colorUtils';
 
 import {
@@ -111,9 +112,8 @@ export default function PaletteProofImageTargetPicker({
                 setLoadError(messageCode('calibration:runtime.imagePreparationFailed'));
                 return;
             }
-            context.imageSmoothingEnabled = false;
             context.clearRect(0, 0, size.width, size.height);
-            context.drawImage(imageCanvas, 0, 0, size.width, size.height);
+            drawUnblended(context, imageCanvas);
             sourcePixelsRef.current = context.getImageData(0, 0, size.width, size.height);
             setImageSize(size);
         } catch {
@@ -206,7 +206,7 @@ export default function PaletteProofImageTargetPicker({
                     <p className="text-xs text-destructive">{translateMessage(loadError)}</p>
                 )}
             </div>
-            <p className="text-[9px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
                 {selectedTargetIds.length > 0
                     ? t('picker.selectedColorsStayBrightAllOtherImageColors')
                     : t(
@@ -216,14 +216,14 @@ export default function PaletteProofImageTargetPicker({
                       )}
             </p>
             <div className="space-y-1">
-                <p className="text-[9px] font-medium text-foreground">
+                <p className="text-xs font-medium text-foreground">
                     {t('picker.chooseByColor')}
                     <span className="ml-1 font-normal text-muted-foreground">
                         {t('picker.keyboardAccessible')}
                     </span>
                 </p>
                 <div
-                    className="grid max-h-24 grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-1 overflow-y-auto rounded-md border border-border/70 bg-muted/20 p-1"
+                    className="grid max-h-29 grid-cols-2 gap-1 overflow-y-auto rounded-md border border-border/70 bg-muted/20 p-1 sm:max-h-24 sm:grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))]"
                     role="group"
                     aria-label={t('picker.availableImageTargetColors')}
                 >
@@ -235,7 +235,7 @@ export default function PaletteProofImageTargetPicker({
                             <button
                                 key={target.id}
                                 type="button"
-                                className="flex h-8 items-center justify-between gap-1 rounded border border-foreground/30 px-2 text-[9px] font-semibold shadow-sm outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40"
+                                className="flex h-8 items-center justify-between gap-0.5 rounded border border-foreground/30 px-2 text-xs font-semibold shadow-sm outline-none ring-offset-background aria-pressed:px-1 aria-pressed:ring-1 aria-pressed:ring-foreground aria-pressed:ring-offset-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40"
                                 style={{
                                     backgroundColor: target.targetColor.hex,
                                     color: swatchTextColor(target.targetColor.rgb),
@@ -252,6 +252,7 @@ export default function PaletteProofImageTargetPicker({
                                 disabled={disabled}
                                 data-available-target-id={target.id}
                             >
+                                {selected && <Check className="size-3 shrink-0" aria-hidden />}
                                 <span>{hex}</span>
                                 <span className="opacity-75">
                                     {formatUsagePercent(target.usageWeight)}
@@ -267,7 +268,7 @@ export default function PaletteProofImageTargetPicker({
                 data-testid="palette-proof-selected-targets"
             >
                 {selectedTargets.length === 0 ? (
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                         {t('picker.noImageColorsSelectedAllTargetsWillBe')}
                     </span>
                 ) : (
@@ -275,7 +276,7 @@ export default function PaletteProofImageTargetPicker({
                         <button
                             key={target.id}
                             type="button"
-                            className="inline-flex h-7 items-center gap-1 rounded border border-foreground/60 px-2 text-[9px] font-semibold shadow-sm"
+                            className="inline-flex h-7 items-center gap-1.5 rounded border border-foreground/60 px-2 text-xs font-semibold shadow-sm"
                             style={{
                                 backgroundColor: target.targetColor.hex,
                                 color: swatchTextColor(target.targetColor.rgb),
@@ -286,7 +287,6 @@ export default function PaletteProofImageTargetPicker({
                             })}
                             data-selected-target-id={target.id}
                         >
-                            <Check className="h-3 w-3" />
                             {target.targetColor.hex.toLowerCase()}
                             <span className="opacity-75">
                                 {formatUsagePercent(target.usageWeight)}
@@ -297,7 +297,7 @@ export default function PaletteProofImageTargetPicker({
                 )}
             </div>
             {selectionMessage && (
-                <p className="text-[9px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                     {translateMessage(selectionMessage)}
                 </p>
             )}

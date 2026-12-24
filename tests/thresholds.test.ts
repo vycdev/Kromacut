@@ -5,6 +5,7 @@ import {
     evenThresholds,
     createThresholdLookup,
     applyThresholdLookup,
+    brightnessHistogram,
     DEFAULT_THRESHOLD_COLORS,
     MAX_SEEDED_THRESHOLD_COLORS,
     resizeBandColors,
@@ -146,4 +147,20 @@ test('in-place threshold tiles reuse one lookup, preserve alpha and match the im
     assert.deepEqual(actual, expected);
     assert.deepEqual(lookup, beforeLookup);
     for (let i = 3; i < source.length; i += 4) assert.equal(actual[i], source[i]);
+});
+
+test('the brightness curve counts visible pixels in the band each one joins', () => {
+    const pixels = new Uint8ClampedArray([
+        ...[0, 0, 0, 255],
+        ...[255, 255, 255, 40],
+        ...[100, 100, 100, 255],
+        ...[100, 100, 100, 255],
+        ...[200, 10, 10, 0],
+    ]);
+    const counts = brightnessHistogram(pixels);
+    assert.deepEqual([counts[0], counts[100], counts[255]], [1, 2, 1]);
+    assert.equal(
+        counts.reduce((sum, count) => sum + count, 0),
+        4
+    );
 });

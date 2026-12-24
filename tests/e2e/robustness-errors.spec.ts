@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { chooseManualPaint } from './helpers/paintMode';
 import { openWithSample } from './helpers/sampleImage';
 import { uploadRectsPng } from './helpers/testImages';
-import { canvasSize, collectPageErrors, testAssetPath } from './helpers/workspace';
+import { canvasSize, collectPageErrors, setPrintSetting, testAssetPath } from './helpers/workspace';
 
 // What a visitor sees when an image, a file or the device lets them down: each case says what
 // happened and what to do next, and leaves the app usable.
@@ -143,12 +143,23 @@ test('@smoke a fully transparent image says there is nothing to print', async ({
     await page.goto('/app');
     await uploadRectsPng(page, 'empty.png', 32, 32, []);
     await expect(canvasSize(page, '32 × 32 px')).toBeVisible();
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     const notice = page.getByTestId('no-visible-pixels');
     await expect(notice).toContainText('Nothing to print');
     await expect(notice).toContainText(
         'This image is fully transparent. Open an image with visible pixels.'
     );
+    // The floating toolbar with the 2D/3D switch must not cover it, on any screen width.
+    const toolbar = page.getByTestId('preview-toolbar');
+    for (const width of [1440, 800, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect
+            .poll(async () => {
+                const [bar, box] = [await toolbar.boundingBox(), await notice.boundingBox()];
+                return bar && box ? box.y - (bar.y + bar.height) : -1;
+            })
+            .toBeGreaterThan(0);
+    }
 });
 
 test('@smoke a 3D build that runs out of memory says so instead of crashing on the page', async ({
@@ -162,7 +173,7 @@ test('@smoke a 3D build that runs out of memory says so instead of crashing on t
         [0, 0, 12, 16, '#ff0000'],
         [12, 0, 12, 16, '#0000ff'],
     ]);
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await chooseManualPaint(page);
     await page.getByTestId('build-3d-model').click();
     const failure = page.getByTestId('model-build-error');
@@ -205,7 +216,7 @@ test('@smoke a browser without WebGL explains why the 3D preview is missing', as
         } as typeof getContext;
     });
     await openWithSample(page);
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     const failure = page.getByTestId('preview-failure');
     await expect(failure).toContainText('3D preview unavailable');
     await expect(failure).toContainText(
@@ -228,6 +239,58 @@ test('@smoke an app chunk that fails to load shows Reload instead of a blank pag
     await expect(crash).toContainText('Something went wrong');
     await expect(crash).toContainText('Reload to continue.');
     await page.unroute(/\/assets\/App-[^/]+\.js$/);
+    // Safari remembers the failure until something else asks for the chunk again.
+    const again = page.waitForRequest(
+        (request) => request.resourceType() === 'fetch' && /\/App-[^/]+\.js$/.test(request.url())
+    );
     await crash.getByRole('button', { name: 'Reload' }).click();
+    await again;
     await expect(page.getByTestId('start-try-sample')).toBeVisible();
+});
+
+test('@smoke settings that browser storage cannot keep say so once, and save again when it can', async ({
+    page,
+}) => {
+    await page.addInitScript(() => {
+        localStorage.clear();
+        const setItem = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key: string, value: string) {
+            if (Reflect.get(window, 'storageWorks') !== true)
+                throw new DOMException('Quota exceeded', 'QuotaExceededError');
+            setItem.call(this, key, value);
+        };
+    });
+    const storedLayerHeight = () =>
+        page.evaluate(
+            () => JSON.parse(localStorage.getItem('kromacut:3d-print-settings') ?? '{}').layerHeight
+        );
+    const note = page.getByTestId('settings-not-saved-note');
+    await page.goto('/app');
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
+    await expect(page.getByTestId('print-layer-height')).toBeVisible();
+    // Nothing is lost yet.
+    await expect(note).toBeHidden();
+
+    await setPrintSetting(page, 'print-layer-height', '0.08');
+    await expect(note).toHaveText('Settings not saved. Browser storage is full or blocked.');
+    await note.getByRole('button', { name: 'Close' }).click();
+    await setPrintSetting(page, 'print-layer-height', '0.1');
+    await expect(note).toBeHidden();
+
+    await page.evaluate(() => Object.assign(window, { storageWorks: true }));
+    await setPrintSetting(page, 'print-layer-height', '0.16');
+    await expect.poll(storedLayerHeight).toBe(0.16);
+    // The Auto-paint settings that failed to save before go along with the next change.
+    expect(await page.evaluate(() => localStorage.getItem('kromacut.autopaint.v1'))).not.toBeNull();
+    await expect(note).toBeHidden();
+    await page.evaluate(() => Object.assign(window, { storageWorks: false }));
+    await setPrintSetting(page, 'print-layer-height', '0.2');
+    await expect(note).toBeVisible();
+    expect(await storedLayerHeight()).toBe(0.16);
+    // Back to what the page loaded with, which is not stored either.
+    await setPrintSetting(page, 'print-layer-height', '0.12');
+    await expect(note).toBeVisible();
+    // Back to what is stored: nothing is unsaved.
+    await setPrintSetting(page, 'print-layer-height', '0.16');
+    await expect(note).toBeHidden();
 });

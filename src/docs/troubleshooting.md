@@ -11,7 +11,7 @@ Start here when a result looks wrong or a control is disabled.
 
 ## Auto-paint is slow on a small photo
 
-A small unquantized photo can contain thousands of distinct colors, each scored for many candidate stacks. Reduce colors in **2D → Quantization settings → Apply** (start with 16–32), turn repeats off, or choose **Fast / Compact**. At 1,024 or more target colors, Enhanced matching shows guidance and waits for **Run Auto-paint**. Use **Cancel Auto-paint** during the search to stop it; restart with **Run Auto-paint** or change settings. The percentage is not a time estimate. See [Auto-paint](auto-paint).
+A small unquantized photo can contain thousands of distinct colors, each scored for many candidate stacks. Use **2D → Reduce colors → Apply** (start with 16–32), turn repeats off, or choose **Fast / Compact**. At 1,024 or more target colors, Enhanced matching shows guidance and waits for **Run Auto-paint**. Use **Cancel Auto-paint** during the search to stop it; restart with **Run Auto-paint** or change settings. The percentage is not a time estimate. **Keep shading** groups similar colors and starts without waiting. See [Auto-paint](auto-paint).
 
 ## An image will not open
 
@@ -31,7 +31,7 @@ The address may contain a typo or point to a page that no longer exists. Use **O
 
 ## Swap instructions are disabled
 
-In Manual mode, images with more than 64 colors disable swap instructions. Go back to **2D**, use **Quantization settings**, and reduce the image to 64 colors or fewer. Flat Paint intentionally has no manual swap sequence because each printed layer can contain several filaments.
+In Manual mode, images with more than 64 colors disable swap instructions. Go back to **2D**, use **Reduce colors**, and reduce the image to 64 colors or fewer. Flat Paint intentionally has no manual swap sequence because each printed layer can contain several filaments.
 
 ## The model is too tall
 
@@ -60,6 +60,7 @@ Common causes:
 - **Max height** is compressing transition zones too much.
 - The optimizer needs **Enhanced color matching** enabled.
 - The important subject is in the center or edges but **Region priority** is set to **Uniform**.
+- The important subject covers little of the image. [Mark it](loading-images#mark-the-important-area) so its colors count more.
 
 Calibrate your filaments and open **Results** for clues: the **Colors** list shows which colors miss, and **Next step** says what to print or add.
 
@@ -67,7 +68,7 @@ Check the **Appearance model** row separately. A high summary score does not gua
 
 ## a toggle turned another toggle off
 
-**Preserve color separation** and **Height dithering** are intentionally exclusive because they assign source colors to printable heights differently. **Flat Paint** and **Multi-head mode** turn each other off, as do **Multi-head mode** and **Per-region stacks**. Turning off **Enhanced color matching** also turns off **Preserve color separation** and **Height dithering**. **Smooth meshing** and **Flat Paint** can be used together; rebuild after changing either setting. See [Flat Paint](flat-paint) and [Auto-paint](auto-paint).
+**Flat Paint** and **Multi-head mode** turn each other off, as do **Multi-head mode** and **Per-region stacks**. Turning off **Enhanced color matching** also hides **Detail**; turning it back on before you reload brings your choice back. **Smooth meshing** and **Flat Paint** can be used together; rebuild after changing either setting. See [Flat Paint](flat-paint) and [Auto-paint](auto-paint).
 
 ## Color separation cannot find a result
 
@@ -101,7 +102,7 @@ For 3MF, review material or filament assignments in your slicer. Kromacut preser
 
 For STL, no filament color assignments are carried in the file. Use the **Print instructions** for filament swaps.
 
-Auto-paint's Simulated view shows estimated blends; slicers normally show physical filament colors. Toggle Kromacut to **Physical** for the assignment check, then inspect the actual spool mapping. Neither view is proof of the final printed color.
+Auto-paint's **Blended colors** view shows estimated blends; slicers normally show physical filament colors. Toggle Kromacut to **Filament colors** for the assignment check, then inspect the actual spool mapping. Neither view is proof of the final printed color.
 
 ## The slicer does not open
 
@@ -119,6 +120,6 @@ Use **Undo**. Redo is available if you undo too far. Undo does not go back past 
 
 ## The app crashed or reloaded
 
-If Kromacut shows **Something went wrong**, click **Reload**. If a build or export says **Not enough memory**, close other tabs, or resize the image or reduce its colors, then try again. Open Kromacut again in the same browser or desktop app. The last working image comes back with up to 30 Undo and 30 Redo steps. Adjustments that were not applied, crop selections, text drafts and 3D builds do not come back, so build the model again. Nothing is restored after **Remove image**, in a private window that discards site data, or after clearing app or browser data. See [Undo, download, and clear](loading-images#undo-download-and-clear).
+If Kromacut shows **Something went wrong**, click **Reload**. If a build or export says **Not enough memory**, close other tabs, or resize the image or reduce its colors, then try again. Open Kromacut again in the same browser or desktop app. The last working image comes back with up to 30 Undo and 30 Redo steps, its project's name and its adjustments; an opened project also keeps its settings. Crop selections, text drafts, results kept to compare and 3D builds do not come back, so build the model again. Nothing is restored after **Remove image**, in a private window that discards site data, or after clearing app or browser data. See [Undo, download, and clear](loading-images#undo-download-and-clear).
 
 Next: [FAQ](faq).

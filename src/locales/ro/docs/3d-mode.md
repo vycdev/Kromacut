@@ -22,7 +22,8 @@ Cardul afișează **Dimensiunea pixelului** și **Lățimea liniei**, apoi **În
 | **Primul strat** | Primul pas deasupra plăcii. | Potrivește-l separat. Prima culoare trebuie să aibă cel puțin valoarea mai mare dintre înălțimea normală și cea a primului strat. |
 | **Lățimea liniei** | Lățimea de extrudare folosită pentru verificările detaliilor imprimabile și ditheringul de înălțime din colorarea automată. | Potrivește-o cu lățimea de linie dorită în slicer, nu cu diametrul duzei sau dimensiunea pixelului. Nu schimbă profilul imprimantei. |
 | **Geometrie netezită** | Transformă limitele în trepte de pixeli în contururi conectate netezite. | Schimbă geometria exportată, nu doar iluminarea. Nu adaugă detalii imaginii și nu calcă suprafața. |
-| **Resetează** | Restabilește 0,1 mm/pixel, straturi normale de 0,12 mm, primul strat de 0,2 mm, lățimea liniei de 0,42 mm și netezirea dezactivată. | Resetează și grosimile manuale la minime, păstrând ordinea curentă a culorilor. |
+| **Schimbări de filament** | Arată cum schimbă imprimanta filamentul. Cu **Manual**, fișierul 3MF face o pauză la fiecare schimbare. | Modifică fișierul 3MF, nu modelul, deci nu este nevoie de reconstruire. Vezi [Pauze pentru schimbări manuale](generating-exporting-output#pauses-for-swaps-by-hand). |
+| **Resetează** | Restabilește 0,1 mm/pixel, straturi normale de 0,12 mm, primul strat de 0,2 mm, lățimea liniei de 0,42 mm și netezirea dezactivată. | Resetează și grosimile manuale la minime, păstrând ordinea curentă a culorilor. Schimbările de filament revin la **Automat**. |
 
 ### Dimensiunea pixelului nu este dimensiunea duzei
 
@@ -52,9 +53,25 @@ Schimbarea **Înălțimii stratului** resetează grosimile manuale la noul pas n
 
 Câmpurile acceptă intervale largi ale aplicației: 0,01–10 mm/pixel pentru Dimensiunea pixelului, 0,01–10 mm pentru Înălțimea stratului și 0–10 mm pentru Primul strat. Acestea sunt limite de intrare, nu setări recomandate de imprimare; prima culoare este în continuare reconciliată cu minimul său fizic. Folosește valori acceptate de duză, material și slicer. O înălțime mai fină schimbă rețetele disponibile în colorarea automată; nu face automat compatibilă calibrarea existentă.
 
+### Profiluri de imprimare
+
+Un **profil de imprimare** salvează o singură dată setările slicerului tău și le scrie în fiecare 3MF. Fără el, slicerul deschide fișierul cu o imprimantă **Kromacut** generică și valori din fabrică în locul setărilor tale obișnuite.
+
+1. În slicer, pregătește orice proiect cu imprimanta și procesul tău obișnuite și salvează-l ca 3MF.
+2. În **Setări de imprimare 3D**, apasă **Salvează** lângă **Fără profil de imprimare**.
+3. Apasă **Citește din proiectul slicerului** și alege acel fișier. Dă-i profilului un nume și salvează-l.
+
+Fișierul 3MF se deschide apoi cu presetările tale de imprimantă și proces și se schimbă doar setările completate aici. Fiecare setare este opțională: una goală arată **Din slicer** și păstrează valoarea presetării tale. Profilurile noi încep cu 1 contur de perete și umplere 100%, ca straturile de culoare să fie pline. Filamentele fără presetare proprie o folosesc pe cea a primului filament din acel proiect.
+
+Funcționează în Bambu Studio, OrcaSlicer și Snapmaker Orca, dacă presetările sunt instalate în slicerul care deschide fișierul. Bambu Studio ignoră un profil care nu indică presetări. Fișierele STL, imprimările de calibrare și PrusaSlicer nu folosesc profiluri de imprimare.
+
+Alegerea unui profil setează și **Înălțimea stratului**, **Primul strat** și **Lățimea liniei**, dacă profilul le conține. Le poți edita în continuare; **Salvează** păstrează modificarea în profil. Meniul **⋯** editează, duplică și șterge profiluri și le partajează ca fișiere `.kprint`. Un proiect păstrează profilul cu care a fost salvat.
+
+Un profil poate avea și **Pat**, citit din același fișier sau introdus manual. Previzualizarea 3D îl desenează în jurul printului și anunță când printul nu încape, nici rotit cu 90°. Descărcările nu se schimbă.
+
 ## Modul Manual
 
-**Înălțimile secțiunilor de culoare** listează **Culorile imaginii** netransparente. Fiecare rând are un mâner de tragere, o mostră de culoare, un glisor de grosime și o valoare în milimetri. Valoarea reprezintă grosimea secvenței de culoare, nu înălțimea sa superioară absolută. O secvență poate acoperi mai multe straturi de slicer.
+**Înălțimile straturilor de culoare** listează **Culorile imaginii** netransparente. Fiecare rând are un mâner de tragere, o mostră de culoare, un glisor de grosime și grosimea în straturi și milimetri. Valoarea reprezintă grosimea secvenței de culoare, nu înălțimea sa superioară absolută. O secvență poate acoperi mai multe straturi de slicer.
 
 ![Trei secvențe manuale formează înălțimi cumulative; mărirea unei secvențe inferioare ridică fiecare suprafață ulterioară.](11_manual_layers.svg)
 
@@ -64,15 +81,15 @@ De exemplu, setează negrul la **0,20 mm**, roșul la **0,16 mm** și albul la *
 
 ### Reordonează culorile
 
-Trage rândurile de sus în jos în ordinea imprimării. Rândul de sus începe pe placă. Rândurile ulterioare se imprimă peste cele anterioare doar unde imaginea are nevoie de ele, formând relief în trepte. Mutarea unei culori îi schimbă materialul de dedesubt, înălțimea suprafeței și secvența de schimbări. Un rând mutat primul este ridicat la minimul primului strat, dacă este necesar.
+Trage rândurile de sus în jos în ordinea imprimării. Rândul de sus începe pe placă. Rândurile ulterioare se imprimă peste cele anterioare doar unde imaginea are nevoie de ele, formând relief în trepte. Mutarea unei culori îi schimbă materialul de dedesubt, înălțimea suprafeței și secvența de schimbări. Un rând mutat primul este ridicat la minimul primului strat, dacă este necesar. Butonul de sortare pune toate culorile de la închis la deschis, de la deschis la închis sau după utilizare și păstrează numărul de straturi al fiecăreia.
 
 Previzualizarea și exportul Manual folosesc culorile imaginii, nu modelul HD al colorării automate. Un strat subțire de roșu peste negru se poate imprima mai întunecat decât mostra, chiar dacă previzualizarea manuală pare roșie. Alege materialele și grosimile în consecință.
 
 ### Ajustează și resetează grosimile
 
-Trage un glisor și eliberează-l pentru confirmare. Secvențele ulterioare avansează în pași de **Înălțimea stratului**. Prima începe de la minim și adaugă pași normali. Mărirea unei secvențe inferioare ridică toate suprafețele ulterioare și mută schimbările lor, nu doar regiunile unde culoarea inferioară rămâne vizibilă.
+Trage un glisor și eliberează-l pentru confirmare. Sau apasă pe înălțime și scrie-o: se aliniază la straturi întregi. Secvențele ulterioare avansează în pași de **Înălțimea stratului**. Prima începe de la minim și adaugă pași normali. Mărirea unei secvențe inferioare ridică toate suprafețele ulterioare și mută schimbările lor, nu doar regiunile unde culoarea inferioară rămâne vizibilă. **Straturi per culoare**, sus, dă fiecărei culori același număr de straturi.
 
-Resetarea **Înălțimilor secțiunilor de culoare** sortează de la întunecat la luminos după luminanță și atribuie grosimi minime. Diferă de resetarea **Setărilor de imprimare 3D**, care schimbă și parametrii fizici, dar păstrează ordinea.
+Resetarea **Înălțimilor straturilor de culoare** sortează de la întunecat la luminos după luminanță și atribuie grosimi minime. Diferă de resetarea **Setărilor de imprimare 3D**, care schimbă și parametrii fizici, dar păstrează ordinea.
 
 Comenzile Manual și instrucțiunile de schimbare acceptă **64 de culori**. Redu paletele mai mari în 2D. Pixelii complet transparenți nu creează material, nici suport alb. Insulele opace deconectate rămân piese separate dacă imaginea nu le conectează.
 
@@ -103,7 +120,7 @@ Geometria netezită funcționează și cu [Colorare plană](flat-paint). Ambele 
 
 Colorarea automată primește culori reale de filament și **Distanța de acoperire (HD)**, prezice amestecuri și mapează culorile imaginii la înălțimi imprimabile. Citește [Comenzi pentru colorarea automată](auto-paint) pentru toate comenzile de filament, potrivire, detaliu și încredere.
 
-Cardul își grupează setările în **Filamente**, **Dimensiune**, **Potrivirea culorilor**, **Metodă de imprimare**, **Bază**, **Filament ascuns** și **Optimizare**. Treci cu mouse-ul peste ⓘ de lângă o setare sau atinge-l pentru o scurtă explicație.
+Cardul își grupează setările în **Filamente**, **Dimensiune**, **Potrivirea culorilor**, **Metodă de imprimare** și **Optimizare**. **Strat de bază** și **Material ascuns** apar împreună deasupra secțiunii **Optimizare**. Treci cu mouse-ul peste ⓘ de lângă o setare sau atinge-l pentru o scurtă explicație. **Află mai multe** deschide de acolo secțiunea corespunzătoare din ghid.
 
 ## Calibrarea distanței de acoperire a filamentului
 
@@ -127,7 +144,7 @@ Setează **Lățimea liniei** în **Setări de imprimare 3D**, apoi folosește *
 
 ## Potrivire îmbunătățită a culorilor
 
-Caută ordini de material cu repetări, cerințe de culori distincte sau dithering spațial de înălțime. Acestea implică compromisuri între acoperirea culorilor, grosime, schimbări și calcul. Consultă [Potrivire îmbunătățită a culorilor](auto-paint#enhanced-color-matching).
+Caută ordini ale materialelor cu repetări și alege la **Detalii** cum sunt tratate umbrele: **Păstrează umbrele**, **Cele mai apropiate culori**, **Dithering** sau **Separarea culorilor**. Consultă [Potrivire îmbunătățită a culorilor](auto-paint#enhanced-color-matching).
 
 ## Colorare plană
 
@@ -135,11 +152,11 @@ Creează o placă multimaterial în locul reliefului în trepte, fie cu fața î
 
 ## Setările optimizatorului
 
-**Algoritm**, **Prioritatea regiunii**, **Detalierea tranzițiilor** și **Sămânța aleatorie** reglează potrivirea, nu viteza imprimantei. Consultă [Setările optimizatorului](auto-paint#optimizer-settings).
+**Algoritm**, **Prioritatea regiunilor**, **Zonă importantă**, **Detalierea tranzițiilor** și **Sămânța aleatorie** reglează potrivirea, nu viteza imprimantei. Consultă [Setările optimizatorului](auto-paint#optimizer-settings).
 
 ## Zonele de tranziție și încrederea
 
-După ce colorarea automată termină calculul, comută panoul din dreapta între **Model 3D** și **Rezultate**. O mică etichetă **Învechit** marchează un model generat înainte de cel mai recent rezultat; nu blochează niciodată modelul. Zonele descriu secvențe fizice; încrederea descrie datele și limitele modelării, nu precizia măsurată a imprimării. Consultă [Vizualizarea rezultatelor](auto-paint#results-view) și [Interpretarea rezultatului](auto-paint#transition-zones-and-confidence).
+După ce colorarea automată termină calculul, comută panoul din dreapta între **Model 3D** și **Rezultate**. O mică etichetă **Învechit** marchează un model care nu mai corespunde setărilor și spune ce s-a schimbat; nu blochează niciodată modelul. Zonele descriu secvențe fizice; încrederea descrie datele și limitele modelării, nu precizia măsurată a imprimării. Consultă [Vizualizarea rezultatelor](auto-paint#results-view) și [Interpretarea rezultatului](auto-paint#transition-zones-and-confidence).
 
 ## Probă de paletă
 
@@ -151,7 +168,9 @@ Fotografiază o placă de rețete salvată, verifică alinierea și salvează cu
 
 ## Comenzi de previzualizare
 
-Trage cu butonul principal al mouse-ului pentru orbitare, folosește rotița pentru zoom și trage cu butonul secundar pentru deplasare. Mișcarea camerei nu schimbă niciodată dimensiunile fizice.
+Trage cu butonul principal al mouse-ului pentru orbitare, folosește rotița pentru zoom și trage cu butonul secundar pentru deplasare. Mișcarea camerei nu schimbă niciodată dimensiunile fizice. Grila de sub model are pătrate de 10 mm la imprimări de până la 400 mm. Lângă model se află o versiune mică a imaginii 2D; închide-o cu **✕** și readu-o din același colț. Ține mouse-ul pe imprimare pentru a vedea stratul, înălțimea și filamentul din acel punct.
+
+**Înclinat**, **De sus**, **Din față** și **De jos** trec direct la o vedere. **De jos** arată imaginea unei imprimări cu colorare plană și fața în jos. Tragerea în lateral rotește imprimarea pe patul ei. **Încadrează modelul** încadrează ultima vedere aleasă. Lățimea și adâncimea sunt scrise de-a lungul marginilor imprimării. **Ecran complet** ascunde setările; apasă Escape ca să revină. Dă clic pe imaginea mică pentru a vedea imaginea 2D mare peste model. Dă dublu clic pe un punct al modelului pentru a-l centra și a te apropia; dă dublu clic lângă model pentru a-l încadra din nou.
 
 Camera rămâne imediat în afara modelului în ambele proiecții. Zoomul ortografic este limitat astfel încât camera să rămână în exterior și la trecerea în perspectivă.
 
@@ -161,16 +180,18 @@ Camera rămâne imediat în afara modelului în ambele proiecții. Zoomul ortogr
 | **Umbrire** | Inspectează relieful și forma iluminate. | Doar previzualizare; iluminarea schimbă culoarea aparentă. |
 | **Transparent** | Vezi straturile suprapuse. | Doar previzualizare; nu face filamentul transparent. |
 | **Schelet** | Inspectează muchiile elementelor colorate pe straturi. | Doar previzualizare; nu sunt trasee de extrudare. |
-| **Culori de previzualizare** | Comută între amestecurile simulate de colorarea automată și culorile fizice ale filamentelor. | Doar previzualizare. Exporturile păstrează atribuirile reale de material. |
+| **Înălțime** | Vezi mai clar un relief jos, în meniul de vedere. | Doar previzualizare. Exporturile păstrează înălțimea reală. |
+| **Culori de previzualizare** | Alege între **Culori amestecate**, simulate de colorarea automată, și **Culorile filamentelor** reale. | Doar previzualizare. Exporturile păstrează atribuirile reale de material. |
 | **Comutator cameră** | Adâncime în perspectivă sau aliniere ortografică fără scurtare perspectivă. | Doar previzualizare. Unghiul de vizualizare și zoomul se păstrează între moduri. |
 | **Anulează / Refă** | Parcurge istoricul comun al editării imaginii. | Nu este un istoric de anulare pentru câmpuri 3D sau editări de filament. Regenerează după schimbarea imaginii. |
+| **Salvează o imagine** | Descarcă modelul așa cum îl vezi, ca PNG cu fundal transparent, decupat la mărimea lui. Poți păstra fundalul, adăuga patul și dimensiunile sau dubla rezoluția. | Niciunul. |
 | **Descarcă** | Exportă STL sau 3MF generat. | Folosește ultimul model generat, nu setări laterale neaplicate. |
 
-Modul de vizualizare și alegerile simulate/fizice sunt memorate. **Culori de previzualizare** apare doar pentru un model de colorare automată generat.
+Modul de vizualizare și alegerea **Culori amestecate** / **Culorile filamentelor** sunt memorate. **Culori de previzualizare** apare doar pentru un model de colorare automată generat.
 
 ## Previzualizarea straturilor
 
-Trage mânerele inferior și superior ale barei de jos pentru a izola un interval de înălțime. Pozițiile se aliniază la grila straturilor. Treci cursorul peste segmentele de material pentru informații despre început sau schimbare.
+Trage mânerele inferior și superior ale barei de jos pentru a izola un interval de înălțime. Pozițiile se aliniază la grila straturilor. Treci cursorul peste segmentele de material pentru informații despre început sau schimbare. **Redă straturile** construiește imprimarea strat cu strat, iar bara arată stratul curent și filamentul lui. Numerele de sub bară sunt straturile la care se schimbă filamentul. Săgețile de lângă redare mută cu un strat. Numărul de lângă ele este viteza de redare: 1×, 2× sau 4×. **Arată un singur strat**, la capătul barei, ascunde toate celelalte straturi; redarea, săgețile și mânerele le parcurg apoi pe rând.
 
 Selectează un mâner și folosește săgețile pentru a avansa câte un strat imprimat. Shift+săgeată sau Page Up/Down mută zece straturi; Home/End duce la limita intervalului. Mânerele nu se pot intersecta.
 

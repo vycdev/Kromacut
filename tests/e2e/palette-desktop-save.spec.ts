@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { installDesktopSaveMock } from './helpers/fakeDesktop';
-import { collectPageErrors, initAppStorage } from './helpers/workspace';
+import { choosePaletteAction, collectPageErrors, initAppStorage } from './helpers/workspace';
 
 const palette = {
     version: 2,
@@ -26,11 +26,10 @@ test('@smoke palette export preserves browser downloads and uses desktop Save As
         },
     });
     await page.goto('/app');
-    const button = page.getByRole('button', { name: 'Export selected palette as .kpal file' });
-    await expect(button).toBeVisible();
+    const exportPalette = () => choosePaletteAction(page, 'Export .kpal');
     const before = await page.evaluate(() => localStorage.getItem('kromacut.palettes'));
     const downloadPromise = page.waitForEvent('download');
-    await button.click();
+    await exportPalette();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/\.kpal$/);
     const browserPalette = JSON.parse(await readFile((await download.path())!, 'utf8'));
@@ -45,7 +44,7 @@ test('@smoke palette export preserves browser downloads and uses desktop Save As
     await page.clock.pauseAt(new Date('2026-10-29T13:00:00Z'));
     for (const outcome of ['cancel', 'failure', 'success', 'cancel'] as const) {
         await desktopSave.reset(outcome);
-        await button.click();
+        await exportPalette();
         await expect.poll(async () => (await desktopSave.state()).calls.length).toBeGreaterThan(0);
         if (outcome === 'failure') {
             await expect(
@@ -70,7 +69,7 @@ test('@smoke palette export preserves browser downloads and uses desktop Save As
             },
         });
         if (outcome === 'cancel') expect(commands).toEqual(['plugin:dialog|save']);
-        else expect(commands).toContain('plugin:resources|close');
+        else expect(commands).toContain('plugin:fs|write_file');
         if (outcome !== 'success') expect(commands).not.toContain('plugin:dialog|message');
         else
             expect(JSON.parse(Buffer.from(state.chunks.flat()).toString('utf8'))).toEqual(

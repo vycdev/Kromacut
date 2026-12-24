@@ -30,7 +30,7 @@
     "mergeSmallColors": "Kleine Farben werden zusammengeführt",
     "mergeNarrowRegions": "Schmale Bereiche werden verschmolzen",
     "addBorder": "Umrandung wird hinzugefügt",
-    "quantize": "Farben werden quantisiert",
+    "quantize": "Farben werden reduziert",
     "processing": "Verarbeitung",
     "processImage": "Bild wird verarbeitet",
     "workspace": "3D-Arbeitsbereich wird vorbereitet",
@@ -62,10 +62,12 @@
     "stl": "STL-Modell",
     "threeMf": "3MF-Modell",
     "profile": "Filamentprofil",
+    "printProfile": "Druckprofil",
     "palette": "Farbpalette",
     "project": "Kromacut-Projekt",
     "noImage": "Kein Bild zum Herunterladen verfügbar",
     "imageFailed": "Bildexport fehlgeschlagen. Versuche es erneut.",
+    "copyFailed": "Das Bild konnte nicht kopiert werden. Versuche es erneut.",
     "modelNotReady": "3D-Modell ist noch nicht bereit",
     "stlFailed": "STL-Export fehlgeschlagen. Versuche es erneut oder lade stattdessen 3MF herunter.",
     "threeMfFailed": "3MF-Export fehlgeschlagen. Versuche es erneut.",
@@ -81,6 +83,12 @@
     "groupColorMissing": "Exportgruppe „{{name}}“ fehlt kromacutFilamentHex",
     "groupColorsMixed": "Exportgruppe „{{name}}“ enthält mehrere Filamentfarben",
     "stlTooDetailed": "Das Modell ist zu detailreich für STL. Verkleinere das Bild oder verringere die Anzahl der Farben."
+  },
+  "printProfiles": {
+    "saveFailed": "Druckprofil nicht gespeichert. Der Browserspeicher ist voll oder blockiert.",
+    "invalidFile": "Das ist keine Druckprofildatei.",
+    "newerFile": "Dieses Druckprofil wurde mit einer neueren Kromacut-Version gespeichert.",
+    "exportFailed": "Druckprofil konnte nicht exportiert werden. Versuche es erneut."
   },
   "workers": {
     "autoPaintFailed": "Hintergrundprozess der Autofärbung fehlgeschlagen",
@@ -234,7 +242,7 @@
     "title": "3D-Druckanleitung",
     "layerHeight": "Schichthöhe: {{height}} mm",
     "firstLayerHeight": "Höhe der ersten Schicht: {{height}} mm",
-    "recommended": "Empfohlen: Wandschleifen: 1; Füllung: 100 %",
+    "recommended": "Empfohlen: Wandlinien: {{walls}}; Füllung: {{infill}} %",
     "flatFaceUp": "Flachdruckmodus (Bildseite oben, ohne transparente Schicht):",
     "flatFaceDown": "Flachdruckmodus (Bildseite unten mit transparentem Träger):",
     "export3mf": "- Als 3MF exportieren: Das Modell enthält ein Objekt pro Filament.",
@@ -307,5 +315,11 @@
   },
   "errors": {
     "outOfMemory": "Nicht genug Arbeitsspeicher. Schließe andere Tabs oder nutze ein kleineres Bild oder weniger Farben."
+  },
+  "library": {
+    "saveFailed": "Die Filamentbibliothek konnte nicht gespeichert werden. Gib Browserspeicher frei und versuche es erneut.",
+    "noFilaments": "Keine Filamente in dieser Datei gefunden.",
+    "added_one": "{{count}} Filament hinzugefügt.",
+    "added_other": "{{count}} Filamente hinzugefügt."
   }
 }

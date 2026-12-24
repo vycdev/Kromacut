@@ -4,7 +4,7 @@ import { openWithSample } from './helpers/sampleImage';
 import { uploadRectsPng, type CanvasRect } from './helpers/testImages';
 import {
     currentSize,
-    enableExperimentalWasm,
+    setWasmEnabled,
     encodedCanvasDigests,
     installEncodedCanvasDigests,
 } from './helpers/workspace';
@@ -57,7 +57,9 @@ async function applyOnce(page: Page) {
     return output;
 }
 
-test('@smoke experimental WebAssembly quantizes to the same pinned result', async ({ page }) => {
+test('@smoke WebAssembly, on by default, quantizes to the same pinned result as JavaScript', async ({
+    page,
+}) => {
     const wasmRequests: string[] = [];
     const warnings: string[] = [];
     page.on('request', (request) => {
@@ -67,17 +69,18 @@ test('@smoke experimental WebAssembly quantizes to the same pinned result', asyn
         if (message.type() === 'warning') warnings.push(message.text());
     });
     const swatchTitles = () =>
-        page.locator('button[title^="#"]').evaluateAll((buttons) =>
-            buttons.map((button) => button.getAttribute('title'))
-        );
+        page
+            .locator('button[title^="#"]')
+            .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('title')));
     // JavaScript first, for the swatches to compare with.
+    await setWasmEnabled(page, false);
     expect(await applyOnce(page)).toBe(ROCCO_KMEANS_16);
     await expect.poll(async () => (await swatchTitles()).length).toBe(16);
     const jsSwatches = await swatchTitles();
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(page.getByTestId('quantize-apply')).toBeEnabled();
 
-    await enableExperimentalWasm(page);
+    await setWasmEnabled(page, true);
     // The kernels are only fetched once an Apply asks for them.
     expect(wasmRequests).toEqual([]);
     expect(await applyOnce(page)).toBe(ROCCO_KMEANS_16);
@@ -119,12 +122,13 @@ test('@smoke Median Cut gives the same image with and without WebAssembly', asyn
         await expect(apply).toBeEnabled();
         return (await encodedCanvasDigests(page)).slice(seen);
     };
+    await setWasmEnabled(page, false);
     const [input, js] = await applyDigests();
     expect(js).not.toBe(input);
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(apply).toBeEnabled();
 
-    await enableExperimentalWasm(page);
+    await setWasmEnabled(page, true);
     expect(await applyDigests()).toEqual([input, js]);
     expect(warnings.filter((text) => text.includes('WebAssembly'))).toEqual([]);
 });
@@ -139,9 +143,69 @@ test('@smoke quantize falls back to JavaScript when WebAssembly fails to load', 
             message.type() === 'warning' &&
             message.text().startsWith('Quantize used JavaScript instead of WebAssembly')
     );
-    await enableExperimentalWasm(page);
     expect(await applyOnce(page)).toBe(ROCCO_KMEANS_16);
     expect((await warning).text()).toContain('404');
+});
+
+test('@smoke comparing the algorithms previews each one and applies the chosen one', async ({
+    page,
+}) => {
+    const algorithm = page.getByRole('combobox', { name: 'Algorithm', exact: true });
+    await page.getByRole('button', { name: 'Compare algorithms', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Compare algorithms' });
+    const tiles = dialog.getByTestId('compare-algorithm');
+    await expect(tiles).toHaveCount(6);
+    await expect(dialog.getByRole('button', { name: 'K-means', exact: true })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+    );
+    await expect(dialog.locator('canvas')).toHaveCount(6);
+    const previews = await dialog
+        .locator('canvas')
+        .evaluateAll((all) => all.map((canvas) => (canvas as HTMLCanvasElement).toDataURL()));
+    // Median-cut keeps this image's 128 colors, so it matches None.
+    expect(new Set(previews).size).toBe(5);
+
+    // Cancel changes nothing.
+    await dialog.getByRole('button', { name: 'Octree', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(algorithm).toContainText('K-means');
+    await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
+
+    await page.getByRole('button', { name: 'Compare algorithms', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Octree', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Apply', exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(algorithm).toContainText('Octree');
+    await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
+    await page.getByTestId('history-menu').click();
+    await expect(page.getByRole('button', { name: /^Reduced to 16 colors/ })).toHaveCount(1);
+});
+
+test('@smoke comparing a photo does not wait for None', async ({ page }) => {
+    // Every pixel its own color: None merges them one by one for minutes.
+    const png = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 500;
+        const ctx = canvas.getContext('2d')!;
+        const pixels = ctx.createImageData(500, 500);
+        for (let i = 0; i < 250_000; i++) {
+            const color = i * 64;
+            pixels.data.set([color >> 16, (color >> 8) & 255, color & 255, 255], i * 4);
+        }
+        ctx.putImageData(pixels, 0, 0);
+        return canvas.toDataURL().split(',')[1];
+    });
+    await page.getByTestId('image-file-input').setInputFiles({
+        name: 'photo.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from(png, 'base64'),
+    });
+    await expect(currentSize(page)).toContainText('500 × 500');
+    await page.getByRole('button', { name: 'Compare algorithms', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Compare algorithms' });
+    await expect(dialog.locator('canvas')).toHaveCount(5);
+    await expect(dialog.locator('[aria-busy="true"]')).toHaveText('None (postprocess only)');
 });
 
 test('@smoke the quantization reset arrow restores Auto, 16 colors and K-means', async ({
@@ -158,7 +222,7 @@ test('@smoke the quantization reset arrow restores Auto, 16 colors and K-means',
     await algorithm.click();
     await page.getByRole('option', { name: 'Octree', exact: true }).click();
     await expect(algorithm).toContainText('Octree');
-    await page.getByRole('button', { name: 'Reset quantization settings' }).click();
+    await page.getByRole('button', { name: 'Reset color reduction' }).click();
     await expect(palette).toContainText('Auto');
     await expect(colors).toBeEnabled();
     await expect(colors).toHaveValue('16');
@@ -215,11 +279,7 @@ test('@smoke a fixed palette without dark tones shows a gap note, and Keep detai
     // Keep detail is only offered for fixed palettes.
     await expect(keepDetail).toHaveCount(0);
     await palette.click();
-    // Built-in order: 4 colors (primary), 4 colors (pastel), 4 colors (grays).
-    await page
-        .getByRole('option', { name: /^4 colors/ })
-        .nth(2)
-        .click();
+    await page.getByRole('option', { name: /^Grays \(4\)/ }).click();
     await page.keyboard.press('Escape');
     await page.getByRole('combobox', { name: 'Algorithm', exact: true }).click();
     await page.getByRole('option', { name: 'None (postprocess only)', exact: true }).click();
@@ -248,27 +308,18 @@ test('@smoke a fixed palette without dark tones shows a gap note, and Keep detai
 
     // Checking another palette as well hides the note; unchecking it shows the note again.
     await palette.click();
-    await page
-        .getByRole('option', { name: /^4 colors/ })
-        .first()
-        .click();
+    await page.getByRole('option', { name: /^Primary \(4\)/ }).click();
     await page.keyboard.press('Escape');
     await expect(note).toHaveCount(0);
     await palette.click();
-    await page
-        .getByRole('option', { name: /^4 colors/ })
-        .first()
-        .click();
+    await page.getByRole('option', { name: /^Primary \(4\)/ }).click();
     await page.keyboard.press('Escape');
     await expect(note).toBeVisible();
 
     // Reset turns Keep detail off with the other quantization settings.
-    await page.getByRole('button', { name: 'Reset quantization settings' }).click();
+    await page.getByRole('button', { name: 'Reset color reduction' }).click();
     await palette.click();
-    await page
-        .getByRole('option', { name: /^4 colors/ })
-        .nth(2)
-        .click();
+    await page.getByRole('option', { name: /^Grays \(4\)/ }).click();
     await page.keyboard.press('Escape');
     await expect(keepDetail).not.toBeChecked();
 

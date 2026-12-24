@@ -76,6 +76,17 @@ const PRESETS: &[Preset] = &[
             "io.github.softfever.OrcaSlicer",
         ],
     },
+    // Snapmaker's fork of Orca Slicer, which can be installed next to it.
+    Preset {
+        name: "Snapmaker Orca",
+        macos_bundles: &["Snapmaker Orca.app"],
+        windows_installs: &[WindowsInstall {
+            folder: WindowsFolder::Fixed(&["Snapmaker_Orca"]),
+            executable: "snapmaker-orca.exe",
+        }],
+        linux_commands: &["snapmaker-orca"],
+        flatpak_ids: &["io.github.Snapmaker.Snapmaker_Orca"],
+    },
     Preset {
         name: "PrusaSlicer",
         macos_bundles: &["PrusaSlicer.app"],
@@ -723,6 +734,146 @@ mod tests {
                     &user_flatpak.join("com.orcaslicer.OrcaSlicer")
                 ),
                 app("PrusaSlicer", &bin.join("prusa-slicer")),
+            ]
+        );
+        remove_dir_all(root).unwrap();
+    }
+
+    /// The usual install paths of Orca Slicer and its Snapmaker fork below `root` on `platform`,
+    /// and the search roots that find them.
+    fn orca_installs(platform: Platform, root: &Path) -> (PathBuf, PathBuf, SearchRoots) {
+        let mut roots = SearchRoots::default();
+        let (orca, snapmaker) = match platform {
+            Platform::MacOs => {
+                roots.macos_applications = vec![root.to_path_buf()];
+                (root.join("OrcaSlicer.app"), root.join("Snapmaker Orca.app"))
+            }
+            Platform::Windows => {
+                roots.windows_programs = vec![root.to_path_buf()];
+                (
+                    root.join("OrcaSlicer").join("orca-slicer.exe"),
+                    root.join("Snapmaker_Orca").join("snapmaker-orca.exe"),
+                )
+            }
+            Platform::Linux => {
+                roots.linux_path = vec![root.to_path_buf()];
+                (root.join("orca-slicer"), root.join("snapmaker-orca"))
+            }
+        };
+        (orca, snapmaker, roots)
+    }
+
+    fn install(platform: Platform, path: &Path) {
+        if platform == Platform::MacOs {
+            create_dir_all(path).unwrap();
+        } else {
+            touch(path);
+        }
+    }
+
+    #[test]
+    fn snapmaker_orca_is_never_mixed_up_with_orca_slicer() {
+        for platform in [Platform::MacOs, Platform::Windows, Platform::Linux] {
+            let root = test_directory("slicers-snapmaker");
+            let (orca, snapmaker, roots) = orca_installs(platform, &root);
+
+            install(platform, &snapmaker);
+            let snapmaker_app = app("Snapmaker Orca", &snapmaker);
+            assert_eq!(
+                detect_slicer_apps(platform, &roots),
+                vec![snapmaker_app.clone()],
+                "{platform:?}"
+            );
+
+            install(platform, &orca);
+            let orca_app = app("Orca Slicer", &orca);
+            assert_eq!(
+                detect_slicer_apps(platform, &roots),
+                vec![orca_app.clone(), snapmaker_app.clone()],
+                "{platform:?}"
+            );
+            assert_eq!(describe_slicer_app(platform, &orca), Some(orca_app.clone()));
+            assert_eq!(
+                describe_slicer_app(platform, &snapmaker),
+                Some(snapmaker_app)
+            );
+
+            if platform == Platform::MacOs {
+                remove_dir_all(&snapmaker).unwrap();
+            } else {
+                std::fs::remove_file(&snapmaker).unwrap();
+            }
+            assert_eq!(
+                detect_slicer_apps(platform, &roots),
+                vec![orca_app],
+                "{platform:?}"
+            );
+            remove_dir_all(root).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_snapmaker_orca_picked_before_it_was_detected_still_opens_models() {
+        for platform in [Platform::MacOs, Platform::Windows, Platform::Linux] {
+            let root = test_directory("slicers-snapmaker-picked");
+            let (_, snapmaker, roots) = orca_installs(platform, &root.join("usual"));
+            // The same program somewhere else, such as an unpacked portable version.
+            let elsewhere = root.join("elsewhere").join(snapmaker.file_name().unwrap());
+            let picked_apps = root.join("picked-slicers.json");
+            for path in [&snapmaker, &elsewhere] {
+                install(platform, path);
+                remember_picked_app(&picked_apps, &path.to_string_lossy(), None).unwrap();
+            }
+
+            // The chooser leaves out saved slicers whose path was detected, so the detected path
+            // has to be the one Browse saved.
+            assert_eq!(
+                detect_slicer_apps(platform, &roots),
+                vec![app("Snapmaker Orca", &snapmaker)],
+                "{platform:?}"
+            );
+            for path in [&snapmaker, &elsewhere] {
+                assert_eq!(
+                    find_known_slicer_app(platform, &roots, &picked_apps, path),
+                    Some(app("Snapmaker Orca", path)),
+                    "{platform:?}"
+                );
+            }
+            remove_dir_all(root).unwrap();
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn detects_the_snapmaker_orca_flatpak() {
+        use super::FLATPAK_EXPORTS;
+
+        let root = test_directory("slicers-snapmaker-flatpak");
+        let exports = root.join(FLATPAK_EXPORTS);
+        let orca = exports.join("com.orcaslicer.OrcaSlicer");
+        let snapmaker = exports.join("io.github.Snapmaker.Snapmaker_Orca");
+        touch(&orca);
+        touch(&snapmaker);
+        let roots = SearchRoots {
+            flatpak_exports: vec![exports],
+            ..SearchRoots::default()
+        };
+
+        assert_eq!(
+            detect_slicer_apps(Platform::Linux, &roots),
+            vec![app("Orca Slicer", &orca), app("Snapmaker Orca", &snapmaker)]
+        );
+        let run = launch_command(Platform::Linux, &snapmaker, Path::new("/cache/model.3mf"));
+        assert_eq!(run.get_program(), "flatpak");
+        assert_eq!(
+            args(&run),
+            [
+                "run",
+                "--file-forwarding",
+                "io.github.Snapmaker.Snapmaker_Orca",
+                "@@",
+                "/cache/model.3mf",
+                "@@"
             ]
         );
         remove_dir_all(root).unwrap();

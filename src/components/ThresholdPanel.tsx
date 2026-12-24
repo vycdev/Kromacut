@@ -1,21 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as Slider from '@radix-ui/react-slider';
 import { useTranslation } from 'react-i18next';
-import { Check, Loader } from 'lucide-react';
+import { Check, Loader, SlidersHorizontal } from 'lucide-react';
 import {
     MAX_THRESHOLD_COLORS,
     MIN_THRESHOLD_COLORS,
+    brightnessHistogram,
     evenThresholds,
     resizeBandColors,
     seedThresholdColors,
     sortByBrightness,
 } from '../lib/thresholds';
 import { toHex6 } from '../lib/colorUtils';
+import { useScrollableTouch } from '../hooks/useScrollableTouch';
 import { useThresholdPreview, type ThresholdRenderer } from '../hooks/useThresholdPreview';
 import { useThresholdSession, type ThresholdSessionError } from '../hooks/useThresholdSession';
 import type { ThresholdCapture } from '../types';
 import type { HistoryOp } from '../lib/historySteps';
-import { CollapsibleCard } from '@/components/CollapsibleCard';
+import { ToolRow } from '@/components/ToolsCard';
+import { paletteDisplayName } from '@/lib/paletteNames';
 import {
     AlertDialog,
     AlertDialogCancel,
@@ -112,8 +115,10 @@ function BoundedNumberInput({
             }}
             onChange={(event) => {
                 const text = event.currentTarget.value;
-                // Typing, deleting and pasting carry an inputType; stepping does not.
-                const typed = !!(event.nativeEvent as InputEvent).inputType;
+                // Typing, deleting and pasting carry an inputType; stepping does not, except in
+                // Firefox, which calls it a replacement.
+                const { inputType } = event.nativeEvent as InputEvent;
+                const typed = !!inputType && inputType !== 'insertReplacementText';
                 if (commitTyped && typed) {
                     setDraft(text);
                     return;
@@ -186,6 +191,56 @@ function BandColorField({
     );
 }
 
+/**
+ * The image's brightness curve on the slider's own scale, with a line at each boundary. A pixel
+ * on a boundary joins the brighter band, so the column of brightness n starts at position n.
+ */
+function BrightnessCurve({
+    source,
+    boundaries,
+}: {
+    source: HTMLCanvasElement | null;
+    boundaries: readonly number[];
+}) {
+    const path = useMemo(() => {
+        const context = source?.getContext('2d');
+        if (!source || !context) return '';
+        const counts = brightnessHistogram(
+            context.getImageData(0, 0, source.width, source.height).data
+        );
+        // Square roots keep small peaks visible next to one large background color.
+        const top = Math.sqrt(counts.reduce((max, count) => Math.max(max, count), 1));
+        const columns = Array.from(counts, (count) => {
+            const y = Math.round((1 - Math.sqrt(count) / top) * 1000) / 1000;
+            return `V${y}h1`;
+        });
+        return `M0 1${columns.join('')}V1Z`;
+    }, [source]);
+    return (
+        <svg
+            aria-hidden
+            data-testid="threshold-curve"
+            viewBox="1 0 254 1"
+            preserveAspectRatio="none"
+            className="absolute inset-x-2.5 bottom-full h-12 w-[calc(100%-1.25rem)] overflow-visible pb-0.5"
+        >
+            {/* Takes clicks above the curve too: the slider moves the nearest triangle. */}
+            <rect width="256" height="1" fill="transparent" />
+            <path d={path} className="fill-muted-foreground/50" />
+            {boundaries.map((value, i) => (
+                <line
+                    key={i}
+                    x1={value}
+                    x2={value}
+                    y2="1"
+                    vectorEffect="non-scaling-stroke"
+                    className="stroke-foreground/60"
+                />
+            ))}
+        </svg>
+    );
+}
+
 export default function ThresholdPanel({
     open,
     onOpenChange,
@@ -203,6 +258,8 @@ export default function ThresholdPanel({
     const [colors, setColors] = useState<string[]>(() => seedThresholdColors([]));
     const [boundaries, setBoundaries] = useState(() => evenThresholds(colors.length));
     const [original, setOriginal] = useState(false);
+    const [slider, setSlider] = useState<HTMLElement | null>(null);
+    useScrollableTouch(slider);
     const canvas = useRef<HTMLCanvasElement>(null);
     const trigger = useRef<HTMLButtonElement>(null);
     const blocked = disabled || imageLoading;
@@ -274,22 +331,15 @@ export default function ThresholdPanel({
 
     return (
         <>
-            <CollapsibleCard
-                id="color-thresholds"
+            <ToolRow
+                icon={SlidersHorizontal}
                 title={t('threshold.title')}
-                subtitle={t('threshold.summary')}
-            >
-                <Button
-                    ref={trigger}
-                    type="button"
-                    variant="outline"
-                    className="w-full"
-                    disabled={!imageSrc || blocked}
-                    onClick={openEditor}
-                >
-                    {t('threshold.open')}
-                </Button>
-            </CollapsibleCard>
+                description={t('threshold.summary')}
+                buttonRef={trigger}
+                disabled={!imageSrc || blocked}
+                onOpen={openEditor}
+                testId="threshold-open"
+            />
             <AlertDialog
                 open={open}
                 onOpenChange={(next) => {
@@ -335,8 +385,9 @@ export default function ThresholdPanel({
                                     {t('threshold.original')}
                                 </Label>
                             </div>
-                            <div className="mt-6 px-3 pb-7">
+                            <div className="mt-15 px-3 pb-9">
                                 <Slider.Root
+                                    ref={setSlider}
                                     min={1}
                                     max={255}
                                     step={1}
@@ -344,8 +395,12 @@ export default function ThresholdPanel({
                                     value={boundaries}
                                     onValueChange={setBoundaries}
                                     data-testid="threshold-slider"
-                                    className="relative flex h-10 w-full touch-none select-none items-center"
+                                    className="relative flex h-10 w-full touch-pan-y select-none items-center"
                                 >
+                                    <BrightnessCurve
+                                        source={session.source}
+                                        boundaries={boundaries}
+                                    />
                                     {/* Radix keeps each thumb inside the track. The first and last
                                         bands extend half a thumb beyond the range of its center. */}
                                     <span
@@ -395,7 +450,10 @@ export default function ThresholdPanel({
                                                     }}
                                                 />
                                             </span>
-                                            <span className="absolute left-1/2 top-9 -translate-x-1/2 font-mono text-xs">
+                                            <span
+                                                data-testid="threshold-number"
+                                                className="absolute left-1/2 top-[43px] -translate-x-1/2 text-[13px] leading-none font-semibold tabular-nums text-foreground"
+                                            >
                                                 {value}
                                             </span>
                                         </Slider.Thumb>
@@ -413,7 +471,7 @@ export default function ThresholdPanel({
                                     <SelectContent>
                                         {choosablePalettes.map((p) => (
                                             <SelectItem key={p.id} value={p.id}>
-                                                {p.label}
+                                                {paletteDisplayName(p, t)} ({p.colors.length})
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
@@ -487,11 +545,9 @@ export default function ThresholdPanel({
                             {t(errorKey)}
                         </p>
                     )}
-                    <AlertDialogFooter className="gap-2 sm:space-x-0">
+                    <AlertDialogFooter>
                         {/* Radix focuses Cancel on open; closing routes through session.cancel. */}
-                        <AlertDialogCancel type="button" className="mt-0">
-                            {t('threshold.cancel')}
-                        </AlertDialogCancel>
+                        <AlertDialogCancel type="button">{t('threshold.cancel')}</AlertDialogCancel>
                         <Button
                             type="button"
                             disabled={!session.source || session.busy || blocked}

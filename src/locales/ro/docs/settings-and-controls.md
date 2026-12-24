@@ -15,7 +15,10 @@ Această pagină reunește comenzile care afectează întreaga aplicație sau su
 | ------------- | ------------------------------------------------------------------------------ |
 | Sigla Kromacut | Revine la aplicație când documentația este deschisă; altfel deschide pagina principală. |
 | Înapoi la aplicație | Apare când documentația este deschisă; revine la aplicație. |
+| Ghiduri | Deschide aceste ghiduri. **Înapoi la aplicație** te readuce la lucru. |
 | Setări | Deschide dialogul de setări, inclusiv comenzile pentru limbă, temă, resurse și actualizări. |
+
+Pe ecranele mai mari, setările își arată secțiunile în stânga: **General**, **Avansat**, **Despre** și, în aplicația desktop, **Actualizări**. Pe telefon, totul apare pe o singură pagină.
 
 Selectorul de temă oferă **Sistem**, **Întunecată** și **Luminoasă**. **Sistem** urmează preferința de schemă cromatică a sistemului de operare sau browserului și se actualizează când aceasta se schimbă. Alegerea temei se salvează pentru sesiunile viitoare.
 
@@ -35,11 +38,13 @@ Anunțurile pot include text formatat, linkuri și imagini. La încărcarea unei
 
 ## Modurile spațiului de lucru
 
-Folosește butoanele **2D** și **3D** pentru a comuta între pregătirea imaginii și generarea modelului.
+Folosește **Imagine 2D** și **Model 3D** pentru a comuta între pregătirea imaginii și generarea modelului. Pe telefoane apar prescurtat ca **2D** și **3D**. Pe telefoane, trage mânerul de sub imagine pentru a o face mai înaltă sau mai scundă. Atinge-l de două ori pentru a reveni la înălțimea inițială.
 
 Separatorul vertical dintre panoul de comenzi și previzualizare poate fi tras. Lărgește panoul din stânga când lucrezi cu setări detaliate sau previzualizarea când inspectezi imaginea ori modelul.
 
 Paginile documentației folosesc linkuri partajabile `/docs/...`. Deschiderea unui astfel de link te duce direct la ghidul corespunzător.
+
+Apasă **Ctrl+K** (**Cmd+K** pe macOS) sau lupa din antet pentru a căuta după nume orice instrument, vizualizare, card, setare sau ghid. Tastele săgeți aleg un rezultat, iar **Enter** îl deschide. O setare este doar arătată, niciodată modificată. Un instrument sau o vizualizare deja activă se dezactivează.
 
 Pe ecrane mici, extinde **Cuprins** pentru a alege un ghid sau **Pe această pagină** pentru a sări la o secțiune. Ambele se închid după selecție, lăsând spațiu de citit. Ilustrațiile pot fi deschise la dimensiune completă prin clic sau prin focalizarea linkului lor și apăsarea tastei Enter.
 
@@ -49,13 +54,13 @@ Majoritatea secțiunilor laterale pot fi restrânse apăsând titlul. Restrânge
 
 În 2D, **Ctrl+Z** (**Cmd+Z** pe macOS) anulează o editare a imaginii, iar **Ctrl+Shift+Z** (**Cmd+Shift+Z**) o reface. Pe Windows și Linux, o reface și **Ctrl+Y**. Comenzile rapide sunt ignorate în câmpurile editabile, în dialoguri, ferestre pop-up, meniuri și liste deschise, în timpul decupării sau al procesării și în 3D. Consultă [Comenzi rapide pentru istoricul 2D](image-adjustments#2d-history-shortcuts).
 
-## Modul experimental multiplacă
+În 2D funcționează și taste simple: **B** pentru Pensulă, **E** pentru Radieră, **G** pentru Umplere, **T** pentru Text, **I** pentru a prelua o culoare, **R** pentru a măsura, **C** pentru Decupează, **M** pentru a marca zona importantă, **[** și **]** pentru dimensiunea instrumentului, **+** și **-** pentru zoom, **1** pentru 100% și **0** pentru a încadra imaginea. Apasă **?** sau butonul cu semnul întrebării din antet pentru lista tuturor comenzilor rapide. Ține apăsat **Spațiu** și trage pentru a muta imaginea când este activ un instrument.
 
-Comutatorul **Mod multiplacă** din Setări este un flux neterminat. Memorează preferința și poate reda o animație de previzualizare, dar momentan nu împarte imaginea, nu creează dale, nu distribuie obiecte pe plăci și nu schimbă geometria exportată. Lasă-l dezactivat pentru imprimarea obișnuită. Nu îl folosi pentru a încadra un model prea mare pe patul imprimantei.
+În 3D, **Spațiu** redă straturile, **←** și **→** mută cu un strat, **F** încadrează modelul, iar **1**, **2**, **3** și **4** îl arată înclinat, de sus, din față și de jos.
 
 ## Accelerare WebAssembly experimentală
 
-Comutatorul **Accelerare WebAssembly** din Setări rulează **Eliminare dithering** și reducerea culorilor din spatele butonului **Aplică** din **Setări de cuantizare** cu versiuni WebAssembly mai rapide ale acelorași pași. Reducerea culorilor câștigă cel mai mult la fotografiile mari. Este dezactivat implicit. Rezultatul este identic pixel cu pixel, deci îl poți porni sau opri oricând. Dacă versiunea WebAssembly nu se poate încărca sau rula, preia versiunea standard și pasul se încheie oricum. Celelalte instrumente nu sunt încă afectate.
+Comutatorul **Accelerare WebAssembly** din Setări rulează **Eliminare dithering** și reducerea culorilor din spatele butonului **Aplică** din **Redu culorile** cu versiuni WebAssembly mai rapide ale acelorași pași. Rulează și **Curăță marginile** și **Unește culorile mici** la imagini de la circa 512 × 512 pixeli în sus. **Descarcă 3MF** scrie și comprimă modelul mai repede, iar fișierul conține același model. Reducerea culorilor câștigă cel mai mult la fotografiile mari. Este activat implicit. Rezultatul este identic pixel cu pixel, deci îl poți porni sau opri oricând. Dacă versiunea WebAssembly nu se poate încărca sau rula, preia versiunea standard și pasul se încheie oricum. Celelalte instrumente nu sunt încă afectate.
 
 ## Setările de imprimare salvate
 
@@ -65,7 +70,9 @@ Folosește butonul de resetare din **Setări de imprimare 3D** pentru a reveni l
 
 Setările memorate sunt locale browserului/site-ului sau aplicației desktop curente. Nu sunt o copie de siguranță a imaginii ori un proiect complet salvat, iar browserele separate și aplicația desktop nu trebuie să le partajeze. Exportă paletele și profilurile importante înainte de a șterge datele aplicației/browserului. Încărcarea unui profil restaurează filamentele și datele sale, nu o imagine sau o geometrie deja generată.
 
-Profilurile de filament, cu datele lor de calibrare și de aspect, sunt păstrate în spațiul IndexedDB al browserului, mult mai mare decât cei câțiva megaocteți ai spațiului obișnuit al site-ului. Profilurile salvate de versiunile anterioare sunt mutate acolo automat, nemodificate, la prima deschidere a acestei versiuni. Dacă IndexedDB nu este disponibil, ca în unele ferestre private, profilurile rămân în spațiul obișnuit al site-ului, unde seturile de calibrare foarte mari pot să nu se salveze. Copia de recuperare a imaginii de lucru este păstrată tot în IndexedDB; vezi [Anulare, descărcare și golire](loading-images#undo-download-and-clear).
+Profilurile de filament, cu datele lor de calibrare și de aspect, sunt păstrate în spațiul IndexedDB al browserului, mult mai mare decât cei câțiva megaocteți ai spațiului obișnuit al site-ului. Profilurile salvate de versiunile anterioare sunt mutate acolo automat, nemodificate, la prima deschidere a acestei versiuni. Dacă IndexedDB nu este disponibil, ca în unele ferestre private, profilurile rămân în spațiul obișnuit al site-ului, unde seturile de calibrare foarte mari pot să nu se salveze. Copia de recuperare a imaginii de lucru este păstrată tot în IndexedDB; vezi [Anulare, descărcare și golire](loading-images#undo-download-and-clear). [Biblioteca de filamente](auto-paint#filament-library) este salvată împreună cu ele.
+
+**Datele tale**, în setări, arată aproximativ cât stochează Kromacut în acest browser sau în aplicația desktop. **Șterge…** elimină totul: imaginea deschisă cu pașii ei de anulare, biblioteca de filamente, profilurile de filamente cu calibrarea lor, paletele personalizate, profilurile de imprimare, copiile proiectelor din browser, filamentele curente și toate setările. Înainte poți salva proiectul, biblioteca, toate profilurile și paletele în fișiere și le poți importa mai târziu. Închide celelalte file Kromacut înainte de ștergere, deoarece o filă deschisă își poate salva din nou munca. Fișierele salvate sau exportate rămân, la fel și alegerea slicerului și fișierele de diagnosticare ale aplicației desktop.
 
 ## Starea salvată a colorării automate
 
@@ -74,17 +81,18 @@ Setările colorării automate sunt păstrate între sesiuni, inclusiv:
 - Filamentele.
 - Modul de colorare.
 - Înălțimea maximă și înălțimea stratului penei de calibrare.
-- Potrivirea îmbunătățită a culorilor.
-- Păstrarea separării culorilor, limita sa ΔE pentru potrivire unică și dacă fiecare culoare necesită o potrivire unică.
+- Potrivirea îmbunătățită a culorilor și opțiunea ei de la **Detalii**.
+- Limita ΔE pentru potrivire unică a separării culorilor și dacă fiecare culoare necesită o potrivire unică.
 - Limita totală de repetări (apariții suplimentare ale filamentelor, împărțite în întreaga stivă).
-- Detalierea tranzițiilor și ditheringul de înălțime.
+- Detalierea tranzițiilor.
 - Lățimea liniei (editată în **Setări de imprimare 3D**) pentru avertismente de lățime, curățarea punctelor izolate și dithering de înălțime, plus preferința salvată **Omite punctele de culoare izolate**. Preferința de curățare nu elimină toate avertismentele de lățime și nu controlează ditheringul de înălțime.
 - Colorare plană și preferința sa pentru fața în sus, fără strat transparent.
 - Modul cu mai multe capete, numărul de capete, profunzimea căutării și gruparea culorilor.
 - Stivele pe regiune și numărul maxim de filamente pe strat.
 - Stratul de bază și filamentul ascuns. Dacă filamentul bazei este șters, alegerea revine la Niciuna, iar dacă filamentul ascuns este șters, revine la Auto.
 - Algoritmul optimizatorului și sămânța aleatorie.
-- Prioritatea regiunii.
+- Prioritatea regiunilor.
+- Intensitatea zonei importante. Marcajele țin de imagine și de proiectul ei.
 
 Profilurile sunt separate de această stare memorată. Folosește profiluri când vrei seturi denumite de filamente care pot fi încărcate, importate sau exportate.
 
@@ -98,9 +106,9 @@ Folosește palete personalizate când vrei ca imaginea redusă să corespundă u
 
 ## Fișiere de profil de filamente
 
-Profilurile de filamente pentru colorarea automată sunt seturi denumite de filamente care pot fi salvate, încărcate, importate și exportate. Folosesc `.kfil` și stochează culorile, numele, distanțele de acoperire, datele de calibrare, înregistrările și evaluările probei de paletă salvate și, când sunt disponibile, planurile limitate din matricea de stive și culorile măsurate. Fișierele mai vechi `.kapp` pot fi importate în continuare. Profilurile salvate de versiuni vechi stocau valorile necalibrate pe scara TD convențională; acestea sunt convertite automat (×0,1) la încărcare sau import.
+Profilurile de filamente pentru colorarea automată sunt seturi denumite de filamente care pot fi salvate, încărcate, importate și exportate. Folosesc `.kfil` și stochează culorile, numele, distanțele de acoperire, datele de calibrare, înregistrările și evaluările probei de paletă salvate și, când sunt disponibile, planurile limitate din matricea de stive și culorile măsurate. Fișierele mai vechi `.kapp` pot fi importate în continuare. Profilurile salvate de versiuni vechi stocau valorile necalibrate pe scara TD convențională; acestea sunt convertite automat (×0,1) la încărcare sau import. Fiecare fișier conține copii complete ale filamentelor sale, deci funcționează și fără biblioteca ta de filamente.
 
-Folosește **pictograma de încărcare** din bara profilului de colorare automată și alege **Din fișier…** pentru a importa un fișier sau **Profiluri ale comunității…** pentru a [descărca un profil distribuit](community-profiles). Un fișier mai vechi cu același ID, fără date de aspect, este importat ca o copie separată redenumită în loc să șteargă date de calibrare mai noi, iar o eroare de stocare lasă lista existentă de profiluri neschimbată și afișează un mesaj de eroare. Folosește **pictograma de descărcare** pentru a exporta setul curent de filamente. Fișierele exportate au implicit extensia `.kfil`. Când profilul încărcat are editări de filament nesalvate, exportul este un profil nou de „editări nesalvate”, fără date de aspect legate de identitățile vechi ale filamentelor.
+Deschide meniul **⋯** de lângă profilul de colorare automată și alege **Din fișier…** pentru a importa un fișier sau **Profiluri ale comunității…** pentru a [descărca un profil distribuit](community-profiles). Un fișier mai vechi cu același ID, fără date de aspect, este importat ca o copie separată redenumită în loc să șteargă date de calibrare mai noi, iar o eroare de stocare lasă lista existentă de profiluri neschimbată și afișează un mesaj de eroare. Folosește **Exportă ca fișier .kfil** din același meniu pentru a exporta setul curent de filamente. Fișierele exportate au implicit extensia `.kfil`. Când profilul încărcat are editări de filament nesalvate, exportul este un profil nou de „editări nesalvate”, fără date de aspect legate de identitățile vechi ale filamentelor.
 
 ### Formate de import acceptate
 
@@ -123,7 +131,7 @@ După fiecare import apare un scurt rezumat al numărului de profiluri importate
 
 ### Importul din HueForge
 
-Exporturile bibliotecii de role HueForge (`.csv` sau `.tsv`) pot fi importate direct. Folosește **Export Spools** în HueForge pentru a salva un CSV, apoi apasă pictograma de încărcare din bara profilului de filamente pentru colorarea automată, alege **Din fișier…** și selectează fișierul. Separatorul (virgulă sau tabulator) este detectat automat din rândul de antet. Fiecare rolă devine o intrare de filament denumită `<Brand>-<Color Name>-<Hex>`, de exemplu `Inland Basic-Light Brown-#BF9C81`. UUID-urile HueForge sunt păstrate ca ID-uri de filament, astfel că reimportarea aceleiași biblioteci nu creează duplicate. Valorile TD HueForge sunt tratate ca intrări TD convenționale pentru retroiluminare/litofanie și convertite în distanțe de acoperire la iluminare frontală în timpul importului.
+Exporturile bibliotecii de role HueForge (`.csv` sau `.tsv`) pot fi importate direct. Folosește **Export Spools** în HueForge pentru a salva un CSV, apoi deschide meniul **⋯** de lângă profilul de colorare automată, alege **Din fișier…** și selectează fișierul. Separatorul (virgulă sau tabulator) este detectat automat din rândul de antet. Fiecare rolă devine o intrare de filament denumită `<Brand>-<Color Name>-<Hex>`, de exemplu `Inland Basic-Light Brown-#BF9C81`. UUID-urile HueForge sunt păstrate ca ID-uri de filament, astfel că reimportarea aceleiași biblioteci nu creează duplicate. Valorile TD HueForge sunt tratate ca intrări TD convenționale pentru retroiluminare/litofanie și convertite în distanțe de acoperire la iluminare frontală în timpul importului.
 
 ## Notificări de actualizare pe desktop
 

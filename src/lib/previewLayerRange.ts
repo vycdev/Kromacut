@@ -81,7 +81,7 @@ function clipSlabGeometry(geometry: THREE.BufferGeometry, min: number, max: numb
     if (min === -Infinity && max === Infinity) {
         state.preview.copyArray(state.original.array);
     } else {
-        // Flat Paint is an extrusion: moving both caps to the cut boundaries
+        // Slabs and relief layers are extrusions: moving both caps to the cut boundaries
         // preserves a closed solid without changing the source for export.
         for (let i = 0; i < state.original.count; i++) {
             state.preview.setZ(i, Math.max(min, Math.min(max, state.original.getZ(i))));
@@ -109,8 +109,10 @@ export function applyPreviewLayerRange(root: THREE.Object3D, low: number, high: 
         const base = Number(child.userData.baseZ);
         const top = Number(child.userData.topZ ?? base);
         child.visible = Math.min(top, max) - Math.max(base, min) > HEIGHT_EPSILON;
-        const scale = child.userData.kromacutFlatPaintHeightScale;
-        if (typeof scale !== 'number') return;
+        // A hidden part is cut once it shows again; cutting it now would slow playback.
+        if (!child.visible) return;
+        // A relief color can span several printed layers, so it is cut like the slabs are.
+        const scale = child.userData.kromacutFlatPaintHeightScale ?? 1;
         const cutBottom = min > base + HEIGHT_EPSILON;
         const cutTop = max < top - HEIGHT_EPSILON;
         clipSlabGeometry(

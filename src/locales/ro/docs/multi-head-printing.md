@@ -12,7 +12,7 @@ Modul cu mai multe capete reorganizează stiva imprimabilă aleasă de [Colorare
 ## Cerințe
 
 - Folosește **Colorare automată** cu cel puțin un filament în listă, apoi activează opțiunea **Mod cu mai multe capete**.
-- Alege **2–8 capete** și setează **Profunzimea căutării**, apoi **Construiește modelul 3D**. Analiza are nevoie de cel puțin două filamente disponibile pentru a forma o fereastră utilă.
+- Alege **2–8 capete** și setează **Profunzimea căutării**, apoi **Generează modelul 3D**. Analiza are nevoie de cel puțin două filamente disponibile pentru a forma o fereastră utilă.
 
 Activarea modului cu mai multe capete dezactivează **Colorare plană** și **Stive pe regiune**, iar activarea oricăreia dintre acestea dezactivează modul cu mai multe capete. Calibrează filamentele pe care le ai efectiv; consultă [Teoria calibrării](calibration-theory). Modul, numărul de capete și profunzimea căutării sunt memorate între sesiuni. Reconstruiește după modificarea datelor de intrare.
 
@@ -53,7 +53,7 @@ Gruparea culorilor se salvează imediat ce o modifici, înainte de construire. R
 
 ## Programul capetelor și exportul
 
-După o construire reușită, previzualizarea arată culoarea simulată atribuită fiecărei regiuni. **Culori fizice** arată filamentul real. Deschide **Instrucțiunile de imprimare** și urmează **Programul capetelor**:
+După o construire reușită, previzualizarea arată culoarea simulată atribuită fiecărei regiuni. **Culorile filamentelor** arată filamentul real. Deschide **Instrucțiunile de imprimare** și urmează **Programul capetelor**:
 
 - Înainte de imprimare, încarcă fiecare filament indicat în capul numerotat corespunzător. Lasă capetele marcate **GOL** neutilizate.
 - La fiecare punct de control indicat pentru un strat, reîncarcă doar capetele marcate. Încărcările neschimbate sunt păstrate; nu fiecare limită de fereastră necesită pauză.
@@ -62,7 +62,7 @@ După o construire reușită, previzualizarea arată culoarea simulată atribuit
 
 ![Trei capete păstrează filamentele neschimbate între faze; doar încărcările modificate necesită reîncărcare manuală.](02_nozzle_swap_schedule.svg)
 
-Folosește o imprimantă compatibilă cu mai multe capete. Fișierul 3MF conține doar un profil de imprimantă generic, așa că selectează-ți imprimanta în slicer înainte de feliere, de exemplu **Snapmaker U1** în Snapmaker Orca. Verifică în slicer asocierea capetelor, înălțimea primului strat și a straturilor normale, precum și gestionarea pauzelor înainte de imprimare. Un punct de control poate necesita reîncărcarea mai multor capete.
+Folosește o imprimantă compatibilă cu mai multe capete. Fișierul 3MF conține doar un profil de imprimantă generic, așa că selectează-ți imprimanta în slicer înainte de feliere, de exemplu **Snapmaker U1** în Snapmaker Orca. Verifică în slicer asocierea capetelor, înălțimea primului strat și a straturilor normale, precum și gestionarea pauzelor înainte de imprimare. Un punct de control poate necesita reîncărcarea mai multor capete. Un [profil de imprimare](3d-mode#print-profiles) o poate selecta pentru tine.
 
 Imprimările de calibrare folosesc același număr de capete. Vezi [Fluxuri de calibrare](calibration-workflows) pentru loturile de distanță de acoperire, programul capetelor din proba de paletă și limita de filamente din matricea de stive.
 

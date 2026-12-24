@@ -24,7 +24,9 @@ import {
 import {
     createProfile,
     loadProfiles,
+    loadFilamentLibrary,
     renameProfile,
+    saveFilamentLibrary,
     saveProfilesToStorage,
 } from '../src/lib/profileManager.ts';
 
@@ -300,6 +302,162 @@ test('merging keeps profiles from both copies and the newer version of each', ()
     assert.equal(mergeStoredProfileLists('null', indexed), null);
 });
 
+test('merging keeps entries without an id apart, and adds each only once', () => {
+    const local = JSON.stringify(['damaged text', { name: 'No id' }, null, { id: 'a' }]);
+    const indexed = JSON.stringify([{ name: 'Another' }, { name: 'No id' }, null, { id: 'b' }]);
+    const all = [
+        'damaged text',
+        { name: 'No id' },
+        null,
+        { id: 'a' },
+        { name: 'Another' },
+        { id: 'b' },
+    ];
+    assert.deepEqual(JSON.parse(mergeStoredProfileLists(local, indexed)!), all);
+    const degraded = mergeStoredProfileLists(local, indexed, { source: 'degraded' })!;
+    const text = (list: unknown[]) => list.map((entry) => JSON.stringify(entry)).sort();
+    assert.deepEqual(text(JSON.parse(degraded)), text(all));
+    // Damaged text in IndexedDB joins the list too.
+    assert.deepEqual(JSON.parse(mergeStoredProfileLists('[{"id":"a"}]', '[{"id"')!), [
+        { id: 'a' },
+        '[{"id"',
+    ]);
+    // So do entries another tab stored since this tab's last read, unless this tab knows them.
+    const kept = keepProfilesAddedElsewhere(
+        JSON.stringify([{ id: 'mine' }, null]),
+        JSON.stringify([null, 'damaged text', { name: 'No id' }]),
+        JSON.stringify([null])
+    );
+    assert.deepEqual(JSON.parse(kept), [{ id: 'mine' }, null, 'damaged text', { name: 'No id' }]);
+});
+
+test('a library this version cannot read never costs the one another tab or session saved', () => {
+    const library = { id: 'library:filaments', version: 99, shelves: ['x'], updatedAt: 5 };
+    const text = JSON.stringify(library);
+    const base = JSON.stringify([library]);
+    const readable = {
+        id: 'library:filaments',
+        name: 'Filament library',
+        filaments: [{ id: 'red', color: '#ff0000', td: 0.2 }],
+        updatedAt: 9,
+    };
+    const theirs = JSON.stringify([text, readable]);
+    // Another tab saved its library; this one saves a profile from the older list.
+    const ours = JSON.stringify([{ id: 'mine' }, text]);
+    assert.deepEqual(JSON.parse(keepProfilesAddedElsewhere(ours, theirs, base)), [
+        { id: 'mine' },
+        text,
+        readable,
+    ]);
+    // A session without IndexedDB saved its library to localStorage.
+    const local = JSON.stringify([readable]);
+    for (const marker of [undefined, { source: 'degraded' } as const]) {
+        const merged: unknown[] = JSON.parse(mergeStoredProfileLists(local, base, marker)!);
+        assert.equal(merged.length, 2);
+        assert.ok(merged.includes(text));
+        assert.deepEqual(
+            merged.find((record) => record !== text),
+            readable
+        );
+    }
+    // One that only lost its name still has its filaments.
+    const { name, ...nameless } = readable;
+    const blue = { id: 'blue', color: '#0000ff', td: 0.3 };
+    const joined = JSON.parse(
+        mergeStoredProfileLists(
+            JSON.stringify([nameless]),
+            JSON.stringify([{ ...readable, filaments: [blue], updatedAt: 10 }])
+        )!
+    );
+    assert.deepEqual(joined, [
+        { ...readable, name, filaments: [blue, ...readable.filaments], updatedAt: 10 },
+    ]);
+    // Another tab's change to a record neither can read is not put back.
+    const odd = (title: string) => ({ id: 'odd', title });
+    assert.deepEqual(
+        JSON.parse(
+            keepProfilesAddedElsewhere(
+                JSON.stringify([{ id: 'mine' }, odd('old')]),
+                JSON.stringify([odd('new')]),
+                JSON.stringify([odd('old')])
+            )
+        ),
+        [{ id: 'mine' }, odd('new')]
+    );
+});
+
+test('damaged text never costs the profiles or text beside it', async () => {
+    // IndexedDB damaged since this tab read it: its other profiles were not deleted.
+    const base = profileList({ id: 'existing' });
+    const ours = profileList({ id: 'existing' }, { id: 'new' });
+    assert.deepEqual(JSON.parse(keepProfilesAddedElsewhere(ours, '[{"id"', base)), [
+        ...JSON.parse(ours),
+        '[{"id"',
+    ]);
+
+    // localStorage damaged: a failed IndexedDB write falls back to it without erasing the text.
+    const storage = createMemoryStorage({ [PROFILES_STORAGE_KEY]: '[{"id":"legacy"' });
+    const store = createRecordStore(base);
+    await withStorage(storage, async () => {
+        await initWith(store, storage);
+        store.failWrites = true;
+        writeStoredProfiles(ours);
+        await flushStoredProfiles();
+        assert.deepEqual(JSON.parse(storage.getItem(PROFILES_STORAGE_KEY)!), [
+            ...JSON.parse(ours),
+            '[{"id":"legacy"',
+        ]);
+    });
+});
+
+test('a filament deleted here stays deleted when joining a list from another base', () => {
+    const library = (...ids: string[]) => ({
+        id: 'library:filaments',
+        name: 'Filament library',
+        version: 3,
+        filaments: ids.map((id) => ({ id, name: id, color: '#ff0000', td: 0.2 })),
+        createdAt: 0,
+        updatedAt: ids.length,
+    });
+    const joined = JSON.parse(
+        keepProfilesAddedElsewhere(
+            JSON.stringify([library('red', 'mine')]),
+            JSON.stringify([library('blue', 'theirs')]),
+            JSON.stringify([library('red', 'blue')]),
+            false
+        )
+    );
+    assert.deepEqual(parsedIds(JSON.stringify(joined[0].filaments)), ['red', 'mine', 'theirs']);
+});
+
+test("a tab falling back to localStorage keeps what another tab's fallback saved", async () => {
+    const base = profileList({ id: 'a' }, { id: 'b' }, { id: 'gone' });
+    const theirs = profileList({ id: 'b' }, { id: 'gone' }, { id: 'theirs' });
+    // This tab deleted gone, which holds whatever the other tab started from.
+    for (const [otherBase, expected] of [
+        // The other tab deleted a from the same list, so a stays deleted.
+        [base, ['b', 'mine', 'theirs']],
+        // From a different list, a may be one it never had.
+        [profileList({ id: 'b' }, { id: 'gone' }), ['a', 'b', 'mine', 'theirs']],
+    ] as const) {
+        const storage = createMemoryStorage();
+        const store = createRecordStore(base);
+        await withStorage(storage, async () => {
+            await initWith(store, storage);
+            storage.setItem(PROFILES_STORAGE_KEY, theirs);
+            storage.setItem(
+                PROFILES_SOURCE_KEY,
+                `fallback:${profileListChecksum(theirs)}:${profileListChecksum(otherBase)}`
+            );
+            store.failWrites = true;
+            writeStoredProfiles(profileList({ id: 'a' }, { id: 'b' }, { id: 'mine' }));
+            await flushStoredProfiles();
+            assert.deepEqual(parsedIds(storage.getItem(PROFILES_STORAGE_KEY)!), expected);
+            assert.deepEqual(loadedIds(), expected);
+        });
+    }
+});
+
 test('a failed background write falls back to localStorage', async () => {
     const storage = createMemoryStorage();
     const store = createRecordStore();
@@ -447,6 +605,76 @@ test('a full store frees the image recovery copy before giving up on profiles', 
     });
 });
 
+test('filling the library by itself never costs the image recovery copy', async () => {
+    const stored = profileList({ id: 'mine' });
+    const storage = createMemoryStorage();
+    const store = createRecordStore(stored);
+    const write = store.write;
+    let relieved = 0;
+    let failures = 0;
+    store.write = async (raw) => {
+        if (relieved === 0) throw new DOMException('full', 'QuotaExceededError');
+        await write(raw);
+    };
+    await withStorage(storage, async () => {
+        await initWith(store, storage);
+        setProfileQuotaRelief(async () => {
+            relieved++;
+        });
+        const unsubscribe = subscribeToProfileSaveFailures(() => failures++);
+        const entry = { id: 'entry', color: '#112233', td: 0.5 };
+        assert.ok(saveFilamentLibrary([entry], true));
+        await flushStoredProfiles();
+        assert.equal(relieved, 0);
+        assert.equal(failures, 0);
+        assert.equal(store.value, stored);
+        assert.equal(profileStorageBackend(), 'indexedDB');
+        assert.equal(storage.getItem(PROFILES_STORAGE_KEY), null);
+        assert.deepEqual(loadFilamentLibrary(), [entry]);
+
+        // A profile saved by the user still gets the space, and takes the library along.
+        const [mine] = loadProfiles();
+        assert.ok(saveProfilesToStorage([mine, createProfile('New', mine.filaments)]));
+        // Filling the library again before that is written does not make the save optional.
+        assert.ok(saveFilamentLibrary([entry, { ...entry, id: 'two', name: 'Two' }], true));
+        await flushStoredProfiles();
+        unsubscribe();
+        assert.equal(relieved, 1);
+        assert.equal(parsedIds(store.value).length, 3);
+        assert.ok(store.value!.includes('"Two"'));
+    });
+});
+
+test('an automatic library save keeps a user save that is still waiting', async () => {
+    const storage = createMemoryStorage();
+    const store = createRecordStore(profileList({ id: 'mine' }));
+    const write = store.write;
+    let relieved = 0;
+    let release = () => {};
+    const first = new Promise<void>((resolve) => (release = resolve));
+    store.write = async (raw) => {
+        await first;
+        if (relieved === 0) throw new DOMException('full', 'QuotaExceededError');
+        await write(raw);
+    };
+    await withStorage(storage, async () => {
+        await initWith(store, storage);
+        setProfileQuotaRelief(async () => {
+            relieved++;
+        });
+        const entry = { id: 'entry', color: '#112233', td: 0.5 };
+        assert.ok(saveFilamentLibrary([entry], true));
+        const [mine] = loadProfiles();
+        assert.ok(saveProfilesToStorage([mine, createProfile('New', mine.filaments)]));
+        assert.ok(saveFilamentLibrary([{ ...entry, name: 'Red' }], true));
+        release();
+        await flushStoredProfiles();
+        assert.equal(relieved, 1);
+        assert.equal(parsedIds(store.value).length, 3);
+        assert.ok(store.value!.includes('"Red"'));
+    });
+});
+
 test('a fallback marker whose list was never written does not replace IndexedDB', async () => {
     // A leftover list from an older app version, then a fallback whose list write hit the quota.
     const storage = createMemoryStorage({ [PROFILES_STORAGE_KEY]: profileList({ id: 'old' }) });
@@ -568,10 +796,11 @@ test('a recovered copy whose id is taken by a different profile gets its own id'
         { id: 'p', name: 'P', updatedAt: 5 },
         { id: takenId, name: 'Unrelated', updatedAt: 1 }
     );
-    assert.deepEqual(
-        parsedIds(mergeStoredProfileLists(local, indexed, { source: 'degraded' })!),
-        ['p', takenId, `${takenId}-2`]
-    );
+    assert.deepEqual(parsedIds(mergeStoredProfileLists(local, indexed, { source: 'degraded' })!), [
+        'p',
+        takenId,
+        `${takenId}-2`,
+    ]);
 });
 
 test('a failed list write keeps an earlier fallback list complete', async () => {

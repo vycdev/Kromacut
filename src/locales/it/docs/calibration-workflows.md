@@ -27,8 +27,8 @@ Una riga di filamento descrive una bobina reale, non un colore desiderato dell�
 
 | Controllo | Cosa fa | Conseguenza importante |
 | --- | --- | --- |
-| Campione colore / Hex | Imposta il colore opaco nominale del filamento | Modificarlo disattiva una calibrazione a cuneo misurata per il vecchio colore. Cambia anche la compatibilità con i dati di aspetto salvati. |
-| Nome | Assegna alla bobina un’etichetta leggibile | Cambiare l’etichetta non ne modifica le proprietà ottiche. Salva la modifica prima di registrare prove o matrici. |
+| Campione colore / Hex | Imposta il colore opaco nominale del filamento ([libreria filamenti](auto-paint#filament-library)) | Modificarlo disattiva una calibrazione a cuneo misurata per il vecchio colore. Cambia anche la compatibilità con i dati di aspetto salvati. |
+| Nome | Assegna alla bobina un’etichetta leggibile ([libreria filamenti](auto-paint#filament-library)) | Cambiare l’etichetta non ne modifica le proprietà ottiche. |
 | Campo HD | Inserisce la distanza di copertura con luce frontale in mm, da 0,01 a 2 | Un HD maggiore richiede generalmente più spessore per nascondere il substrato. Confermare un valore manuale cancella la calibrazione a cuneo. |
 | Chip di stato | Mostra Stima (icona della bacchetta magica sui telefoni con schermo stretto) oppure l’etichetta di qualità di una calibrazione misurata. Fai clic per aprire il menu HD della riga | Passaci sopra per esaminare i valori HD dei canali. L’etichetta non garantisce che un’opera finita corrisponda alla sua origine. |
 | Calibra questo filamento… | Nel menu del chip di stato, apre la calibrazione con questo filamento già selezionato | Stesso flusso di **Calibra**, partendo da questa bobina. |
@@ -36,14 +36,14 @@ Una riga di filamento descrive una bobina reale, non un colore desiderato dell�
 | Converti da TD… | Nel menu del chip di stato, converte un TD convenzionale per retroilluminazione/litofanie in HD usando circa TD × 0,1 | Inserisci qui un TD convenzionale, non nel campo HD. Il valore convertito è una stima e sostituisce la calibrazione a cuneo. |
 | Aggiungi filamento / Rimuovi filamento | Aggiunge o rimuove una bobina dall’insieme di lavoro | Possono cambiare i colori fisici disponibili e la compatibilità dei dati. |
 
-Usa la barra dei profili sotto **Filamenti** per conservare un insieme con nome e senza modifiche prima di registrare dati sull’aspetto:
+Usa il menu dei profili, **Salva** e il menu **⋯** sotto **Filamenti** per conservare un insieme con nome e senza modifiche prima di registrare dati sull’aspetto:
 
 - **Menu a discesa dei profili:** carica un insieme salvato nei filamenti di lavoro. Caricare un altro insieme sostituisce l’elenco di lavoro attuale, quindi salva prima le modifiche che vuoi conservare.
-- **Salva profilo selezionato:** sovrascrive il suo elenco di filamenti con i valori di lavoro. Le registrazioni esistenti di prove e matrici vengono conservate, ma quelle incompatibili non si applicano più all’insieme modificato.
+- **Salva:** sovrascrive il suo elenco di filamenti con i valori di lavoro. Le registrazioni esistenti di prove e matrici vengono conservate, ma quelle incompatibili non si applicano più all’insieme modificato.
 - **Salva come nuovo profilo:** crea un insieme separato di filamenti con nome. Copia le righe dei filamenti e le loro misure a cuneo, non la cronologia di prove e matrici del vecchio profilo.
 - **Rinomina:** cambia l’etichetta del profilo senza modificarne le misure.
 - **Importa:** carica file di filamenti. **Esporta** crea una copia di sicurezza di un profilo con nome e senza modifiche, comprese le valutazioni delle prove e le misure delle matrici, in formato `.kfil`. L’esportazione desktop apre Salva con nome; quella web segue il comportamento di download del browser.
-- **Elimina profilo selezionato:** rimuove il profilo salvato e i suoi dati. Esporta prima una copia di sicurezza se potresti averne ancora bisogno.
+- **Elimina profilo:** rimuove il profilo salvato e i suoi dati. Esporta prima una copia di sicurezza se potresti averne ancora bisogno.
 
 L’indicatore **modifiche non salvate** significa che l’insieme di lavoro differisce dal profilo selezionato. Salvalo o sovrascrivilo prima di creare una matrice o registrare i risultati di una prova. Esportare con modifiche non salvate crea un profilo di “modifiche non salvate” senza la precedente cronologia dell’aspetto: non è una copia completa di quella cronologia. Consulta [formati dei file dei profili e gestione delle importazioni](settings-and-controls#filament-profile-files).
 
@@ -213,7 +213,7 @@ Seleziona la tavola stampata nel menu delle matrici salvate, poi **Scegli foto**
 | Mostra griglia del modello | Mostra i confini proiettati delle celle per confrontarli con la stampa. È una sovrapposizione di verifica, non una correzione cromatica. |
 | Rileva di nuovo | Stima nuovamente l’allineamento dalla foto attuale. |
 | Ripristina | Ripristina la stima iniziale per la foto attuale, annullando le regolazioni manuali delle maniglie. Non elimina una calibrazione salvata. |
-| Ho verificato ogni linea della griglia e centro dei marcatori | Obbligatorio dopo una regolazione manuale o un rilevamento a bassa affidabilità. Conferma solo dopo aver controllato l’intera griglia e tutti e quattro i centri. |
+| Ho verificato ogni linea della griglia e centro dei marcatori | Obbligatorio dopo una regolazione manuale, un rilevamento a bassa affidabilità o se la tavola appare ruotata o tagliata nella foto. Conferma solo dopo aver controllato l’intera griglia e tutti e quattro i centri. |
 
 Non posizionare le maniglie sulle ultime celle ricetta né sugli angoli fisici esterni. Il contorno blu della tavola dovrebbe estendersi di mezza cella oltre ogni centro del marcatore. Controlla l’**Anteprima con prospettiva corretta**: le celle devono apparire quadrate e corrispondere alla disposizione stampata. L’app campiona i centri interni per evitare i confini delle celle, ma una griglia spostata assegna comunque colori sbagliati alle ricette.
 

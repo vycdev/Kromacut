@@ -3,7 +3,7 @@ import { FileUp, Globe, Upload } from 'lucide-react';
 import { Button } from './ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 
-/** The Import button of a profile or palette toolbar: a local file, or the community catalog. */
+/** The Import button of the palette toolbar: a local file, or the community catalog. */
 export function ImportMenu({
     title,
     fileLabel,

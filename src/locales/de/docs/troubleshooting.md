@@ -11,7 +11,7 @@ Beginne hier, wenn ein Ergebnis falsch aussieht oder eine Funktion deaktiviert i
 
 ## Die Autofärbung ist bei einem kleinen Foto langsam
 
-Ein kleines, nicht quantisiertes Foto kann Tausende verschiedene Farben enthalten, die für viele Stapel bewertet werden. Farben unter **2D → Farbquantisierung → Anwenden** reduzieren (mit 16–32 beginnen), Wiederholungen ausschalten oder **Schnell / Kompakt** wählen. Ab 1.024 Zielfarben zeigt der erweiterte Farbabgleich Hinweise und wartet auf **Autofärbung starten**. **Autofärbung abbrechen** stoppt die laufende Suche; zum Fortsetzen neu starten oder Einstellungen ändern. Die Prozentzahl ist keine Zeitschätzung. Siehe [Autofärbung](auto-paint).
+Ein kleines, nicht quantisiertes Foto kann Tausende verschiedene Farben enthalten, die für viele Stapel bewertet werden. Farben unter **2D → Farben reduzieren → Anwenden** reduzieren (mit 16–32 beginnen), Wiederholungen ausschalten oder **Schnell / Kompakt** wählen. Ab 1.024 Zielfarben zeigt der erweiterte Farbabgleich Hinweise und wartet auf **Autofärbung starten**. **Autofärbung abbrechen** stoppt die laufende Suche; zum Fortsetzen neu starten oder Einstellungen ändern. Die Prozentzahl ist keine Zeitschätzung. **Schattierung erhalten** gruppiert ähnliche Farben und startet ohne zu warten. Siehe [Autofärbung](auto-paint).
 
 ## Ein Bild Lässt Sich Nicht Öffnen
 
@@ -31,7 +31,7 @@ Die Adresse kann einen Tippfehler enthalten oder auf eine nicht mehr vorhandene 
 
 ## Wechselanweisungen sind deaktiviert
 
-Im manuellen Modus deaktivieren Bilder mit mehr als 64 Farben die Wechselanweisungen. Kehre zu **2D** zurück und reduziere das Bild unter **Farbquantisierung** auf höchstens 64 Farben. Der Flachdruck hat absichtlich keine manuelle Wechselfolge, weil jede Druckschicht mehrere Filamente enthalten kann.
+Im manuellen Modus deaktivieren Bilder mit mehr als 64 Farben die Wechselanweisungen. Kehre zu **2D** zurück und reduziere das Bild unter **Farben reduzieren** auf höchstens 64 Farben. Der Flachdruck hat absichtlich keine manuelle Wechselfolge, weil jede Druckschicht mehrere Filamente enthalten kann.
 
 ## Das Modell ist zu hoch
 
@@ -60,6 +60,7 @@ Häufige Ursachen:
 - **Maximale Höhe** staucht die Übergangszonen zu stark.
 - Die Optimierung benötigt aktivierte **Verbesserte Farbabstimmung**.
 - Das wichtige Motiv liegt in der Mitte oder an den Rändern, aber **Bereichspriorität** steht auf **Gleichmäßig**.
+- Das wichtige Motiv nimmt wenig Bildfläche ein. [Markiere es](loading-images#mark-the-important-area), damit seine Farben mehr zählen.
 
 Kalibriere deine Filamente und öffne **Ergebnisse**, um Hinweise zu finden: Die Liste **Farben** zeigt, welche Farben abweichen, und **Nächster Schritt** sagt, was du drucken oder hinzufügen solltest.
 
@@ -67,7 +68,7 @@ Prüfe die Zeile **Erscheinungsmodell** gesondert. Ein hoher Gesamtwert garantie
 
 ## Ein Schalter hat einen anderen ausgeschaltet
 
-**Farbtrennung erhalten** und **Höhen-Dithering** schließen sich weiterhin aus, da sie Quellfarben unterschiedlich auf druckbare Höhen abbilden. **Flachdruck** und **Mehrkopfmodus** schalten sich gegenseitig aus, ebenso **Mehrkopfmodus** und **Stapel pro Region**. Das Ausschalten von **Verbesserte Farbabstimmung** schaltet auch **Farbtrennung erhalten** und **Höhen-Dithering** aus. **Glatte Vernetzung** und **Flachdruck** lassen sich gemeinsam verwenden; baue nach Änderungen neu. Siehe [Flachdruck](flat-paint) und [Autofärbung](auto-paint).
+**Flachdruck** und **Mehrkopfmodus** schalten sich gegenseitig aus, ebenso **Mehrkopfmodus** und **Stapel pro Region**. Das Ausschalten von **Verbesserte Farbabstimmung** blendet auch **Details** aus; schaltest du sie vor dem Neuladen wieder ein, ist deine Auswahl wieder da. **Geglättetes Netz** und **Flachdruck** lassen sich gemeinsam verwenden; baue nach Änderungen neu. Siehe [Flachdruck](flat-paint) und [Autofärbung](auto-paint).
 
 ## Die Farbtrennung findet kein Ergebnis
 
@@ -91,7 +92,7 @@ Große Bilder, viele Farben, viele Schichten und glatte Vernetzung verlängern d
 
 - Das Bild zuzuschneiden.
 - Die Anzahl der Farben zu verringern.
-- **Glatte Vernetzung** auszuschalten.
+- **Geglättetes Netz** auszuschalten.
 - Die Bildauflösung mit **Bild skalieren** zu verringern. Eine kleinere Pixelgröße macht dasselbe Netz nur kleiner, nicht einfacher.
 - Die Optionen der Autofärbung zu vereinfachen.
 
@@ -99,9 +100,9 @@ Große Bilder, viele Farben, viele Schichten und glatte Vernetzung verlängern d
 
 Prüfe bei 3MF die Material- oder Filamentzuweisungen im Slicer. Kromacut erhält Farbinformationen nach Möglichkeit, Slicer können Farben aber unterschiedlich Extrudern zuordnen.
 
-STL enthält keine Filamentfarbzuweisungen. Verwende die **Druckanweisungen** für Filamentwechsel.
+STL enthält keine Filamentfarbzuweisungen. Verwende die **Druckanleitung** für Filamentwechsel.
 
-Die Ansicht Simuliert der Autofärbung zeigt geschätzte Mischfarben; Slicer zeigen normalerweise physische Filamentfarben. Schalte Kromacut zur Zuweisungsprüfung auf **Physisch** und kontrolliere dann die tatsächliche Spulenzuordnung. Keine der Ansichten beweist die endgültige gedruckte Farbe.
+Die Ansicht **Mischfarben** der Autofärbung zeigt geschätzte Mischfarben; Slicer zeigen normalerweise physische Filamentfarben. Schalte Kromacut zur Zuweisungsprüfung auf **Filamentfarben** und kontrolliere dann die tatsächliche Spulenzuordnung. Keine der Ansichten beweist die endgültige gedruckte Farbe.
 
 ## Der Slicer öffnet sich nicht
 
@@ -119,6 +120,6 @@ Nutze **Rückgängig**. Mit Wiederholen kannst du zu weit zurückgenommene Schri
 
 ## Die App ist abgestürzt oder wurde neu geladen
 
-Zeigt Kromacut **Etwas ist schiefgelaufen**, klicke auf **Neu laden**. Meldet ein Aufbau oder Export **Nicht genug Arbeitsspeicher**, schließe andere Tabs oder verkleinere das Bild bzw. reduziere seine Farben und versuche es erneut. Öffne Kromacut erneut im selben Browser oder in derselben Desktop-App. Das letzte Arbeitsbild kommt mit bis zu 30 Rückgängig- und 30 Wiederholen-Schritten zurück. Nicht angewendete Anpassungen, Zuschnittauswahlen, Textentwürfe und 3D-Modelle kommen nicht zurück; erstelle das Modell neu. Nach **Bild entfernen**, in einem privaten Fenster, das Websitedaten verwirft, oder nach dem Löschen von App- oder Browserdaten wird nichts wiederhergestellt. Siehe [Rückgängig, Herunterladen und Leeren](loading-images#undo-download-and-clear).
+Zeigt Kromacut **Etwas ist schiefgelaufen**, klicke auf **Neu laden**. Meldet ein Aufbau oder Export **Nicht genug Arbeitsspeicher**, schließe andere Tabs oder verkleinere das Bild bzw. reduziere seine Farben und versuche es erneut. Öffne Kromacut erneut im selben Browser oder in derselben Desktop-App. Das letzte Arbeitsbild kommt mit bis zu 30 Rückgängig- und 30 Wiederholen-Schritten, dem Projektnamen und den Anpassungen zurück; ein geöffnetes Projekt behält auch seine Einstellungen. Zuschnittauswahlen, Textentwürfe, zum Vergleichen behaltene Ergebnisse und 3D-Modelle kommen nicht zurück; erstelle das Modell neu. Nach **Bild entfernen**, in einem privaten Fenster, das Websitedaten verwirft, oder nach dem Löschen von App- oder Browserdaten wird nichts wiederhergestellt. Siehe [Rückgängig, Herunterladen und Leeren](loading-images#undo-download-and-clear).
 
 Weiter: [Häufige Fragen](faq).

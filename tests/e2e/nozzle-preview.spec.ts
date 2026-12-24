@@ -7,6 +7,9 @@ type WorkerProbe = {
     nozzleRequests: number;
     mergeRequests: number;
     cancelled: number;
+    /** Keeps the next merge request back until `sendMerge` is called. */
+    holdMerge?: boolean;
+    sendMerge?: () => void;
 };
 
 /** Hash of the 2D preview canvas, to show the working image is never touched. */
@@ -62,8 +65,10 @@ async function probeImageWorker(page: Page) {
                     if (data?.kind === 'nozzle-preview') probe.nozzleRequests++;
                     if (data?.kind === 'narrow-merge') probe.mergeRequests++;
                     if (data?.kind === 'cancel') probe.cancelled++;
-                    if (Array.isArray(options)) post(data, options);
-                    else post(data, options);
+                    const send = () =>
+                        Array.isArray(options) ? post(data, options) : post(data, options);
+                    if (data?.kind === 'narrow-merge' && probe.holdMerge) probe.sendMerge = send;
+                    else send();
                 };
             }
         };
@@ -71,7 +76,11 @@ async function probeImageWorker(page: Page) {
 }
 
 const workerProbe = (page: Page) =>
-    page.evaluate(() => (window as unknown as { workerProbe: WorkerProbe }).workerProbe);
+    page.evaluate(() => {
+        const { sendMerge, ...probe } = (window as unknown as { workerProbe: WorkerProbe })
+            .workerProbe;
+        return { ...probe, mergeHeld: !!sendMerge };
+    });
 
 test('@smoke narrow nozzle previews fit both sizes and all four translated views', async ({
     page,
@@ -100,6 +109,18 @@ test('@smoke narrow nozzle previews fit both sizes and all four translated views
     expect(rows[2]).toBe(rows[3]);
     expect(rows[0]).toBeLessThan(rows[2]);
     expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+
+    const columns = dialog.getByTestId('nozzle-preview-column');
+    await expect(columns).toHaveCount(2);
+    for (const column of await columns.all()) {
+        const heading = (await column.getByRole('heading').boundingBox())!;
+        const width = (await column.getByTestId('nozzle-line-width').boundingBox())!;
+        expect(heading.y + heading.height / 2).toBeCloseTo(width.y + width.height / 2, 0);
+    }
+
+    await dialog.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    await expect(dialog.getByRole('heading', { level: 2 })).toBeInViewport({ ratio: 0.99 });
+    await expect(dialog.getByTestId('dialog-corner-close')).toBeInViewport({ ratio: 0.99 });
 });
 
 test('@smoke nozzle preview compares line widths without changing the image', async ({ page }) => {
@@ -119,8 +140,12 @@ test('@smoke nozzle preview compares line widths without changing the image', as
     const dialog = page.getByTestId('nozzle-preview-dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText('not a sliced toolpath');
-    // Transparent margins are excluded from the exact visible size.
-    await expect(dialog.getByTestId('nozzle-source-info')).toContainText('200 × 100 px');
+    // Transparent margins are excluded from the exact visible size, listed behind the ⓘ.
+    await dialog.getByRole('button', { name: 'About Nozzle size preview' }).click();
+    await expect(page.getByTestId('nozzle-source-info')).toContainText('200 × 100 px');
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('nozzle-source-info')).toHaveCount(0);
+    await expect(dialog).toBeVisible();
 
     const columns = dialog.getByTestId('nozzle-preview-column');
     await expect(columns).toHaveCount(2);
@@ -179,7 +204,10 @@ test('@smoke nozzle preview compares line widths without changing the image', as
 
     // Each preview has its own line width.
     await fine.getByTestId('nozzle-line-width').fill('0.3');
-    await expect(fine.getByRole('heading')).toHaveText('Preview 2: 0.3 mm line');
+    const heading = fine.getByRole('heading');
+    // Read the rendered desktop title without the hidden short phone label.
+    await expect(heading).toHaveText('Preview 2: 0.3 mm line', { useInnerText: true });
+    await expect(heading).toHaveAccessibleName('Preview 2: 0.3 mm line');
     await expect(status(fine)).toHaveAttribute('data-line-width', '0.3');
     await expect(status(fine)).toHaveAttribute('data-state', 'ready');
     await expect(coarse.getByTestId('nozzle-line-width')).toHaveValue('0.42');
@@ -356,6 +384,43 @@ test('@smoke merging narrow regions previews, applies as one step and undoes', a
     await expect.poll(() => canvasHash(page)).toBe(hashBefore);
 });
 
+test('@smoke a merge of narrow regions still commits after switching to 3D', async ({ page }) => {
+    const alerts: string[] = [];
+    page.on('dialog', (dialog) => {
+        alerts.push(dialog.message());
+        void dialog.dismiss();
+    });
+    await probeImageWorker(page);
+    await page.goto('/app');
+    await uploadRectsPng(page, 'nozzle-merge.png', 220, 120, [
+        [10, 10, 200, 100, '#2040C0'],
+        [100, 20, 3, 80, '#E01010'],
+    ]);
+    await expect(canvasSize(page, '220 × 120 px')).toBeVisible();
+    await page.getByTestId('nozzle-preview-open').click();
+    const apply = page.getByTestId('nozzle-merge-apply');
+    await expect(apply).toBeEnabled();
+    await page.evaluate(() => {
+        (window as unknown as { workerProbe: WorkerProbe }).workerProbe.holdMerge = true;
+    });
+    await apply.click();
+    await expect.poll(async () => (await workerProbe(page)).mergeHeld).toBe(true);
+
+    // 3D unmounts the preview that owns the worker.
+    const tab3d = page.getByRole('button', { name: '3D model', exact: true });
+    await tab3d.click();
+    await expect(tab3d).toHaveAttribute('aria-pressed', 'true');
+    await page.evaluate(() =>
+        (window as unknown as { workerProbe: WorkerProbe }).workerProbe.sendMerge?.()
+    );
+    await page.getByRole('button', { name: '2D image', exact: true }).click();
+    await expect(undoButton(page)).toBeEnabled();
+    await expect
+        .poll(async () => (await swatchTitles(page)).map((t) => /#\w{6}/.exec(t ?? '')?.[0]))
+        .toEqual(['#000000', '#2040c0']); // Black is the transparent margin.
+    expect(alerts).toEqual([]);
+});
+
 test('@smoke a sampled preview leaves the merge decision to full resolution', async ({ page }) => {
     await page.addInitScript(() => localStorage.clear());
     await page.goto('/app');
@@ -367,7 +432,9 @@ test('@smoke a sampled preview leaves the merge decision to full resolution', as
     await expect(canvasSize(page, '1200 × 1200 px')).toBeVisible();
     await page.getByTestId('nozzle-preview-open').click();
     const dialog = page.getByTestId('nozzle-preview-dialog');
-    await expect(dialog.getByTestId('nozzle-source-info')).toContainText('Previewed at');
+    await dialog.getByRole('button', { name: 'About Nozzle size preview' }).click();
+    await expect(page.getByTestId('nozzle-source-info')).toContainText('Previewed at');
+    await page.keyboard.press('Escape');
     await dialog.getByTestId('nozzle-print-width').fill('240');
     const fine = dialog.getByTestId('nozzle-preview-column').nth(1);
     await fine.getByTestId('nozzle-preview-select').check();

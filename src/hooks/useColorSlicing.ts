@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Swatch, ThreeDControlsStateShape } from '../types';
 import { printableFirstLayerHeight } from '../lib/colorSliceHeight';
+import { printedSwatches } from '../lib/imageSwatches';
 import {
     isResetSliceState,
     luminanceSliceOrder,
     reconcileColorSlices,
+    reorderSliceHeights,
     resetSliceHeights,
+    sortedSliceOrder,
+    type SliceSort,
     snapDisplayedSliceHeights,
+    uniformSliceHeights,
 } from '../lib/colorSliceReconciliation';
 
 interface UseColorSlicingOptions {
@@ -14,6 +19,8 @@ interface UseColorSlicingOptions {
     layerHeight: number;
     slicerFirstLayerHeight: number;
     persisted?: ThreeDControlsStateShape | null;
+    /** Each new value forgets the heights and order kept for colors that come back. */
+    forget?: number;
 }
 
 export function useColorSlicing({
@@ -21,11 +28,9 @@ export function useColorSlicing({
     layerHeight,
     slicerFirstLayerHeight,
     persisted,
+    forget = 0,
 }: UseColorSlicingOptions) {
-    // derive non-transparent swatches once per render and memoize
-    const filtered = useMemo(() => {
-        return swatches ? swatches.filter((s) => s.a !== 0) : [];
-    }, [swatches]);
+    const filtered = useMemo(() => printedSwatches(swatches ?? []), [swatches]);
 
     const [colorSliceHeights, setColorSliceHeights] = useState<number[]>(
         persisted?.colorSliceHeights?.slice() ?? []
@@ -112,9 +117,23 @@ export function useColorSlicing({
         prevHeightsRef.current = colorSliceHeights.slice();
     }, [colorSliceHeights]);
 
+    const forgottenRef = useRef(forget);
+    const forgetPendingRef = useRef(false);
+    useEffect(() => {
+        if (forgottenRef.current === forget) return;
+        forgottenRef.current = forget;
+        forgetPendingRef.current = true;
+    }, [forget]);
+
     // Initialize or resize per-color slice heights and preserve ordering when swatches change.
     useEffect(() => {
         if (filtered.length === 0) return;
+        if (forgetPendingRef.current) {
+            forgetPendingRef.current = false;
+            prevFilteredRef.current = null;
+            prevHeightsRef.current = [];
+            prevOrderRef.current = [];
+        }
 
         const {
             order: nextOrder,
@@ -199,6 +218,33 @@ export function useColorSlicing({
         prevOrderRef.current = newColorOrder.slice();
     }, []);
 
+    const sortColors = useCallback(
+        (sort: SliceSort) => {
+            const from = displayOrderRef.current;
+            const order = sortedSliceOrder(filtered, sort);
+            setColorOrder(order);
+            prevOrderRef.current = order.slice();
+            setColorSliceHeights((prev) =>
+                reorderSliceHeights(prev, from, order, layerHeight, slicerFirstLayerHeight)
+            );
+        },
+        [filtered, layerHeight, slicerFirstLayerHeight]
+    );
+
+    const setAllLayers = useCallback(
+        (layers: number) =>
+            setColorSliceHeights((prev) =>
+                uniformSliceHeights(
+                    prev,
+                    displayOrderRef.current,
+                    layers,
+                    layerHeight,
+                    slicerFirstLayerHeight
+                )
+            ),
+        [layerHeight, slicerFirstLayerHeight]
+    );
+
     // Ensure the currently-first color in display order cannot be below the slicer first layer height
     // AND all colors stay aligned with valid layer boundaries.
     useEffect(() => {
@@ -235,6 +281,8 @@ export function useColorSlicing({
         handleResetHeights,
         resetHeightsToValues,
         handleColorOrderChange,
+        sortColors,
+        setAllLayers,
         isResetState,
     };
 }

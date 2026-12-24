@@ -4,8 +4,8 @@
 // Usage:
 //   node scripts/render-social-preview.mjs [source.html] [out.png] [--small out-small.png]
 //
-// Defaults render branding/social-preview/social-preview.html to
-// branding/social-preview/social-preview.png. `--small` also writes a 400×200 copy that shows
+// Defaults render assets/brand/social-preview/social-preview.html to
+// assets/brand/social-preview/social-preview.png. `--small` also writes a 400×200 copy that shows
 // how the banner reads in link previews. The page may set `window.__socialPreviewReady = true`
 // when it finishes drawing; the script waits for that flag when the page defines
 // `window.__socialPreviewPending`.
@@ -27,7 +27,7 @@ if (smallIndex !== -1) {
     smallOut = resolve(args[smallIndex + 1] ?? '');
     args.splice(smallIndex, 2);
 }
-const source = resolve(args[0] ?? `${root}/branding/social-preview/social-preview.html`);
+const source = resolve(args[0] ?? `${root}/assets/brand/social-preview/social-preview.html`);
 const out = resolve(args[1] ?? source.replace(/\.html$/, '.png'));
 
 // File access lets the page read its own images into a canvas when it draws from them.

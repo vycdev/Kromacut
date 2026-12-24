@@ -11,7 +11,7 @@ description: Probleme frecvente și ce să încerci mai întâi.
 
 ## Colorarea automată este lentă pentru o fotografie mică
 
-O fotografie mică necuantizată poate conține mii de culori distincte, evaluate pentru multe stive candidate. Redu culorile în **2D → Setări de cuantizare → Aplică** (începe cu 16–32), dezactivează repetările sau alege **Rapid / Compactă**. De la 1.024 de culori țintă, potrivirea avansată afișează îndrumări și așteaptă **Pornește colorarea automată**. Folosește **Anulează colorarea automată** pentru a opri căutarea; repornește-o sau schimbă setările. Procentul nu estimează timpul rămas. Vezi [Colorare automată](auto-paint).
+O fotografie mică necuantizată poate conține mii de culori distincte, evaluate pentru multe stive candidate. Redu culorile în **2D → Redu culorile → Aplică** (începe cu 16–32), dezactivează repetările sau alege **Rapid / Compactă**. De la 1.024 de culori țintă, potrivirea avansată afișează îndrumări și așteaptă **Pornește colorarea automată**. Folosește **Anulează colorarea automată** pentru a opri căutarea; repornește-o sau schimbă setările. Procentul nu estimează timpul rămas. **Păstrează umbrele** grupează culorile asemănătoare și pornește fără să aștepte. Vezi [Colorare automată](auto-paint).
 
 ## O Imagine Nu Se Deschide
 
@@ -31,7 +31,7 @@ Setările 3D nu se aplică până când nu apeși **Generează modelul 3D**. Mod
 
 ## Instrucțiunile de schimbare sunt dezactivate
 
-În modul Manual, imaginile cu peste 64 de culori dezactivează instrucțiunile de schimbare. Revino la **2D**, folosește **Setări de cuantizare** și redu imaginea la cel mult 64 de culori. Colorarea plană nu are intenționat o secvență de schimbări manuale, deoarece fiecare strat imprimat poate conține mai multe filamente.
+În modul Manual, imaginile cu peste 64 de culori dezactivează instrucțiunile de schimbare. Revino la **2D**, folosește **Redu culorile** și redu imaginea la cel mult 64 de culori. Colorarea plană nu are intenționat o secvență de schimbări manuale, deoarece fiecare strat imprimat poate conține mai multe filamente.
 
 ## Modelul este prea înalt
 
@@ -59,7 +59,8 @@ Cauze frecvente:
 - Setul de filamente nu acoperă bine culorile imaginii.
 - **Înălțimea maximă** comprimă prea mult zonele de tranziție.
 - Optimizatorul are nevoie de **Potrivire îmbunătățită a culorilor** activată.
-- Subiectul important se află în centru sau la margini, dar **Prioritatea regiunii** este **Uniformă**.
+- Subiectul important se află în centru sau la margini, dar **Prioritatea regiunilor** este **Uniformă**.
+- Subiectul important ocupă puțin din imagine. [Marchează-l](loading-images#mark-the-important-area) ca să conteze mai mult culorile lui.
 
 Calibrează filamentele și deschide **Rezultate** pentru indicii: lista **Culori** arată ce culori nu se potrivesc, iar **Pasul următor** spune ce să imprimi sau să adaugi.
 
@@ -67,7 +68,7 @@ Verifică separat rândul **Model de aspect**. Un scor general ridicat nu garant
 
 ## Un comutator l-a dezactivat pe altul
 
-**Păstrează separarea culorilor** și **Dithering de înălțime** se exclud în continuare, deoarece atribuie diferit culorile sursă înălțimilor imprimabile. **Colorare plană** și **Mod cu mai multe capete** se dezactivează reciproc, la fel ca **Mod cu mai multe capete** și **Stive pe regiune**. Dezactivarea opțiunii **Potrivire îmbunătățită a culorilor** dezactivează și **Păstrează separarea culorilor** și **Dithering de înălțime**. **Geometrie netezită** și **Colorare plană** pot fi folosite împreună; reconstruiește după schimbarea oricărei setări. Consultă [Colorare plană](flat-paint) și [Colorare automată](auto-paint).
+**Colorare plană** și **Mod cu mai multe capete** se dezactivează reciproc, la fel ca **Mod cu mai multe capete** și **Stive pe regiune**. Dezactivarea opțiunii **Potrivire îmbunătățită a culorilor** ascunde și **Detalii**; dacă o reactivezi înainte de reîncărcare, alegerea ta revine. **Geometrie netezită** și **Colorare plană** pot fi folosite împreună; reconstruiește după schimbarea oricărei setări. Consultă [Colorare plană](flat-paint) și [Colorare automată](auto-paint).
 
 ## Separarea culorilor nu găsește un rezultat
 
@@ -101,7 +102,7 @@ Pentru 3MF, verifică atribuirile materialelor sau filamentelor în slicer. Krom
 
 Pentru STL, fișierul nu conține atribuiri de culori ale filamentelor. Folosește **Instrucțiunile de imprimare** pentru schimbările de filament.
 
-Vederea Simulate din colorarea automată arată amestecuri estimate; slicerele afișează de obicei culorile fizice ale filamentelor. Comută Kromacut pe **Fizice** pentru verificarea atribuirilor, apoi inspectează maparea reală a rolelor. Niciuna dintre vederi nu dovedește culoarea imprimată finală.
+Vederea **Culori amestecate** din colorarea automată arată amestecuri estimate; slicerele afișează de obicei culorile fizice ale filamentelor. Comută Kromacut pe **Culorile filamentelor** pentru verificarea atribuirilor, apoi inspectează maparea reală a rolelor. Niciuna dintre vederi nu dovedește culoarea imprimată finală.
 
 ## Slicerul nu se deschide
 
@@ -119,6 +120,6 @@ Folosește **Anulează**. Refacerea este disponibilă dacă anulezi prea mult. A
 
 ## Aplicația s-a blocat sau s-a reîncărcat
 
-Dacă Kromacut afișează **Ceva nu a funcționat**, apasă **Reîncarcă**. Dacă o construire sau un export indică **Memorie insuficientă**, închide alte file sau redimensionează imaginea ori redu-i culorile, apoi încearcă din nou. Deschide din nou Kromacut în același browser sau în aceeași aplicație desktop. Ultima imagine de lucru revine cu până la 30 de pași de anulare și 30 de refacere. Ajustările neaplicate, selecțiile de decupare, textele nefinalizate și modelele 3D construite nu revin, așa că reconstruiește modelul. Nu se restaurează nimic după **Elimină imaginea**, într-o fereastră privată care renunță la datele site-ului sau după ștergerea datelor aplicației ori ale browserului. Vezi [Anulare, descărcare și golire](loading-images#undo-download-and-clear).
+Dacă Kromacut afișează **Ceva nu a funcționat**, apasă **Reîncarcă**. Dacă o construire sau un export indică **Memorie insuficientă**, închide alte file sau redimensionează imaginea ori redu-i culorile, apoi încearcă din nou. Deschide din nou Kromacut în același browser sau în aceeași aplicație desktop. Ultima imagine de lucru revine cu până la 30 de pași de anulare și 30 de refacere, numele proiectului și ajustările; un proiect deschis își păstrează și setările. Selecțiile de decupare, textele nefinalizate, rezultatele păstrate pentru comparare și modelele 3D construite nu revin, așa că reconstruiește modelul. Nu se restaurează nimic după **Elimină imaginea**, într-o fereastră privată care renunță la datele site-ului sau după ștergerea datelor aplicației ori ale browserului. Vezi [Anulare, descărcare și golire](loading-images#undo-download-and-clear).
 
 În continuare: [Întrebări frecvente](faq).

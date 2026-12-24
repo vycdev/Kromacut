@@ -12,7 +12,7 @@ O modo multicabeças reorganiza o empilhamento imprimível escolhido pela [pintu
 ## Requisitos
 
 - Usa **Pintura automática** com pelo menos um filamento na lista e ativa o **Modo multicabeças**.
-- Escolhe **2–8 cabeças** e uma **Profundidade da pesquisa**, depois **Criar modelo 3D**. A análise precisa de pelo menos dois filamentos disponíveis para formar uma janela útil.
+- Escolhe **2–8 cabeças** e uma **Profundidade da pesquisa**, depois **Gerar modelo 3D**. A análise precisa de pelo menos dois filamentos disponíveis para formar uma janela útil.
 
 Ativar o modo multicabeças desativa a **Pintura plana** e as **Pilhas por região**, e ativar qualquer uma destas opções desativa o modo multicabeças. Calibra os filamentos que realmente tens; consulta [Teoria da calibração](calibration-theory). O modo, o número de cabeças e a profundidade da pesquisa são guardados entre sessões. Cria novamente o modelo após alterares os dados.
 
@@ -53,7 +53,7 @@ O agrupamento de cores é guardado assim que o altera, antes da construção. Re
 
 ## Plano das cabeças e exportação
 
-Após uma criação bem-sucedida, a pré-visualização mostra a cor simulada atribuída a cada região. **Cores físicas** mostra o filamento real. Abre as **Instruções de impressão** e segue o **Plano das cabeças**:
+Após uma criação bem-sucedida, a pré-visualização mostra a cor simulada atribuída a cada região. **Cores dos filamentos** mostra o filamento real. Abre as **Instruções de impressão** e segue o **Plano das cabeças**:
 
 - Antes de imprimir, carrega cada filamento indicado na respetiva cabeça numerada. Deixa as cabeças assinaladas como **VAZIA** sem utilização.
 - Em cada ponto de controlo de camada indicado, recarrega apenas as cabeças assinaladas. As cargas inalteradas são mantidas; nem todos os limites de janela exigem uma pausa.
@@ -62,7 +62,7 @@ Após uma criação bem-sucedida, a pré-visualização mostra a cor simulada at
 
 ![Três cabeças mantêm os filamentos inalterados entre fases; apenas as cargas modificadas exigem recargas manuais.](02_nozzle_swap_schedule.svg)
 
-Usa uma impressora multicabeças compatível. O 3MF inclui apenas um perfil de impressora genérico, por isso seleciona a tua impressora no programa de corte antes de fatiar, por exemplo **Snapmaker U1** no Snapmaker Orca. Antes de imprimir, verifica no programa de corte as associações das cabeças, as alturas da primeira camada e das camadas normais e o tratamento das pausas. Um ponto de controlo pode exigir a recarga de várias cabeças.
+Usa uma impressora multicabeças compatível. O 3MF inclui apenas um perfil de impressora genérico, por isso seleciona a tua impressora no programa de corte antes de fatiar, por exemplo **Snapmaker U1** no Snapmaker Orca. Antes de imprimir, verifica no programa de corte as associações das cabeças, as alturas da primeira camada e das camadas normais e o tratamento das pausas. Um ponto de controlo pode exigir a recarga de várias cabeças. Um [perfil de impressão](3d-mode#print-profiles) pode selecioná-la por ti.
 
 As impressões de calibração usam o mesmo número de cabeças. Consulta [Fluxos de calibração](calibration-workflows) para os lotes da distância de ocultação, o plano das cabeças da prova de paleta e o limite de filamentos da matriz de empilhamentos.
 

@@ -12,8 +12,16 @@ import React, {
 import { isAllDefault } from '../lib/applyAdjustments';
 import { useImageEditRenderer } from '../hooks/useImageEditRenderer';
 import { Check, Move, X } from 'lucide-react';
+import CanvasMeasure from './CanvasMeasure';
+import CanvasZoomBar from './CanvasZoomBar';
+import CanvasCompareButton from './CanvasCompareButton';
+import CompareDivider from './CompareDivider';
+import { CropOverlay } from './CropOverlay';
+import CanvasMiniMap, { type CanvasMiniMapHandle } from './CanvasMiniMap';
 import {
+    brushOutlinePath,
     brushSpans,
+    clipBrushSpans,
     floodFill,
     hardenAlphaToColor,
     parseHexColor,
@@ -22,6 +30,7 @@ import {
     strokeLinePoints,
     wrapTextLines,
 } from '../lib/touchup';
+import { areaFromMask, eachRowSpan, maskFromArea, type ImportantArea } from '../lib/importantArea';
 import type {
     CanvasToolPreview,
     ColorReplacementPreview,
@@ -33,14 +42,32 @@ import type { CanvasPreviewHandle } from '../types/workspace';
 import {
     densestWindow,
     dimOtherColors,
-    findColorPixels,
+    rgbaToHex,
+    findPixelsOfColors,
     writePixels,
     type PixelWindow,
 } from '../lib/colorMerge';
 import { SwatchCanvasOverlay } from './SwatchCanvasOverlay';
 import { canvasToPngBlob, useEscapeKey } from '../hooks/canvasTools';
-import type { TextTouchUp } from '../lib/historySteps';
-import { nextAnimationFrame } from '@/lib/yield';
+import type {
+    GrownCanvas,
+    StepDescriptor,
+    TextTouchUp,
+    TouchUpEditTool,
+} from '../lib/historySteps';
+import { originalPlacement, type OriginalPlacement } from '../lib/originalPlacement';
+import { loadImageCanvas } from '../lib/imageCanvas';
+import { fitCropShape, type CropRect, type CropShape } from '../lib/cropBox';
+import { canvasFont, DEFAULT_TEXT_STYLE, TEXT_FONTS, type TextStyle } from '../lib/textFonts';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import { isWorkspaceCovered } from '../hooks/shortcutContext';
+import { usePanKey } from '../hooks/usePanKey';
+import type { CanvasBackground } from '../lib/canvasBackground';
+import { straightEnd, type MeasurePoint } from '../lib/measure';
+import { formatFixed } from '../lib/numberFormat';
+import { opaqueBounds } from '../lib/modelBuild';
+import { nextFrameOrTask } from '@/lib/yield';
+import { cn } from '@/lib/utils';
 
 /** Defined in src/types so hooks never import from components. */
 export type { CanvasPreviewHandle };
@@ -48,26 +75,55 @@ export type { CanvasPreviewHandle };
 interface Props {
     imageSrc: string | null;
     imageCanvas: HTMLCanvasElement | null;
+    /** False with no `imageCanvas` when the image could not be decoded. */
+    imageLoading: boolean;
+    /** Changes with every opened image and project; each starts out fitted. */
+    workspaceEpoch?: number;
     isCropMode?: boolean;
-    showCheckerboard?: boolean;
+    /** What shows behind the image; display only. */
+    background?: CanvasBackground;
     adjustments?: Record<string, number>;
     onCropSelectionChange?: (hasValid: boolean) => void;
+    /** Proportions the crop selection keeps. */
+    cropShape?: CropShape;
+    /** The opened image behind the edits, shown while the compare button is held; display only. */
+    original?: OriginalImage | null;
+    /** Print size of the visible area, shown beside the pixel size. */
+    printSizeMm?: { width: number; height: number } | null;
+    /** The printed size of one image pixel, for the Measure tool. */
+    pixelSizeMm?: number;
+    /** Lines between image pixels, from 800% zoom. */
+    pixelGrid?: boolean;
+    onPixelGridChange?: (on: boolean) => void;
+    /** The canvas fills the workspace, with the settings hidden. */
+    fullScreen?: boolean;
+    onFullScreenChange?: (fullScreen: boolean) => void;
     /** Active 2D touch-up tool; while set, left-drag edits instead of panning. */
     touchUpTool?: TouchUpTool | null;
     /** Temporarily pause tool input without leaving the tool or baking a text draft. */
     touchUpDisabled?: boolean;
     /** Ignores new touch-up input without rolling back saves already queued. */
     touchUpPaused?: boolean;
+    /** An edit has started that `touchUpDisabled` may not show yet; new touch-ups are ignored. */
+    isTouchUpLocked?: () => boolean;
     touchUpColor?: string;
     touchUpBrushSize?: number;
+    touchUpFillTolerance?: number;
     touchUpTextSize?: number;
+    touchUpTextStyle?: TextStyle;
+    /** The marked part of the image, shown over it while the mark tool is open. */
+    importantArea?: ImportantArea | null;
+    /** The mark tool removes marks instead of adding them. */
+    markErase?: boolean;
+    /** Receives the new area after each mark stroke; returns its history URL, or nothing to refuse it. */
+    onImportantAreaCommit?: (area: ImportantArea | null) => string | void;
     /**
      * Receives the edited full-resolution PNG after each committed edit and
      * returns the object URL it was published under, so the preview can keep
      * its live canvases when that same URL comes back as the new imageSrc.
      */
-    /** `text`: what a text placement drew, kept with its history step. */
-    onTouchUpCommit?: (blob: Blob, text?: TextTouchUp) => string | void;
+    /** The tool names the history step; `text` is what a text placement drew, kept with it. */
+    onTouchUpCommit?: (blob: Blob, tool: TouchUpEditTool, text?: TextTouchUp) => string | void;
     onTouchUpPickColor?: (hex: string) => void;
     /** Called when the user presses Escape while a tool is active. */
     onTouchUpExit?: () => void;
@@ -81,30 +137,88 @@ interface Props {
     toolPreview?: CanvasToolPreview | null;
     /** Where canvas captions go; bottom while tool options cover the top of the canvas. */
     captionPlacement?: 'top' | 'bottom';
+    /** Sits over the canvas, under its captions and controls. */
+    histogram?: React.ReactNode;
+}
+
+/** What the compare button shows: the image history starts from. */
+export interface OriginalImage {
+    src: string;
+    /** The imported file behind `src`, decoded like the import was. */
+    file?: Blob;
+    /** How each later image was made, oldest first, to line the original up after a crop. */
+    steps: ReadonlyArray<StepDescriptor | GrownCanvas | undefined>;
+}
+
+/** Free space kept around the fitted image, in CSS pixels. */
+interface Insets {
+    side: number;
+    top: number;
+    bottom: number;
 }
 
 /**
- * Where the image sits in the preview at zoom 1: fitted and centered, or with a tool preview,
- * fitted so the preview's added margins show too.
+ * Room for the toolbar above and the zoom bar below. While cropping, the crop options sit under
+ * the toolbar too, so the selection's top handles stay clear of them. On phones the toolbar and
+ * the options have their own rows.
+ */
+function fitInsets(ch: number, phone: boolean, crop: boolean): Insets {
+    if (phone) return { side: 12, top: 12, bottom: 12 };
+    const bar = Math.min(68, ch * 0.18);
+    return { side: 24, top: crop ? Math.min(124, ch * 0.3) : bar, bottom: bar };
+}
+
+/**
+ * Where the image sits in the preview at zoom 1: fitted and centered in the free space, or with a
+ * tool preview, fitted so the preview's added margins show too.
  */
 function fitImage(
     cw: number,
     ch: number,
     iw: number,
     ih: number,
+    insets: Insets,
     tool: CanvasToolPreview | null | undefined
 ) {
     const fw = tool ? tool.canvas.width : iw;
     const fh = tool ? tool.canvas.height : ih;
     const ox = tool ? tool.offsetX : 0;
     const oy = tool ? tool.offsetY : 0;
-    const baseScale = Math.min(cw / fw, ch / fh);
+    const width = Math.max(1, cw - 2 * insets.side);
+    const height = Math.max(1, ch - insets.top - insets.bottom);
+    const baseScale = Math.min(width / fw, height / fh);
     return {
         baseScale,
-        dx: (cw - fw * baseScale) / 2 + ox * baseScale,
-        dy: (ch - fh * baseScale) / 2 + oy * baseScale,
+        dx: insets.side + (width - fw * baseScale) / 2 + ox * baseScale,
+        dy: insets.top + (height - fh * baseScale) / 2 + oy * baseScale,
     };
 }
+
+/** Screen pixels per image pixel from which the pixel grid shows; just under 800% for rounding. */
+const PIXEL_GRID_SCALE = 7.99;
+/** Alternating dark and light dots, so a grid line shows on any color and on transparency. */
+function pixelGridFill(ctx: CanvasRenderingContext2D): CanvasPattern | string {
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 4;
+    const tctx = tile.getContext('2d');
+    if (tctx) {
+        tctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        tctx.fillRect(0, 0, 4, 4);
+        tctx.clearRect(0, 0, 2, 2);
+        tctx.clearRect(2, 2, 2, 2);
+        tctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+        tctx.fillRect(0, 0, 2, 2);
+        tctx.fillRect(2, 2, 2, 2);
+    }
+    return ctx.createPattern(tile, 'repeat') ?? '#808080';
+}
+const BACKGROUNDS: Record<CanvasBackground, string | undefined> = {
+    checkerboard:
+        'repeating-conic-gradient(rgba(255,255,255,0.1) 0% 25%, rgba(0,0,0,0.1) 0% 50%) 50% / 16px 16px',
+    white: '#fff',
+    black: '#000',
+    plain: undefined,
+};
 
 /** Strength of the highlight's dimming: other colors keep 30% of their brightness. */
 const SWATCH_DIM = 0.7;
@@ -112,6 +226,7 @@ const SWATCH_DIM = 0.7;
 const INSET_SIZE = 128;
 
 interface ActiveTouchStroke {
+    tool: 'brush' | 'eraser';
     pointerId: number;
     lastPoint: { x: number; y: number } | null;
     spans: ReturnType<typeof brushSpans>;
@@ -122,6 +237,17 @@ interface ActiveTouchStroke {
     /** Pending region of `buffer` not yet blitted to the offscreen canvases. */
     dirty: { x0: number; y0: number; x1: number; y1: number } | null;
 }
+
+/** Where a tool is pressed on the image. */
+interface ToolPress {
+    pointerId: number;
+    clientX: number;
+    clientY: number;
+    shiftKey: boolean;
+}
+
+/** How far a finger moves, in CSS pixels, before it draws. */
+const FINGER_SLOP = 8;
 
 /** In-progress text placement, in image-pixel coordinates. */
 interface TextDraft {
@@ -134,24 +260,77 @@ interface TextDraft {
     text: string;
 }
 
-const CROP_CORNERS = ['nw', 'ne', 'sw', 'se'] as const;
-const CROP_SIDES = ['n', 's', 'w', 'e'] as const;
+/** The mark tool's live copy of the important area. */
+interface MarkLayer {
+    /** The area it was made from or last committed as. */
+    area: ImportantArea | null;
+    /** The marked pixels, at image size. */
+    canvas: HTMLCanvasElement;
+    /** One byte per pixel, made at the first stroke. */
+    mask: Uint8Array | null;
+}
+
+interface MarkStroke {
+    pointerId: number;
+    lastPoint: { x: number; y: number };
+    spans: ReturnType<typeof brushSpans>;
+    erase: boolean;
+    changed: boolean;
+}
+
+/** The marked area: the app's blue, see-through, with a white edge of the same width at any zoom. */
+const MARK_COLOR = '#3b82f6';
+const MARK_OPACITY = 0.42;
+const MARK_EDGE = 1.5;
+
+function createMarkLayer(
+    area: ImportantArea | null,
+    { width, height }: { width: number; height: number }
+): MarkLayer {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (ctx && area) {
+        ctx.fillStyle = MARK_COLOR;
+        eachRowSpan(area, (y, x0, x1) => ctx.fillRect(x0, y, x1 - x0, 1));
+    }
+    return { area, canvas, mask: null };
+}
+
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
     (
         {
             imageSrc,
             imageCanvas,
+            imageLoading,
+            workspaceEpoch = 0,
             isCropMode,
-            showCheckerboard,
+            background = 'plain',
             adjustments,
             onCropSelectionChange,
+            cropShape = 'free',
+            original: originalImage = null,
+            printSizeMm = null,
+            pixelSizeMm = 0,
+            pixelGrid = false,
+            onPixelGridChange,
+            fullScreen = false,
+            onFullScreenChange,
             touchUpTool,
             touchUpDisabled = false,
             touchUpPaused = false,
+            isTouchUpLocked,
             touchUpColor,
             touchUpBrushSize,
+            touchUpFillTolerance,
             touchUpTextSize,
+            touchUpTextStyle = DEFAULT_TEXT_STYLE,
+            importantArea = null,
+            markErase = false,
+            onImportantAreaCommit,
             onTouchUpCommit,
             onTouchUpPickColor,
             onTouchUpExit,
@@ -160,16 +339,18 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             colorPreview = null,
             toolPreview = null,
             captionPlacement = 'top',
+            histogram,
         },
         ref
     ) => {
-        const { t } = useTranslation('workspace');
+        const { t, i18n } = useTranslation('workspace');
         const canvasRef = useRef<HTMLCanvasElement | null>(null);
         const previewContainerRef = useRef<HTMLDivElement | null>(null);
         // Immutable committed pixels; the original canvas below is an editable copy.
         const committedCanvasRef = useRef<HTMLCanvasElement | null>(null);
         const zoomRef = useRef<number>(1);
-        const [zoomState, setZoomState] = useState<number>(1);
+        /** What the zoom bar shows; drawing keeps it in step with zooming, panning and resizing. */
+        const [view, setView] = useState({ scale: 1, fitted: true });
         // Track identity so every newly loaded source schedules its own render,
         // even if the previous source was already loaded.
         const [loadedCanvas, setLoadedCanvas] = useState<HTMLCanvasElement | null>(null);
@@ -179,23 +360,23 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const panStartXRef = useRef(0);
         const panStartYRef = useRef(0);
         const panStartOffsetRef = useRef({ x: 0, y: 0 });
-        // crop selection in CSS pixels relative to container
-        const [selection, setSelection] = useState<null | {
-            x: number;
-            y: number;
-            w: number;
-            h: number;
-        }>(null);
+        const phone = useMediaQuery('(max-width: 639.98px)');
+        // Read while drawing and laying out, which also run outside React's renders.
+        const measuring = touchUpTool === 'measure';
+        const drawOptionsRef = useRef({ phone, crop: !!isCropMode, measuring, pixelGrid });
+        drawOptionsRef.current = { phone, crop: !!isCropMode, measuring, pixelGrid };
+        // Crop selection in whole image pixels, and where the image is on screen while cropping
+        // or measuring.
+        const [selection, setSelection] = useState<CropRect | null>(null);
         const selectionRef = useRef(selection);
         selectionRef.current = selection;
+        const cropShapeRef = useRef(cropShape);
+        cropShapeRef.current = cropShape;
+        const [cropView, setCropView] = useState({ x: 0, y: 0, scale: 1 });
+        // What shapes are fitted into: the last box dragged by hand, so trying one shape after
+        // another does not shrink the selection each time.
+        const cropBaseRef = useRef<CropRect | null>(null);
         const [hasValidCropSelection, setHasValidCropSelection] = useState(false);
-        const draggingRef = useRef<null | {
-            type: 'move' | 'resize';
-            handle?: string;
-            startX: number;
-            startY: number;
-            orig: { x: number; y: number; w: number; h: number };
-        }>(null);
 
         // Offscreen originals & processed versions
         const originalCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -220,6 +401,16 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         } = useImageEditRenderer(imageSrc);
         const mountedRef = useRef(true);
         const activeTouchStrokeRef = useRef<ActiveTouchStroke | null>(null);
+        const markLayerRef = useRef<MarkLayer | null>(null);
+        const markStrokeRef = useRef<MarkStroke | null>(null);
+        const pendingMarksRef = useRef(0);
+        const markEdgeRef = useRef<HTMLCanvasElement | null>(null);
+        const onImportantAreaCommitRef = useRef(onImportantAreaCommit);
+        onImportantAreaCommitRef.current = onImportantAreaCommit;
+        const imageCanvasRef = useRef(imageCanvas);
+        imageCanvasRef.current = imageCanvas;
+        const imageFailedRef = useRef(false);
+        imageFailedRef.current = !!imageSrc && !imageCanvas && !imageLoading;
         // Object URLs of our own pending commits. When one of them arrives back
         // as imageSrc, the live canvases already hold exactly those pixels and
         // are kept as-is — drawing never blocks on the round trip.
@@ -236,6 +427,18 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         }, []);
         // External replacements or a failed save invalidate in-flight commits.
         const externalImageGenerationRef = useRef(0);
+        // The opened image, drawn only while the compare button is held, or beside the edits while
+        // its divider is open. Nothing else reads it.
+        const [comparing, setComparing] = useState(false);
+        const [compareSplit, setCompareSplit] = useState(false);
+        /** The divider, as a share of the canvas width; null while the original shows alone. */
+        const comparePositionRef = useRef<number | null>(null);
+        const splitPositionRef = useRef(0.5);
+        comparePositionRef.current = compareSplit && !comparing ? splitPositionRef.current : null;
+        const compareRef = useRef<{
+            canvas: HTMLCanvasElement;
+            placement: OriginalPlacement;
+        } | null>(null);
         const touchUpCommitChainRef = useRef<Promise<void>>(Promise.resolve());
         const onTouchUpCommitRef = useRef(onTouchUpCommit);
         onTouchUpCommitRef.current = onTouchUpCommit;
@@ -261,6 +464,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const workerPreview = hasAdjustments || hasReplacements;
         const previewSig = `${adjustmentsSig}|${replacementsSig}`;
 
+        const miniMapRef = useRef<CanvasMiniMapHandle | null>(null);
         const drawToCanvas = useCallback(() => {
             const canvas = canvasRef.current;
             const container = previewContainerRef.current;
@@ -288,18 +492,45 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const ih = original?.height || img.height;
             if (!iw || !ih) return;
 
-            const { baseScale, dx, dy } = fitImage(cw, ch, iw, ih, toolPreviewRef.current);
+            const { phone, crop, measuring, pixelGrid } = drawOptionsRef.current;
+            const { baseScale, dx, dy } = fitImage(
+                cw,
+                ch,
+                iw,
+                ih,
+                fitInsets(ch, phone, crop),
+                toolPreviewRef.current
+            );
 
             const userZoom = zoomRef.current || 1;
             const totalScale = baseScale * userZoom;
+            const fitted =
+                Math.abs(userZoom - 1) < 1e-3 &&
+                Math.abs(offsetRef.current.x) < 0.5 &&
+                Math.abs(offsetRef.current.y) < 0.5;
+            setView((shown) =>
+                shown.scale === totalScale && shown.fitted === fitted
+                    ? shown
+                    : { scale: totalScale, fitted }
+            );
+
+            const originX = offsetRef.current.x + dx;
+            const originY = offsetRef.current.y + dy;
+            if (crop || measuring) {
+                setCropView((shown) =>
+                    shown.x === originX && shown.y === originY && shown.scale === totalScale
+                        ? shown
+                        : { x: originX, y: originY, scale: totalScale }
+                );
+            }
 
             ctx.setTransform(
                 dpr * totalScale,
                 0,
                 0,
                 dpr * totalScale,
-                dpr * (offsetRef.current.x + dx),
-                dpr * (offsetRef.current.y + dy)
+                dpr * originX,
+                dpr * originY
             );
             // disable smoothing for preview so we don't introduce blended
             // colors when the image is scaled; use nearest-neighbor display
@@ -310,7 +541,35 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const source = original ?? img;
             const tool = toolPreviewRef.current;
             const toolDisplay = toolPreviewDisplayRef.current;
-            if (tool && toolDisplay) {
+            const compare = compareRef.current;
+            const divider = comparePositionRef.current;
+            const drawOriginal = () => {
+                if (!compare) return;
+                const { x, y, width, height, axes } = compare.placement;
+                if (axes) {
+                    // Turned like the image was, around the middle of where it lies.
+                    const [w, h] = axes[0] === 0 ? [height, width] : [width, height];
+                    ctx.save();
+                    ctx.translate(x + width / 2, y + height / 2);
+                    ctx.transform(...axes, 0, 0);
+                    ctx.drawImage(compare.canvas, -w / 2, -h / 2, w, h);
+                    ctx.restore();
+                } else {
+                    ctx.drawImage(compare.canvas, x, y, width, height);
+                }
+            };
+            /** The overview shows what is drawn here, except the original while comparing. */
+            const updateMiniMap = (image: HTMLCanvasElement, offsetX = 0, offsetY = 0) =>
+                miniMapRef.current?.update({
+                    image,
+                    left: offsetX - originX / totalScale,
+                    top: offsetY - originY / totalScale,
+                    width: cw / totalScale,
+                    height: ch / totalScale,
+                });
+            if (compare && divider === null) {
+                drawOriginal();
+            } else if (tool && toolDisplay) {
                 ctx.drawImage(
                     toolDisplay,
                     -tool.offsetX,
@@ -318,6 +577,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     toolDisplay.width,
                     toolDisplay.height
                 );
+                updateMiniMap(toolDisplay, tool.offsetX, tool.offsetY);
             } else {
                 const display =
                     swatchCanvas && swatchCanvas.width === iw && swatchCanvas.height === ih
@@ -334,14 +594,84 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                             )
                           : source;
                 ctx.drawImage(display, 0, 0, iw, ih);
+                updateMiniMap(display);
             }
-            // resolve any waiters that are awaiting the next draw
-            try {
-                const waiters = drawWaitersRef.current.splice(0);
-                waiters.forEach((r) => r());
-            } catch {
-                // ignore
+            if (compare && divider !== null) {
+                // The original left of the divider, in place of the edits.
+                const transform = ctx.getTransform();
+                ctx.save();
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.beginPath();
+                ctx.rect(0, 0, Math.round(canvas.width * divider), canvas.height);
+                ctx.clip();
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.setTransform(transform);
+                drawOriginal();
+                ctx.restore();
             }
+            const marks = markLayerRef.current?.canvas;
+            if (marks && marks.width === iw && marks.height === ih && !compare) {
+                const edge = (markEdgeRef.current ??= document.createElement('canvas'));
+                // The marks grown by the edge's width, less the marks themselves.
+                edge.width = canvas.width;
+                edge.height = canvas.height;
+                const ectx = edge.getContext('2d');
+                if (ectx) {
+                    const width = MARK_EDGE * dpr;
+                    const drawMarks = (x: number, y: number) => {
+                        ectx.setTransform(
+                            dpr * totalScale,
+                            0,
+                            0,
+                            dpr * totalScale,
+                            dpr * originX + x,
+                            dpr * originY + y
+                        );
+                        ectx.drawImage(marks, 0, 0);
+                    };
+                    ectx.imageSmoothingEnabled = false;
+                    for (let step = 0; step < 8; step++) {
+                        const angle = (step * Math.PI) / 4;
+                        drawMarks(Math.cos(angle) * width, Math.sin(angle) * width);
+                    }
+                    ectx.globalCompositeOperation = 'destination-out';
+                    drawMarks(0, 0);
+                    ectx.globalCompositeOperation = 'source-in';
+                    ectx.setTransform(1, 0, 0, 1, 0, 0);
+                    ectx.fillStyle = '#fff';
+                    ectx.fillRect(0, 0, edge.width, edge.height);
+                    ctx.globalAlpha = MARK_OPACITY;
+                    ctx.drawImage(marks, 0, 0, iw, ih);
+                    ctx.globalAlpha = 1;
+                    ctx.save();
+                    ctx.setTransform(1, 0, 0, 1, 0, 0);
+                    ctx.drawImage(edge, 0, 0);
+                    ctx.restore();
+                }
+            }
+            if (pixelGrid && totalScale >= PIXEL_GRID_SCALE && !compare) {
+                // One device pixel wide, on the visible pixel edges.
+                const scale = dpr * totalScale;
+                const [left, top] = [dpr * originX, dpr * originY];
+                const x0 = Math.max(0, Math.floor(-left / scale));
+                const y0 = Math.max(0, Math.floor(-top / scale));
+                const x1 = Math.min(iw, Math.ceil((canvas.width - left) / scale));
+                const y1 = Math.min(ih, Math.ceil((canvas.height - top) / scale));
+                const edgeX = (x: number) => Math.round(left + x * scale);
+                const edgeY = (y: number) => Math.round(top + y * scale);
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.fillStyle = pixelGridFill(ctx);
+                ctx.beginPath();
+                for (let x = x0; x <= x1; x++)
+                    ctx.rect(edgeX(x), edgeY(y0), 1, edgeY(y1) - edgeY(y0));
+                ctx.fill();
+                ctx.beginPath();
+                for (let y = y0; y <= y1; y++)
+                    ctx.rect(edgeX(x0), edgeY(y), edgeX(x1) - edgeX(x0), 1);
+                ctx.fill();
+            }
+            // The text draft box stays glued to the image however the view changed.
+            syncTextDraftGeometryRef.current();
         }, [
             adjustedPreview,
             adjustments,
@@ -363,9 +693,6 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             });
         }, []);
 
-        // list of pending resolvers that callers can await via waitForNextDraw
-        const drawWaitersRef = useRef<Array<() => void>>([]);
-
         /** `tool` defaults to the shown tool preview; null lays out the image alone. */
         const computeImageLayout = (tool: CanvasToolPreview | null = toolPreviewRef.current) => {
             const container = previewContainerRef.current;
@@ -379,7 +706,15 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const iw = original?.width || img.width;
             const ih = original?.height || img.height;
             if (!iw || !ih) return null;
-            const { baseScale, dx, dy } = fitImage(cw, ch, iw, ih, tool);
+            const { phone, crop } = drawOptionsRef.current;
+            const { baseScale, dx, dy } = fitImage(
+                cw,
+                ch,
+                iw,
+                ih,
+                fitInsets(ch, phone, crop),
+                tool
+            );
             const dw = iw * baseScale;
             const dh = ih * baseScale;
             return { baseScale, dx, dy, dw, dh, cw, ch, iw, ih };
@@ -405,11 +740,16 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 selfCommitSrcsRef.current.clear();
                 externalImageGenerationRef.current += 1;
                 activeTouchStrokeRef.current = null;
+                markStrokeRef.current = null;
+                markLayerRef.current = null;
                 // A text draft's coordinates belong to the replaced image.
-                if (textDraftRef.current) setTextDraft(null);
+                // Cleared at once, as closing the text tool in this render would place it.
+                textDraftRef.current = null;
+                setTextDraft(null);
             }
         }, [imageSrc, releaseTouchUpSnapshot]);
 
+        const shownEpochRef = useRef(workspaceEpoch);
         useEffect(() => {
             // Keep the live preview while the next history entry is loading.
             // Adjustment changes only redraw; they never reload source pixels.
@@ -429,6 +769,14 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     }
                 }
                 return;
+            }
+
+            // An opened image or project has nothing to do with the view of the one before.
+            if (shownEpochRef.current !== workspaceEpoch) {
+                shownEpochRef.current = workspaceEpoch;
+                zoomRef.current = 1;
+                offsetRef.current = { x: 0, y: 0 };
+                committedCanvasRef.current = null;
             }
 
             // Capture the relative image position at the view center so we can preserve the
@@ -503,28 +851,34 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             }
 
             drawToCanvasRef.current();
-        }, [imageSrc, imageCanvas, invalidatePreview, releaseTouchUpSnapshot]);
+        }, [imageSrc, imageCanvas, workspaceEpoch, invalidatePreview, releaseTouchUpSnapshot]);
 
-        // initialize selection when entering crop mode
+        // Start with everything in view selected, and keep the selection when only the pixels
+        // change, as when a stroke lands after Crop was opened.
         useEffect(() => {
-            if (!isCropMode) return;
+            // The image makes room for the crop options.
+            drawToCanvasRef.current();
+            if (!isCropMode) {
+                setSelection(null);
+                cropBaseRef.current = null;
+                return;
+            }
             const initSelection = () => {
                 const layout = computeImageLayout();
                 if (!layout) return false;
-                const { dx, dy, dw, dh, cw, ch } = layout;
-                const userZoom = zoomRef.current || 1;
-                // account for user pan (offsetRef) and zoom when computing visible image rect
-                const x = dx + offsetRef.current.x;
-                const y = dy + offsetRef.current.y;
-                const w = dw * userZoom;
-                const h = dh * userZoom;
-
-                // clamp to container
-                const sx = Math.max(0, Math.min(cw - 1, x));
-                const sy = Math.max(0, Math.min(ch - 1, y));
-                const sw = Math.max(1, Math.min(cw - sx, w));
-                const sh = Math.max(1, Math.min(ch - sy, h));
-                setSelection({ x: sx, y: sy, w: sw, h: sh });
+                const { dx, dy, cw, ch, iw, ih, baseScale } = layout;
+                const kept = selectionRef.current;
+                if (kept && kept.x + kept.width <= iw && kept.y + kept.height <= ih) return true;
+                const scale = baseScale * (zoomRef.current || 1);
+                const left = offsetRef.current.x + dx;
+                const top = offsetRef.current.y + dy;
+                const x0 = clamp(Math.floor(-left / scale), 0, iw - 1);
+                const y0 = clamp(Math.floor(-top / scale), 0, ih - 1);
+                const x1 = clamp(Math.ceil((cw - left) / scale), x0 + 1, iw);
+                const y1 = clamp(Math.ceil((ch - top) / scale), y0 + 1, ih);
+                const visible = { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+                cropBaseRef.current = visible;
+                setSelection(fitCropShape(visible, cropShapeRef.current));
                 return true;
             };
 
@@ -532,58 +886,124 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const ok = initSelection();
             if (ok) return;
             // retry once on next animation frame after layout/img may be ready
-            let raf = 0 as number;
-            raf = requestAnimationFrame(() => initSelection());
+            const raf = requestAnimationFrame(() => initSelection());
             return () => cancelAnimationFrame(raf);
         }, [isCropMode, imageSrc]);
 
+        useEffect(() => {
+            // Free keeps the current box; the other shapes fit into the last dragged one.
+            if (cropShape !== 'free' && cropBaseRef.current)
+                setSelection(fitCropShape(cropBaseRef.current, cropShape));
+        }, [cropShape]);
+
         // update hasValidCropSelection when selection changes
         useEffect(() => {
-            const img = committedCanvasRef.current;
-            const sel = selectionRef.current;
-            if (!img || !sel) {
-                setHasValidCropSelection(false);
-                onCropSelectionChange?.(false);
-                return;
-            }
-            const layout = computeImageLayout();
-            const isValid = !!layout;
+            const isValid = !!committedCanvasRef.current && !!selection;
             setHasValidCropSelection(isValid);
             onCropSelectionChange?.(isValid);
         }, [selection, onCropSelectionChange]);
 
-        const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-
         // native wheel handler (non-passive) so we can call preventDefault()
         const onWheelCanvasRef = useRef<(e: WheelEvent) => void | null>(null);
-        const onWheelCanvas = (e: WheelEvent) => {
-            const container = previewContainerRef.current;
-            if (!container) return;
-            e.preventDefault();
-            const rect = container.getBoundingClientRect();
-            const cx = e.clientX - rect.left;
-            const cy = e.clientY - rect.top;
-
+        /** Zooms by `factor`, keeping the image under a point of the container in place. */
+        const zoomAt = (cx: number, cy: number, factor: number) => {
             // The same fit drawing uses, including a tool preview's margins.
             const layout = computeImageLayout();
             if (!layout) return;
-            const { dx, dy } = layout;
+            const { dx, dy, baseScale } = layout;
 
             const z = zoomRef.current || 1;
-            const delta = -e.deltaY;
-            const factor = Math.exp(delta * 0.0015);
-            const z2 = clamp(z * factor, 0.1, 32);
+            // Always far enough for 50% to 1600%, however large or small the image is.
+            const z2 = clamp(
+                z * factor,
+                Math.min(0.1, 0.5 / baseScale),
+                Math.max(32, 16 / baseScale)
+            );
 
             const newOffsetX = cx - dx - (cx - dx - offsetRef.current.x) * (z2 / z);
             const newOffsetY = cy - dy - (cy - dy - offsetRef.current.y) * (z2 / z);
 
             zoomRef.current = z2;
-            // update React state so HUD re-renders with new crop size
-            setZoomState(z2);
             offsetRef.current = { x: newOffsetX, y: newOffsetY };
             drawToCanvas();
         };
+        const onWheelCanvas = (e: WheelEvent) => {
+            const container = previewContainerRef.current;
+            if (!container) return;
+            e.preventDefault();
+            const rect = container.getBoundingClientRect();
+            zoomAt(e.clientX - rect.left, e.clientY - rect.top, Math.exp(-e.deltaY * 0.0015));
+        };
         onWheelCanvasRef.current = onWheelCanvas;
+        const zoomFromCenter = (factor: number) => {
+            const container = previewContainerRef.current;
+            if (container) zoomAt(container.clientWidth / 2, container.clientHeight / 2, factor);
+        };
+        const fitView = () => {
+            zoomRef.current = 1;
+            offsetRef.current = { x: 0, y: 0 };
+            drawToCanvas();
+        };
+
+        /** Moves a point of the drawn image, or of a tool's preview of it, to the middle. */
+        const centerView = (x: number, y: number) => {
+            const layout = computeImageLayout();
+            if (!layout) return;
+            const { dx, dy, cw, ch, baseScale } = layout;
+            const scale = baseScale * (zoomRef.current || 1);
+            const tool = toolPreviewRef.current;
+            offsetRef.current = {
+                x: cw / 2 - dx - (x - (tool?.offsetX ?? 0)) * scale,
+                y: ch / 2 - dy - (y - (tool?.offsetY ?? 0)) * scale,
+            };
+            drawToCanvas();
+        };
+
+        // Touch: two fingers zoom and move the image, and one finger moves it while zoomed in.
+        // Otherwise one finger scrolls the page, as phones place the canvas above the controls.
+        // While a tool is active, one finger uses it and two still zoom, unless the first has
+        // begun a stroke. Crop handles every touch itself.
+        const touchGestureRef = useRef<{ x: number; y: number; distance: number } | null>(null);
+        const onTouchGestureRef = useRef<(e: TouchEvent) => void>(() => {});
+        onTouchGestureRef.current = (e) => {
+            const container = previewContainerRef.current;
+            const usesTool = touchUpActive || swatchPickActive;
+            // A thumb that holds the tablet beside the image does not stop a tool.
+            const touches = Array.from(e.touches).filter(
+                ({ target }) => !usesTool || (target instanceof Node && container?.contains(target))
+            );
+            const onControl = e.target instanceof Element && !!e.target.closest('button');
+            const moves =
+                (touches.length === 2 && !(usesTool && isToolDragging())) ||
+                (touches.length === 1 && !view.fitted && !onControl && !usesTool);
+            if (touches.length > 1) pressingFingerRef.current = null;
+            if (!container || !moves || isCropMode) {
+                touchGestureRef.current = null;
+                return;
+            }
+            const rect = container.getBoundingClientRect();
+            const [a, b = a] = touches;
+            const next = {
+                x: (a.clientX + b.clientX) / 2 - rect.left,
+                y: (a.clientY + b.clientY) / 2 - rect.top,
+                distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+            };
+            const last = touchGestureRef.current;
+            touchGestureRef.current = next;
+            if (e.type !== 'touchmove') {
+                // Keep one-finger taps on the zoom bar working.
+                if (touches.length === 2 && !onControl) e.preventDefault();
+                return;
+            }
+            if (e.cancelable) e.preventDefault();
+            // A finger added or lifted starts a new gesture from where the others are.
+            if (!last || (last.distance === 0) !== (next.distance === 0)) return;
+            offsetRef.current = {
+                x: offsetRef.current.x + next.x - last.x,
+                y: offsetRef.current.y + next.y - last.y,
+            };
+            zoomAt(next.x, next.y, last.distance > 0 ? next.distance / last.distance : 1);
+        };
 
         // === 2D touch-up tools ===
 
@@ -602,11 +1022,49 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             !touchUpDisabled &&
             !touchUpPaused &&
             !isCropMode &&
+            !comparing &&
             imageLoaded &&
             hasCurrentImagePixels();
+        const panKey = usePanKey(
+            previewContainerRef,
+            imageLoaded && (!!touchUpTool || !!swatchPick || !!isCropMode)
+        );
         const showBrushOutline =
-            touchUpActive && (touchUpTool === 'brush' || touchUpTool === 'eraser');
+            touchUpActive &&
+            !panKey &&
+            (touchUpTool === 'brush' || touchUpTool === 'eraser' || touchUpTool === 'mark');
         const brushOutlineRef = useRef<HTMLDivElement | null>(null);
+        const lineGuideRef = useRef<HTMLDivElement | null>(null);
+        /** Where the last stroke ended, and the image size it belongs to. Shift+click starts here. */
+        const strokeEndRef = useRef<{ x: number; y: number; w: number; h: number } | null>(null);
+        const linePointerRef = useRef<{ clientX: number; clientY: number } | null>(null);
+        useEffect(() => {
+            if (touchUpTool !== 'brush' && touchUpTool !== 'eraser') strokeEndRef.current = null;
+        }, [touchUpTool]);
+
+        // The marks show only while their tool is open. A stroke on its way to history is already
+        // in the live layer, so the layer is made anew only for an area from elsewhere, like Undo.
+        const marking = touchUpTool === 'mark';
+        const [markReset, setMarkReset] = useState(0);
+        useEffect(() => {
+            if (!marking || !imageCanvas) {
+                if (!marking) {
+                    markLayerRef.current = null;
+                    markStrokeRef.current = null;
+                    markEdgeRef.current = null;
+                }
+                requestDraw();
+                return;
+            }
+            const layer = markLayerRef.current;
+            const fits =
+                layer?.canvas.width === imageCanvas.width &&
+                layer.canvas.height === imageCanvas.height;
+            if (fits && (layer.area === importantArea || pendingMarksRef.current > 0)) return;
+            if (layer && markStrokeRef.current) return;
+            markLayerRef.current = createMarkLayer(importantArea, imageCanvas);
+            requestDraw();
+        }, [marking, importantArea, imageCanvas, imageSrc, markReset, requestDraw]);
         const onTouchUpExitRef = useRef(onTouchUpExit);
         onTouchUpExitRef.current = onTouchUpExit;
 
@@ -626,7 +1084,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         useEffect(() => {
             if (!touchUpTool || touchUpDisabled) return;
             const onKey = (e: KeyboardEvent) => {
-                if (e.key !== 'Escape' || e.defaultPrevented) return;
+                if (e.key !== 'Escape' || e.defaultPrevented || isWorkspaceCovered()) return;
                 // Escape in a dialog (such as the nozzle preview) only closes that dialog.
                 const target = e.target instanceof Element ? e.target : null;
                 if (target?.closest('[role="dialog"], [role="alertdialog"]')) return;
@@ -644,12 +1102,15 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         // Processing refuses every touch-up that is not in history yet, so drop
         // them before it reads the canvas (and stop a stroke still in progress).
         const pendingTouchUpCommitsRef = useRef(0);
+        const lastTouchUpFailedRef = useRef(false);
         const rollbackUnsavedTouchUpsRef = useRef<() => void>(() => {});
         useLayoutEffect(() => {
-            if (!touchUpDisabled) return;
-            if (!activeTouchStrokeRef.current && pendingTouchUpCommitsRef.current === 0) return;
-            rollbackUnsavedTouchUpsRef.current();
+            if (touchUpDisabled) rollbackUnsavedTouchUpsRef.current();
         }, [touchUpDisabled]);
+
+        // Changing or closing the tool ends a stroke still being drawn, and keeps it.
+        const finishStrokeRef = useRef<() => void>(() => {});
+        useLayoutEffect(() => () => finishStrokeRef.current(), [touchUpTool]);
 
         // Leaving the text tool (or entering crop) commits whatever was typed
         // instead of silently dropping it.
@@ -658,15 +1119,15 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             if (textDraftRef.current) commitTextDraftRef.current();
         }, [touchUpTool, isCropMode]);
 
-        const clientToImagePixel = (clientX: number, clientY: number) => {
+        const clientToImagePixel = (clientX: number, clientY: number, round = Math.floor) => {
             const container = previewContainerRef.current;
             const layout = computeImageLayout();
             if (!container || !layout) return null;
             const rect = container.getBoundingClientRect();
             const scale = layout.baseScale * (zoomRef.current || 1);
             return {
-                x: Math.floor((clientX - rect.left - (offsetRef.current.x + layout.dx)) / scale),
-                y: Math.floor((clientY - rect.top - (offsetRef.current.y + layout.dy)) / scale),
+                x: round((clientX - rect.left - (offsetRef.current.x + layout.dx)) / scale),
+                y: round((clientY - rect.top - (offsetRef.current.y + layout.dy)) / scale),
                 scale,
             };
         };
@@ -819,7 +1280,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 } else {
                     const key = `${view.from.join(',')}|${adjustmentsSig}`;
                     if (entry.merge?.key !== key) {
-                        const pixels = findColorPixels(raw.data, view.from);
+                        const pixels = findPixelsOfColors(raw.data, view.from);
                         // A zoomed before/after of where the merged color is densest.
                         const side = Math.max(12, Math.min(64, Math.round(Math.min(w, h) / 24)));
                         const win = densestWindow(pixels, w, h, side);
@@ -961,12 +1422,9 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 px[i + 3] === 0 ? [0, 0, 0, 0] : [px[i], px[i + 1], px[i + 2], px[i + 3]];
             return color;
         };
-        const onSwatchPickPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-            if (!swatchPickActive || e.button !== 0) return;
-            const color = readPixelAt(e.clientX, e.clientY);
-            if (!color) return;
-            e.preventDefault();
-            swatchPick?.onPick(color);
+        const pickSwatchAt = ({ clientX, clientY }: ToolPress) => {
+            const color = swatchPickActive ? readPixelAt(clientX, clientY) : null;
+            if (color) swatchPick?.onPick(color);
         };
         const updatePickLabel = (clientX: number, clientY: number) => {
             const el = pickLabelRef.current;
@@ -988,6 +1446,40 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const el = pickLabelRef.current;
             if (el) el.style.display = 'none';
         };
+
+        // The pixel under a mouse or pen, beside the size label; written straight to the DOM.
+        const pointerRef = useRef<{ x: number; y: number } | null>(null);
+        const pixelInfoRef = useRef<HTMLDivElement | null>(null);
+        const updatePixelInfo = () => {
+            const el = pixelInfoRef.current;
+            if (!el) return;
+            const pointer = pointerRef.current;
+            const pt = pointer && clientToImagePixel(pointer.x, pointer.y);
+            if (!pt || comparing || !isInsideImage(pt.x, pt.y)) {
+                el.style.display = 'none';
+                return;
+            }
+            const stroke = activeTouchStrokeRef.current?.buffer;
+            let rgba: ArrayLike<number> | undefined;
+            if (stroke) {
+                const i = (pt.y * stroke.width + pt.x) * 4;
+                rgba = stroke.data.subarray(i, i + 4);
+            } else {
+                // The shared snapshot is kept for reading. While an edit is still landing there,
+                // the last color stays; the render that brings the new pixels updates it.
+                if (!imageCanvas || pendingTouchUpCommitsRef.current > 0) return;
+                rgba = imageCanvas.getContext('2d')?.getImageData(pt.x, pt.y, 1, 1).data;
+            }
+            if (!rgba) return;
+            const color = rgbaToHex([rgba[0], rgba[1], rgba[2], rgba[3]]);
+            const [swatch, name, position] = el.children as unknown as HTMLElement[];
+            swatch.style.setProperty('--pixel', color);
+            name.textContent = rgba[3] === 0 ? t('swatchesPanel.transparent') : color;
+            position.textContent = `${pt.x}, ${pt.y}`;
+            el.style.display = '';
+        };
+        // Zooming, edits and Undo change the pixel under a still pointer.
+        useEffect(() => updatePixelInfo());
 
         // Stamps one stroke point into the CPU buffer (no canvas readbacks)
         // and grows the pending dirty rect by the stamp's clamped bounding box.
@@ -1046,6 +1538,11 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const rollbackUnsavedTouchUps = () => {
             externalImageGenerationRef.current += 1;
             activeTouchStrokeRef.current = null;
+            if (markLayerRef.current) {
+                markStrokeRef.current = null;
+                markLayerRef.current = null;
+                setMarkReset((count) => count + 1);
+            }
             const img = touchUpSnapshotRef.current?.canvas ?? committedCanvasRef.current;
             const liveOriginal = originalCanvasRef.current;
             const octx = liveOriginal?.getContext('2d');
@@ -1057,13 +1554,20 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             invalidatePreview();
             requestDraw();
         };
-        rollbackUnsavedTouchUpsRef.current = rollbackUnsavedTouchUps;
+        rollbackUnsavedTouchUpsRef.current = () => {
+            if (
+                activeTouchStrokeRef.current ||
+                markStrokeRef.current ||
+                pendingTouchUpCommitsRef.current > 0
+            )
+                rollbackUnsavedTouchUps();
+        };
 
         // Commits are serialized so rapid strokes land in history in order.
         // Drawing never waits on a commit: the offscreen canvases stay the
         // source of truth, and the imageSrc round trip is absorbed by the
         // self-commit fast path in the image-loading effect.
-        const queueTouchUpCommit = (text?: TextTouchUp) => {
+        const queueTouchUpCommit = (tool: TouchUpEditTool, text?: TextTouchUp) => {
             const original = originalCanvasRef.current;
             const commitCallback = onTouchUpCommitRef.current;
             if (!original || !commitCallback) return;
@@ -1073,7 +1577,12 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             snapshot.width = original.width;
             snapshot.height = original.height;
             const snapshotContext = snapshot.getContext('2d');
-            if (!snapshotContext) return;
+            if (!snapshotContext) {
+                lastTouchUpFailedRef.current = true;
+                rollbackUnsavedTouchUps();
+                alert(t('projects.actionFailed'));
+                return;
+            }
             snapshotContext.imageSmoothingEnabled = false;
             snapshotContext.drawImage(original, 0, 0);
             const externalGeneration = externalImageGenerationRef.current;
@@ -1093,6 +1602,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                         // with null. Both failures must leave the queue usable.
                         blob = null;
                     }
+                    const failed = !blob;
                     if (
                         !mountedRef.current ||
                         externalImageGenerationRef.current !== externalGeneration
@@ -1101,7 +1611,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     }
                     // The owner may refuse the edit (processing started meanwhile);
                     // a refused edit must not stay on the canvas outside history.
-                    const url = blob ? commitCallback(blob, text) : undefined;
+                    const url = blob ? commitCallback(blob, tool, text) : undefined;
+                    lastTouchUpFailedRef.current = typeof url !== 'string';
                     if (typeof url === 'string') {
                         selfCommitSrcsRef.current.add(url);
                         releaseTouchUpSnapshot();
@@ -1113,6 +1624,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                         requestDraw();
                     } else {
                         rollbackUnsavedTouchUps();
+                        if (failed) alert(t('projects.actionFailed'));
                     }
                 } finally {
                     pendingTouchUpCommitsRef.current -= 1;
@@ -1125,11 +1637,95 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             });
         };
 
+        // === Important area ===
+
+        /**
+         * Commits an area as a history step. Its image has the pixels of the one before it, so it
+         * waits for touch-ups still on their way to history.
+         */
+        const queueMarkCommit = (area: ImportantArea | null) => {
+            const generation = externalImageGenerationRef.current;
+            const current = () =>
+                mountedRef.current &&
+                externalImageGenerationRef.current === generation &&
+                // Without its image, unless a newer stroke is about to replace it.
+                !(imageFailedRef.current && selfCommitSrcsRef.current.size === 0);
+            if (markLayerRef.current) markLayerRef.current.area = area;
+            pendingTouchUpCommitsRef.current += 1;
+            pendingMarksRef.current += 1;
+            touchUpCommitChainRef.current = touchUpCommitChainRef.current.then(async () => {
+                let url: string | void = undefined;
+                try {
+                    while (
+                        current() &&
+                        (selfCommitSrcsRef.current.size > 0 ||
+                            !imageCanvasRef.current ||
+                            committedCanvasRef.current !== imageCanvasRef.current)
+                    ) {
+                        await nextFrameOrTask();
+                    }
+                    if (!current()) return;
+                    url = onImportantAreaCommitRef.current?.(area);
+                    if (typeof url === 'string') selfCommitSrcsRef.current.add(url);
+                } finally {
+                    pendingTouchUpCommitsRef.current -= 1;
+                    pendingMarksRef.current -= 1;
+                    lastTouchUpFailedRef.current = url === undefined;
+                    // Refused, or the image changed meanwhile: show the area history has.
+                    if (url === undefined && mountedRef.current) {
+                        markLayerRef.current = null;
+                        setMarkReset((count) => count + 1);
+                    }
+                }
+            });
+        };
+
+        const stampMarks = (stroke: MarkStroke, points: ReadonlyArray<readonly number[]>) => {
+            const layer = markLayerRef.current;
+            const ctx = layer?.canvas.getContext('2d');
+            if (!layer || !ctx) return;
+            const { width, height } = layer.canvas;
+            const mask = (layer.mask ??= layer.area
+                ? maskFromArea(layer.area)
+                : new Uint8Array(width * height));
+            const value = stroke.erase ? 0 : 1;
+            ctx.fillStyle = MARK_COLOR;
+            for (const [x, y] of points) {
+                for (const span of clipBrushSpans(stroke.spans, x, y, width, height)) {
+                    const start = span.y * width + span.x0;
+                    const end = span.y * width + span.x1 + 1;
+                    if (!stroke.changed)
+                        stroke.changed = mask.subarray(start, end).includes(1 - value);
+                    mask.fill(value, start, end);
+                    const length = span.x1 - span.x0 + 1;
+                    if (stroke.erase) ctx.clearRect(span.x0, span.y, length, 1);
+                    else ctx.fillRect(span.x0, span.y, length, 1);
+                }
+            }
+            requestDraw();
+        };
+
+        const finishMarkStroke = () => {
+            const stroke = markStrokeRef.current;
+            if (!stroke) return;
+            markStrokeRef.current = null;
+            const layer = markLayerRef.current;
+            if (stroke.changed && layer?.mask)
+                queueMarkCommit(areaFromMask(layer.mask, layer.canvas.width, layer.canvas.height));
+        };
+
         // Rasterizes the draft box: canvas-measured word wrap at the draft
         // width, hardened to the exact tool color, drawn at the box origin.
-        const commitTextDraft = () => {
-            const draft = textDraftRef.current;
-            setTextDraft(null);
+        const commitTextDraft = (draft = textDraftRef.current, fontReady = false) => {
+            if (isTouchUpLocked?.()) {
+                // The text would be refused: keep its draft, unless a newer one is open.
+                setTextDraft((open) => open ?? draft);
+                return;
+            }
+            if (!fontReady) {
+                textDraftRef.current = null;
+                setTextDraft(null);
+            }
             if (!draft || !draft.text.trim()) return;
             const rgb = parseHexColor(touchUpColor ?? '#000000');
             if (!rgb) return;
@@ -1139,7 +1735,28 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
 
             const fontSize = touchUpFontSize;
             const lineHeight = Math.round(fontSize * TEXT_DRAFT_LINE_HEIGHT);
-            const font = `bold ${fontSize}px sans-serif`;
+            const font = canvasFont(touchUpTextStyle, fontSize);
+            // A canvas draws with a fallback while a font loads, so wait the moment it takes.
+            if (!fontReady && !document.fonts.check(font, draft.text)) {
+                const image = externalImageGenerationRef.current;
+                // Counted as an edit on its way to history, so 3D, Save and Undo wait for it too.
+                pendingTouchUpCommitsRef.current += 1;
+                const place = () => {
+                    try {
+                        if (image === externalImageGenerationRef.current)
+                            commitTextDraft(draft, true);
+                    } finally {
+                        pendingTouchUpCommitsRef.current -= 1;
+                    }
+                };
+                // Placed as soon as the font is there, also while older strokes are being saved:
+                // strokes drawn after that belong on top of it.
+                touchUpCommitChainRef.current = Promise.allSettled([
+                    touchUpCommitChainRef.current,
+                    document.fonts.load(font, draft.text).then(place, place),
+                ]).then(() => {});
+                return;
+            }
             const scratch = document.createElement('canvas');
             const measureCtx = scratch.getContext('2d');
             if (!measureCtx) return;
@@ -1155,10 +1772,12 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             if (!sctx) return;
             // Resizing the canvas reset the context state — set font again.
             sctx.font = font;
-            sctx.textBaseline = 'top';
-            const baselinePad = Math.round((lineHeight - fontSize) / 2);
+            // Centered in its line by the font's own height, like the draft box shows it.
+            const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } =
+                sctx.measureText('x');
+            const baseline = Math.round((lineHeight - ascent - descent) / 2 + ascent);
             lines.forEach((line, index) => {
-                if (line) sctx.fillText(line, 1, 1 + index * lineHeight + baselinePad);
+                if (line) sctx.fillText(line, 1, 1 + index * lineHeight + baseline);
             });
             // Harden anti-aliased glyph edges to the exact target color so
             // text does not leak blended colors into the palette.
@@ -1172,12 +1791,13 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 ctx.drawImage(scratch, draft.x - 1, draft.y - 1);
             }
             requestDraw();
-            queueTouchUpCommit({
+            queueTouchUpCommit('text', {
                 text: draft.text,
                 size: fontSize,
                 color: touchUpColor ?? '#000000',
                 x: draft.x,
                 y: draft.y,
+                ...touchUpTextStyle,
             });
         };
         commitTextDraftRef.current = commitTextDraft;
@@ -1221,14 +1841,14 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             if (!draft || e.button !== 0) return;
             e.preventDefault();
             e.stopPropagation();
-            const startClientX = e.clientX;
-            const startClientY = e.clientY;
+            const { pointerId, clientX: startClientX, clientY: startClientY } = e;
             const start = { x: draft.x, y: draft.y, width: draft.width };
             const original = originalCanvasRef.current;
             const iw = original?.width ?? draft.width;
             const ih = original?.height ?? 0;
 
             const onMove = (ev: PointerEvent) => {
+                if (ev.pointerId !== pointerId) return;
                 const layout = computeImageLayout();
                 if (!layout) return;
                 const scale = layout.baseScale * (zoomRef.current || 1);
@@ -1254,31 +1874,151 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     };
                 });
             };
-            const onUp = () => {
+            const onUp = (ev: PointerEvent) => {
+                if (ev.pointerId !== pointerId) return;
                 window.removeEventListener('pointermove', onMove);
                 window.removeEventListener('pointerup', onUp);
+                window.removeEventListener('pointercancel', onUp);
             };
             window.addEventListener('pointermove', onMove);
             window.addEventListener('pointerup', onUp);
+            window.addEventListener('pointercancel', onUp);
         };
 
-        const onTouchUpPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-            const tool = touchUpTool;
-            if (!tool || !touchUpActive || e.button !== 0) return;
+        // The measured line, between pixel corners. It belongs to one image size.
+        const [measured, setMeasured] = useState<{
+            start: MeasurePoint;
+            end: MeasurePoint;
+            width: number;
+            height: number;
+        } | null>(null);
+        const measurePointerRef = useRef<number | null>(null);
+        if (measured && !measuring) setMeasured(null);
+        const measurePoint = (e: ToolPress): MeasurePoint | null => {
             const original = originalCanvasRef.current;
+            const point = clientToImagePixel(e.clientX, e.clientY, Math.round);
+            return original && point
+                ? {
+                      x: clamp(point.x, 0, original.width),
+                      y: clamp(point.y, 0, original.height),
+                  }
+                : null;
+        };
+        const measureTo = (e: ToolPress) => {
+            const point = measurePoint(e);
+            if (!point) return;
+            setMeasured((shown) => {
+                if (!shown) return shown;
+                const end = e.shiftKey ? straightEnd(shown.start, point) : point;
+                return end.x === shown.end.x && end.y === shown.end.y ? shown : { ...shown, end };
+            });
+        };
+
+        /**
+         * A finger on the image that has not used the tool yet. It draws once it moves, and fills,
+         * picks or places text when lifted, so that a second finger can still make it a zoom.
+         */
+        const pressingFingerRef = useRef<ToolPress | null>(null);
+        const isToolDragging = () => strokePointer() !== null || measurePointerRef.current !== null;
+        const pressTool = (press: ToolPress) => {
+            applyTouchUpTool(press);
+            pickSwatchAt(press);
+        };
+        const onToolPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+            if (e.button !== 0 || panKey || !(touchUpActive || swatchPickActive)) return;
+            const { pointerId, clientX, clientY, shiftKey } = e;
+            const press = { pointerId, clientX, clientY, shiftKey };
+            const point = clientToImagePixel(clientX, clientY);
+            if (touchUpTool === 'measure' || (point && isInsideImage(point.x, point.y)))
+                e.preventDefault();
+            if (e.pointerType !== 'touch') {
+                // A palm often lands before the pen.
+                pressingFingerRef.current = null;
+                pressTool(press);
+            }
+            // Without another finger on the screen, one still waiting was lifted unseen.
+            else if (!isToolDragging() && (e.isPrimary || !pressingFingerRef.current))
+                pressingFingerRef.current = press;
+        };
+        const onToolPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+            const press = pressingFingerRef.current;
+            if (press?.pointerId === e.pointerId) {
+                const draws =
+                    touchUpActive && !['fill', 'picker', 'text'].includes(touchUpTool ?? '');
+                const { clientX, clientY } = e;
+                if (!draws) pressingFingerRef.current = { ...press, clientX, clientY };
+                else if (
+                    Math.hypot(clientX - press.clientX, clientY - press.clientY) > FINGER_SLOP
+                ) {
+                    pressingFingerRef.current = null;
+                    pressTool(press);
+                }
+            }
+            onTouchUpPointerMove(e);
+        };
+        const onToolPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+            const press = pressingFingerRef.current;
+            if (press?.pointerId === e.pointerId) {
+                pressingFingerRef.current = null;
+                pressTool(press);
+                // A stroke too short to have begun yet.
+                onTouchUpPointerMove(e);
+            }
+            onTouchUpPointerEnd(e);
+        };
+        const onToolPointerCancel = (e: React.PointerEvent<HTMLDivElement>) => {
+            if (pressingFingerRef.current?.pointerId === e.pointerId)
+                pressingFingerRef.current = null;
+            onTouchUpPointerEnd(e);
+        };
+
+        const applyTouchUpTool = (e: ToolPress) => {
+            const tool = touchUpTool;
+            const container = previewContainerRef.current;
+            if (!tool || !touchUpActive || !container || isTouchUpLocked?.()) return;
+            // A second finger waits for the first one's stroke to end. The same pointer can only
+            // press again after a release that went unseen.
+            if (strokePointer() === e.pointerId) finishStroke();
+            else if (strokePointer() !== null) return;
+            lastTouchUpFailedRef.current = false;
+            const original = originalCanvasRef.current;
+            if (tool === 'measure') {
+                // A press beside the image starts at its edge.
+                const start = measurePoint(e);
+                if (!start || !original || measurePointerRef.current !== null) return;
+                container.setPointerCapture(e.pointerId);
+                measurePointerRef.current = e.pointerId;
+                setMeasured({ start, end: start, width: original.width, height: original.height });
+                return;
+            }
             const octx = original?.getContext('2d');
             if (!original || !octx) return;
             const pt = clientToImagePixel(e.clientX, e.clientY);
             if (!pt || !isInsideImage(pt.x, pt.y)) return;
 
-            e.preventDefault();
+            if (tool === 'mark') {
+                if (!markLayerRef.current) return;
+                const stroke: MarkStroke = {
+                    pointerId: e.pointerId,
+                    lastPoint: { x: pt.x, y: pt.y },
+                    spans: brushSpans(touchUpBrushSize ?? 1),
+                    erase: markErase,
+                    changed: false,
+                };
+                markStrokeRef.current = stroke;
+                stampMarks(stroke, [[pt.x, pt.y]]);
+                container.setPointerCapture(e.pointerId);
+                return;
+            }
 
             if (tool === 'brush' || tool === 'eraser') {
                 const rgb = tool === 'eraser' ? null : parseHexColor(touchUpColor ?? '#000000');
                 if (tool === 'brush' && !rgb) return;
                 // One readback per stroke: every stamp afterwards works on this
                 // CPU buffer and is blitted back with putImageData.
+                const from = e.shiftKey ? lineStart() : null;
                 const stroke: ActiveTouchStroke = {
+                    tool,
                     pointerId: e.pointerId,
                     lastPoint: { x: pt.x, y: pt.y },
                     spans: brushSpans(touchUpBrushSize ?? 1),
@@ -1287,10 +2027,12 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     changed: false,
                     dirty: null,
                 };
-                stampStrokePoint(stroke, pt.x, pt.y);
+                const points = strokeLinePoints(from?.x ?? pt.x, from?.y ?? pt.y, pt.x, pt.y);
+                for (const [x, y] of points) stampStrokePoint(stroke, x, y);
                 blitStrokeDirty(stroke);
                 activeTouchStrokeRef.current = stroke;
-                e.currentTarget.setPointerCapture(e.pointerId);
+                updateLineGuide(null);
+                container.setPointerCapture(e.pointerId);
                 return;
             }
 
@@ -1304,12 +2046,13 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 const rgb = parseHexColor(touchUpColor ?? '#000000');
                 if (!rgb) return;
                 const surface = octx.getImageData(0, 0, original.width, original.height);
-                if (!floodFill(surface, pt.x, pt.y, [rgb[0], rgb[1], rgb[2], 255])) return;
+                const fill: [number, number, number, number] = [rgb[0], rgb[1], rgb[2], 255];
+                if (!floodFill(surface, pt.x, pt.y, fill, touchUpFillTolerance)) return;
                 octx.putImageData(surface, 0, 0);
                 const pctx = editPreview()?.getContext('2d');
                 if (pctx) pctx.putImageData(surface, 0, 0);
                 requestDraw();
-                queueTouchUpCommit();
+                queueTouchUpCommit('fill');
                 return;
             }
 
@@ -1332,6 +2075,19 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         };
 
         const onTouchUpPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+            const { pointerType, clientX, clientY } = e;
+            hoverPointRef.current = pointerType === 'touch' ? null : { clientX, clientY };
+            if (measurePointerRef.current === e.pointerId) return measureTo(e);
+            const marks = markStrokeRef.current;
+            if (marks && marks.pointerId === e.pointerId) {
+                e.preventDefault();
+                const pt = clientToImagePixel(e.clientX, e.clientY);
+                if (!pt) return;
+                const { x, y } = marks.lastPoint;
+                stampMarks(marks, strokeLinePoints(x, y, pt.x, pt.y));
+                marks.lastPoint = { x: pt.x, y: pt.y };
+                return;
+            }
             const stroke = activeTouchStrokeRef.current;
             if (!stroke || stroke.pointerId !== e.pointerId) return;
             e.preventDefault();
@@ -1348,17 +2104,69 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             blitStrokeDirty(stroke);
         };
 
-        const finishTouchUpStroke = (e: React.PointerEvent<HTMLDivElement>) => {
+        /** Ends the stroke being drawn, if any, and saves what it changed. */
+        const finishStroke = () => {
+            finishMarkStroke();
             const stroke = activeTouchStrokeRef.current;
-            if (!stroke || stroke.pointerId !== e.pointerId) return;
-
+            if (!stroke) return;
             activeTouchStrokeRef.current = null;
-            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-                e.currentTarget.releasePointerCapture(e.pointerId);
-            }
             blitStrokeDirty(stroke);
-            if (stroke.changed) queueTouchUpCommit();
+            const { width: w, height: h } = stroke.buffer;
+            if (stroke.lastPoint) strokeEndRef.current = { ...stroke.lastPoint, w, h };
+            if (stroke.changed) queueTouchUpCommit(stroke.tool);
         };
+        finishStrokeRef.current = finishStroke;
+        /** The pointer drawing the current stroke. */
+        const strokePointer = () =>
+            (activeTouchStrokeRef.current ?? markStrokeRef.current)?.pointerId ?? null;
+        const onTouchUpPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+            if (measurePointerRef.current === e.pointerId) measurePointerRef.current = null;
+            if (strokePointer() !== e.pointerId) return;
+            if (e.currentTarget.hasPointerCapture(e.pointerId))
+                e.currentTarget.releasePointerCapture(e.pointerId);
+            finishStroke();
+        };
+
+        /** The last stroke's end, unless the image has changed its size since. */
+        const lineStart = () => {
+            const end = strokeEndRef.current;
+            const image = originalCanvasRef.current;
+            return end && end.w === image?.width && end.h === image.height ? end : null;
+        };
+
+        // The line Shift+click would draw, from the last stroke's end to the pointer.
+        const updateLineGuide = (at: { clientX: number; clientY: number } | null) => {
+            const el = lineGuideRef.current;
+            if (!el) return;
+            const from = at && !activeTouchStrokeRef.current ? lineStart() : null;
+            const to = at && clientToImagePixel(at.clientX, at.clientY);
+            const layout = computeImageLayout();
+            if (!from || !to || !layout || !isInsideImage(to.x, to.y)) {
+                el.style.display = 'none';
+                return;
+            }
+            const [dx, dy] = [(to.x - from.x) * to.scale, (to.y - from.y) * to.scale];
+            el.style.display = 'block';
+            el.style.left = `${(from.x + 0.5) * to.scale + offsetRef.current.x + layout.dx}px`;
+            el.style.top = `${(from.y + 0.5) * to.scale + offsetRef.current.y + layout.dy}px`;
+            el.style.width = `${Math.hypot(dx, dy)}px`;
+            el.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+        };
+        const updateLineGuideRef = useRef(updateLineGuide);
+        updateLineGuideRef.current = updateLineGuide;
+        useEffect(() => {
+            if (!showBrushOutline) return;
+            const onShift = (e: KeyboardEvent) => {
+                if (e.key !== 'Shift') return;
+                updateLineGuideRef.current(e.type === 'keydown' ? linePointerRef.current : null);
+            };
+            window.addEventListener('keydown', onShift);
+            window.addEventListener('keyup', onShift);
+            return () => {
+                window.removeEventListener('keydown', onShift);
+                window.removeEventListener('keyup', onShift);
+            };
+        }, [showBrushOutline]);
 
         // Size-accurate hover outline for brush/eraser, updated via direct DOM
         // writes on pointermove to avoid re-rendering per pointer event.
@@ -1380,19 +2188,29 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             el.style.width = `${size * pt.scale}px`;
             el.style.height = `${size * pt.scale}px`;
         };
+        // A new size, tool or zoom changes the outline under a pointer that stays put.
+        const hoverPointRef = useRef<{ clientX: number; clientY: number } | null>(null);
+        useEffect(() => {
+            const at = hoverPointRef.current;
+            if (!showBrushOutline || !at || !previewContainerRef.current?.matches(':hover')) return;
+            updateBrushOutline(at.clientX, at.clientY);
+        });
 
         const hideBrushOutline = () => {
             const el = brushOutlineRef.current;
             if (el) el.style.display = 'none';
+            linePointerRef.current = null;
+            updateLineGuide(null);
         };
 
         const startPan = (e: React.MouseEvent) => {
             // prevent browser's native drag behavior when dragging quickly
             e.preventDefault();
-            if (e.button === 0 && (touchUpActive || swatchPickActive)) {
+            if (e.button === 0 && !panKey && (touchUpActive || swatchPickActive)) {
                 return;
             }
-            // Middle-drag always pans, so the view stays movable with a tool active.
+            // Middle-drag, or a drag with Space held, always pans, so the view stays movable
+            // with a tool active.
             if (e.button !== 0 && e.button !== 1) return;
             panningRef.current = true;
             panStartXRef.current = e.clientX;
@@ -1409,8 +2227,6 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     y: panStartOffsetRef.current.y + dy,
                 };
                 drawToCanvas();
-                // Keep the text draft box glued to the image while panning.
-                syncTextDraftGeometryRef.current();
             };
             const onUp = () => {
                 panningRef.current = false;
@@ -1422,136 +2238,10 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             window.addEventListener('mouseup', onUp);
         };
 
-        const selectionRafRef = useRef<number | null>(null);
-        const pendingSelectionRef = useRef<null | { x: number; y: number; w: number; h: number }>(
-            null
-        );
-        const scheduleSelection = (next: { x: number; y: number; w: number; h: number }) => {
-            pendingSelectionRef.current = next;
-            if (selectionRafRef.current !== null) return;
-            selectionRafRef.current = requestAnimationFrame(() => {
-                selectionRafRef.current = null;
-                if (pendingSelectionRef.current) {
-                    setSelection(pendingSelectionRef.current);
-                    pendingSelectionRef.current = null;
-                }
-            });
+        const changeSelection = (next: CropRect) => {
+            cropBaseRef.current = next;
+            setSelection(next);
         };
-        const flushPendingSelection = () => {
-            if (selectionRafRef.current !== null) {
-                cancelAnimationFrame(selectionRafRef.current);
-                selectionRafRef.current = null;
-            }
-            if (pendingSelectionRef.current) {
-                setSelection(pendingSelectionRef.current);
-                pendingSelectionRef.current = null;
-            }
-        };
-
-        // Pointer interactions for crop selection
-        const onSelectionPointerDown = (e: React.MouseEvent) => {
-            // only handle left button
-            // prevent native drag (images/anchors) and text selection
-            e.preventDefault();
-            if (e.button !== 0) return;
-            const target = e.target as HTMLElement;
-            const handle = target.dataset.handle;
-            const rect = previewContainerRef.current?.getBoundingClientRect();
-            if (!rect) return;
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
-            const sel = selectionRef.current;
-            if (!sel) return;
-            if (handle) {
-                // start resize
-                draggingRef.current = {
-                    type: 'resize',
-                    handle,
-                    startX: x,
-                    startY: y,
-                    orig: { ...sel },
-                };
-            } else {
-                // inside selection -> move
-                draggingRef.current = {
-                    type: 'move',
-                    startX: x,
-                    startY: y,
-                    orig: { ...sel },
-                };
-            }
-
-            const onMove = (ev: MouseEvent) => {
-                const r = previewContainerRef.current?.getBoundingClientRect();
-                if (!r) return;
-                const mx = ev.clientX - r.left;
-                const my = ev.clientY - r.top;
-                const drag = draggingRef.current;
-                if (!drag) return;
-                const minSize = 20;
-                if (drag.type === 'move') {
-                    const dx = mx - drag.startX;
-                    const dy = my - drag.startY;
-                    const nx = drag.orig.x + dx;
-                    const ny = drag.orig.y + dy;
-                    // clamp within container
-                    const cw = r.width;
-                    const ch = r.height;
-                    const clampedX = Math.max(0, Math.min(cw - drag.orig.w, nx));
-                    const clampedY = Math.max(0, Math.min(ch - drag.orig.h, ny));
-                    scheduleSelection({
-                        x: clampedX,
-                        y: clampedY,
-                        w: drag.orig.w,
-                        h: drag.orig.h,
-                    });
-                } else if (drag.type === 'resize') {
-                    const handle = drag.handle || '';
-                    const { x: ox, y: oy, w: ow, h: oh } = drag.orig;
-                    let nx = ox;
-                    let ny = oy;
-                    let nw = ow;
-                    let nh = oh;
-                    const cx = mx;
-                    const cy = my;
-                    // handle resize logic for corners/sides
-                    if (handle.includes('n')) {
-                        const newY = Math.min(oy + oh - minSize, cy);
-                        nh = oy + oh - newY;
-                        ny = newY;
-                    }
-                    if (handle.includes('s')) {
-                        nh = Math.max(minSize, cy - oy);
-                    }
-                    if (handle.includes('w')) {
-                        const newX = Math.min(ox + ow - minSize, cx);
-                        nw = ox + ow - newX;
-                        nx = newX;
-                    }
-                    if (handle.includes('e')) {
-                        nw = Math.max(minSize, cx - ox);
-                    }
-                    // clamp to container
-                    const cw = r.width;
-                    const ch = r.height;
-                    nx = Math.max(0, Math.min(nx, cw - 1));
-                    ny = Math.max(0, Math.min(ny, ch - 1));
-                    nw = Math.max(minSize, Math.min(nw, cw - nx));
-                    nh = Math.max(minSize, Math.min(nh, ch - ny));
-                    scheduleSelection({ x: nx, y: ny, w: nw, h: nh });
-                }
-            };
-
-            const onUp = () => {
-                draggingRef.current = null;
-                flushPendingSelection();
-                window.removeEventListener('mousemove', onMove);
-                window.removeEventListener('mouseup', onUp);
-            };
-            window.addEventListener('mousemove', onMove);
-            window.addEventListener('mouseup', onUp);
-        };
-
         useEffect(() => {
             const container = previewContainerRef.current;
             if (!container) return;
@@ -1567,11 +2257,17 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             container.addEventListener('wheel', wrapper as EventListener, {
                 passive: false,
             });
+            const onTouch = (ev: TouchEvent) => onTouchGestureRef.current(ev);
+            const touchEvents = ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const;
+            for (const type of touchEvents) {
+                container.addEventListener(type, onTouch, { passive: false });
+            }
 
             return () => {
                 ro.disconnect();
                 window.removeEventListener('resize', requestDraw);
                 container.removeEventListener('wheel', wrapper as EventListener);
+                for (const type of touchEvents) container.removeEventListener(type, onTouch);
             };
         }, [requestDraw]);
 
@@ -1581,6 +2277,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             requestDraw();
         }, [workerPreview, previewSig, invalidatePreview, requestDraw]);
 
+        useEffect(() => requestDraw(), [pixelGrid, phone, measuring, requestDraw]);
+
         useEffect(() => {
             mountedRef.current = true;
             return () => {
@@ -1588,6 +2286,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 releaseTouchUpSnapshot();
                 externalImageGenerationRef.current += 1;
                 activeTouchStrokeRef.current = null;
+                markStrokeRef.current = null;
                 originalCanvasRef.current = null;
                 if (drawRafRef.current !== null) {
                     cancelAnimationFrame(drawRafRef.current);
@@ -1595,66 +2294,118 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     // remount; a stale id here permanently gates scheduling.
                     drawRafRef.current = null;
                 }
-                if (selectionRafRef.current !== null) {
-                    cancelAnimationFrame(selectionRafRef.current);
-                    selectionRafRef.current = null;
-                }
             };
         }, [releaseTouchUpSnapshot]);
 
-        const mapCropSelectionToPixels = (
-            sel: { x: number; y: number; w: number; h: number },
-            iw: number,
-            ih: number,
-            userZoom: number
-        ) => {
-            const layout = computeImageLayout();
-            if (!layout) return null;
-            const scale = layout.baseScale * userZoom;
-            const sx = clamp((sel.x - (offsetRef.current.x + layout.dx)) / scale, 0, iw);
-            const sy = clamp((sel.y - (offsetRef.current.y + layout.dy)) / scale, 0, ih);
-            const sw = Math.max(1, Math.min(iw - sx, sel.w / scale));
-            const sh = Math.max(1, Math.min(ih - sy, sel.h / scale));
-            return {
-                sx,
-                sy,
-                sw,
-                sh,
-                outW: Math.max(1, Math.round(sw)),
-                outH: Math.max(1, Math.round(sh)),
+        // Comparing with the opened image. The original is decoded on the first press only, and kept
+        // while this view is open and history still starts from it.
+        const originalSrc = originalImage?.src ?? null;
+        const loadedOriginalRef = useRef<{
+            src: string;
+            canvas: Promise<HTMLCanvasElement | null>;
+        } | null>(null);
+        const originalImageRef = useRef(originalImage);
+        originalImageRef.current = originalImage;
+        const releaseLoadedOriginal = useCallback(() => {
+            const loaded = loadedOriginalRef.current;
+            loadedOriginalRef.current = null;
+            void loaded?.canvas.then((canvas) => {
+                if (canvas) canvas.width = canvas.height = 1;
+            });
+        }, []);
+        useEffect(() => releaseLoadedOriginal, [originalSrc, releaseLoadedOriginal]);
+        const showsOriginal = comparing || compareSplit;
+        useEffect(() => {
+            // The original is placed over the image on screen, once that has loaded.
+            if (!showsOriginal || (imageSrc && !imageCanvas)) return;
+            let cancelled = false;
+            const show = (canvas: HTMLCanvasElement) => {
+                const current = originalCanvasRef.current ?? committedCanvasRef.current;
+                if (!current) return;
+                compareRef.current = {
+                    canvas,
+                    placement: originalPlacement(
+                        canvas,
+                        current,
+                        originalImageRef.current?.steps ?? []
+                    ),
+                };
+                requestDraw();
             };
-        };
+            const wanted = originalImageRef.current;
+            const committed = committedCanvasRef.current;
+            if (!wanted || wanted.src === imageSrc) {
+                // Only live adjustments differ: the committed pixels are the original.
+                if (committed) show(committed);
+            } else {
+                // A press shorter than the decode still keeps its result for the next one.
+                if (loadedOriginalRef.current?.src !== wanted.src) {
+                    loadedOriginalRef.current = {
+                        src: wanted.src,
+                        canvas: loadImageCanvas(wanted.src, undefined, wanted.file).catch(
+                            (error: unknown) => {
+                                console.warn('Original image could not be shown', error);
+                                return null;
+                            }
+                        ),
+                    };
+                }
+                void loadedOriginalRef.current.canvas.then((canvas) => {
+                    if (canvas && !cancelled) show(canvas);
+                });
+            }
+            return () => {
+                cancelled = true;
+                compareRef.current = null;
+                requestDraw();
+            };
+        }, [showsOriginal, imageSrc, imageCanvas, originalSrc, requestDraw]);
+        // Between the original alone and the divider, which only change how it is drawn.
+        useEffect(() => requestDraw(), [comparing, compareSplit, requestDraw]);
+        // The button goes away with nothing left to compare, which ends a press still held.
+        const canCompare = originalSrc !== null || workerPreview;
+        if (comparing && (!canCompare || isCropMode)) setComparing(false);
+        // The divider is a mode of its own, like Crop: a tool that uses the canvas closes it.
+        if (compareSplit && (!canCompare || isCropMode || touchUpTool || swatchPick))
+            setCompareSplit(false);
+
+        const zoomToScale = (scale: number) => zoomFromCenter(scale / view.scale);
 
         useImperativeHandle(ref, () => ({
-            redraw: () => drawToCanvas(),
-            redrawAsync: async (): Promise<void> => {
-                drawToCanvas();
-                await nextAnimationFrame();
+            fitView,
+            zoomBy: zoomFromCenter,
+            zoomTo: zoomToScale,
+            closeCompareDivider: () => {
+                setCompareSplit(false);
+                return compareSplit;
             },
-            waitForNextDraw: (): Promise<void> => {
-                return new Promise((resolve) => {
-                    drawWaitersRef.current.push(resolve);
-                });
+            redraw: () => drawToCanvas(),
+            forgetLastStroke: () => {
+                strokeEndRef.current = null;
+            },
+            trimCropSelection: () => {
+                const source = originalCanvasRef.current;
+                if (!source || !hasCurrentImagePixels()) return;
+                const image = source
+                    .getContext('2d')
+                    ?.getImageData(0, 0, source.width, source.height);
+                if (!image) return;
+                const { minX, minY, boxW, boxH } = opaqueBounds(image);
+                const box = { x: minX, y: minY, width: boxW, height: boxH };
+                cropBaseRef.current = box;
+                setSelection(box);
             },
             exportCroppedImage: async () => {
                 if (!hasCurrentImagePixels()) return null;
                 const img = originalCanvasRef.current;
                 const sel = selectionRef.current;
                 if (!img || !sel) return null;
-                const crop = mapCropSelectionToPixels(
-                    sel,
-                    img.width,
-                    img.height,
-                    zoomRef.current || 1
-                );
-                if (!crop) return null;
                 // Whole pixels only, copied exactly, so a project can replay the crop.
-                // The size shown while selecting; the origin moves in when it would overhang.
-                const width = Math.min(img.width, crop.outW);
-                const height = Math.min(img.height, crop.outH);
+                const width = Math.min(img.width, sel.width);
+                const height = Math.min(img.height, sel.height);
                 const rect = {
-                    x: Math.min(img.width - width, Math.max(0, Math.round(crop.sx))),
-                    y: Math.min(img.height - height, Math.max(0, Math.round(crop.sy))),
+                    x: Math.min(img.width - width, sel.x),
+                    y: Math.min(img.height - height, sel.y),
                     width,
                     height,
                 };
@@ -1694,8 +2445,22 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             },
             // A stroke still being drawn has already changed the live pixels.
             hasPendingTouchUps: () =>
-                pendingTouchUpCommitsRef.current > 0 || !!activeTouchStrokeRef.current,
+                pendingTouchUpCommitsRef.current > 0 ||
+                !!activeTouchStrokeRef.current ||
+                !!markStrokeRef.current,
             settleTouchUps: () => touchUpCommitChainRef.current,
+            lastTouchUpFailed: () => lastTouchUpFailedRef.current,
+            finishTouchUps: () => {
+                finishStroke();
+                if (textDraftRef.current) commitTextDraft();
+            },
+            dropUnsavedTouchUps: () => rollbackUnsavedTouchUpsRef.current(),
+            clearImportantArea: () => {
+                markStrokeRef.current = null;
+                markLayerRef.current = imageCanvas && createMarkLayer(null, imageCanvas);
+                requestDraw();
+                queueMarkCommit(null);
+            },
             readImageData: (): ImageData | null => {
                 if (!hasCurrentImagePixels()) return null;
                 const source = originalCanvasRef.current ?? committedCanvasRef.current;
@@ -1759,52 +2524,91 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
               ? swatchView.caption
               : swatchPickActive
                 ? (swatchPick?.hint ?? null)
-                : (toolPreview?.caption ?? colorPreview?.caption ?? null);
+                : toolPreview
+                  ? null
+                  : (colorPreview?.caption ?? null);
+
+        // Up to two decimals, without trailing zeros: 100 × 83.5 mm.
+        const millimeters = (value: number) => {
+            const digits = [0, 1].find((d) => Math.abs(value - Number(value.toFixed(d))) < 5e-3);
+            return formatFixed(value, digits ?? 2, i18n.resolvedLanguage);
+        };
+        const measuredLabel = (start: MeasurePoint, end: MeasurePoint) => {
+            const pixels = Math.hypot(end.x - start.x, end.y - start.y);
+            return t('canvasPreview.measuredLength', {
+                millimeters: millimeters(pixels * pixelSizeMm),
+                pixels: formatFixed(
+                    pixels,
+                    Number.isInteger(pixels) ? 0 : 1,
+                    i18n.resolvedLanguage
+                ),
+            });
+        };
+        const cropImage = originalCanvasRef.current ?? committedCanvasRef.current;
+        /** A press on the image leaves a size field, so the tool and Undo keys work again. */
+        const leaveField = (e: React.PointerEvent) => {
+            const field = document.activeElement;
+            if (!(field instanceof HTMLInputElement) || field === e.target) return;
+            if (field.closest('[role="dialog"]')) return;
+            field.blur();
+        };
+
+        const leaveImage = () => {
+            if (showBrushOutline) hideBrushOutline();
+            else if (swatchPickActive) hidePickLabel();
+            pointerRef.current = null;
+            updatePixelInfo();
+        };
 
         return (
             <div
                 ref={previewContainerRef}
-                className="w-full h-full relative overflow-hidden bg-background"
+                className={cn(
+                    '@container w-full h-full relative overflow-hidden bg-canvas',
+                    panKey &&
+                        'cursor-grab active:cursor-grabbing [&_.crop-overlay_*]:cursor-[inherit]!'
+                )}
                 data-testid="canvas-preview"
                 data-swatch-pick={swatchPickActive ? 'on' : undefined}
                 onPointerDown={(e) => {
-                    onTouchUpPointerDown(e);
-                    onSwatchPickPointerDown(e);
+                    leaveField(e);
+                    onToolPointerDown(e);
                 }}
                 onPointerMove={(e) => {
-                    onTouchUpPointerMove(e);
-                    if (showBrushOutline) updateBrushOutline(e.clientX, e.clientY);
+                    onToolPointerMove(e);
+                    if (showBrushOutline) {
+                        updateBrushOutline(e.clientX, e.clientY);
+                        linePointerRef.current = { clientX: e.clientX, clientY: e.clientY };
+                        updateLineGuide(e.shiftKey ? linePointerRef.current : null);
+                    }
                     if (swatchPickActive) updatePickLabel(e.clientX, e.clientY);
+                    if (e.pointerType === 'touch') return;
+                    pointerRef.current = { x: e.clientX, y: e.clientY };
+                    updatePixelInfo();
                 }}
-                onPointerUp={finishTouchUpStroke}
-                onPointerCancel={finishTouchUpStroke}
-                onPointerLeave={
-                    showBrushOutline
-                        ? hideBrushOutline
-                        : swatchPickActive
-                          ? hidePickLabel
-                          : undefined
-                }
+                onPointerUp={onToolPointerUp}
+                onPointerCancel={onToolPointerCancel}
+                onPointerLeave={leaveImage}
                 onMouseDown={startPan}
                 onDragStart={(e) => e.preventDefault()}
                 style={{
-                    ...(showCheckerboard
-                        ? {
-                              background:
-                                  'repeating-conic-gradient(rgba(255,255,255,0.1) 0% 25%, rgba(0,0,0,0.1) 0% 50%) 50% / 16px 16px',
-                          }
-                        : null),
+                    background: BACKGROUNDS[background],
                     ...(touchUpActive
                         ? {
-                              cursor: touchUpTool === 'text' ? 'text' : 'crosshair',
+                              cursor: panKey
+                                  ? undefined
+                                  : touchUpTool === 'text'
+                                    ? 'text'
+                                    : 'crosshair',
                               touchAction: 'none',
                           }
                         : swatchPickActive
-                          ? { cursor: 'crosshair', touchAction: 'none' }
+                          ? { cursor: panKey ? undefined : 'crosshair', touchAction: 'none' }
                           : null),
                 }}
             >
                 <canvas ref={canvasRef} style={{ imageRendering: 'pixelated' }} />
+                {imageLoaded && histogram}
                 {overlayShown ? (
                     <SwatchCanvasOverlay
                         caption={overlayCaption}
@@ -1850,9 +2654,49 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 {showBrushOutline ? (
                     <div
                         ref={brushOutlineRef}
-                        className="absolute pointer-events-none rounded-full border border-white mix-blend-difference"
+                        className="absolute pointer-events-none"
                         style={{ display: 'none' }}
+                        data-testid="touchup-brush-outline"
                         aria-hidden
+                    >
+                        {/* The exact pixels, in black and white so it shows on every color. */}
+                        <svg
+                            viewBox={`0 0 ${touchUpBrushSize ?? 1} ${touchUpBrushSize ?? 1}`}
+                            className="block size-full overflow-visible fill-none"
+                        >
+                            {['stroke-black stroke-3', 'stroke-white stroke-1'].map((stroke) => (
+                                <path
+                                    key={stroke}
+                                    d={brushOutlinePath(touchUpBrushSize ?? 1)}
+                                    vectorEffect="non-scaling-stroke"
+                                    className={stroke}
+                                />
+                            ))}
+                        </svg>
+                    </div>
+                ) : null}
+                {showBrushOutline ? (
+                    <div
+                        ref={lineGuideRef}
+                        className="absolute pointer-events-none h-px origin-left bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.55)]"
+                        style={{ display: 'none' }}
+                        data-testid="touchup-line-guide"
+                        aria-hidden
+                    />
+                ) : null}
+                {touchUpActive &&
+                measured &&
+                measured.width === originalCanvasRef.current?.width &&
+                measured.height === originalCanvasRef.current?.height ? (
+                    <CanvasMeasure
+                        start={measured.start}
+                        end={measured.end}
+                        view={cropView}
+                        canvasSize={{
+                            width: previewContainerRef.current?.clientWidth ?? 0,
+                            height: previewContainerRef.current?.clientHeight ?? 0,
+                        }}
+                        label={measuredLabel(measured.start, measured.end)}
                     />
                 ) : null}
                 {touchUpActive && touchUpTool === 'text' && textDraft ? (
@@ -1878,7 +2722,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                                 title={t('canvasPreview.applyTextCtrlEnter')}
                                 aria-label={t('canvasPreview.applyText')}
                                 data-testid="touchup-text-apply"
-                                onClick={commitTextDraft}
+                                onClick={() => commitTextDraft()}
                                 className="h-6 w-6 flex items-center justify-center rounded cursor-pointer text-primary hover:bg-accent"
                             >
                                 <Check className="w-3.5 h-3.5" />
@@ -1914,8 +2758,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                             className="block w-full resize-none overflow-hidden bg-transparent outline-none border border-dashed border-white/80 mix-blend-normal placeholder:text-white/40"
                             style={{
                                 color: touchUpColor,
-                                fontFamily: 'sans-serif',
-                                fontWeight: 700,
+                                fontFamily: TEXT_FONTS[touchUpTextStyle.font],
+                                fontWeight: touchUpTextStyle.bold ? 700 : 400,
                                 lineHeight: TEXT_DRAFT_LINE_HEIGHT,
                                 padding: 0,
                                 whiteSpace: 'pre-wrap',
@@ -1931,112 +2775,131 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                         />
                     </div>
                 ) : null}
-                {/* Image size (and crop size while cropping); hidden while a preview caption
-                shows, which would sit over it on a phone. */}
+                {compareSplit && imageLoaded ? (
+                    <CompareDivider
+                        hidden={comparing}
+                        initial={splitPositionRef.current}
+                        onMove={(position) => {
+                            splitPositionRef.current = position;
+                            comparePositionRef.current = position;
+                            requestDraw();
+                        }}
+                        onClose={() => setCompareSplit(false)}
+                    />
+                ) : null}
+                {/* Image and print size, on two lines in a narrow pane; hidden while a preview
+                caption shows, which would sit over it on a phone. */}
                 {imageLoaded && committedCanvasRef.current && !overlayCaption ? (
                     <div
-                        className="absolute bottom-2 left-2 z-40 rounded-full bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground tabular-nums"
+                        className={cn(
+                            'pointer-events-none absolute bottom-2 left-2 z-40 flex flex-col rounded-md bg-background/90 px-2 py-1 text-xs font-medium text-muted-foreground tabular-nums sm:bottom-4 sm:left-4 @min-[36rem]:bottom-[1.4rem] @min-[36rem]:flex-row @min-[36rem]:gap-1 @min-[36rem]:rounded-full',
+                            // The crop box needs the corner of a phone, and the pressed compare
+                            // button the width of a narrow pane.
+                            isCropMode && 'max-sm:hidden',
+                            comparing && '@max-[36rem]:hidden'
+                        )}
+                        data-testid="canvas-size"
                         aria-hidden
                     >
-                        {(() => {
-                            const img = committedCanvasRef.current!;
-                            const iw = originalCanvasRef.current?.width || img.width;
-                            const ih = originalCanvasRef.current?.height || img.height;
-                            let text = t('canvasPreview.imageDimensions', {
-                                width: iw,
-                                height: ih,
-                            });
-                            if (isCropMode && selection) {
-                                const crop = mapCropSelectionToPixels(
-                                    selection,
-                                    iw,
-                                    ih,
-                                    zoomState || zoomRef.current || 1
-                                );
-                                if (crop) {
-                                    text = t('canvasPreview.imageAndCropDimensions', {
-                                        width: iw,
-                                        height: ih,
-                                        cropWidth: crop.outW,
-                                        cropHeight: crop.outH,
-                                    });
-                                }
-                            }
-                            return text;
-                        })()}
+                        <span>
+                            {t('canvasPreview.imageDimensions', {
+                                width:
+                                    originalCanvasRef.current?.width ||
+                                    committedCanvasRef.current.width,
+                                height:
+                                    originalCanvasRef.current?.height ||
+                                    committedCanvasRef.current.height,
+                            })}
+                        </span>
+                        {printSizeMm ? (
+                            <>
+                                <span className="@max-[36rem]:hidden">·</span>
+                                <span>
+                                    {t('canvasPreview.printSize', {
+                                        width: millimeters(printSizeMm.width),
+                                        height: millimeters(printSizeMm.height),
+                                    })}
+                                </span>
+                            </>
+                        ) : null}
+                        {/* The pixel under the pointer: beside the size, or above it without room. */}
+                        <span
+                            ref={pixelInfoRef}
+                            className="absolute bottom-full left-0 mb-1 flex items-center gap-1.5 whitespace-nowrap rounded-md bg-inherit px-2 py-1 @min-[36rem]:rounded-full @min-[46rem]:bottom-0 @min-[46rem]:left-full @min-[46rem]:mb-0 @min-[46rem]:ml-2"
+                            style={{ display: 'none' }}
+                            data-testid="canvas-pixel"
+                        >
+                            <span className="size-3 rounded-[3px] border border-foreground/25 bg-[linear-gradient(var(--pixel),var(--pixel)),repeating-conic-gradient(#fff_0%_25%,#bbb_0%_50%)] bg-[length:auto,6px_6px]" />
+                            <span className="text-foreground" />
+                            <span />
+                        </span>
+                    </div>
+                ) : null}
+                {imageLoaded &&
+                !isCropMode &&
+                !(previewFailed && workerPreview) &&
+                !(swatchView?.kind === 'merge' && mergeInset) ? (
+                    <div
+                        className={cn(
+                            'absolute bottom-2 right-2 z-40 flex items-center gap-2 sm:bottom-4 sm:right-4',
+                            // A caption along the bottom needs the whole width of a phone.
+                            overlayCaption && captionPlacement === 'bottom' && 'max-sm:hidden'
+                        )}
+                        // The canvas pans, paints and picks colors on presses; these are not for it.
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onMouseDown={(event) => event.stopPropagation()}
+                        // Nor is the pixel under the overview or a button the one pointed at.
+                        onPointerMove={(event) => {
+                            event.stopPropagation();
+                            leaveImage();
+                        }}
+                    >
+                        <div className="absolute bottom-full right-0 mb-2">
+                            <CanvasMiniMap
+                                ref={miniMapRef}
+                                size={phone ? 96 : 144}
+                                onCenter={centerView}
+                            />
+                        </div>
+                        {canCompare ? (
+                            <CanvasCompareButton
+                                active={comparing}
+                                split={compareSplit}
+                                onChange={setComparing}
+                                onSplitChange={(split) => {
+                                    setCompareSplit(split);
+                                    if (split && touchUpTool) onTouchUpExit?.();
+                                    if (split) swatchPick?.onExit();
+                                }}
+                            />
+                        ) : null}
+                        <CanvasZoomBar
+                            scale={view.scale}
+                            fitted={view.fitted}
+                            onZoom={zoomFromCenter}
+                            onZoomTo={zoomToScale}
+                            onFit={fitView}
+                            pixelGrid={pixelGrid}
+                            onPixelGridChange={onPixelGridChange}
+                            fullScreen={fullScreen}
+                            onFullScreenChange={onFullScreenChange}
+                        />
                     </div>
                 ) : null}
                 {/* crop overlay rendered on top of canvas when crop mode active */}
-                {isCropMode && selection ? (
-                    <div
-                        className="crop-overlay"
-                        onMouseDown={(e) => e.stopPropagation()}
-                        onDragStart={(e) => e.preventDefault()}
-                    >
-                        {/* dimmed outside implemented as four panels so the inside of the crop box remains clear */}
-                        {(
-                            [
-                                { left: 0, top: 0, right: 0, height: `${selection.y}px` },
-                                {
-                                    left: 0,
-                                    top: `${selection.y}px`,
-                                    width: `${selection.x}px`,
-                                    height: `${selection.h}px`,
-                                },
-                                {
-                                    left: `${selection.x + selection.w}px`,
-                                    top: `${selection.y}px`,
-                                    right: 0,
-                                    height: `${selection.h}px`,
-                                },
-                                {
-                                    left: 0,
-                                    top: `${selection.y + selection.h}px`,
-                                    right: 0,
-                                    bottom: 0,
-                                },
-                            ] satisfies React.CSSProperties[]
-                        ).map((style, index) => (
-                            <div key={index} className="crop-dim" style={style} />
-                        ))}
-                        {/* selection box */}
-                        <div
-                            className="crop-box text-primary"
-                            style={{
-                                left: selection.x,
-                                top: selection.y,
-                                width: selection.w,
-                                height: selection.h,
-                            }}
-                            onMouseDown={onSelectionPointerDown}
-                        >
-                            {/* grid lines */}
-                            <div className="crop-grid">
-                                <div className="v v1" />
-                                <div className="v v2" />
-                                <div className="h h1" />
-                                <div className="h h2" />
-                            </div>
-                            {/* corners */}
-                            {CROP_CORNERS.map((handle) => (
-                                <div
-                                    key={handle}
-                                    className={`corner ${handle} bg-primary`}
-                                    data-handle={handle}
-                                    onMouseDown={onSelectionPointerDown}
-                                />
-                            ))}
-                            {/* side handles */}
-                            {CROP_SIDES.map((handle) => (
-                                <div
-                                    key={handle}
-                                    className={`side ${handle}`}
-                                    data-handle={handle}
-                                    onMouseDown={onSelectionPointerDown}
-                                />
-                            ))}
-                        </div>
-                    </div>
+                {isCropMode && selection && cropImage ? (
+                    <CropOverlay
+                        selection={selection}
+                        image={cropImage}
+                        shape={cropShape}
+                        view={cropView}
+                        canvasSize={{
+                            width: previewContainerRef.current?.clientWidth ?? 0,
+                            height: previewContainerRef.current?.clientHeight ?? 0,
+                        }}
+                        panning={panKey}
+                        onChange={changeSelection}
+                    />
                 ) : null}
             </div>
         );

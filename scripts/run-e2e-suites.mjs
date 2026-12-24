@@ -24,15 +24,19 @@ const ON_DEMAND_TAG = '@full';
 const ON_DEMAND_SUITES = ['test:e2e:firefox', 'test:e2e:webview2'];
 
 // CI runs the same suites as test:e2e:all, spread over parallel jobs so the slowest job sets the
-// wall-clock time. The @smoke suite is split by spec file into SMOKE_SHARDS jobs, and the other
-// suites share AREA_JOBS jobs. Both are balanced by the seconds in e2e-durations.json, measured
-// on CI. Those numbers only balance the jobs: a spec file or suite missing from them still runs,
-// counted as a typical one.
+// wall-clock time. The area suites share AREA_JOBS jobs. The @smoke suite is split by spec file
+// over all the jobs, and the area jobs take fewer of its files. Everything is balanced by the
+// seconds in e2e-durations.json, measured on CI. Those numbers only balance the jobs: a spec file
+// or suite missing from them still runs, counted as a typical one.
 const SMOKE_SCRIPT = 'test:e2e';
-const SMOKE_SHARDS = 6;
+const CI_JOBS = 8;
 const AREA_JOBS = 2;
+// Building the app and starting the server of the @smoke suite, which every job does once.
+const SMOKE_START_SECONDS = 20;
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
+const CONFIG_DIR = 'tests/e2e/config';
+const BASE_CONFIG = `${CONFIG_DIR}/playwright.config.ts`;
 const scripts = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).scripts;
 
 function suiteArgs(script) {
@@ -51,7 +55,7 @@ function suiteName(script) {
 
 function configOf(args) {
     const index = args.indexOf('--config');
-    return index === -1 ? 'playwright.config.ts' : args[index + 1];
+    return path.posix.normalize(index === -1 ? 'playwright.config.ts' : args[index + 1]);
 }
 
 function playwright(args, options = {}) {
@@ -98,8 +102,9 @@ function checkE2eCoverage() {
     const errors = [];
     const reachable = [...E2E_SUITES, ...ON_DEMAND_SUITES];
     const configs = new Set(reachable.map((script) => configOf(suiteArgs(script))));
-    for (const file of readdirSync(root)) {
-        if (/^playwright(\..+)?\.config\.ts$/.test(file) && !configs.has(file)) {
+    for (const name of readdirSync(path.join(root, CONFIG_DIR))) {
+        const file = `${CONFIG_DIR}/${name}`;
+        if (/^playwright(\..+)?\.config\.ts$/.test(name) && !configs.has(file)) {
             errors.push(`${file} is not run by any suite in scripts/run-e2e-suites.mjs`);
         }
     }
@@ -109,7 +114,7 @@ function checkE2eCoverage() {
         for (const script of reachable) {
             for (const test of listTests(suiteArgs(script)).keys()) covered.add(test);
         }
-        all = listTests(['test']);
+        all = listTests(['test', '--config', BASE_CONFIG]);
     } catch (error) {
         return [...errors, error.message];
     }
@@ -132,64 +137,63 @@ function median(values) {
     return sorted.length === 0 ? 1 : sorted[Math.floor(sorted.length / 2)];
 }
 
-// Longest first, each onto the least loaded bin. Ties go by name, so every job computes the same
-// split.
-function balance(items, seconds, binCount) {
+// Longest first, each onto the least loaded bin. `loads` has the seconds each bin starts with.
+// Ties go by name, so every job computes the same split.
+function balance(items, seconds, loads) {
     const fallback = median(Object.values(seconds));
     const weight = (item) => seconds[item] ?? fallback;
-    const bins = Array.from({ length: binCount }, () => ({ items: [], seconds: 0 }));
+    const bins = loads.map((load) => ({ items: [], seconds: load }));
     const ordered = [...items].sort((a, b) => weight(b) - weight(a) || a.localeCompare(b));
     for (const item of ordered) {
         const bin = bins.reduce((least, next) => (next.seconds < least.seconds ? next : least));
         bin.items.push(item);
         bin.seconds += weight(item);
     }
-    return bins.map((bin) => bin.items.sort());
+    return bins.map((bin) => ({ items: bin.items.sort(), seconds: bin.seconds }));
 }
 
-function areaJobs() {
-    const areas = E2E_SUITES.filter((script) => script !== SMOKE_SCRIPT);
-    return balance(areas, readDurations().suites, AREA_JOBS)
-        .filter((suites) => suites.length > 0)
-        .map((suites, index) => ({
-            id: `area-${index + 1}`,
-            name: suites.map(suiteName).join(', '),
-            suites,
-        }));
-}
-
-// One entry per CI job; every suite in E2E_SUITES is in exactly one of them.
+// One entry per CI job. Every area suite is in exactly one of them, and each runs its own part of
+// the @smoke suite after its area suites. `load` is the seconds before that part's tests.
 function ciJobs() {
-    const smoke = Array.from({ length: SMOKE_SHARDS }, (_, index) => ({
-        id: `smoke-${index + 1}`,
-        name: `smoke ${index + 1}/${SMOKE_SHARDS}`,
-    }));
-    return [...smoke, ...areaJobs()];
+    const areas = E2E_SUITES.filter((script) => script !== SMOKE_SCRIPT);
+    const loads = Array.from({ length: AREA_JOBS }, () => 0);
+    const areaBins = balance(areas, readDurations().suites, loads);
+    return Array.from({ length: CI_JOBS }, (_, index) => {
+        const area = areaBins[index - (CI_JOBS - AREA_JOBS)];
+        const suites = area?.items ?? [];
+        return {
+            id: `e2e-${index + 1}`,
+            name: [`smoke ${index + 1}/${CI_JOBS}`, ...suites.map(suiteName)].join(', '),
+            suites,
+            load: SMOKE_START_SECONDS + (area?.seconds ?? 0),
+        };
+    });
 }
 
 function escapeRegExp(text) {
     return text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 }
 
-// The @smoke spec files of one shard, as Playwright file filters that match only that file.
-function smokeShard(index) {
+// The @smoke spec files of one job, as Playwright file filters that match only that file.
+function smokeShard(jobs, job) {
     const files = listReport(suiteArgs(SMOKE_SCRIPT)).suites.map((suite) => suite.file);
-    const shard = balance(files, readDurations().smokeFiles, SMOKE_SHARDS)[index];
-    return shard.map((file) => `/(^|[\\\\/])${escapeRegExp(file)}$/`);
+    const loads = jobs.map(({ load }) => load);
+    const shard = balance(files, readDurations().smokeFiles, loads)[jobs.indexOf(job)];
+    return shard.items.map((file) => `/(^|[\\\\/])${escapeRegExp(file)}$/`);
 }
 
 // Runs one CI job from ciJobs().
 function runCiJob(id, extraArgs) {
-    const job = ciJobs().find((candidate) => candidate.id === id);
+    const jobs = ciJobs();
+    const job = jobs.find((candidate) => candidate.id === id);
     if (!job) throw new Error(`no CI e2e job "${id}"; --list prints them`);
-    if (job.suites) return runSuites(job.suites, extraArgs);
-    const index = Number(id.slice('smoke-'.length)) - 1;
-    const files = smokeShard(index);
-    if (files.length === 0) {
-        console.log(`${job.name} has no spec files.`);
-        return [];
+    const files = smokeShard(jobs, job);
+    const failures = runSuites(job.suites, extraArgs);
+    // Without file filters Playwright would run the whole @smoke suite.
+    if (files.length > 0) {
+        failures.push(...runSuites([SMOKE_SCRIPT], [...files, ...extraArgs], `smoke-${id}`));
     }
-    return runSuites([SMOKE_SCRIPT], [...files, ...extraArgs], id);
+    return { failures, count: job.suites.length + (files.length > 0 ? 1 : 0) };
 }
 
 function runSuites(suites, extraArgs, label) {
@@ -233,8 +237,8 @@ const args = process.argv.slice(2);
 if (args[0] === '--list') {
     console.log(JSON.stringify(ciJobs().map(({ id, name }) => ({ id, name }))));
 } else if (args[0] === '--ci-job') {
-    const job = ciJobs().find((candidate) => candidate.id === args[1]);
-    report(runCiJob(args[1], args.slice(2)), job?.suites?.length ?? 1);
+    const { failures, count } = runCiJob(args[1], args.slice(2));
+    report(failures, count);
 } else {
     const coverageErrors = checkE2eCoverage();
     for (const error of coverageErrors) console.error(`e2e coverage: ${error}`);

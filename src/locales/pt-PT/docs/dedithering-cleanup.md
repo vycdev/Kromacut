@@ -13,42 +13,43 @@ Use em padrões pontilhados com cores repetidas ou numa imagem reduzida com pont
 
 ## Como se escolhe um píxel
 
-![Os oito píxeis vizinhos votam pela cor exata. O peso define quantos iguais são necessários para manter o centro; cada passagem usa o resultado anterior.](36_dedither_neighbors.svg)
+![Os oito píxeis vizinhos votam pela cor exata. A intensidade define quantos iguais são necessários para manter o centro; cada passagem usa o resultado anterior.](36_dedither_neighbors.svg)
 
 Cada píxel verifica oito vizinhos imediatos, incluindo diagonais. Se houver suficientes com **RGB e alfa exatamente iguais**, mantém-se. Caso contrário, adota a cor diferente mais frequente. Os empates seguem um padrão fixo baseado na posição de cada píxel, pelo que a mesma imagem com as mesmas definições produz sempre o mesmo resultado.
 
 Só se usam cores vizinhas existentes, incluindo píxeis transparentes. Não são combinadas numa média para criar outra tonalidade.
 
-## Peso
+## Intensidade
 
-**Peso** é o número de vizinhos iguais necessário para manter o píxel original. Intervalo **1 a 9**; predefinição **4**.
+**Intensidade** é o número de vizinhos iguais necessário para manter o píxel original. Intervalo **1 a 9**; predefinição **4**.
 
 | Exemplo | Resultado |
 | ------------------------------------ | ------------------------------------------------------------ |
-| Nenhum vizinho igual | Muda se existir outra cor vizinha, mesmo com peso 1. |
-| Três vizinhos iguais | Mantém-se com peso 3; pode ser substituído com peso 4. |
-| Centro e oito vizinhos iguais | Mantém-se mesmo com peso 9 porque não existe vizinho diferente. |
+| Nenhum vizinho igual | Muda se existir outra cor vizinha, mesmo com intensidade 1. |
+| Três vizinhos iguais | Mantém-se com intensidade 3; pode ser substituído com intensidade 4. |
+| Centro e oito vizinhos iguais | Mantém-se mesmo com intensidade 9 porque não existe vizinho diferente. |
 
-Valores baixos tendem a preservar detalhe; valores altos tornam mais píxeis elegíveis para substituição. Com apenas oito vizinhos, o peso 9 não atinge o limiar de conservação. É uma definição agressiva de contornos, não um raio maior. Píxeis nas margens têm também menos vizinhos.
+Valores baixos tendem a preservar detalhe; valores altos tornam mais píxeis elegíveis para substituição. Com apenas oito vizinhos, a intensidade 9 não atinge o limiar de conservação. É uma definição agressiva de contornos, não um raio maior. Píxeis nas margens têm também menos vizinhos.
 
 ## Passagens
 
 **Passagens** repete a limpeza **1 a 10** vezes, com **1** por predefinição. Cada passagem lê todo o resultado anterior. Passagens extra podem remover pontos persistentes, mas também mover contornos, quebrar ligações estreitas ou apagar texto pequeno.
 
-As setas individuais repõem peso 4 ou passagens 1. A reposição do painel repõe ambos. Nenhuma restaura a imagem anterior; use Anular para isso.
+As setas individuais repõem intensidade 4 ou passagens 1. A reposição do painel repõe ambos. Nenhuma restaura a imagem anterior; use Anular para isso.
 
 ## Aplicar e examinar
 
-1. **Aplique** primeiro ajustes ativos. A limpeza lê a vista ajustada; incorporá-los antes evita ajustes em direto sobre o resultado limpo.
-2. Comece com uma passagem. O peso predefinido é 4; experimente menos quando o detalhe fino importa.
-3. Clique em **Aplicar** e examine contornos, letras e bordos transparentes com grande ampliação.
-4. Anule antes de comparar outra definição na mesma imagem inicial.
+Remover pontilhamento lê a imagem ajustada e depois incorpora os ajustes em direto e repõe os respetivos controlos, tal como **Aplicar** nos Ajustes.
+
+1. Comece com uma passagem. A intensidade predefinida é 4; experimente menos quando o detalhe fino importa. As duas miniaturas por baixo dos controlos mostram um pedaço ampliado da sua imagem, antes e depois, e acompanham os controlos.
+2. Clique em **Aplicar** e examine contornos, letras e bordos transparentes com grande ampliação.
+3. Anule antes de comparar outra definição na mesma imagem inicial. Anular não recupera os controlos deslizantes, por isso, se os usar, clique primeiro em **Aplicar** nos Ajustes.
 
 Cliques repetidos em Aplicar continuam a limpar a imagem já limpa. Não são comparações independentes com a original.
 
 ## Limpar cores
 
-O cartão **Cores da imagem** tem uma linha **Limpar cores** por baixo das amostras. As duas ações trabalham sobre a imagem reduzida atual, por isso use-as depois de **Definições de quantização** → **Aplicar**. Precisam de 256 cores ou menos, e cada uma é um único passo de **Anular**. Ao contrário da remoção de pontilhamento, são executadas depois da quantização.
+O cartão **Cores da imagem** tem uma linha **Limpar cores** por baixo das amostras. As duas ações trabalham sobre a imagem reduzida atual, por isso use-as depois de **Reduzir cores** → **Aplicar**. Precisam de 256 cores ou menos, e cada uma é um único passo de **Anular**. Ao contrário da remoção de pontilhamento, são executadas depois da quantização.
 
 - **Limpar contornos** atribui os tons de desfocagem e suavização à zona ou linha a que pertencem, para que um contorno passe a ser um tom contínuo em vez de uma rampa de cores intermédias. Só usa cores que já existem na imagem, e a mesma imagem dá sempre o mesmo resultado. A nota por baixo dos botões mostra quantas cores restam, divididas em cores de zona e cores de linha.
 - **Juntar cores pequenas…** abre uma ajuda que junta cada cor que ocupa menos do que a percentagem escolhida da imagem (por predefinição **0,5%**) à cor restante mais próxima. Antes de juntar, mostra quantas cores vão restar, e o botão de juntar quantas se juntam. O ⓘ ao lado de «Manter linhas finas» indica porque é que uma cor pequena fica: não há nada parecido, é uma linha fina, ou absorveu cores mais pequenas e passou o limite. Escape fecha a ajuda. A percentagem conta só os píxeis opacos; as zonas transparentes não contam.
@@ -59,7 +60,7 @@ Depois, verifique os contornos com bastante zoom. Limpar contornos coloca cada p
 
 ## Pré-visualização por tamanho do bico
 
-O cartão **Pré-visualização por tamanho do bico** em 2D tem o botão **Comparar larguras de linha**. Mostra duas pré-visualizações da imagem ao seu tamanho de impressão, lado a lado, começando com uma largura de linha de **0,42 mm** e de **0,21 mm**. O tamanho inicial é a largura visível da imagem vezes o **Tamanho do píxel** das [Definições de impressão 3D](3d-mode). A pré-visualização nunca altera a imagem, o histórico de anular nem as definições de impressão; só **Juntar zonas estreitas** (abaixo) edita a imagem.
+Em 2D, abra **Pré-visualização por tamanho do bico** no cartão **Ferramentas**. Mostra duas pré-visualizações da imagem ao seu tamanho de impressão, lado a lado, começando com uma largura de linha de **0,42 mm** e de **0,21 mm**. O tamanho inicial é a largura visível da imagem vezes o **Tamanho do píxel** das [Definições de impressão 3D](3d-mode). A pré-visualização nunca altera a imagem, o histórico de anular nem as definições de impressão; só **Juntar zonas estreitas** (abaixo) edita a imagem. Se o [perfil de impressão](3d-mode#print-profiles) escolhido definir uma largura de linha, a primeira pré-visualização começa com ela.
 
 É uma **estimativa geométrica**, não um percurso fatiado. Só considera as zonas de cor da imagem, o tamanho de impressão e a largura de linha. A extrusão, as paredes, o enchimento e a mistura de cores não são modelados, por isso confirme o resultado no seu fatiador.
 

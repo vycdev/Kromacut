@@ -30,7 +30,7 @@
     "mergeSmallColors": "Fusion des petites couleurs",
     "mergeNarrowRegions": "Fusion des zones étroites",
     "addBorder": "Ajout de la bordure",
-    "quantize": "Quantification des couleurs",
+    "quantize": "Réduction des couleurs",
     "processing": "Traitement",
     "processImage": "Traitement de l’image",
     "workspace": "Préparation de l’espace de travail 3D",
@@ -62,10 +62,12 @@
     "stl": "Modèle STL",
     "threeMf": "Modèle 3MF",
     "profile": "Profil de filaments",
+    "printProfile": "Profil d’impression",
     "palette": "Palette de couleurs",
     "project": "Projet Kromacut",
     "noImage": "Aucune image à télécharger",
     "imageFailed": "Échec de l’export de l’image. Réessayez.",
+    "copyFailed": "Impossible de copier l’image. Réessayez.",
     "modelNotReady": "Le modèle 3D n’est pas encore prêt",
     "stlFailed": "Échec de l’export STL. Réessayez ou téléchargez plutôt le 3MF.",
     "threeMfFailed": "Échec de l’export 3MF. Réessayez.",
@@ -81,6 +83,12 @@
     "groupColorMissing": "Le groupe d’export « {{name}} » ne contient pas kromacutFilamentHex",
     "groupColorsMixed": "Le groupe d’export « {{name}} » contient plusieurs couleurs de filament",
     "stlTooDetailed": "Le modèle est trop détaillé pour le STL. Réduisez la taille de l’image ou le nombre de couleurs."
+  },
+  "printProfiles": {
+    "saveFailed": "Profil d’impression non enregistré. Le stockage du navigateur est plein ou bloqué.",
+    "invalidFile": "Ce fichier n’est pas un profil d’impression.",
+    "newerFile": "Ce profil d’impression a été enregistré par une version plus récente de Kromacut.",
+    "exportFailed": "L’export du profil d’impression a échoué. Réessayez."
   },
   "workers": {
     "autoPaintFailed": "Échec du processus de peinture automatique",
@@ -234,7 +242,7 @@
     "title": "Instructions d’impression 3D",
     "layerHeight": "Hauteur de couche : {{height}} mm",
     "firstLayerHeight": "Hauteur de première couche : {{height}} mm",
-    "recommended": "Recommandé : 1 périmètre ; remplissage : 100 %",
+    "recommended": "Recommandé : périmètres : {{walls}} ; remplissage : {{infill}} %",
     "flatFaceUp": "Mode peinture à plat (face vers le haut, sans couche transparente) :",
     "flatFaceDown": "Mode peinture à plat (face vers le bas avec support transparent) :",
     "export3mf": "- Exportez en 3MF : le modèle contient un objet par filament.",
@@ -311,5 +319,12 @@
   },
   "errors": {
     "outOfMemory": "Mémoire insuffisante. Fermez d’autres onglets, ou utilisez une image plus petite ou moins de couleurs."
+  },
+  "library": {
+    "saveFailed": "Impossible d’enregistrer la bibliothèque de filaments. Libérez de l’espace de stockage du navigateur puis réessayez.",
+    "noFilaments": "Aucun filament trouvé dans ce fichier.",
+    "added_one": "{{count}} filament ajouté.",
+    "added_other": "{{count}} filaments ajoutés.",
+    "added_many": "{{count}} de filaments ajoutés."
   }
 }

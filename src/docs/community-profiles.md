@@ -11,7 +11,7 @@ Kromacut users share measured filament profiles and filament color charts throug
 
 ## Downloading a profile
 
-1. In Auto-paint, open the **Import** menu in the filament toolbar and choose **Community profiles…** to see the list. With an empty filament list, **Browse community profiles** opens the same list.
+1. In Auto-paint, open the **⋯** menu beside the profile and choose **Community profiles…** to see the list. With an empty filament list, **Browse community profiles** opens the same list.
 2. Find a profile by brand, product line, color or printer.
 3. Choose **Download**. Kromacut saves it to your profiles and selects it.
 
@@ -52,7 +52,7 @@ A community profile is a good start, not a guarantee. Calibrate your own spools 
 
 ## Sharing your measurements
 
-Anyone can add a profile or palette. Export the profile with the download icon in the filament toolbar, then follow the [contributor guide](https://github.com/vycdev/Kromacut/blob/develop/community/README.md): it explains the measurement details to record and how to open a pull request. If you can't open a pull request, use the **Community filament profile** issue form on GitHub and attach the file there.
+Anyone can add a profile or palette. Export the profile with **Export as .kfil file** in the **⋯** menu, then follow the [contributor guide](https://github.com/vycdev/Kromacut/blob/develop/community/README.md): it explains the measurement details to record and how to open a pull request. If you can't open a pull request, use the **Community filament profile** issue form on GitHub and attach the file there.
 
 Every submission is checked automatically for a readable file, complete measurement details, plausible values and duplicates before it is reviewed. Once a submission is merged, it appears in the app without an app update.
 

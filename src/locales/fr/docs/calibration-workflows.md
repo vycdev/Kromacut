@@ -27,8 +27,8 @@ Une ligne de filament décrit une vraie bobine, pas une couleur d’image souhai
 
 | Commande | Fonction | Conséquence importante |
 | -------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Échantillon / Hex | Définit la couleur opaque nominale du filament | La modifier désactive l’étalonnage d’éprouvette mesuré pour l’ancienne couleur et change la compatibilité avec les observations d’apparence enregistrées. |
-| Nom | Donne une étiquette lisible à la bobine | Changer l’étiquette ne change pas l’optique. Enregistrez avant de suivre des épreuves ou matrices. |
+| Échantillon / Hex | Définit la couleur opaque nominale du filament ([bibliothèque de filaments](auto-paint#filament-library)) | La modifier désactive l’étalonnage d’éprouvette mesuré pour l’ancienne couleur et change la compatibilité avec les observations d’apparence enregistrées. |
+| Nom | Donne une étiquette lisible à la bobine ([bibliothèque de filaments](auto-paint#filament-library)) | Changer l’étiquette ne change pas l’optique. |
 | Champ HD | Saisit la distance de masquage frontale en mm, de 0,01 à 2 | Une HD plus grande nécessite généralement davantage d’épaisseur pour masquer le substrat. Valider une valeur manuelle efface l’étalonnage d’éprouvette. |
 | Pastille d’état | Affiche Estimation (icône de baguette magique sur les téléphones à écran étroit) ou la qualité d’un étalonnage mesuré. Cliquez dessus pour ouvrir le menu HD de la ligne | Survolez pour examiner les HD par canal. Le libellé ne garantit pas qu’une œuvre terminée corresponde à sa source. |
 | Étalonner ce filament… | Dans le menu de la pastille d’état, ouvre l’étalonnage avec ce filament déjà sélectionné | Même méthode que **Étalonner**, en partant de cette bobine. |
@@ -36,14 +36,14 @@ Une ligne de filament décrit une vraie bobine, pas une couleur d’image souhai
 | Convertir depuis TD… | Dans le menu de la pastille d’état, convertit une TD conventionnelle de rétroéclairage/lithophanie en HD avec environ TD × 0,1 | Saisissez la TD ici, pas dans le champ HD. La valeur convertie est une estimation et remplace l’étalonnage d’éprouvette. |
 | Ajouter un filament / Retirer le filament | Ajoute ou retire une bobine du jeu de travail | Les couleurs physiques disponibles et la compatibilité des observations peuvent changer. |
 
-Utilisez la barre des profils sous **Filaments** pour conserver un jeu nommé et inchangé avant d’enregistrer des observations d’apparence :
+Utilisez le menu des profils, **Enregistrer** et le menu **⋯** sous **Filaments** pour conserver un jeu nommé et inchangé avant d’enregistrer des observations d’apparence :
 
 - **Liste des profils :** charge un jeu enregistré dans les filaments de travail. Charger un autre jeu remplace la liste actuelle ; sauvegardez d’abord les modifications à conserver.
-- **Enregistrer le profil sélectionné :** remplace sa liste de filaments par les valeurs de travail. Les épreuves et matrices existantes sont conservées, mais les enregistrements incompatibles ne s’appliquent plus au jeu modifié.
+- **Enregistrer :** remplace sa liste de filaments par les valeurs de travail. Les épreuves et matrices existantes sont conservées, mais les enregistrements incompatibles ne s’appliquent plus au jeu modifié.
 - **Enregistrer comme nouveau profil :** crée un jeu nommé distinct. Copie les lignes de filaments et leurs mesures d’éprouvette, pas l’historique d’épreuves et de matrices de l’ancien profil.
 - **Renommer :** change l’étiquette du profil sans modifier ses mesures.
 - **Importer :** charge des fichiers de filaments. **Exporter** sauvegarde en `.kfil` un profil nommé sans modifications en attente, y compris ses évaluations d’épreuve et mesures de matrice. Sur ordinateur, ouvre Enregistrer sous ; sur le web, suit le téléchargement du navigateur.
-- **Supprimer le profil sélectionné :** retire le profil enregistré et ses observations. Exportez une sauvegarde d’abord si vous pourriez en avoir besoin.
+- **Supprimer le profil :** retire le profil enregistré et ses observations. Exportez une sauvegarde d’abord si vous pourriez en avoir besoin.
 
 L’indicateur **modifications non enregistrées** signifie que le jeu de travail diffère du profil sélectionné. Enregistrez ou remplacez-le avant de créer une matrice ou de consigner des résultats d’épreuve. Exporter dans cet état crée un profil « modifications non enregistrées » sans l’ancien historique d’apparence ; ce n’est pas une sauvegarde complète de cet historique. Consultez [Formats des profils et gestion des imports](settings-and-controls#filament-profile-files).
 
@@ -75,7 +75,7 @@ Utilisez exactement la **hauteur de couche normale**, la **hauteur de première 
 
 Sur ordinateur, les deux formats ouvrent **Enregistrer sous** ; dans le navigateur, ils suivent le téléchargement habituel. Attendez la fin de l’export avant de modifier les réglages ou saisir les résultats. Annuler Enregistrer sous ou subir un échec d’export laisse inchangé le dernier plan téléchargé avec succès ; un échec affiche une erreur pour permettre de réessayer.
 
-**Imprimantes multi-têtes :** avec le **Mode multi-têtes** activé dans la peinture automatique, **3MF** répartit les lectures choisies en lots qui tiennent sur vos têtes, avec un bouton **Télécharger 3MF** par lot. Avant l'impression, chargez le filament indiqué dans chaque tête numérotée. Si les bases et les couleurs du coin ne tiennent pas toutes en même temps, le lot fait une pause (M600) à la première couche du coin : rechargez seulement les têtes marquées, puis reprenez. Dans le slicer, choisissez un profil d'imprimante avec le même nombre de têtes ; chaque tête affiche le filament avec lequel elle commence. **STL** fonctionne comme sur toute imprimante.
+**Imprimantes multi-têtes :** avec le **Mode multi-têtes** activé dans la peinture automatique, **3MF** répartit les lectures choisies en lots qui tiennent sur vos têtes, avec un bouton **Télécharger le 3MF** par lot. Avant l'impression, chargez le filament indiqué dans chaque tête numérotée. Si les bases et les couleurs du coin ne tiennent pas toutes en même temps, le lot fait une pause (M600) à la première couche du coin : rechargez seulement les têtes marquées, puis reprenez. Dans le slicer, choisissez un profil d'imprimante avec le même nombre de têtes ; chaque tête affiche le filament avec lequel elle commence. **STL** fonctionne comme sur toute imprimante.
 
 ### 3. Comparer et enregistrer
 
@@ -127,7 +127,7 @@ Les couleurs choisies restent lumineuses partout où elles apparaissent ; les zo
 
 Les vues **Plan de l’épreuve** et **Résultats** utilisent une cible par ligne, avec les candidats A à E de gauche à droite. Les nombres identifient la ligne cible. **F** désigne la référence de fondation partagée, pas une sixième couleur candidate ni un autre filament. Comparez-la à la marge de fondation exposée.
 
-**Télécharger 3MF** exporte l’éprouvette et, pour un profil nommé sans modifications en attente, enregistre son identité et sa carte de recettes. Après enregistrement, la sélection et les nombres de cibles sont verrouillés afin que les résultats ne désignent pas silencieusement une autre impression. Conservez la face vers le haut à 100 % d’échelle, utilisez les hauteurs normale et de première couche intégrées, vérifiez les filaments et orientez-la grâce au coin supérieur gauche manquant. L’éprouvette par défaut de 8 cibles × 5 candidats mesure 44 × 68 mm. Ses cases de 8 mm se touchent sur une fondation continue : les frontières peuvent être moins évidentes que sur la grille à l’écran.
+**Télécharger le 3MF** exporte l’éprouvette et, pour un profil nommé sans modifications en attente, enregistre son identité et sa carte de recettes. Après enregistrement, la sélection et les nombres de cibles sont verrouillés afin que les résultats ne désignent pas silencieusement une autre impression. Conservez la face vers le haut à 100 % d’échelle, utilisez les hauteurs normale et de première couche intégrées, vérifiez les filaments et orientez-la grâce au coin supérieur gauche manquant. L’éprouvette par défaut de 8 cibles × 5 candidats mesure 44 × 68 mm. Ses cases de 8 mm se touchent sur une fondation continue : les frontières peuvent être moins évidentes que sur la grille à l’écran.
 
 Avec le **Mode multi-têtes** activé, l'épreuve affiche un **Planning des têtes** : le filament à charger dans chaque tête et les pauses de rechargement. Le 3MF imprime chaque couche avec la tête prévue et ajoute une pause M600 à chaque rechargement.
 
@@ -192,7 +192,7 @@ Le résumé enregistré compte les recettes sélectionnées non mesurées dans l
 
 Les cases mesurent toujours 5 mm, sans espace, avec une bordure de repères supplémentaire ; par exemple, une grille de données de 32 × 32 occupe une planche de 170 × 170 mm. Les anciennes planches conservent leur profondeur fixe de recette et leurs libellés **toutes les combinaisons** ou **gamme sélectionnée par HD** ; les retélécharger ne les convertit pas au format adaptatif.
 
-Sur ordinateur, annuler Enregistrer sous ne crée pas de nouveau plan. Dans le navigateur, le plan est enregistré au démarrage du téléchargement. Vérifiez les messages d’erreur de stockage et conservez le 3MF. Une planche enregistrée fige ses hauteurs, support et carte de recettes : les modifications ultérieures ne la redessinent pas, et **Télécharger 3MF** sur cet enregistrement réexporte la planche originale.
+Sur ordinateur, annuler Enregistrer sous ne crée pas de nouveau plan. Dans le navigateur, le plan est enregistré au démarrage du téléchargement. Vérifiez les messages d’erreur de stockage et conservez le 3MF. Une planche enregistrée fige ses hauteurs, support et carte de recettes : les modifications ultérieures ne la redessinent pas, et **Télécharger le 3MF** sur cet enregistrement réexporte la planche originale.
 
 Imprimez face vers le haut à 100 % d’échelle, avec les hauteurs et affectations exactes. Une première couche inférieure à la hauteur normale est ramenée à cette hauteur. La fondation reste une seule couche à cette hauteur effective ; elle n’est pas épaissie pour atteindre une opacité cible. Les anciennes planches gardent leur fondation originale, y compris toute couche supplémentaire. C’est un objet physique d’étalonnage : changer son échelle Z ou ses matériaux invalide ce que les cases sont censées mesurer.
 
@@ -213,7 +213,7 @@ Sélectionnez la planche imprimée dans la liste des matrices, puis **Choisir un
 | Afficher la grille du modèle | Affiche les frontières projetées des cases pour les comparer à l’impression. C’est une surimpression de contrôle, pas une correction de couleur. |
 | Détecter à nouveau | Réestime l’alignement depuis la photo actuelle. |
 | Réinitialiser | Restaure l’estimation initiale de la photo actuelle et annule les déplacements manuels. Ne supprime pas un étalonnage enregistré. |
-| J’ai vérifié chaque ligne de grille et centre de repère | Obligatoire après ajustement manuel ou détection peu fiable. Confirmez seulement après contrôle de toute la grille et des quatre centres. |
+| J’ai vérifié chaque ligne de grille et centre de repère | Obligatoire après un ajustement manuel, une détection peu fiable, ou si la planche semble tournée ou coupée sur la photo. Confirmez seulement après contrôle de toute la grille et des quatre centres. |
 
 Ne placez pas les poignées sur les dernières cases de recette ni sur les coins extérieurs physiques. Le contour bleu doit dépasser chaque centre de repère d’une demi-case. Vérifiez l’**Aperçu corrigé de la perspective** : les cases doivent paraître carrées et correspondre à la disposition imprimée. L’application échantillonne les centres en retrait pour éviter les frontières, mais une grille décalée associe quand même les mauvaises couleurs aux recettes.
 

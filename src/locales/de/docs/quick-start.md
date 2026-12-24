@@ -13,11 +13,11 @@ Diese Anleitung führt durch ein typisches Projekt vom Laden des Bildes bis zum 
 
 Ist kein Bild geladen, zeigt die 2D-Vorschau einen Ablagebereich. Ziehe ein Bild darauf oder klicke auf **Bild auswählen**. Wenn du dich zuerst umsehen möchtest, klicke auf **Beispiel ausprobieren**, um das Kromacut-Logo zu laden. Später startet die Schaltfläche **Datei auswählen** in der Vorschau-Werkzeugleiste ein neues Projekt mit einem anderen Bild. Hat das aktuelle Bild oder sein Rückgängig-Verlauf ungespeicherte Änderungen, fragt Kromacut zuerst, ob du **Projekt speichern…**, **Nicht speichern** oder **Abbrechen** wählen willst.
 
-Nach dem Laden kannst du mit dem Mausrad zoomen und durch Ziehen den Ausschnitt verschieben. Bei transparenten Bildern macht die Schachbrett-Schaltfläche durchsichtige Bereiche leichter erkennbar.
+Nach dem Laden kannst du mit dem Mausrad zoomen und durch Ziehen den Ausschnitt verschieben. Bei transparenten Bildern erscheint dahinter ein Schachbrettmuster. Über die Hintergrund-Schaltfläche änderst du es in Weiß, Schwarz oder Schlicht.
 
 ## Das Bild anpassen
 
-Nutze in **2D** die **Bildanpassungen**, bevor du Farben reduzierst. Belichtung, Kontrast, Lichter, Tiefen, Weiß, Schwarz, Sättigung, Dynamik, Farbton, Temperatur, Tönung und Klarheit beeinflussen, welche Farben die Palettenwerkzeuge finden.
+Nutze in **2D** die **Bildanpassungen**, bevor du Farben reduzierst. Belichtung, Kontrast, Lichter, Tiefen, Weiß, Schwarz, Sättigung, Dynamik, Farbton, Temperatur, Tönung und Klarheit beeinflussen, welche Farben die Palettenwerkzeuge finden. Ein **Stil** ganz oben, zum Beispiel **Sepia**, färbt das ganze Bild mit einem Klick um.
 
 Klicke im Bereich Bildanpassungen auf **Anwenden**, um die aktuellen Anpassungen fest ins Bild zu übernehmen, bevor du Farben reduzierst, 3D-Geometrie erstellst oder das Bild herunterlädst. Laufende Anpassungen sind zunächst nur eine Vorschau und ändern das Quellbild noch nicht. [Bildanpassungen](image-adjustments) erklärt Vorher-nachher-Beispiele und das Zurücksetzen.
 
@@ -27,7 +27,7 @@ Ist das Bild deutlich größer als die Details, die du drucken möchtest, verkle
 
 ## Farben reduzieren
 
-Im Bereich **Farbquantisierung**:
+Im Bereich **Farben reduzieren**:
 
 1. Lass **Palette** auf **Automatisch**, sofern du noch keine bestimmte Palette verwenden möchtest.
 2. Beginne mit **Anzahl der Farben: 16**. Ein niedrigerer Wert erzeugt weniger Ausgangsfarbbereiche, ein höherer erhält mehr Details in der Vorschau. Bei der Autofärbung ist dies nicht die Anzahl der Spulen oder Wechsel.
@@ -46,12 +46,12 @@ Um zu prüfen, ob dünne Linien und kleine Bereiche breit genug für den Druck s
 
 ## Den 3D-Modus aktivieren
 
-Klicke auf **3D**. Lege zuerst die grundlegenden Druckeinstellungen fest:
+Klicke auf **3D-Modell**. Lege zuerst die grundlegenden Druckeinstellungen fest:
 
 - **Pixelgröße** bestimmt die physische Breite und Tiefe jedes Bildpixels.
 - **Schichthöhe** sollte der geplanten Schichthöhe im Slicer entsprechen.
 - **Erste Schicht** sollte mit der entsprechenden Slicer-Einstellung übereinstimmen.
-- **Glatte Vernetzung** kann zusammenhängende Farbgrenzen für eine glattere Geometrie abrunden.
+- **Geglättetes Netz** kann zusammenhängende Farbgrenzen für eine glattere Geometrie abrunden.
 
 ## Autofärbung oder Manuell wählen
 
@@ -66,8 +66,8 @@ Für den ersten Durchlauf der Autofärbung:
 1. Füge die Filamente hinzu, mit denen du tatsächlich drucken möchtest. Ist die Liste leer, kannst du stattdessen direkt dort ein Community-Profil herunterladen und anschließend die Farben entfernen, die du nicht besitzt. **Zum Erstellen Filamente hinzufügen** oben in der Seitenleiste öffnet dieselbe Liste. Siehe [Community-Profile](auto-paint#community-profiles).
 2. Stelle jede Filamentfarbe möglichst genau ein.
 3. Gib die **HD** jedes Filaments an. Klicke auf den Status-Chip des Filaments: **HD aus Farbe schätzen** reicht zum Experimentieren, und **Aus TD umrechnen…** rechnet einen herkömmlichen TD-Wert um (ungefähr das Zehnfache der HD). Kalibrierte Deckdistanzen liefern meist die besten Ergebnisse.
-4. Lass **Maximale Höhe** zunächst auf **Automatisch**.
-5. Aktiviere **Verbesserte Farbabstimmung**, wenn wichtige Farben im ersten Ergebnis fehlen oder die Optimierung eine bessere Filamentreihenfolge suchen soll.
+4. Lass **Maximale Höhe** zunächst auf **Auto**.
+5. Lass **Verbesserte Farbabstimmung** eingeschaltet und **Details** auf **Schattierung erhalten**. Probiere **Ähnlichste Farben**, wenn exakte Farben wichtiger sind als Schattierung, oder **Farbtrennung** für Logos und Schrift.
 
 Prüfe nach der Berechnung des Stapels die Übergangszonen und Angaben zur Ergebniszuverlässigkeit, bevor du exportierst. Eine niedrige Zuverlässigkeit bedeutet meist, dass im Filamentset eine hilfreiche Farbe fehlt, Deckdistanzen kalibriert werden müssen oder die maximale Höhe zu stark begrenzt ist.
 
@@ -75,7 +75,7 @@ Prüfe nach der Berechnung des Stapels die Übergangszonen und Angaben zur Ergeb
 
 Klicke auf **3D-Modell erstellen**. Sobald das Modell erscheint, kannst du mit **Schichtvorschau** prüfen, wie der Druck von unten nach oben aufgebaut wird.
 
-Öffne das Downloadmenü und wähle **STL herunterladen** oder **3MF herunterladen**. Kopiere anschließend die **Druckanweisungen**, damit Startfarbe, Wechselschichten und empfohlene Slicer-Einstellungen bereitliegen.
+Nach dem Erstellen steht **3MF herunterladen** an der Stelle von **3D-Modell erstellen**, bis du eine Einstellung änderst. Für ein STL öffne das Downloadmenü in der Vorschauleiste und wähle **STL herunterladen**. Kopiere anschließend die **Druckanleitung**, damit Startfarbe, Wechselschichten und empfohlene Slicer-Einstellungen bereitliegen.
 
 In der Desktop-App exportiert **Im Slicer öffnen** im selben Menü die 3MF-Datei und öffnet sie direkt in deinem Slicer. Speicherst du einen bestimmten Slicer und nicht **Systemstandard**, zeigt der Menüeintrag dessen Namen, zum Beispiel **In Bambu Studio öffnen**. Siehe [Speichern und Abbrechen](generating-exporting-output#saving-and-cancelling).
 

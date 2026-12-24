@@ -53,7 +53,7 @@ Il raggruppamento dei colori viene salvato appena lo modifichi, prima della cost
 
 ## Programma delle teste ed esportazione
 
-Dopo una creazione riuscita, l’anteprima mostra il colore simulato assegnato a ogni regione. **Colori fisici** mostra invece il filamento reale. Apri le **Istruzioni di stampa** e segui il **Programma delle teste**:
+Dopo una creazione riuscita, l’anteprima mostra il colore simulato assegnato a ogni regione. **Colori dei filamenti** mostra invece il filamento reale. Apri le **Istruzioni di stampa** e segui il **Programma delle teste**:
 
 - Prima di stampare, carica ciascun filamento elencato nella sua testa numerata. Lascia inutilizzate le teste contrassegnate come **VUOTA**.
 - A ogni punto di controllo indicato per strato, ricarica soltanto le teste contrassegnate. I carichi invariati vengono mantenuti; non ogni confine di finestra richiede una pausa.
@@ -62,7 +62,7 @@ Dopo una creazione riuscita, l’anteprima mostra il colore simulato assegnato a
 
 ![Tre teste mantengono i filamenti invariati tra le fasi; solo i carichi modificati richiedono ricariche manuali.](02_nozzle_swap_schedule.svg)
 
-Usa una stampante multitesta compatibile. Il 3MF contiene solo un profilo stampante generico: prima dello slicing seleziona la tua stampante nel programma di slicing, ad esempio **Snapmaker U1** in Snapmaker Orca. Prima di stampare, verifica nel programma di slicing le assegnazioni delle teste, le altezze del primo strato e degli strati regolari e la gestione delle pause. Un punto di controllo può richiedere la ricarica di più teste.
+Usa una stampante multitesta compatibile. Il 3MF contiene solo un profilo stampante generico: prima dello slicing seleziona la tua stampante nel programma di slicing, ad esempio **Snapmaker U1** in Snapmaker Orca. Prima di stampare, verifica nel programma di slicing le assegnazioni delle teste, le altezze del primo strato e degli strati regolari e la gestione delle pause. Un punto di controllo può richiedere la ricarica di più teste. Un [profilo di stampa](3d-mode#print-profiles) può selezionarla per te.
 
 Le stampe di calibrazione usano lo stesso numero di teste. Vedi [Flussi di calibrazione](calibration-workflows) per i lotti della distanza di copertura, il programma delle teste della prova di tavolozza e il limite di filamenti della matrice di pile.
 

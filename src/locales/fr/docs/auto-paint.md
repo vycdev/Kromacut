@@ -15,42 +15,73 @@ Tant que vous n’avez aucun filament, choisissez **Parcourir les profils de la 
 
 ## Grandes palettes et annulation
 
-Le temps de recherche dépend du nombre de couleurs cibles distinctes, pas seulement des dimensions. À partir de 1 024 couleurs cibles, la correspondance améliorée attend **Lancer la peinture automatique** et affiche des conseils avant la recherche. Pour une photo, essayez d’abord **2D → Paramètres de quantification → Appliquer** avec 16–32 couleurs. Désactiver la **Limite totale de répétitions** ou choisir **Rapide** et **Compact** réduit aussi le travail ; ces choix peuvent modifier le résultat. Le raccourci règle ces trois options, puis attend votre lancement. Aucune couleur n’est réduite automatiquement. Ce seuil est un avertissement fondé sur des recherches Équilibré avec répétitions, pas une limite de durée ; de plus petites palettes peuvent aussi être lentes avec une recherche plus poussée ou davantage de filaments.
+Le temps de recherche dépend du nombre de couleurs cibles distinctes, pas seulement des dimensions. À partir de 1 024 couleurs cibles, la correspondance améliorée attend **Lancer la peinture automatique** et affiche des conseils avant la recherche. Pour une photo, essayez d’abord **2D → Réduire les couleurs → Appliquer** avec 16–32 couleurs. Désactiver la **Limite totale de répétitions** ou choisir **Rapide** et **Compact** réduit aussi le travail ; ces choix peuvent modifier le résultat. Le raccourci règle ces trois options, puis attend votre lancement. Aucune couleur n’est réduite automatiquement. Ce seuil est un avertissement fondé sur des recherches Équilibré avec répétitions, pas une limite de durée ; de plus petites palettes peuvent aussi être lentes avec une recherche plus poussée ou davantage de filaments. Avec **Garder les ombrages** dans **Détails**, le choix par défaut des nouvelles configurations, les couleurs proches sont regroupées pour la recherche, qui démarre donc d’elle-même.
 
-Pendant la recherche de filaments, **Annuler la peinture automatique** arrête le traitement en arrière-plan. Il reste arrêté jusqu’à **Lancer la peinture automatique** ou une modification des réglages. Modifier les réglages ou revenir en 2D annule aussi le travail actif. La progression est approximative et ne donne pas de durée restante. L’annulation ne crée aucun nouveau modèle ; l’aperçu précédent peut rester visible. Après le calcul, choisissez **Construire le modèle 3D**.
+Pendant la recherche de filaments, **Annuler la peinture automatique** arrête le traitement en arrière-plan. Il reste arrêté jusqu’à **Lancer la peinture automatique** ou une modification des réglages. Modifier les réglages ou revenir en 2D annule aussi le travail actif. La progression est approximative et ne donne pas de durée restante. L’annulation ne crée aucun nouveau modèle ; l’aperçu précédent peut rester visible. Après le calcul, choisissez **Générer le modèle 3D**.
 
 ## Paramètres des filaments
 
 | Commande | Saisie ou action | Effet |
 | ---------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| **Ajouter un filament** | Crée une nouvelle ligne gris neutre. | Ajoute un matériau disponible, pas un emplacement physique d’imprimante. |
+| **Ajouter un filament** | Ouvrez la [bibliothèque de filaments](#filament-library) et cochez un filament, ou créez-en un. | Ajoute un matériau disponible, pas un emplacement physique d’imprimante. |
 | **Échantillon / Hex** | Choisissez la couleur opaque du filament ou saisissez son code hexadécimal. | Change les mélanges et la couleur du matériau exporté. Saisissez la couleur réelle de la bobine, pas une couleur de résultat souhaitée. |
 | **Nom** | Donnez une étiquette utile à la bobine. | L’identifie. Un nom vide revient à une étiquette automatique fondée sur la couleur. |
 | **HD** | Distance de masquage en éclairage frontal, de 0,01 à 2 mm. | Une HD plus courte masque plus vite les couleurs inférieures. Une HD plus longue exige plus d’épaisseur et transmet davantage à épaisseur égale. |
 | **Pastille d’état** | Examinez **Estimation** (icône de baguette magique sur les téléphones à écran étroit) ou le niveau de confiance étalonné ; survolez pour les valeurs par canal RVB. Cliquez dessus pour ouvrir le menu HD de la ligne. | Décrit les observations HD de cette ligne, pas l’exactitude de toute l’image. |
+| **Utiliser l’un des miens…** | Dans le menu de la pastille d’état, comparez le plan avec un filament que vous possédez. | Ne remplace le filament que si vous acceptez. Voir [Utiliser l’un de vos propres filaments](#use-one-of-your-own-filaments). |
 | **Étalonner ce filament…** | Dans le menu de la pastille d’état, ouvre **Étalonner** avec ce filament déjà sélectionné. | Enregistrez des observations physiques pour cette seule bobine. |
 | **Estimer la HD à partir de la couleur** | Dans le menu de la pastille d’état, estime la HD à partir de la couleur de l’échantillon. | Estimation de départ, pas une mesure. |
 | **Convertir depuis TD…** | Dans le menu de la pastille d’état, saisissez la distance de transmission conventionnelle pour lithophanie/rétroéclairage et appuyez sur **Convertir**. | Convertit approximativement TD × 0,1, arrondi à 0,01 mm et borné à la plage HD. Ne reconvertissez pas une valeur HD. |
 | **Retirer le filament** | Dans le menu de la pastille d’état, retire la ligne. | Le filament n’est plus disponible. Les profils enregistrés ne changent pas tant qu’ils ne sont pas sauvegardés. |
 | **Étalonner** | Ouvre Distance de masquage, Épreuve de palette ou Matrice d’empilements. | Enregistrez des observations physiques avec les [Méthodes d’étalonnage](calibration-workflows). |
 
-Valider une valeur HD, convertir une TD ou utiliser **Estimer la HD à partir de la couleur** efface l’étalonnage HD enregistré de cette ligne. Changer la couleur d’un filament étalonné rend son étalonnage inactif et utilise une estimation dérivée de la couleur. Revenir à la couleur mesurée peut réactiver l’étalonnage conservé, sauf s’il a été effacé ou remplacé entre-temps. Changer un nom n’est pas une mesure.
+Valider une valeur HD, convertir une TD ou utiliser **Estimer la HD à partir de la couleur** efface l’étalonnage HD enregistré de cette ligne. Changer la couleur d’un filament étalonné rend son étalonnage inactif et utilise une estimation dérivée de la couleur. Revenir à la couleur mesurée peut réactiver l’étalonnage conservé, sauf s’il a été effacé ou remplacé entre-temps. Changer un nom n’est pas une mesure. Le nom, la marque et la couleur se modifient dans la [bibliothèque de filaments](#filament-library) ; cliquez sur le nom du filament.
 
 Le comportement mesuré des canaux affecte à la fois la couleur prédite et l’épaisseur de transition. Si le matériau ou le procédé change, ne supposez pas que l’ancien aperçu reste validé.
 
+## Bibliothèque de filaments
+
+La bibliothèque liste chaque filament une seule fois, pour tous vos profils. Ouvrez-la avec **Ajouter un filament**, depuis le nom d’un filament ou avec **Bibliothèque de filaments…** dans le menu **⋯**. Les filaments des profils enregistrés, importés et téléchargés y sont ajoutés automatiquement. Ceux d’un projet ouvert n’y entrent que si vous cliquez sur leur nom ou les enregistrez dans un profil. Un même nom, une même marque et une même couleur désignent le même filament.
+
+- **Cochez** un filament pour l’utiliser dans le profil actuel.
+- **Le nom, la marque et la couleur** appartiennent au filament. Une modification s’applique à tous les profils enregistrés qui l’utilisent. Une nouvelle couleur désactive les mesures faites pour l’ancienne.
+- La **HD de départ** est copiée quand vous ajoutez le filament à un profil. Ensuite, la HD et l’étalonnage appartiennent au profil : étalonner dans un profil n’en change jamais un autre.
+- **Importer…** ajoute les filaments d’un profil ou d’une liste de bobines HueForge sans créer de profil. **Exporter** enregistre toute la bibliothèque dans un fichier `.kfil`.
+- **Supprimer** est disponible quand plus aucun profil n’utilise le filament.
+
+### Réglages du trancheur
+
+Un filament peut porter des réglages de trancheur facultatifs, écrits dans le 3MF pour ce filament. Avec **Par défaut**, rien n’est écrit.
+
+- **Profil du trancheur** nomme un profil de filament que votre trancheur possède déjà. Le 3MF s’ouvre avec ce profil et tous ses réglages : c’est le plus proche de votre configuration habituelle. Saisissez le nom exactement comme le trancheur l’affiche.
+- **Définir ici** n’écrit que les valeurs saisies. Une température de première couche vide suit les autres couches, et **Plateau** s’applique à tous les types de plateau.
+
+Si le trancheur n’a pas le profil indiqué, il utilise ses valeurs génériques. Sur une imprimante multi-têtes, chaque tête reçoit les réglages du filament avec lequel elle commence. Avec **Changements de filament** sur **À la main**, toute l’impression utilise les réglages du premier filament. Bambu Studio ne lit les réglages de filament qu’avec un [profil d’impression](3d-mode#print-profiles) qui nomme votre imprimante, ou avec des changements **À la main**. Les impressions d’étalonnage ne portent pas ces réglages. Vérifiez toujours les températures dans le trancheur avant d’imprimer. Les filaments qui partagent une couleur et un emplacement doivent avoir les mêmes réglages, sinon aucun n’est écrit.
+
+## Utiliser l’un de vos propres filaments
+
+Pour imprimer avec un filament que vous possédez au lieu d’un filament de la liste, ouvrez le menu de sa pastille d’état et choisissez **Utiliser l’un des miens…**. Après l’ouverture d’un projet, une note au-dessus de la liste compte ses filaments absents de votre bibliothèque. **Utiliser le mien…** y commence par le premier.
+
+- Les filaments les plus proches de votre bibliothèque viennent en premier, selon la couleur et la distance de masquage. **Proche** signifie une couleur semblable et au plus le double ou la moitié de la HD. Une note indique quand aucun n’est proche. **Utilisé** marque un filament déjà dans la liste ; le choisir laisse un filament de moins.
+- La peinture automatique planifie de nouvelles couches pour le filament choisi. **Actuel** et **Avec …** montrent l’image imprimée par chaque plan, prédite comme le modèle 3D, avec son écart de couleur moyen par rapport à l’image (ΔE, plus bas est mieux), sa hauteur et ses échanges.
+- Un filament non étalonné est signalé comme moins sûr. [Étalonnez-le](calibration-workflows) avant de vous fier à l’image.
+- Rien ne change tant que vous n’appuyez pas sur **Utiliser …**. Le filament prend alors la place de l’ancien, y compris comme couche de base ou remplissage. Un profil enregistré reste tel quel jusqu’à ce que vous l’enregistriez. **Annuler** rétablit l’ancien filament et son plan, tant que vous ne modifiez pas de nouveau la liste.
+
+Cela ne fonctionne qu’avec la peinture automatique, car le mode Manuel imprime les couleurs de l’image et n’a pas de liste de filaments. Pour une image aux très nombreuses couleurs, appuyez sur **Lancer la peinture automatique** pour lancer la planification.
+
 ## Profils de filaments
 
-Charger un profil enregistré remplace le jeu de filaments de travail. **Modifications non enregistrées** signifie que le jeu actuel diffère du profil sélectionné.
+Charger un profil enregistré remplace le jeu de filaments de travail. **Modifications non enregistrées** signifie que le jeu actuel diffère du profil sélectionné. **Enregistrer** se trouve à côté du menu des profils ; le bouton **⋯** contient les autres actions.
 
 | Action | Résultat |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Enregistrer les modifications du profil actuel** | Remplace le profil sélectionné par le jeu actuel. Désactivé sans changement ou sans profil sélectionné. |
+| **Enregistrer**                                    | Remplace le profil sélectionné par le jeu actuel. Désactivé sans changement. Sans profil sélectionné, il demande un nom et enregistre un nouveau profil. |
 | **Enregistrer comme nouveau profil** | Saisissez un nom non vide pour enregistrer le jeu actuel comme profil distinct. |
-| **Renommer le profil sélectionné** | Change son étiquette sans modifier les filaments. Indisponible sans profil sélectionné. |
+| **Renommer le profil**             | Change son étiquette sans modifier les filaments. Indisponible sans profil sélectionné. |
 | **Importer → Depuis un fichier…** | Lit les formats natifs `.kfil`, anciens `.kapp`, JSON ou CSV/TSV de bobines HueForge pris en charge. |
 | **Importer → Profils de la communauté…** | Télécharge un profil partagé par d’autres utilisateurs. Consultez [Profils de la communauté](#community-profiles). |
-| **Exporter les filaments actuels en fichier .kfil** | Exporte le jeu actuel. Sur ordinateur, ouvre Enregistrer sous ; dans le navigateur, suit le téléchargement habituel. Annuler ne change pas l’étalonnage. |
-| **Supprimer le profil sélectionné** | Retire le profil enregistré. Exportez une sauvegarde d’abord si nécessaire. |
+| **Exporter en fichier .kfil**                       | Exporte le jeu actuel. Sur ordinateur, ouvre Enregistrer sous ; dans le navigateur, suit le téléchargement habituel. Annuler ne change pas l’étalonnage. |
+| **Supprimer le profil**             | Retire le profil enregistré. Exportez une sauvegarde d’abord si nécessaire. |
 
 Les observations d’apparence appartiennent à une configuration exacte de filaments. Tant qu’un profil sélectionné comporte des modifications non enregistrées, ses observations d’apparence sauvegardées ne sont pas transmises à la peinture automatique. Exporter ces modifications crée un profil nommé séparément, sans les observations incompatibles de l’ancien jeu. L’étalonnage HD actif par filament est distinct des observations de matrice et d’épreuve au niveau du profil. Consultez la [compatibilité des profils et la gestion des imports](settings-and-controls#filament-profile-files).
 
@@ -64,7 +95,7 @@ Consultez [Profils et palettes de la communauté](community-profiles) pour compr
 
 ## Correspondance standard
 
-Avec la **Correspondance des couleurs améliorée désactivée**, Kromacut trie les filaments du sombre au clair selon la luminance et calcule leurs transitions. Il ne suit pas l’ordre d’ajout des lignes. L’association de l’image aux hauteurs utilise aussi la luminance : elle normalise la luminosité entre les pixels non transparents les plus sombres et les plus clairs, place cette plage entre la surface de fondation et le sommet de l’empilement, puis l’aligne sur des couches imprimables. Avec une **Couche de base**, les pixels les plus sombres vont à la surface prédite la plus sombre plutôt qu’à la base nue, qui peut être plus claire. Deux teintes différentes de même luminosité peuvent donc recevoir la même hauteur, quelle que soit leur teinte. Répétitions, séparation, tramage de hauteur et commandes d’optimisation sont inactifs.
+Avec la **Correspondance des couleurs améliorée désactivée**, Kromacut trie les filaments du sombre au clair selon la luminance et calcule leurs transitions. Il ne suit pas l’ordre d’ajout des lignes. L’association de l’image aux hauteurs utilise aussi la luminance : elle normalise la luminosité entre les pixels non transparents les plus sombres et les plus clairs, place cette plage entre la surface de fondation et le sommet de l’empilement, puis l’aligne sur des couches imprimables. Avec une **Couche de base**, les pixels les plus sombres vont à la surface prédite la plus sombre plutôt qu’à la base nue, qui peut être plus claire. Deux teintes différentes de même luminosité peuvent donc recevoir la même hauteur, quelle que soit leur teinte. Répétitions et commandes d’optimisation sont inactifs.
 
 Utilisez cette base plus simple pour un relief piloté par la luminosité. La correspondance améliorée tient compte de la couleur de l’image pour choisir la séquence de matériaux et les affectations de couleurs imprimables ; c’est donc le mode adapté lorsque les distinctions de teinte comptent.
 
@@ -103,7 +134,7 @@ Utilisez **Aperçu** pour examiner :
 
 - **À risque :** l’orange marque les zones étroites de couleur source proches de couleurs plus larges ; le rose marque les zones fines sans voisin plus large. Les autres pixels sont assombris. Ce sont des avertissements, pas la prédiction qu’un détail ne peut pas être imprimé.
 - **Résultat :** les pixels reçus par la peinture automatique après le nettoyage facultatif. Ce n’est ni un aperçu de découpe ni une garantie d’imprimabilité.
-- **Signalés / admissibles / omis :** la proportion d’avertissements de largeur, les pixels respectant les règles de points isolés et le nombre réellement remplacé. **Pixels signalés conservés** compte explicitement les avertissements qui ne modifient pas l’image.
+- **Trop fins / admissibles / omis :** la part de l’image qui reste partout plus étroite que la largeur de ligne, les pixels respectant les règles de points isolés et le nombre réellement remplacé. **Pixels signalés conservés** compte explicitement les avertissements qui ne modifient pas l’image.
 
 Lorsque des couleurs de points admissibles sont omises, la peinture automatique utilise l’image nettoyée pour compter les couleurs cibles et préparer l’empilement. Supprimer une couleur cible entière peut modifier les choix de correspondance ailleurs : examinez donc le résultat régénéré. Un pourcentage d’avertissement non nul avec **0 pixel omis** signifie que le nettoyage a conservé tous les détails sources.
 
@@ -111,11 +142,11 @@ Après avoir changé l’option, laissez le calcul se terminer et cliquez de nou
 
 ## Correspondance des couleurs améliorée
 
-La correspondance améliorée recherche des séquences de matériaux pour la palette 2D actuelle. Elle peut omettre les filaments qui n’ajoutent aucune couverture utile. Huit bobines disponibles ne produisent pas nécessairement huit séquences.
+La correspondance améliorée recherche des séquences de matériaux pour la palette 2D actuelle. Elle peut omettre les filaments qui n’ajoutent aucune couverture utile. Huit bobines disponibles ne produisent pas nécessairement huit séquences. Elle est activée dans les nouvelles configurations. Les réglages et projets déjà enregistrés gardent leur choix.
 
 L’optimiseur ne réduit pas à nouveau en secret la palette préparée. Davantage de couleurs sources demandent davantage de travail. Préparez l’image avec [Réduction des couleurs](reducing-colors), puis jugez l’apparence accessible en 3D.
 
-Désactiver la correspondance améliorée désactive aussi la séparation et le tramage de hauteur. Les nouveaux calculs annulent les anciens ; la progression est approximative. Un calcul échoué ne peut pas se rabattre sur un empilement manuel sans rapport. Un ancien modèle généré peut rester visible jusqu’à la génération d’un nouveau résultat valide.
+Désactiver la correspondance améliorée désactive aussi **Détails**. Les nouveaux calculs annulent les anciens ; la progression est approximative. Un calcul échoué ne peut pas se rabattre sur un empilement manuel sans rapport. Un ancien modèle généré peut rester visible jusqu’à la génération d’un nouveau résultat valide.
 
 ### Limite totale de répétitions
 
@@ -127,9 +158,22 @@ _Séquences et affectations de principe, pas des prédictions de matériaux._
 
 Davantage de répétitions autorisent une recherche plus large et potentiellement davantage de changements pendant l’impression. Le budget est un plafond. Les séquences inutiles peuvent être omises.
 
+### Détails
+
+**Détails** décide de ce qui se passe quand plusieurs couleurs de l’image s’imprimeraient à l’identique.
+
+| Choix | Effet |
+| --- | --- |
+| **Garder les ombrages** | Le choix par défaut des nouvelles configurations. Distingue les couleurs de l’image qui se touchent, pour que visages et ciels gardent leur relief. Certaines couleurs correspondent un peu moins bien. |
+| **Couleurs les plus proches** | Donne à chaque couleur de l’image sa couleur imprimable la plus proche. Des nuances voisines peuvent s’imprimer en un seul aplat. |
+| **Tramage** | Comme **Couleurs les plus proches**, avec de petits blocs à des hauteurs voisines. Voir [Tramage de hauteur](#height-dithering). |
+| **Séparation des couleurs** | Donne à chaque couleur de l’image sa propre couleur imprimable, dans une limite d’erreur. Convient aux logos et aux lettres. |
+
+Vos filaments et le nombre de couches limitent toujours le nombre de nuances imprimables. Avec deux filaments, **Garder les ombrages** imprime en général le plus foncé en premier. Quand une couleur exacte compte plus que les ombrages, comparez avec **Couleurs les plus proches**.
+
 ### Préserver la séparation des couleurs
 
-La correspondance ordinaire peut associer différentes couleurs d’image au même résultat. Activez **Préserver la séparation des couleurs** lorsque ces distinctions comptent, par exemple pour des lettres sur leur fond ou des tons de visage adjacents.
+La correspondance ordinaire peut associer différentes couleurs d’image au même résultat. Choisissez **Séparation des couleurs** dans **Détails** lorsque ces distinctions comptent, par exemple pour des lettres sur leur fond ou des tons de visage adjacents.
 
 La **Limite de correspondance unique (ΔE)** est une différence maximale stricte pour qu’une couleur d’image possède un résultat imprimable distinct. Plage : 1 à 100 ; défaut : 6. Les valeurs faibles exigent des correspondances plus proches, plus difficiles à satisfaire. Les valeurs élevées autorisent davantage d’erreur, pas de meilleurs filaments physiques.
 
@@ -141,11 +185,11 @@ L’optimiseur maximise d’abord les couleurs préservées et la couverture de 
 
 En cas d’échec strict, envisagez moins de couleurs 2D, davantage de hauteur ou de répétitions, un autre filament adapté, une limite ΔE plus grande ou la fusion partielle. Choisissez le compromis réellement voulu plutôt que d’augmenter une limite uniquement pour faire disparaître l’erreur.
 
-La séparation et le **Tramage de hauteur** sont mutuellement exclusifs. Activer l’un désactive l’autre.
+**Détails** n’admet qu’un choix à la fois : la séparation des couleurs ne se combine donc ni avec **Garder les ombrages** ni avec **Tramage**.
 
 ## Tramage de hauteur
 
-Le tramage de hauteur peut répartir l’erreur d’arrondi sur de petits blocs à des hauteurs imprimables voisines lorsque son entrée contient des hauteurs entre les frontières de couche disponibles. Ces différences peuvent suggérer des tons intermédiaires à distance. Il nécessite la correspondance améliorée et agit sur la carte de hauteurs exportée, pas sur l’image source 2D.
+Le tramage de hauteur peut répartir l’erreur d’arrondi sur de petits blocs à des hauteurs imprimables voisines lorsque son entrée contient des hauteurs entre les frontières de couche disponibles. Ces différences peuvent suggérer des tons intermédiaires à distance. Il nécessite la correspondance améliorée et agit sur la carte de hauteurs exportée, pas sur l’image source 2D. Choisissez **Tramage** dans **Détails** pour l’utiliser.
 
 ![Mécanisme de tramage lorsque des hauteurs fractionnaires existent : alignement direct comparé à la répartition de l’erreur d’arrondi entre hauteurs imprimables voisines.](16_height_dithering.svg)
 
@@ -166,29 +210,52 @@ _Poids et choix schématiques, pas des couleurs mesurées ni des nombres de couc
 | Commande | Choix et effet |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Algorithme** | **Rapide :** recherche plus étroite et rapide. **Équilibré :** défaut polyvalent. **Approfondi :** raffinement plus profond à départs multiples. **Intensif :** recherche plus large et coûteuse. **Ordre de base exact :** énumère les ordres applicables sans répétition. |
-| **Priorité régionale** | **Uniforme :** poids égal des pixels. **Centre prioritaire :** favorise les couleurs près du centre. **Bords prioritaires :** favorise les couleurs près des bords. Change les priorités de correspondance, pas le recadrage ou l’extrusion. |
+| **Priorité des zones** | **Uniforme :** poids égal des pixels. **Centre prioritaire :** favorise les couleurs près du centre. **Bords prioritaires :** favorise les couleurs près des bords. Change les priorités de correspondance, pas le recadrage ou l’extrusion. |
+| **Zone importante** | **Marquer en 2D** ouvre l’outil qui marque ce qui doit être le plus fidèle. Le curseur règle le poids des marques, 50 % par défaut. Voir [Zone importante](#important-area). |
 | **Détail des transitions** | **Compact (80 %)**, **Détaillé (90 %, par défaut)** et **Maximum (95 %)** définissent les opacités finales des transitions. Les valeurs élevées permettent des transitions plus hautes et davantage de couleurs intermédiaires imprimables, selon la convergence anticipée et la limite de hauteur. |
 | **Graine (facultative)** | **Automatique** utilise une graine stable dérivée des entrées. Saisissez un entier pour comparer une autre recherche déterministe ; videz pour revenir à l’automatique. Ce n’est pas un curseur de qualité. |
 
 Le détail des transitions affecte les transitions des matériaux supérieurs, pas l’exigence de fondation opaque. Il n’augmente pas la résolution et ne réduit pas la largeur de ligne. Les couleurs de transition ajoutées peuvent ne pas aider l’image actuelle.
 
-À graine identique, les niveaux heuristiques supérieurs conservent le meilleur résultat du niveau inférieur. Cela reste une optimisation de prédictions. L’ordre de base exact vérifie 109 600 ordres non vides à huit filaments et 986 409 à neuf. Les répétitions utilisent un raffinement séparé, pas une preuve exhaustive de chaque empilement répété.
+À graine identique, les niveaux heuristiques supérieurs conservent le meilleur résultat du niveau inférieur, sauf avec **Garder les ombrages**. Cela reste une optimisation de prédictions. L’ordre de base exact vérifie 109 600 ordres non vides à huit filaments et 986 409 à neuf. Les répétitions utilisent un raffinement séparé, pas une preuve exhaustive de chaque empilement répété.
+
+## Zone importante
+
+Marquez un visage ou un texte [en 2D](loading-images#mark-the-important-area) et la peinture automatique privilégie les couleurs de cette zone. Les pixels marqués se partagent le pourcentage du curseur et toute l’image se partage le reste : une petite marque compte donc autant qu’une grande. Avec plus de filaments, les marques ont plus d’effet ; avec deux seulement, elles changent rarement quelque chose.
+
+Lorsque **Correspondance des couleurs améliorée** est activée, la peinture automatique planifie une fois sans les marques et une fois avec. Elle n’utilise le second plan que si la zone marquée devient plus fidèle. **Résultats** affiche les deux valeurs pour la zone marquée et pour le reste de l’image, ce qui montre ce que le reste y perd. Les marques comptent par couleur : un mur de la même couleur qu’un visage change avec lui. Avec **Garder les ombrages**, les marques renforcent aussi les ombrages de cette zone : un visage marqué paraît donc moins plat.
+
+- Les modèles standard et **Peinture à plat** ont besoin de **Correspondance des couleurs améliorée**. Sans elle, la luminosité fixe les couches et les marques ne changent rien.
+- **Empilements par région** et **Mode multi-têtes** utilisent les marques avec ou sans elle. Ce sont alors les modèles terminés qui sont comparés : **Résultats** affiche donc la zone marquée une fois le modèle construit.
 
 ## Vue des résultats
 
-Une fois la peinture automatique calculée, le volet de droite affiche un sélecteur **Modèle 3D** / **Résultats**. **Résultats** s’ouvre la première fois que des résultats apparaissent, et chaque **Générer le modèle 3D** rebascule sur **Modèle 3D**. Un nouveau calcul conserve la vue choisie.
+Une fois la peinture automatique calculée, le volet de droite affiche un sélecteur **Modèle 3D** / **Résultats**. **Résultats** s’ouvre la première fois que des résultats apparaissent, et chaque **Générer le modèle 3D** rebascule sur **Modèle 3D**. Un nouveau calcul conserve la vue choisie. Sur téléphone, les **Résultats** occupent tout l’écran et ne s’ouvrent que si vous les choisissez. Ils commencent par votre image et l’impression prédite ; faites glisser le séparateur pour les comparer.
 
 | Section | Contenu |
 | ------- | ------- |
-| **Résumé** | Une ligne sur la **Confiance dans le résultat** et sur le degré de certitude de Kromacut pour les couleurs, plus le ΔE moyen, la certitude et la hauteur de l’empilement. |
+| **Résumé** | La qualité de la correspondance des couleurs et leur étalonnage, plus le ΔE moyen, la certitude et la hauteur de l’empilement. |
+| **Zone importante** | Affichée quand les marques peuvent changer le modèle : ΔE moyen dans la zone marquée et dans le reste de l’image, sans et avec les marques. |
 | **Étape suivante** | Que faire ensuite : imprimer une épreuve de palette pour les plus grandes couleurs simulées, terminer une épreuve de validation ou essayer un autre filament. **Suggérer le prochain filament** se trouve aussi ici. |
-| **Couleurs** | Chaque couleur de l’image à côté de la couleur d’impression prédite, avec son ΔE, l’origine de la prédiction et sa part de l’image. La couleur la moins fidèle est signalée. |
+| **Couleurs** | Chaque couleur de l’image à côté de la couleur d’impression prédite, avec son ΔE, l’origine de la prédiction et sa part de l’image. La couleur la moins fidèle est signalée. Triez la liste par **Plus grande surface** ou **Plus grand écart**. |
 | **Typique** / **95e centile** / **Pire** | **Typique** est le ΔE médian pondéré par la surface de l’image. Au plus 5 % de la surface de l’image ayant une prédiction sont moins bons que le **95e centile**. **Pire** est la couleur la moins fidèle. |
-| **Zones de transition** et **Détails** | Repliées par défaut. Détails regroupe le détail de la séparation des couleurs, les facteurs de la confiance du résultat, le modèle d’apparence et les statistiques de l’optimiseur décrits ci-dessous. |
+| **Zones de transition** et **Détails** | Repliées par défaut, mais la barre colorée de l’empilement des filaments reste visible. Détails regroupe le détail de la séparation des couleurs, les facteurs de la confiance du résultat, le modèle d’apparence et les statistiques de l’optimiseur décrits ci-dessous. |
+
+Cliquez sur une couleur de la liste **Couleurs** pour voir où elle se trouve dans l’image.
 
 Le ΔE compare une couleur cible à la prédiction que Kromacut en fait. Un faible ΔE signifie seulement que la prédiction est proche ; une prédiction simulée peut tout de même différer de l’impression réelle. Lorsque **Correspondance des couleurs améliorée** est désactivée, une génération standard règle les hauteurs selon la luminance plutôt que selon ces correspondances : le rapport indique donc que les couleurs listées sont seulement les correspondances imprimables les plus proches. Avec **Mode multi-têtes** ou **Empilements par région**, l’impression peut utiliser d’autres empilements que la séquence commune : le rapport signale donc les couleurs listées et les ΔE comme des estimations.
 
-Lorsque le modèle généré est plus ancien que les résultats actuels, l’onglet **Modèle 3D** affiche un point et la vue 3D affiche une petite pastille **Obsolète**. L’ancien modèle reste visible : vous pouvez toujours le faire pivoter, zoomer et l’exporter. Cliquez sur **Régénérer** dans la pastille, ou sur **Générer le modèle 3D**, quand vous voulez que le modèle corresponde aux résultats.
+Lorsqu’un réglage a changé après la génération du modèle et que celui-ci ne correspond plus, l’onglet **Modèle 3D** affiche un point et la vue 3D affiche une petite pastille **Obsolète**. L’ancien modèle reste visible : vous pouvez toujours le faire pivoter, zoomer et l’exporter. Cliquez sur **Régénérer** dans la pastille, ou sur **Générer le modèle 3D**, quand vous voulez que le modèle corresponde aux résultats.
+
+**Copier**, à côté du titre **Couleurs**, place la liste dans le presse-papiers sous forme de tableau, prête à coller dans un tableur.
+
+## Comparer les résultats
+
+Cliquez sur **Conserver celui-ci** sur un modèle généré pour le mettre de côté. Modifiez les réglages de votre choix, générez à nouveau et ouvrez **Comparer** pour voir les deux côte à côte : l’image que chacun imprime, son ΔE moyen, sa hauteur, ses changements de filament et ses filaments, ainsi que la liste des réglages différents. Le vert indique la meilleure valeur. L’image et le ΔE utilisent les couleurs réellement imprimées et peuvent donc différer des correspondances les plus proches indiquées dans **Résultats**.
+
+**Utiliser celui-ci** rétablit tous les réglages du résultat conservé, y compris ses filaments et sa graine, puis le génère à nouveau. **Annuler**, à côté du modèle, revient aux réglages précédents. La [zone importante](#important-area) de l’image reste telle quelle. Si celle-ci, l’étalonnage ou la version de Kromacut a changé entre-temps, le plan peut être différent et une note le signale.
+
+Vous pouvez conserver jusqu’à quatre modèles de peinture automatique ; les petites images au-dessus des cartes choisissent celui à comparer. Après une modification de l’image 2D, les résultats conservés restent, mais sont signalés comme créés à partir d’une autre version. Ils sont enregistrés dans les [fichiers de projet](loading-images#save-and-open-projects). Charger une autre image les efface, tout comme un rechargement de la page sans projet enregistré.
 
 ## Zones de transition et confiance
 
@@ -234,11 +301,11 @@ Activez **Empilements par région** pour donner à chaque couleur de l’image s
 - Plusieurs filaments partagent une même couche imprimée : une imprimante multimatériau (AMS, CFS ou changeur d’outils) est donc nécessaire. Exportez en 3MF et attribuez chaque objet de filament dans le trancheur.
 - **Filaments max. par couche** (2–16, 4 par défaut) limite le nombre de filaments qu’une couche peut contenir. En peinture à plat, toutes les couleurs se terminent sur la même couche de face : la limite ne descend donc jamais sous ce que la peinture à plat simple exige déjà.
 - Les impressions en relief demandent plus de changements d’outil que la séquence commune. Les plaques en peinture à plat sont généralement plus fines, avec à peu près le même nombre de changements d’outil.
-- Le tramage de hauteur ne s’applique pas, et les empilements par région ne peuvent pas être combinés avec le mode multi-têtes. Si la préservation de la séparation des couleurs est activée, les couleurs qu’elle sépare restent aussi séparées sur leurs propres empilements, dans sa limite. Jusqu’à 128 couleurs d’image sont planifiées, moins pour les très grandes images ; au-delà, le modèle utilise la séquence commune : quantifiez donc les grandes palettes en 2D au préalable.
+- Le tramage de hauteur ne s’applique pas, et les empilements par région ne peuvent pas être combinés avec le mode multi-têtes. Si la préservation de la séparation des couleurs est activée, les couleurs qu’elle sépare restent aussi séparées sur leurs propres empilements, dans sa limite. Jusqu’à 128 couleurs d’image sont planifiées, moins pour les très grandes images ; au-delà, le modèle utilise la séquence commune : quantifiez donc les grandes palettes en 2D au préalable. **Garder les ombrages** n’agit que sur la séquence commune ; l’empilement propre à une région vise sa couleur la plus proche.
 
 ## Couche de base
 
-Sous **Base**, **Couche de base** ajoute une première couche d’un filament de votre profil sous tout le modèle, par exemple un dos uni noir ou blanc. La base a l’épaisseur d’une première couche, selon la hauteur de **Première couche** avec laquelle le modèle est construit ; en Peinture à plat face vers le bas, elle est arrondie au nombre supérieur de couches normales entières. La peinture automatique planifie ses propres couleurs par-dessus : sa première couleur n’a plus besoin d’être une fondation opaque, la base peut donc transparaître à travers les couches fines, et les couleurs prédites en tiennent compte. **Aucune** n’ajoute pas de base, comme avant. Si vous supprimez le filament de la base du profil, le choix revient à Aucune.
+**Couche de base** ajoute une première couche d’un filament de votre profil sous tout le modèle, par exemple un dos uni noir ou blanc. La base a l’épaisseur d’une première couche, selon la hauteur de **Première couche** avec laquelle le modèle est construit ; en Peinture à plat face vers le bas, elle est arrondie au nombre supérieur de couches normales entières. La peinture automatique planifie ses propres couleurs par-dessus : sa première couleur n’a plus besoin d’être une fondation opaque, la base peut donc transparaître à travers les couches fines, et les couleurs prédites en tiennent compte. **Aucune** n’ajoute pas de base, comme avant. Si vous supprimez le filament de la base du profil, le choix revient à Aucune.
 
 - Choisir le filament par lequel la peinture automatique commencerait de toute façon ne change rien, car ce filament est déjà la fondation.
 - La base fonctionne avec toutes les méthodes d’impression de la peinture automatique. Avec la séquence de changements commune, l’impression commence dans le filament de la base. En Peinture à plat face vers le haut, c’est la couche du bas ; en Peinture à plat face vers le bas, c’est le dos de la plaque, imprimé en dernier. Les empilements par région et le mode multi-têtes la gardent comme première couche de chaque couleur.
@@ -249,7 +316,7 @@ Changer la base relance la peinture automatique : les résultats se mettent à j
 
 ## Filament pour la matière cachée
 
-Au cœur d’une impression, les couches supérieures peuvent cacher complètement la matière. Sous **Filament caché**, **Matière cachée** imprime cette matière dans un autre filament de votre profil, par exemple un filament bon marché ou abondant. Kromacut ne considère la matière comme cachée que si ce filament ne décale aucune couleur prédite de plus de ΔE 1 : une fine fondation sombre sur un filament caché clair reste donc telle quelle. **Auto** garde la fondation et le fond comme avant, tout comme le choix du filament de fondation.
+Au cœur d’une impression, les couches supérieures peuvent cacher complètement la matière. **Matière cachée** imprime cette matière dans un autre filament de votre profil, par exemple un filament bon marché ou abondant. Kromacut ne considère la matière comme cachée que si ce filament ne décale aucune couleur prédite de plus de ΔE 1 : une fine fondation sombre sur un filament caché clair reste donc telle quelle. **Auto** garde la fondation et le fond comme avant, tout comme le choix du filament de fondation.
 
 - En Peinture à plat et avec les empilements par région, le filament caché imprime les couches inférieures cachées de chaque couleur et le fond sous les colonnes plus courtes. C’est un objet filament de plus, nommé Filler, sauf si le même filament imprime aussi des couches visibles.
 - Avec la séquence de changements commune, seules les couches cachées sous toutes les couleurs peuvent changer, donc en général rien n’est caché. Sinon, l’impression commence avec le filament caché, après la couche de base si elle est définie, puis passe à la fondation.
@@ -260,7 +327,7 @@ Changer le filament caché marque le modèle comme obsolète sans relancer la pe
 
 ## Impression multi-têtes
 
-Activez le mode multi-têtes dans la peinture automatique, puis choisissez 2 à 8 têtes et une profondeur de recherche. La construction analyse les ordres de filaments en arrière-plan et attribue à chaque région de l’image son propre filament à chaque couche. L’aperçu montre le mélange simulé ; les couleurs physiques montrent le filament réel. Le mode multi-têtes et la peinture à plat sont incompatibles.
+Activez le mode multi-têtes dans la peinture automatique, puis choisissez 2 à 8 têtes et une profondeur de recherche. La construction analyse les ordres de filaments en arrière-plan et attribue à chaque région de l’image son propre filament à chaque couche. L’aperçu montre le mélange simulé ; **Couleurs des filaments** montre le filament réel. Le mode multi-têtes et la peinture à plat sont incompatibles.
 
 Activer **Mode multi-têtes** désactive **Peinture à plat** et **Empilements par région**, et activer l’une de ces deux options désactive **Mode multi-têtes**. Une courte note près de l’interrupteur indique quel mode a été désactivé.
 

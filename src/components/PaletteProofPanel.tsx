@@ -33,6 +33,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { swatchTextColor } from '@/lib/colorUtils';
 import { saveBlobToFile } from '../hooks/saveBlobToFile';
+import { suggestedFilamentName } from '../lib/filamentNames';
 import type { ProfileManagerState } from '../hooks/useProfileManager';
 import {
     fingerprintAppearanceFilaments,
@@ -63,6 +64,8 @@ import type { FinalPrintableStackSnapshot } from '../types/appearance';
 import type { Filament, RuntimeMessage } from '../types';
 
 interface PaletteProofPanelProps {
+    /** The dialog title; it shares the first row with the size and the download. */
+    title: React.ReactNode;
     snapshot?: FinalPrintableStackSnapshot;
     imageCanvas?: HTMLCanvasElement | null;
     profile?: AutoPaintProfile;
@@ -145,7 +148,7 @@ function TargetColumnBadge({
             }
         >
             <div
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-border text-[10px] font-semibold"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-border text-xs font-semibold"
                 style={{
                     backgroundColor: column.targetColor.hex,
                     color: swatchTextColor(column.targetColor.rgb),
@@ -163,15 +166,8 @@ function TargetColumnBadge({
                 {column.column + 1}
             </div>
             <div className={showTooltip ? 'min-w-0' : 'min-w-0 flex-1'}>
-                <p className={cn('text-[10px] font-medium', showTooltip && 'max-sm:text-xs')}>
-                    {targetLabel}
-                </p>
-                <p
-                    className={cn(
-                        'truncate text-[9px] text-muted-foreground',
-                        showTooltip && 'max-sm:text-xs'
-                    )}
-                >
+                <p className="text-xs font-medium">{targetLabel}</p>
+                <p className="truncate text-xs text-muted-foreground">
                     {column.targetColor.hex.toLowerCase()}
                 </p>
             </div>
@@ -198,7 +194,7 @@ function ProofCountSelect({
 }) {
     return (
         <label
-            className={`${block ? 'block ' : ''}space-y-1 text-[10px] font-medium text-muted-foreground`}
+            className={`${block ? 'block ' : ''}space-y-1 text-xs font-medium text-muted-foreground`}
         >
             {label}
             <Select value={String(value)} onValueChange={onValueChange} disabled={disabled}>
@@ -218,6 +214,7 @@ function ProofCountSelect({
 }
 
 export default function PaletteProofPanel({
+    title,
     snapshot,
     imageCanvas,
     profile,
@@ -374,7 +371,7 @@ export default function PaletteProofPanel({
     const [isExporting, setIsExporting] = useState(false);
     const [exportError, setExportError] = useState<RuntimeMessage | null>(null);
     const [actionError, setActionError] = useState<RuntimeMessage | null>(null);
-    const [saved, setSaved] = useState(false);
+    const [savedFileProofId, setSavedFileProofId] = useState<string | null>(null);
     const [pendingDeleteProofId, setPendingDeleteProofId] = useState<string | null>(null);
     const targetCountOptions = Array.from({ length: maximumTargetCount }, (_, index) => index + 1);
 
@@ -429,7 +426,9 @@ export default function PaletteProofPanel({
         const filament = filaments?.find((candidate) => candidate.id === id);
         const layer = selectedSnapshot?.layers.find((candidate) => candidate.filamentId === id);
         return {
-            name: filament?.name || layer?.filamentColor || id,
+            name:
+                filament?.name ||
+                (layer ? suggestedFilamentName(layer.filamentColor) : (filament?.color ?? id)),
             color: layer?.filamentColor ?? filament?.color ?? 'transparent',
         };
     };
@@ -473,7 +472,7 @@ export default function PaletteProofPanel({
         setIsExporting(true);
         setExportError(null);
         setActionError(null);
-        setSaved(false);
+        setSavedFileProofId(null);
 
         try {
             const blob = await exportPaletteProof3MF(selectedSnapshot, selectedSpec, { heads });
@@ -482,7 +481,7 @@ export default function PaletteProofPanel({
                 extension: '3mf',
                 filterName: translate('calibration:proof.saveDialogFormat'),
             });
-            setSaved(result !== null);
+            setSavedFileProofId(result !== null ? selectedSpec.id : null);
             if (result !== null && !selectedRecord && onRegisterProof) {
                 try {
                     onRegisterProof(selectedSnapshot, selectedSpec);
@@ -567,6 +566,7 @@ export default function PaletteProofPanel({
         if (!selectedRecord || !onDeleteProof) return;
         runProfileAction(() => {
             onDeleteProof(selectedRecord.id);
+            setSavedFileProofId(null);
             setPendingDeleteProofId(null);
             setProofGeneration({ mode: 'initial' });
             setView('proof');
@@ -659,6 +659,7 @@ export default function PaletteProofPanel({
                 data-screen="target-selection"
                 className="min-w-0 max-w-full space-y-3"
             >
+                {title}
                 <div className="flex items-start gap-2">
                     <Button
                         type="button"
@@ -674,7 +675,7 @@ export default function PaletteProofPanel({
                         <h4 className="text-xs font-semibold text-foreground">
                             {t('proof.chooseTargetColors')}
                         </h4>
-                        <p className="text-[10px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                             {t('proof.clickRegionsInTheProcessedImageToTell')}
                         </p>
                     </div>
@@ -698,10 +699,7 @@ export default function PaletteProofPanel({
                                 type="button"
                                 size="sm"
                                 variant="ghost"
-                                className={segmentClass(
-                                    targetColorMode === mode,
-                                    'h-7 text-[10px]'
-                                )}
+                                className={segmentClass(targetColorMode === mode, 'h-7 text-xs')}
                                 aria-pressed={targetColorMode === mode}
                                 onClick={() => handleTargetColorModeChange(mode)}
                             >
@@ -709,7 +707,7 @@ export default function PaletteProofPanel({
                             </Button>
                         ))}
                     </div>
-                    <p className="text-[9px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                         {t(
                             targetColorMode === 'fitted'
                                 ? 'proof.usesTheExactFittedColorsFromTheCurrent'
@@ -773,17 +771,23 @@ export default function PaletteProofPanel({
 
     if (currentProofState.error) {
         return (
-            <div className="text-[10px] text-destructive">
-                {translateMessage(currentProofState.error)}
-            </div>
+            <>
+                {title}
+                <div className="text-xs text-destructive">
+                    {translateMessage(currentProofState.error)}
+                </div>
+            </>
         );
     }
 
     if (!selectedSpec) {
         return (
-            <div className="rounded-md border border-border/60 bg-muted/20 p-4 text-sm text-muted-foreground">
-                {t('proof.generateAnAutoPaintResultToCreateA')}
-            </div>
+            <>
+                {title}
+                <div className="rounded-md border border-border/60 bg-muted/20 p-4 text-sm text-muted-foreground">
+                    {t('proof.generateAnAutoPaintResultToCreateA')}
+                </div>
+            </>
         );
     }
 
@@ -927,25 +931,24 @@ export default function PaletteProofPanel({
             data-proof-id={selectedSpec.id}
             className="min-w-0 max-w-full space-y-3"
         >
-            <div className="flex flex-wrap items-start gap-2 max-[480px]:items-center">
-                <div className="min-w-0 flex-1">
-                    <p className="text-[10px] text-muted-foreground tabular-nums max-[480px]:text-xs">
-                        {t('proof.boardSummary', {
-                            width: selectedSpec.layout.widthMm,
-                            height: selectedSpec.layout.heightMm,
-                            targets: t('proof.targetCount', {
-                                count: selectedSpec.layout.columnCount,
-                            }),
-                            candidates: t('proof.candidateCount', {
-                                count: selectedSpec.layout.rowCount,
-                            }),
-                        })}
-                    </p>
-                </div>
+            <div className="flex flex-wrap items-center gap-2">
+                {title}
+                <p className="min-w-0 flex-1 text-xs text-muted-foreground tabular-nums max-sm:order-last max-sm:basis-full sm:ml-1">
+                    {t('proof.boardSummary', {
+                        width: selectedSpec.layout.widthMm,
+                        height: selectedSpec.layout.heightMm,
+                        targets: t('proof.targetCount', {
+                            count: selectedSpec.layout.columnCount,
+                        }),
+                        candidates: t('proof.candidateCount', {
+                            count: selectedSpec.layout.rowCount,
+                        }),
+                    })}
+                </p>
                 <Button
                     size="sm"
                     variant="outline"
-                    className="ml-auto h-8 shrink-0 px-2.5 text-xs max-[480px]:ml-0 max-[480px]:w-8 max-[480px]:px-0"
+                    className="ml-auto h-8 shrink-0 px-2.5 text-xs max-[480px]:w-8 max-[480px]:px-0"
                     disabled={!selectedSpec.comparisonEnabled || !selectedSnapshot || isExporting}
                     onClick={handleDownload}
                     data-testid="download-palette-proof"
@@ -985,9 +988,7 @@ export default function PaletteProofPanel({
                     className="space-y-1.5 rounded-md border border-border/60 bg-muted/20 p-2"
                     data-testid="palette-proof-head-schedule"
                 >
-                    <p className="text-[11px] font-semibold">
-                        {t('heads.proofSchedule', { heads })}
-                    </p>
+                    <p className="text-xs font-semibold">{t('heads.proofSchedule', { heads })}</p>
                     <CalibrationHeadLoads plan={headPlan} describe={describeHeadFilament} />
                 </div>
             )}
@@ -997,7 +998,7 @@ export default function PaletteProofPanel({
                     className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/50 bg-destructive/5 p-2"
                     role="alert"
                 >
-                    <p className="min-w-0 flex-1 text-[10px] text-foreground">
+                    <p className="min-w-0 flex-1 text-xs text-foreground">
                         {t(
                             evaluation?.complete
                                 ? 'proof.deleteCompletedProof'
@@ -1046,7 +1047,7 @@ export default function PaletteProofPanel({
                     <SelectContent className="max-h-[min(24rem,var(--radix-select-content-available-height))] overscroll-contain">
                         {selectorGroups.map((group) => (
                             <SelectGroup key={group.key}>
-                                <SelectLabel className="px-2 py-1 text-[10px] font-medium text-muted-foreground">
+                                <SelectLabel className="px-2 py-1 text-xs font-medium text-muted-foreground">
                                     {group.label}
                                 </SelectLabel>
                                 {group.items.map((option) => (
@@ -1064,34 +1065,81 @@ export default function PaletteProofPanel({
                 </Select>
             )}
 
-            {canEditCurrentProof && targetCountOptions.length > 0 && (
-                <div className="grid grid-cols-2 gap-2" data-testid="palette-proof-size-controls">
-                    <ProofCountSelect
-                        label={t('proof.targets')}
-                        ariaLabel={t('proof.paletteProofTargetCount')}
-                        value={targetCount}
-                        options={targetCountOptions}
-                        onValueChange={handleTargetCountChange}
-                        disabled={proofGeneration.mode === 'continue'}
-                    />
-                    <ProofCountSelect
-                        label={t('proof.candidates')}
-                        ariaLabel={t('proof.paletteProofCandidateCount')}
-                        value={candidateCount}
-                        options={candidateCountOptions}
-                        onValueChange={(value) => {
-                            setSelectedProofId('');
-                            setRequestedCandidateCount(Number(value));
-                        }}
-                        disabled={candidateCountOptions.length <= 1}
-                    />
+            {canEditCurrentProof && (
+                <div className="flex gap-2 max-sm:flex-col sm:items-end">
+                    {targetCountOptions.length > 0 && (
+                        <div
+                            className="grid shrink-0 grid-cols-2 gap-2 sm:w-64"
+                            data-testid="palette-proof-size-controls"
+                        >
+                            <ProofCountSelect
+                                label={t('proof.targets')}
+                                ariaLabel={t('proof.paletteProofTargetCount')}
+                                value={targetCount}
+                                options={targetCountOptions}
+                                onValueChange={handleTargetCountChange}
+                                disabled={proofGeneration.mode === 'continue'}
+                            />
+                            <ProofCountSelect
+                                label={t('proof.candidates')}
+                                ariaLabel={t('proof.paletteProofCandidateCount')}
+                                value={candidateCount}
+                                options={candidateCountOptions}
+                                onValueChange={(value) => {
+                                    setSelectedProofId('');
+                                    setRequestedCandidateCount(Number(value));
+                                }}
+                                disabled={candidateCountOptions.length <= 1}
+                            />
+                        </div>
+                    )}
+                    {proofGeneration.mode !== 'continue' && (
+                        <div
+                            className="min-w-0 flex-1 space-y-1 text-xs"
+                            data-testid="palette-proof-target-summary"
+                        >
+                            <p className="font-medium text-muted-foreground">
+                                {t('proof.targetSelection')}
+                            </p>
+                            <div className="flex gap-2 max-sm:flex-col">
+                                <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border border-border/70 bg-muted/20 px-2.5 max-sm:flex-none">
+                                    <ImageIcon className="h-4 w-4 shrink-0 text-primary" />
+                                    <p className="min-w-0 truncate">
+                                        {targetColorMode === 'fitted'
+                                            ? t('proof.fittedAchievable')
+                                            : t('proof.originalImage')}
+                                        {' · '}
+                                        {prioritizedTargetIds.length > 0
+                                            ? t('proof.chosenSmart', {
+                                                  value1: prioritizedTargetIds.length,
+                                                  value2: Math.max(
+                                                      0,
+                                                      targetCount - prioritizedTargetIds.length
+                                                  ),
+                                              })
+                                            : t('proof.smartTargets', { value1: targetCount })}
+                                    </p>
+                                </div>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-8 shrink-0 px-2.5 text-xs"
+                                    disabled={!imageCanvas}
+                                    onClick={() => setIsSelectingTargets(true)}
+                                >
+                                    {t('proof.chooseFromImage')}
+                                </Button>
+                            </div>
+                        </div>
+                    )}
                 </div>
             )}
 
             {canEditCurrentProof && proofGeneration.mode === 'continue' && (
                 <div
                     className={cn(
-                        'flex items-start gap-2 rounded-md border p-2 text-[10px]',
+                        'flex items-start gap-2 rounded-md border p-2 text-xs',
                         continuationCandidateCountReduced ||
                             continuationSkippedTargetNumbers.length > 0
                             ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
@@ -1122,45 +1170,6 @@ export default function PaletteProofPanel({
                 </div>
             )}
 
-            {canEditCurrentProof && proofGeneration.mode !== 'continue' && (
-                <div
-                    className="flex items-center gap-2 rounded-md border border-border/70 bg-muted/20 p-2 max-sm:flex-wrap max-sm:p-2.5"
-                    data-testid="palette-proof-target-summary"
-                >
-                    <ImageIcon className="h-4 w-4 shrink-0 text-primary" />
-                    <div className="min-w-0 flex-1">
-                        <p className="text-[10px] font-medium text-foreground max-sm:text-xs">
-                            {t('proof.targetSelection')}
-                        </p>
-                        <p className="text-xs text-muted-foreground sm:truncate sm:text-[9px]">
-                            {targetColorMode === 'fitted'
-                                ? t('proof.fittedAchievable')
-                                : t('proof.originalImage')}
-                            {' · '}
-                            {prioritizedTargetIds.length > 0
-                                ? t('proof.chosenSmart', {
-                                      value1: prioritizedTargetIds.length,
-                                      value2: Math.max(
-                                          0,
-                                          targetCount - prioritizedTargetIds.length
-                                      ),
-                                  })
-                                : t('proof.smartTargets', { value1: targetCount })}
-                        </p>
-                    </div>
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="h-7 shrink-0 px-2 text-[10px] max-sm:h-8 max-sm:w-full max-sm:text-xs"
-                        disabled={!imageCanvas}
-                        onClick={() => setIsSelectingTargets(true)}
-                    >
-                        {t('proof.chooseFromImage')}
-                    </Button>
-                </div>
-            )}
-
             <Tabs value={view} onValueChange={(value) => setView(value as PanelView)}>
                 <TabsList className="grid h-8 w-full grid-cols-2">
                     <TabsTrigger value="proof" className="h-6 text-xs">
@@ -1169,7 +1178,7 @@ export default function PaletteProofPanel({
                     <TabsTrigger value="results" className="h-6 text-xs">
                         {t('proof.results')}
                         {evaluation && (
-                            <span className="ml-1 tabular-nums text-[9px] text-muted-foreground">
+                            <span className="ml-1 tabular-nums text-xs text-muted-foreground">
                                 {evaluation.answeredColumns}/{evaluation.totalColumns}
                             </span>
                         )}
@@ -1181,7 +1190,7 @@ export default function PaletteProofPanel({
                         {selectedSpec.columns.map((column) => (
                             <div
                                 key={column.id}
-                                className="grid gap-2 py-2 sm:grid-cols-[5.5rem_1fr]"
+                                className="grid gap-2 py-2 sm:grid-cols-[7rem_1fr]"
                                 data-testid={`palette-proof-map-target-${column.column + 1}`}
                                 data-target-mapping-id={column.targetMappingId}
                             >
@@ -1194,7 +1203,7 @@ export default function PaletteProofPanel({
                                             <div
                                                 key={cellId}
                                                 className={cn(
-                                                    'flex h-10 items-center justify-center rounded border text-[11px] font-semibold tabular-nums sm:text-[10px]',
+                                                    'flex h-10 items-center justify-center rounded border text-xs font-semibold tabular-nums',
                                                     isFoundation
                                                         ? 'border-dashed border-foreground/60'
                                                         : 'border-border/70'
@@ -1224,26 +1233,26 @@ export default function PaletteProofPanel({
                             </div>
                         ))}
                     </div>
-                    <div className="flex min-h-4 items-center text-[9px] text-muted-foreground">
+                    <div className="flex min-h-4 items-center text-xs text-muted-foreground">
                         <span>{t('proof.fSharedFoundationReference')}</span>
-                        {saved && (
+                        {savedFileProofId !== null && savedFileProofId === selectedSpec?.id && (
                             <span className="ml-auto text-green-600 dark:text-green-400">
                                 {t('proof.saved')}
                             </span>
                         )}
                     </div>
                     {!profile && (
-                        <p className="text-[10px] text-amber-600 dark:text-amber-400">
+                        <p className="text-xs text-amber-600 dark:text-amber-400">
                             {t('proof.saveANamedFilamentProfileToRetainThis')}
                         </p>
                     )}
                     {profileDirty && (
-                        <p className="text-[10px] text-amber-600 dark:text-amber-400">
+                        <p className="text-xs text-amber-600 dark:text-amber-400">
                             {t('proof.saveOrOverwriteFilamentEditsBeforeTrackingProof')}
                         </p>
                     )}
                     {selectedRecord && !isSelectedCurrent && (
-                        <p className="text-[10px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                             {t('proof.savedProofFrom', {
                                 value1: new Date(selectedRecord.exportedAt).toLocaleString(
                                     i18n.resolvedLanguage
@@ -1260,7 +1269,7 @@ export default function PaletteProofPanel({
                         </div>
                     ) : (
                         <>
-                            <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                 <span className="tabular-nums">
                                     {t('proof.targetsAnswered', {
                                         answered: evaluation?.answeredColumns ?? 0,
@@ -1275,7 +1284,7 @@ export default function PaletteProofPanel({
                                 )}
                             </div>
 
-                            <div className="hidden grid-cols-[5.5rem_minmax(0,1fr)_7.5rem] gap-2 border-t border-border/70 px-0 py-1.5 text-[9px] font-medium uppercase tracking-wide text-muted-foreground sm:grid">
+                            <div className="hidden grid-cols-[7rem_minmax(0,1fr)_7.5rem] gap-2 border-t border-border/70 px-0 py-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground sm:grid">
                                 <span>{t('proof.targetHeading')}</span>
                                 <span>{t('proof.candidates')}</span>
                                 <span>{t('proof.matchQuality')}</span>
@@ -1294,7 +1303,7 @@ export default function PaletteProofPanel({
                                     return (
                                         <div
                                             key={column.id}
-                                            className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-2 py-2.5 sm:grid-cols-[5.5rem_minmax(0,1fr)_7.5rem]"
+                                            className="grid grid-cols-[6rem_minmax(0,1fr)] gap-2 py-2.5 sm:grid-cols-[7rem_minmax(0,1fr)_7.5rem]"
                                             data-testid={`palette-proof-result-column-${column.column + 1}`}
                                         >
                                             <TargetColumnBadge column={column} />
@@ -1323,7 +1332,7 @@ export default function PaletteProofPanel({
                                                                     )
                                                                 }
                                                                 className={cn(
-                                                                    'relative flex h-10 items-center justify-center rounded border text-[10px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60',
+                                                                    'relative flex h-10 items-center justify-center rounded border text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60',
                                                                     selected
                                                                         ? 'border-primary ring-2 ring-primary/50'
                                                                         : 'border-border hover:border-foreground/50'
@@ -1359,7 +1368,7 @@ export default function PaletteProofPanel({
                                                             handleNoneToggle(column.column)
                                                         }
                                                         className={cn(
-                                                            'h-10 rounded border px-1 text-[9px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60',
+                                                            'h-10 rounded border px-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60',
                                                             judgment?.response === 'none'
                                                                 ? 'border-primary bg-primary/10 text-primary ring-2 ring-primary/30'
                                                                 : 'border-dashed border-border text-muted-foreground hover:border-foreground/50'
@@ -1388,7 +1397,7 @@ export default function PaletteProofPanel({
                                                             }
                                                         >
                                                             <SelectTrigger
-                                                                className="h-10 w-full px-2.5 py-0 text-[10px] font-medium shadow-none disabled:opacity-100"
+                                                                className="h-10 w-full px-2.5 py-0 text-xs font-medium shadow-none disabled:opacity-100"
                                                                 aria-label={t(
                                                                     'proof.matchQualityForTarget',
                                                                     { value1: column.column + 1 }
@@ -1427,7 +1436,7 @@ export default function PaletteProofPanel({
                                                     </div>
                                                 ) : (
                                                     <div
-                                                        className="flex h-10 items-center px-2.5 text-[10px] text-muted-foreground/60"
+                                                        className="flex h-10 items-center px-2.5 text-xs text-muted-foreground/60"
                                                         aria-hidden="true"
                                                     >
                                                         —
@@ -1440,7 +1449,7 @@ export default function PaletteProofPanel({
                             </div>
 
                             <div className="flex flex-wrap items-center gap-2">
-                                <p className="text-[9px] text-muted-foreground">
+                                <p className="text-xs text-muted-foreground">
                                     {t('proof.pickTheVisiblyClosestPatchThenDescribeThe')}
                                 </p>
                                 {evaluation?.complete ? (
@@ -1545,13 +1554,13 @@ export default function PaletteProofPanel({
             </Tabs>
 
             {exportError && (
-                <p className="text-[10px] text-destructive">{translateMessage(exportError)}</p>
+                <p className="text-xs text-destructive">{translateMessage(exportError)}</p>
             )}
             {actionError && (
-                <p className="text-[10px] text-destructive">{translateMessage(actionError)}</p>
+                <p className="text-xs text-destructive">{translateMessage(actionError)}</p>
             )}
             {!selectedSpec.comparisonEnabled && (
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                     {t('proof.atLeastTwoPrintablePrefixesAreRequired')}
                 </p>
             )}

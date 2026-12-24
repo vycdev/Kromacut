@@ -9,6 +9,7 @@ import {
     enabledColors,
     importCustomPalettes,
     importSupplierPalette,
+    keepCheckedPalettes,
     loadCustomPalettes,
     loadSelectedPaletteIds,
     normalizeColorNames,
@@ -106,6 +107,17 @@ test('a supplier download keeps its id beside an ordinary palette with the same 
 
 test('custom palette exports use kpal filenames', () => {
     assert.equal(customPaletteFileName('My Palette!'), 'My_Palette_.kpal');
+    assert.equal(customPaletteFileName('日本 ポスター'), '日本_ポスター.kpal');
+});
+
+test('palettes can be made and imported where the browser has no crypto.randomUUID', (t) => {
+    // Browsers leave it out on a plain http address, such as a server on the local network.
+    Object.defineProperty(crypto, 'randomUUID', { configurable: true, value: undefined });
+    t.after(() => Reflect.deleteProperty(crypto, 'randomUUID'));
+    const created = createCustomPalette('Mine', ['#ffffff']);
+    const other = { ...created, id: '', name: 'Other', colors: ['#000000'] };
+    const { imported } = importCustomPalettes([created], [other]);
+    assert.equal(new Set([created.id, imported[0].id, '']).size, 3);
 });
 
 /** Run fn with isolated palette storage, reusing a shared test stub when one is installed. */
@@ -261,7 +273,10 @@ testWithStorage(
     'reserved palette migration leaves stored references unchanged when persistence fails',
     (storage) => {
         const storageKey = 'kromacut.palettes';
-        const raw = JSON.stringify([makePalette({ id: 'p4', name: 'Shadowing Built-in' })]);
+        const raw = JSON.stringify([
+            makePalette({ id: 'p4', name: 'Shadowing Built-in' }),
+            makePalette({ id: 'p4', name: 'Shadowing Built-in 2' }),
+        ]);
         storage.setItem(storageKey, raw);
         storage.setItem('kromacut.palettes.selected', 'p4');
         storage.setItem('kromacut.palettes.lastId', 'p4');
@@ -274,6 +289,10 @@ testWithStorage(
         try {
             const loaded = loadCustomPalettes(new Set(['auto', 'p4']));
             assert.notEqual(loaded[0].id, 'p4');
+            assert.notEqual(loaded[1].id, loaded[0].id);
+            // Every palette change, here or in another tab, reads the list again and must find
+            // the same ids.
+            assert.deepEqual(loadCustomPalettes(new Set(['auto', 'p4'])), loaded);
             assert.equal(storage.getItem(storageKey), raw);
             assert.equal(storage.getItem('kromacut.palettes.selected'), 'p4');
             assert.equal(storage.getItem('kromacut.palettes.lastId'), 'p4');
@@ -428,16 +447,30 @@ test('import canonicalizes supported colors and drops malformed color strings', 
     assert.deepEqual(result.imported[0].colorNames, ['Short hex', 'Green']);
 });
 
-test('import skips palettes with no valid colors', () => {
+test('import skips and reports palettes with no valid colors', () => {
     const result = importCustomPalettes([], [makePalette({ colors: ['not-a-color'] })]);
     assert.equal(result.imported.length, 0);
     assert.equal(result.palettes.length, 0);
+    assert.deepEqual(result.rejected, ['Test Palette (no usable colors)']);
 });
 
 test('updateCustomPalette stamps the current palette version on edited legacy palettes', () => {
     const palettes = [makePalette({ version: 1 })];
     const updated = updateCustomPalette(palettes, 'palette-1', { disabledColors: [1] });
     assert.equal(updated[0].version, 2);
+});
+
+test('a checked palette another tab deleted keeps its place', () => {
+    const [a, b, c, added] = ['a', 'b', 'c', 'added'].map((id) => makePalette({ id }));
+    const editedB = { ...b, name: 'Edited elsewhere' };
+    const ids = (stored: CustomPalette[], checked: string[]) =>
+        keepCheckedPalettes(stored, [a, b, c], checked).map((palette) => palette.id);
+    assert.deepEqual(ids([b, c, added], ['a', 'b']), ['a', 'b', 'c', 'added']);
+    assert.deepEqual(ids([added], ['a', 'c']), ['a', 'c', 'added']);
+    assert.deepEqual(ids([a, c], ['a']), ['a', 'c']);
+    // Deleted there with `a`, then imported again.
+    assert.deepEqual(ids([c, b], ['a', 'b', 'c']), ['a', 'b', 'c']);
+    assert.deepEqual(keepCheckedPalettes([a, editedB], [a, b], ['b']), [a, editedB]);
 });
 
 test('deduplicateName appends incrementing numeric suffixes', () => {

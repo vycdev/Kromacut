@@ -11,7 +11,7 @@ Os utilizadores do Kromacut partilham perfis de filamento medidos e cartas de co
 
 ## Transferir um perfil
 
-1. Na **Pintura automática**, abra o menu **Importar perfil** na barra de filamentos e escolha **Perfis da comunidade…**. Com a lista de filamentos vazia, **Explorar perfis da comunidade** abre a mesma lista.
+1. Na **Pintura automática**, abra o menu **⋯** ao lado do perfil e escolha **Perfis da comunidade…**. Com a lista de filamentos vazia, **Explorar perfis da comunidade** abre a mesma lista.
 2. Procure um perfil por marca, gama de produto, cor ou impressora.
 3. Escolha **Transferir**. O Kromacut guarda-o nos seus perfis e seleciona-o.
 
@@ -52,7 +52,7 @@ Um perfil da comunidade é um bom ponto de partida, não uma garantia. Calibre a
 
 ## Partilhar as suas medições
 
-Qualquer pessoa pode adicionar um perfil ou uma paleta. Exporte o perfil com o ícone de transferência na barra de filamentos e siga o [guia para contribuidores](https://github.com/vycdev/Kromacut/blob/develop/community/README.md): explica que detalhes de medição registar e como abrir um pull request. Se não conseguir abrir um pull request, use o formulário de issue **Community filament profile** no GitHub e anexe lá o ficheiro.
+Qualquer pessoa pode adicionar um perfil ou uma paleta. Exporte o perfil com **Exportar como ficheiro .kfil** no menu **⋯** e siga o [guia para contribuidores](https://github.com/vycdev/Kromacut/blob/develop/community/README.md): explica que detalhes de medição registar e como abrir um pull request. Se não conseguir abrir um pull request, use o formulário de issue **Community filament profile** no GitHub e anexe lá o ficheiro.
 
 Cada contribuição é verificada automaticamente antes da revisão: ficheiro legível, detalhes de medição completos, valores plausíveis e duplicados. Depois de uma contribuição ser integrada, aparece na aplicação sem ser preciso atualizar a aplicação.
 

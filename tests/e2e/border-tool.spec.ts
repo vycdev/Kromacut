@@ -31,9 +31,8 @@ test('@smoke Border previews on the canvas and applies in one Undo step', async 
     await expect(options(page).getByTestId('border-tool-status')).toHaveText(
         /^Changes [\d,]+ px\.$/
     );
-    await expect(page.getByTestId('swatch-canvas-caption')).toHaveText(
-        'Border preview — Apply to keep'
-    );
+    // The open panel says enough; no caption repeats it on the canvas.
+    await expect(page.getByTestId('swatch-canvas-caption')).toHaveCount(0);
     // The preview leaves the image itself alone.
     expect(await swatchTitles(page)).toEqual(before);
 
@@ -102,6 +101,8 @@ test('@smoke phone edge controls leave the canvas clear and keep edits across ro
     await page.setViewportSize(phone);
     const preview = page.getByTestId('canvas-preview');
     const canvas = (await preview.boundingBox())!;
+    const more = page.getByTestId('more-tools');
+    await more.click();
     await borderButton(page).click();
     await expect(options(page)).toBeInViewport({ ratio: 1 });
     expect((await options(page).boundingBox())!.y).toBeGreaterThanOrEqual(canvas.y + canvas.height);
@@ -113,6 +114,7 @@ test('@smoke phone edge controls leave the canvas clear and keep edits across ro
     );
     await page.setViewportSize(phone);
     await expect(options(page)).toBeInViewport({ ratio: 1 });
+    await more.click();
     await page.getByTestId('shape-edge-tool-round-edges').click();
     const round = page.getByTestId('round-edges-options');
     await expect(round).toBeInViewport({ ratio: 1 });

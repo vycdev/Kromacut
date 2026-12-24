@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { decodeImage } from '../lib/decodeImage';
 import type { HistoryOp } from '../lib/historySteps';
 import type { ThresholdBands, ThresholdCapture } from '../types';
+import { drawUnblended } from './canvasTools';
 import { useImageEditGuard } from './useImageEditGuard';
 import { releaseThresholdPreview, type ThresholdRenderer } from './useThresholdPreview';
-import { nextAnimationFrame } from '../lib/yield';
+import { nextFrameOrTask } from '../lib/yield';
 
 /** The longest preview side. Apply always renders the full-resolution capture. */
 const PREVIEW_SIZE = 800;
@@ -33,8 +34,7 @@ function previewOf(image: HTMLCanvasElement | HTMLImageElement) {
     preview.height = Math.max(1, Math.round(height * scale));
     const ctx = preview.getContext('2d');
     if (!ctx) throw new Error('Cannot create the threshold preview');
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(image, 0, 0, preview.width, preview.height);
+    drawUnblended(ctx, image);
     return preview;
 }
 
@@ -91,7 +91,7 @@ export function useThresholdSession({
         void (async () => {
             try {
                 // Allow a pending slider blur to publish its final value.
-                await nextAnimationFrame();
+                await nextFrameOrTask();
                 if (!live()) return;
                 const result = await captureRef.current(controller.signal);
                 if (result && 'image' in result && result.image instanceof HTMLCanvasElement)

@@ -6,6 +6,7 @@ import {
     createYielder,
     delay,
     nextAnimationFrame,
+    nextFrameOrTask,
     setTimeSlicing,
     yieldToEventLoop,
 } from '../src/lib/yield.ts';
@@ -25,12 +26,34 @@ test('delay waits at least the given time', async () => {
     assert.ok(performance.now() - start >= 15);
 });
 
-test('nextAnimationFrame and afterNextPaint wait for a frame', async () => {
-    const globals = globalThis as { requestAnimationFrame?: (cb: () => void) => number };
-    const saved = globals.requestAnimationFrame;
+/** A browser tab whose frames run when the test says so. */
+async function withTab(
+    run: (
+        tab: { hidden: boolean } & EventTarget,
+        frames: (() => void)[],
+        cancelled: number[]
+    ) => Promise<void>
+) {
+    const globals = globalThis as unknown as Record<string, unknown>;
+    const names = ['document', 'requestAnimationFrame', 'cancelAnimationFrame'] as const;
+    const saved = names.map((name) => globals[name]);
+    const tab = Object.assign(new EventTarget(), { hidden: false });
     const frames: (() => void)[] = [];
-    globals.requestAnimationFrame = (cb) => frames.push(cb);
+    globals.document = tab;
+    globals.requestAnimationFrame = (cb: () => void) => frames.push(cb);
+    const cancelled: number[] = [];
+    globals.cancelAnimationFrame = (frame: number) => cancelled.push(frame);
     try {
+        await run(tab, frames, cancelled);
+    } finally {
+        names.forEach((name, index) => {
+            globals[name] = saved[index];
+        });
+    }
+}
+
+test('nextAnimationFrame and afterNextPaint wait for a frame', () =>
+    withTab(async (_tab, frames) => {
         let frameDone = false;
         const frame = nextAnimationFrame().then(() => (frameDone = true));
         let paintDone = false;
@@ -46,10 +69,38 @@ test('nextAnimationFrame and afterNextPaint wait for a frame', async () => {
         assert.equal(paintDone, false);
         await paint;
         assert.equal(paintDone, true);
-    } finally {
-        globals.requestAnimationFrame = saved;
-    }
-});
+    }));
+
+test('afterNextPaint goes on in a tab hidden while it waits', () =>
+    withTab(async (tab) => {
+        const paint = afterNextPaint();
+        tab.hidden = true;
+        tab.dispatchEvent(new Event('visibilitychange'));
+        await paint;
+        await afterNextPaint();
+    }));
+
+test('nextFrameOrTask waits for a frame, and goes on without one in a hidden tab', () =>
+    withTab(async (tab, frames, cancelled) => {
+        let done = false;
+        const frame = nextFrameOrTask().then(() => (done = true));
+        await yieldToEventLoop();
+        assert.equal(done, false, 'a visible tab waits for its frame');
+        for (const run of frames.splice(0)) run();
+        await frame;
+
+        // Hidden while it waits: the frame never comes.
+        cancelled.length = 0;
+        const hiding = nextFrameOrTask();
+        tab.hidden = true;
+        tab.dispatchEvent(new Event('visibilitychange'));
+        await hiding;
+        assert.equal(cancelled.length, 1);
+
+        frames.length = 0;
+        await nextFrameOrTask();
+        assert.equal(frames.length, 0, 'a hidden tab asks for no frame');
+    }));
 
 test('createYielder yields only once the interval has passed', async () => {
     let yields = 0;

@@ -5,7 +5,7 @@ body:
     - type: markdown
       attributes:
           value: |
-              Thanks for sharing your measurements! If you can, open a pull request instead: [community/README.md](https://github.com/vycdev/Kromacut/blob/develop/community/README.md) explains how. Otherwise fill in this form and attach the profile exported from Kromacut (Auto-paint → download icon → `.kfil`).
+              Thanks for sharing your measurements! If you can, open a pull request instead: [community/README.md](https://github.com/vycdev/Kromacut/blob/develop/community/README.md) explains how. Otherwise fill in this form and attach the profile exported from Kromacut (Auto-paint → ⋯ → Export as .kfil file).
     - type: textarea
       id: file
       attributes:

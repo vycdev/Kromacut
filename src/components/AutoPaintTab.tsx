@@ -5,24 +5,8 @@ import { translateMessage } from '../lib/runtimeMessages';
 import React from 'react';
 import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
 import { NumberInput, Input } from '@/components/ui/input';
-import {
-    LIBRARY_ACTION,
-    LIBRARY_DELETE,
-    LIBRARY_DIVIDER,
-    LIBRARY_TOOLBAR,
-} from '@/components/ui/library-toolbar';
 import { Button } from '@/components/ui/button';
-import {
-    Plus,
-    Trash2,
-    Save,
-    Download,
-    Globe,
-    FilePlus,
-    Pencil,
-    Loader2,
-    FlaskConical,
-} from 'lucide-react';
+import { Plus, Globe, Loader2, FlaskConical, X } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import {
@@ -32,9 +16,9 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { TabsContent } from '@/components/ui/tabs';
 import { InfoTip } from '@/components/ui/info-tip';
+import { Slider } from '@/components/ui/slider';
 import {
     MAX_SEPARATION_MAX_DELTA_E,
     MIN_SEPARATION_MAX_DELTA_E,
@@ -57,7 +41,15 @@ import {
     fillerSharePercent,
     formatFillerDelta,
 } from '../lib/fillerFilament';
+import { IMPORTANT_AREA_STRENGTH } from '../lib/importantArea';
 import { effectiveBaseFilamentId } from '../lib/baseLayer';
+import {
+    DETAIL_MODES,
+    detailModeOf,
+    detailModeSettings,
+    type DetailMode,
+} from '../lib/buildSettings';
+import { filamentDisplayName } from '../lib/filamentNames';
 import { useBuildSettings } from '../hooks/useBuildSettings';
 import FilamentRow from './FilamentRow';
 import {
@@ -66,7 +58,10 @@ import {
     type CalibrationSurface,
 } from './FilamentCalibrationDialog';
 import { CommunityLibraryDialog } from './CommunityLibraryDialog';
-import { ImportMenu } from './ImportMenu';
+import { FilamentLibraryDialog } from './FilamentLibraryDialog';
+import FilamentNotice from './FilamentNotice';
+import { UNDO_REPLACEMENT_ID } from './ReplaceFilamentDialog';
+import { ProfileActions } from './ProfileActionsMenu';
 import { communityProfileFromFile } from '../lib/communityCatalog';
 import { getExactBaseOrderCount } from '../lib/optimizer';
 import { MAX_MULTI_HEAD_HEADS } from '../lib/multiHeadAnalysisColorFirst';
@@ -93,8 +88,9 @@ const LABEL_GROUP = 'flex min-w-0 items-center gap-1';
 const LABEL = 'cursor-pointer text-xs font-medium text-foreground';
 const SUBRULE = 'ml-1 border-l-2 border-border/60 pl-3';
 const SUBLIST = `${SUBRULE} space-y-2`;
-// A switched-off row or group fades once; its disabled controls don't fade a second time.
-const DIMMED = 'opacity-60 pointer-events-none [&_:disabled]:!opacity-100 [&_[data-disabled]]:!opacity-100';
+// The Optimizer group stays in view but fades while off; its disabled controls don't fade a second time.
+const DIMMED =
+    'opacity-60 pointer-events-none [&_:disabled]:!opacity-100 [&_[data-disabled]]:!opacity-100';
 
 const CONFLICT_NOTE_MS = 4000;
 type ConflictAnchor = 'flatPaint' | 'regionStacks' | 'multiHead';
@@ -127,36 +123,30 @@ function SwitchRow({
     testId,
     label,
     tip,
+    guide,
     aboutLabel,
     checked,
     onCheckedChange,
-    disabled,
-    dimmed,
 }: {
     id: string;
     testId: string;
     label: string;
     tip?: string;
+    guide?: string;
     aboutLabel?: string;
     checked: boolean;
     onCheckedChange: (checked: boolean) => void;
-    disabled?: boolean;
-    dimmed?: boolean;
 }) {
     return (
-        <div
-            className={
-                dimmed !== undefined
-                    ? `${ROW} transition-opacity ${dimmed ? DIMMED : 'opacity-100'}`
-                    : ROW
-            }
-        >
+        <div className={ROW}>
             {tip ? (
                 <span className={LABEL_GROUP}>
                     <Label htmlFor={id} className={LABEL}>
                         {label}
                     </Label>
-                    <InfoTip label={aboutLabel ?? label}>{tip}</InfoTip>
+                    <InfoTip label={aboutLabel ?? label} guide={guide}>
+                        {tip}
+                    </InfoTip>
                 </span>
             ) : (
                 <Label htmlFor={id} className={LABEL}>
@@ -168,7 +158,6 @@ function SwitchRow({
                 data-testid={testId}
                 checked={checked}
                 onCheckedChange={onCheckedChange}
-                disabled={disabled}
             />
         </div>
     );
@@ -178,40 +167,45 @@ function SelectRow({
     id,
     label,
     tip,
+    guide,
     aboutLabel,
     value,
     selectedLabel,
     onValueChange,
     options,
     disabled,
-    dimmed,
     compact = false,
+    fill = false,
 }: {
     id: string;
     label: string;
     tip?: string;
+    guide?: string;
     aboutLabel?: string;
     value: string;
     selectedLabel?: string;
     onValueChange: (value: string) => void;
     options: ReadonlyArray<readonly [string, string]>;
     disabled?: boolean;
-    dimmed?: boolean;
     compact?: boolean;
+    /** With a tip, use the whole row, for options too long for the usual width. */
+    fill?: boolean;
 }) {
     const labelEl = tip ? (
         <span className={LABEL_GROUP}>
             <Label htmlFor={id} className={LABEL}>
                 {label}
             </Label>
-            <InfoTip label={aboutLabel ?? label}>{tip}</InfoTip>
+            <InfoTip label={aboutLabel ?? label} guide={guide}>
+                {tip}
+            </InfoTip>
         </span>
     ) : (
         <Label
             htmlFor={id}
             className={
                 compact
-                    ? 'w-28 shrink-0 text-xs text-muted-foreground whitespace-nowrap'
+                    ? 'w-28 shrink-0 text-xs text-muted-foreground'
                     : `${LABEL} whitespace-nowrap`
             }
         >
@@ -219,21 +213,15 @@ function SelectRow({
         </Label>
     );
     return (
-        <div
-            className={
-                compact
-                    ? 'flex items-center gap-2'
-                    : dimmed !== undefined
-                      ? `${ROW} transition-opacity ${dimmed ? DIMMED : 'opacity-100'}`
-                      : ROW
-            }
-        >
+        <div className={compact ? 'flex items-center gap-2' : ROW}>
             {labelEl}
             <Select value={value} onValueChange={onValueChange} disabled={disabled}>
                 <SelectTrigger
                     id={id}
                     className={
-                        tip ? 'ml-auto h-7 w-36 shrink-0 text-xs' : 'h-7 text-xs flex-1'
+                        tip && !fill
+                            ? 'ml-auto h-7 w-36 shrink-0 text-xs'
+                            : 'h-7 min-w-0 text-xs flex-1'
                     }
                 >
                     <SelectValue>{selectedLabel}</SelectValue>
@@ -246,6 +234,102 @@ function SelectRow({
                     ))}
                 </SelectContent>
             </Select>
+        </div>
+    );
+}
+
+/** The marked part of the 2D image: how strongly it counts, and the way to its 2D tool. */
+function ImportantAreaRow({
+    marked,
+    strength,
+    onStrengthChange,
+    onMark,
+    ignored,
+    empty,
+    onEnableEnhanced,
+}: {
+    marked: boolean;
+    strength: number;
+    onStrengthChange: (strength: number) => void;
+    onMark?: () => void;
+    /** The stack goes by brightness only, so marks would change nothing. */
+    ignored: boolean;
+    /** The marks cover no pixels that print. */
+    empty: boolean;
+    onEnableEnhanced: () => void;
+}) {
+    const { t } = useTranslation('printing');
+    // Every change plans again, so a drag counts once it ends.
+    const [draft, setDraft] = React.useState<number | null>(null);
+    // The keyboard reports a change after its commit, so the draft ends with the new strength.
+    const [draftedFrom, setDraftedFrom] = React.useState(strength);
+    if (draftedFrom !== strength) {
+        setDraftedFrom(strength);
+        setDraft(null);
+    }
+    const shown = draft ?? strength;
+    const action = marked ? t('autoPaintTab.editMarks') : t('autoPaintTab.markIn2d');
+    return (
+        <div className="space-y-1" data-testid="autopaint-important-area">
+            <div className="flex min-h-7 items-center gap-2">
+                <span className="w-28 shrink-0 text-xs text-muted-foreground">
+                    {t('autoPaintTab.importantArea')}
+                </span>
+                {marked && (
+                    <>
+                        <Slider
+                            value={[shown]}
+                            min={IMPORTANT_AREA_STRENGTH.min}
+                            max={IMPORTANT_AREA_STRENGTH.max}
+                            step={IMPORTANT_AREA_STRENGTH.step}
+                            onValueChange={([value]) => setDraft(value)}
+                            onValueCommit={([value]) => onStrengthChange(value)}
+                            disabled={ignored || empty}
+                            aria-label={t('autoPaintTab.importantAreaStrength')}
+                            className="min-w-8 flex-1 cursor-pointer"
+                        />
+                        <span className="w-8 shrink-0 text-right text-xs tabular-nums">
+                            {shown}%
+                        </span>
+                    </>
+                )}
+                <Button
+                    type="button"
+                    variant="outline"
+                    className={`h-7 px-2 text-xs ${marked ? 'shrink-0' : 'flex-1'}`}
+                    aria-label={`${action}: ${t('autoPaintTab.importantArea')}`}
+                    disabled={!onMark}
+                    onClick={onMark}
+                    data-testid="autopaint-mark-area"
+                >
+                    {action}
+                </Button>
+            </div>
+            {marked && empty && (
+                <p
+                    className="text-[11px] text-muted-foreground"
+                    data-testid="autopaint-important-area-empty"
+                >
+                    {t('autoPaintTab.importantAreaEmpty')}
+                </p>
+            )}
+            {marked && ignored && !empty && (
+                <div
+                    className="flex items-center gap-2 text-[11px] text-muted-foreground"
+                    data-testid="autopaint-important-area-ignored"
+                >
+                    <span className="min-w-0 flex-1">{t('autoPaintTab.importantAreaIgnored')}</span>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="h-7 shrink-0 px-2 text-xs"
+                        aria-label={t('autoPaintResults.turnOnEnhanced')}
+                        onClick={onEnableEnhanced}
+                    >
+                        {t('autoPaintResults.turnOn')}
+                    </Button>
+                </div>
+            )}
         </div>
     );
 }
@@ -296,6 +380,7 @@ function ProfileFilamentSelectRow({
     testId,
     label,
     tip,
+    guide,
     defaultLabel,
     filaments,
     filamentId,
@@ -305,6 +390,7 @@ function ProfileFilamentSelectRow({
     testId: string;
     label: string;
     tip: string;
+    guide: string;
     defaultLabel: string;
     filaments: readonly Filament[];
     filamentId: string | null;
@@ -321,7 +407,9 @@ function ProfileFilamentSelectRow({
                 <Label htmlFor={id} className={LABEL}>
                     {label}
                 </Label>
-                <InfoTip label={t('autoPaintTab.aboutSetting', { setting: label })}>{tip}</InfoTip>
+                <InfoTip label={t('autoPaintTab.aboutSetting', { setting: label })} guide={guide}>
+                    {tip}
+                </InfoTip>
             </span>
             <Select
                 value={value}
@@ -333,7 +421,11 @@ function ProfileFilamentSelectRow({
                 }}
                 disabled={!onChange}
             >
-                <SelectTrigger id={id} data-testid={testId} className="ml-auto h-7 w-36 shrink-0 text-xs">
+                <SelectTrigger
+                    id={id}
+                    data-testid={testId}
+                    className="ml-auto h-7 w-36 shrink-0 text-xs"
+                >
                     <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -346,15 +438,16 @@ function ProfileFilamentSelectRow({
                             value={filamentOptionValue(filament.id)}
                             className="text-xs"
                         >
-                            <span className="flex min-w-0 items-center gap-1.5">
+                            <span
+                                className="flex min-w-0 items-center gap-1.5"
+                                title={filament.color}
+                            >
                                 <span
                                     aria-hidden
                                     className="h-3 w-3 shrink-0 rounded-sm border border-border"
                                     style={{ background: filament.color }}
                                 />
-                                <span className="truncate">
-                                    {filament.name?.trim() || filament.color}
-                                </span>
+                                <span className="truncate">{filamentDisplayName(filament)}</span>
                             </span>
                         </SelectItem>
                     ))}
@@ -376,13 +469,13 @@ function BaseSection({
 }) {
     const { t } = useTranslation('printing');
     return (
-        <div className="space-y-2" data-testid="autopaint-base-section">
-            <SectionLabel>{t('autoPaintTab.sectionBase')}</SectionLabel>
+        <div data-testid="autopaint-base-section">
             <ProfileFilamentSelectRow
                 id="autopaint-base"
                 testId="autopaint-base-select"
                 label={t('autoPaintTab.baseLayer')}
                 tip={t('autoPaintTab.baseLayerTip')}
+                guide="auto-paint#base-layer"
                 defaultLabel={t('autoPaintTab.baseNone')}
                 filaments={filaments}
                 filamentId={baseFilamentId}
@@ -409,12 +502,12 @@ function FillerSection({
         !!fillerFilamentId && filaments.some((filament) => filament.id === fillerFilamentId);
     return (
         <div className="space-y-2" data-testid="autopaint-filler-section">
-            <SectionLabel>{t('autoPaintTab.sectionFiller')}</SectionLabel>
             <ProfileFilamentSelectRow
                 id="autopaint-filler"
                 testId="autopaint-filler-select"
                 label={t('autoPaintTab.hiddenMaterial')}
                 tip={t('autoPaintTab.hiddenMaterialTip')}
+                guide="auto-paint#filler-for-hidden-material"
                 defaultLabel={t('autoPaintTab.fillerAuto')}
                 filaments={filaments}
                 filamentId={fillerFilamentId}
@@ -470,71 +563,6 @@ function ProfileSelectItem({
                 <span className="truncate">{profile.name}</span>
             </div>
         </SelectItem>
-    );
-}
-
-function ProfileNamePopover({
-    open,
-    onOpenChange,
-    title,
-    triggerTitle,
-    placeholder,
-    value,
-    onChange,
-    onSubmit,
-    submitLabel,
-    disabled,
-    icon,
-}: {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    title: string;
-    triggerTitle: string;
-    placeholder: string;
-    value: string;
-    onChange: (v: string) => void;
-    onSubmit: () => void;
-    submitLabel: string;
-    disabled?: boolean;
-    icon: React.ReactNode;
-}) {
-    return (
-        <Popover open={open} onOpenChange={onOpenChange}>
-            <PopoverTrigger asChild>
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    className={LIBRARY_ACTION}
-                    title={triggerTitle}
-                    disabled={disabled}
-                >
-                    {icon}
-                </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-64 p-3" align="end">
-                <div className="space-y-2">
-                    <h4 className="text-xs font-semibold">{title}</h4>
-                    <Input
-                        placeholder={placeholder}
-                        value={value}
-                        onChange={(e) => onChange(e.target.value)}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter') onSubmit();
-                        }}
-                        className="h-8 text-xs"
-                        autoFocus
-                    />
-                    <Button
-                        size="sm"
-                        onClick={onSubmit}
-                        disabled={!value.trim()}
-                        className="w-full h-7 text-xs cursor-pointer"
-                    >
-                        {submitLabel}
-                    </Button>
-                </div>
-            </PopoverContent>
-        </Popover>
     );
 }
 
@@ -604,6 +632,13 @@ const REPEAT_LIMIT_OPTIONS: ReadonlyArray<readonly [string, string]> = [
     ['12', 'autoPaintTab.upTo12ExtraAppearances'],
 ];
 
+const DETAIL_LABELS: Record<DetailMode, string> = {
+    shading: 'autoPaintTab.detailShading',
+    closest: 'autoPaintTab.detailClosest',
+    dithering: 'autoPaintTab.detailDithering',
+    separation: 'autoPaintTab.detailSeparation',
+};
+
 function formatBaseOrderCount(count: number, locale: string): string {
     return new Intl.NumberFormat(locale, {
         notation: count >= 1_000_000 ? 'compact' : 'standard',
@@ -617,6 +652,12 @@ interface AutoPaintTabProps {
     calibrationInitialFilamentId?: string;
     onCalibrationDialogOpenChange: (open: boolean) => void;
     onCalibrateFilament: (filamentId: string) => void;
+    /** Opens the comparison with an owned filament in this one's place. */
+    onReplaceFilament: (filament: Filament) => void;
+    /** The replacement just accepted, while it can be undone. */
+    replaced: { from: Filament; to: Filament } | null;
+    onUndoReplace: () => void;
+    onDismissReplaced: () => void;
     onFilamentEditingChange: (id: string, editing: boolean) => void;
     profileManager: ProfileManagerState;
     autoPaintResult?: AutoPaintResult;
@@ -626,6 +667,14 @@ interface AutoPaintTabProps {
     printableFeatureSimulation?: PrintableFeatureSimulation;
     printableFeatureIsComputing?: boolean;
     filteredCount: number;
+    /** Part of the 2D image is marked as important. */
+    hasImportantArea?: boolean;
+    /** The marks cover only pixels that don't print, so they change nothing. */
+    importantAreaEmpty?: boolean;
+    /** Marks can't change this build, because brightness picks its layers. */
+    importantAreaIgnored?: boolean;
+    /** Opens the 2D tool that marks it. */
+    onMarkImportantArea?: () => void;
     paletteProofImageCanvas: HTMLCanvasElement | null;
     regionStacksNotice?: string;
     multiHeadNotice?: string;
@@ -644,6 +693,10 @@ export default function AutoPaintTab({
     calibrationInitialFilamentId,
     onCalibrationDialogOpenChange,
     onCalibrateFilament,
+    onReplaceFilament,
+    replaced,
+    onUndoReplace,
+    onDismissReplaced,
     onFilamentEditingChange,
     profileManager,
     autoPaintResult,
@@ -653,6 +706,10 @@ export default function AutoPaintTab({
     printableFeatureSimulation,
     printableFeatureIsComputing = false,
     filteredCount,
+    hasImportantArea = false,
+    importantAreaEmpty = false,
+    importantAreaIgnored = false,
+    onMarkImportantArea,
     paletteProofImageCanvas,
     regionStacksNotice,
     multiHeadNotice,
@@ -683,23 +740,21 @@ export default function AutoPaintTab({
         optimizerAlgorithm,
         optimizerSeed,
         regionWeightingMode,
+        importantAreaStrength,
         multiHeadMode,
         multiHeadCount,
         multiHeadSearchDepth,
         multiHeadColorMode,
     } = settings;
     const {
-        addFilament,
         removeFilament,
         updateFilament,
         setAutoPaintMaxHeight,
         setEnhancedColorMatch,
-        setPreserveSeparation,
         setSeparationMaxDeltaE,
         setFailOnSeparationError,
         setMaxRepeatedSwaps,
         setTransitionOpacity,
-        setHeightDithering,
         setOmitAtRiskPixels,
         setFlatPaint,
         setFlatPaintFaceUp,
@@ -708,6 +763,7 @@ export default function AutoPaintTab({
         setOptimizerAlgorithm,
         setOptimizerSeed,
         setRegionWeightingMode,
+        setImportantAreaStrength,
         setMultiHeadMode,
         setMultiHeadCount,
         setMultiHeadSearchDepth,
@@ -715,6 +771,7 @@ export default function AutoPaintTab({
         setFillerFilamentId,
         setBaseFilamentId,
     } = actions;
+    const detailMode = detailModeOf(settings);
     // A filler or base filament no longer in the profile shows as Auto or None.
     const fillerFilamentId = effectiveFillerFilamentId(settings.fillerFilamentId, filaments);
     const baseFilamentId = effectiveBaseFilamentId(settings.baseFilamentId, filaments);
@@ -722,25 +779,13 @@ export default function AutoPaintTab({
         profiles,
         activeProfileId,
         isDirty,
-        showSaveNewPopover,
-        setShowSaveNewPopover,
-        saveProfileName,
-        setSaveProfileName,
-        showRenamePopover,
-        setShowRenamePopover,
-        renameProfileName,
-        setRenameProfileName,
         importFeedback,
-        importInputRef,
-        handleSaveNewProfile,
-        handleOverwriteProfile,
-        handleRenameProfile,
         handleLoadProfile,
-        handleDeleteProfile,
-        handleExportProfile,
-        handleImportFile,
         importCommunityProfile,
+        library,
     } = profileManager;
+    const optimizerGroup = `space-y-2 transition-opacity ${enhancedColorMatch ? 'opacity-100' : DIMMED}`;
+    const { offered } = library;
     const { t, i18n } = useTranslation('printing');
     const about = (setting: string) => t('autoPaintTab.aboutSetting', { setting });
 
@@ -811,11 +856,43 @@ export default function AutoPaintTab({
     );
     React.useEffect(() => setLocalOptimizerSeed(optimizerSeed?.toString() ?? ''), [optimizerSeed]);
 
+    // On Auto the field itself shows the real height. A cap can give a lower one.
+    const heightCompressed =
+        !!autoPaintResult &&
+        autoPaintMaxHeight !== undefined &&
+        autoPaintMaxHeight < autoPaintResult.autoHeight;
+    const heightNote =
+        heightCompressed ||
+        (!!autoPaintResult &&
+            autoPaintMaxHeight !== undefined &&
+            autoPaintResult.totalHeight.toFixed(2) !== autoPaintMaxHeight.toFixed(2));
+
     const exactBaseOrderCount = React.useMemo(
         () => getExactBaseOrderCount(filaments.length),
         [filaments.length]
     );
     const exactBaseOrderIsLarge = exactBaseOrderCount >= 1_000_000 || filaments.length >= 9;
+    const [libraryOpen, setLibraryOpen] = React.useState(false);
+    const [libraryFilamentId, setLibraryFilamentId] = React.useState<string | null>(null);
+    const { entryFor } = library;
+    const openLibrary = React.useCallback(
+        (filament?: Filament) => {
+            setLibraryFilamentId(filament ? entryFor(filament) : null);
+            setLibraryOpen(true);
+        },
+        [entryFor]
+    );
+    // With nothing to choose from yet, adding starts with a new filament.
+    const [libraryStartsNew, setLibraryStartsNew] = React.useState(false);
+    const handleAddFilament = () => {
+        setLibraryStartsNew(library.library.length === 0);
+        openLibrary();
+    };
+    // Files opened from the desktop wait until the library is closed.
+    React.useEffect(
+        () => onFilamentEditingChange('library', libraryOpen),
+        [libraryOpen, onFilamentEditingChange]
+    );
     const profileTriggerRef = React.useRef<HTMLButtonElement>(null);
     const handleCommunityDownload = React.useCallback(
         (entry: { meta: { kind: 'measured' | 'estimated' } }, text: string) =>
@@ -875,12 +952,12 @@ export default function AutoPaintTab({
                             </span>
                         )}
                     </div>
-                    <div className="@container flex flex-wrap items-center gap-1.5">
+                    <div className="flex items-center gap-1.5">
                         <Select value={activeProfileId ?? ''} onValueChange={handleLoadProfile}>
                             <SelectTrigger
                                 ref={profileTriggerRef}
                                 aria-labelledby="autopaint-profiles-label autopaint-profile-value"
-                                className="h-8 min-w-0 flex-1 text-xs @max-[31rem]:basis-full [&>span]:min-w-0 [&>svg]:shrink-0"
+                                className="h-8 min-w-0 flex-1 text-xs [&>span]:min-w-0 [&>svg]:shrink-0"
                             >
                                 <SelectValue
                                     id="autopaint-profile-value"
@@ -900,89 +977,12 @@ export default function AutoPaintTab({
                             </SelectContent>
                         </Select>
 
-                        <div className={LIBRARY_TOOLBAR}>
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className={LIBRARY_ACTION}
-                                title={t('autoPaintTab.saveChangesToCurrentProfile')}
-                                disabled={!activeProfileId || !isDirty}
-                                onClick={handleOverwriteProfile}
-                            >
-                                <Save className="w-4 h-4" />
-                            </Button>
-
-                            <ProfileNamePopover
-                                open={showSaveNewPopover}
-                                onOpenChange={setShowSaveNewPopover}
-                                title={t('autoPaintTab.saveNewProfile')}
-                                triggerTitle={t('autoPaintTab.saveAsNewProfile')}
-                                placeholder={t('autoPaintTab.profileName')}
-                                value={saveProfileName}
-                                onChange={setSaveProfileName}
-                                onSubmit={() => handleSaveNewProfile(saveProfileName)}
-                                submitLabel={t('autoPaintTab.save')}
-                                icon={<FilePlus className="w-4 h-4" />}
-                            />
-
-                            <ProfileNamePopover
-                                open={showRenamePopover}
-                                onOpenChange={setShowRenamePopover}
-                                title={t('autoPaintTab.renameProfile')}
-                                triggerTitle={t('autoPaintTab.renameSelectedProfile')}
-                                placeholder={t('autoPaintTab.profileName')}
-                                value={renameProfileName}
-                                onChange={setRenameProfileName}
-                                onSubmit={() => handleRenameProfile(renameProfileName)}
-                                submitLabel={t('autoPaintTab.rename')}
-                                disabled={!activeProfileId}
-                                icon={<Pencil className="w-4 h-4" />}
-                            />
-
-                            <span aria-hidden className={LIBRARY_DIVIDER} />
-
-                            <input
-                                ref={importInputRef}
-                                type="file"
-                                accept=".kfil,.kapp,.json,.csv,.tsv"
-                                data-testid="autopaint-profile-import-input"
-                                className="hidden"
-                                onChange={handleImportFile}
-                            />
-                            <ImportMenu
-                                title={t('autoPaintTab.importProfile')}
-                                fileLabel={t('autoPaintTab.importFromFile')}
-                                communityLabel={t('autoPaintTab.importFromCommunity')}
-                                onFile={() => importInputRef.current?.click()}
-                                onCommunity={() => setCommunityOpen(true)}
-                                className={LIBRARY_ACTION}
-                                testId="autopaint-profile-import"
-                            />
-
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className={LIBRARY_ACTION}
-                                title={t('autoPaintTab.exportCurrentFilamentsAsKfilFile')}
-                                onClick={handleExportProfile}
-                                disabled={filaments.length === 0}
-                            >
-                                <Download className="w-4 h-4" />
-                            </Button>
-
-                            <span aria-hidden className={LIBRARY_DIVIDER} />
-
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className={LIBRARY_DELETE}
-                                title={t('autoPaintTab.deleteSelectedProfile')}
-                                disabled={!activeProfileId}
-                                onClick={() => activeProfileId && handleDeleteProfile(activeProfileId)}
-                            >
-                                <Trash2 className="w-4 h-4" />
-                            </Button>
-                        </div>
+                        <ProfileActions
+                            profileManager={profileManager}
+                            canExport={filaments.length > 0}
+                            onOpenCommunity={() => setCommunityOpen(true)}
+                            onOpenLibrary={() => openLibrary()}
+                        />
                     </div>
 
                     {importFeedback && (
@@ -1017,6 +1017,68 @@ export default function AutoPaintTab({
                         </div>
                     ) : (
                         <div className="space-y-2">
+                            {replaced && (
+                                <FilamentNotice
+                                    testId="filament-replaced"
+                                    actions={
+                                        <>
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                id={UNDO_REPLACEMENT_ID}
+                                                className="h-7 text-xs"
+                                                onClick={onUndoReplace}
+                                            >
+                                                {t('workspace:previewActions.undo')}
+                                            </Button>
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className="h-7 w-7 px-0"
+                                                aria-label={t('replaceFilament.dismiss')}
+                                                title={t('replaceFilament.dismiss')}
+                                                onClick={onDismissReplaced}
+                                            >
+                                                <X className="h-3.5 w-3.5" aria-hidden />
+                                            </Button>
+                                        </>
+                                    }
+                                >
+                                    {t('replaceFilament.replaced', {
+                                        name: filamentDisplayName(replaced.to),
+                                        replaced: filamentDisplayName(replaced.from),
+                                    })}
+                                </FilamentNotice>
+                            )}
+                            {offered && (
+                                <FilamentNotice
+                                    testId="project-filaments-note"
+                                    actions={
+                                        <>
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className="h-7 text-xs"
+                                                onClick={library.dismissMissing}
+                                            >
+                                                {t('replaceFilament.notNow')}
+                                            </Button>
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                className="h-7 text-xs"
+                                                onClick={() => onReplaceFilament(offered)}
+                                            >
+                                                {t('replaceFilament.useMine')}
+                                            </Button>
+                                        </>
+                                    }
+                                >
+                                    {t('replaceFilament.projectNote', {
+                                        count: library.missing.length,
+                                    })}
+                                </FilamentNotice>
+                            )}
                             {filaments.map((f) => (
                                 <FilamentRow
                                     key={f.id}
@@ -1025,6 +1087,8 @@ export default function AutoPaintTab({
                                     onRemove={removeFilament}
                                     onEditingChange={onFilamentEditingChange}
                                     onCalibrate={onCalibrateFilament}
+                                    onOpenLibrary={openLibrary}
+                                    onReplace={onReplaceFilament}
                                 />
                             ))}
                         </div>
@@ -1039,7 +1103,7 @@ export default function AutoPaintTab({
                         <Button
                             variant="outline"
                             size="sm"
-                            onClick={addFilament}
+                            onClick={handleAddFilament}
                             className="w-full text-xs gap-1.5 h-8 border-dashed border-border hover:border-primary/50 hover:bg-primary/5 text-muted-foreground hover:text-primary cursor-pointer"
                         >
                             <Plus className="w-3.5 h-3.5" />
@@ -1068,17 +1132,15 @@ export default function AutoPaintTab({
                                     <div className="min-w-0 flex-1">
                                         <Label
                                             htmlFor="autopaint-max-height"
-                                            className="text-xs font-medium text-foreground"
+                                            className="text-sm font-medium wrap-anywhere text-foreground"
                                         >
-                                            {t('autoPaintTab.maxHeight')}{' '}
-                                            <span className="font-normal text-muted-foreground">
-                                                mm
-                                            </span>
+                                            {t('autoPaintTab.maxHeight')}
+                                            <span className="sr-only"> mm</span>
                                         </Label>
-                                        {autoPaintResult && (
+                                        {heightNote && autoPaintResult && (
                                             <div
                                                 data-testid="autopaint-height-status"
-                                                className="text-[10px] text-muted-foreground"
+                                                className="mt-0.5 text-xs text-muted-foreground"
                                             >
                                                 {t('autoPaintTab.height', {
                                                     height: formatFixed(
@@ -1087,59 +1149,65 @@ export default function AutoPaintTab({
                                                         i18n.resolvedLanguage
                                                     ),
                                                 })}
-                                                {autoPaintMaxHeight === undefined && (
-                                                    <span className="ml-1 text-primary">
-                                                        {t('autoPaintTab.auto2')}
+                                                {heightCompressed && (
+                                                    <span className="ml-1 text-amber-600">
+                                                        {t('autoPaintTab.compressedBelowAuto', {
+                                                            height: formatFixed(
+                                                                autoPaintResult.autoHeight,
+                                                                1,
+                                                                i18n.resolvedLanguage
+                                                            ),
+                                                        })}
                                                     </span>
                                                 )}
-                                                {autoPaintMaxHeight !== undefined &&
-                                                    autoPaintMaxHeight <
-                                                        autoPaintResult.autoHeight && (
-                                                        <span className="ml-1 text-amber-600">
-                                                            {t('autoPaintTab.compressedBelowAuto', {
-                                                                height: formatFixed(
-                                                                    autoPaintResult.autoHeight,
-                                                                    1,
-                                                                    i18n.resolvedLanguage
-                                                                ),
-                                                            })}
-                                                        </span>
-                                                    )}
                                             </div>
                                         )}
                                     </div>
-                                    <NumberInput
-                                        id="autopaint-max-height"
-                                        data-testid="autopaint-max-height"
-                                        min={0.5}
-                                        max={20}
-                                        step={0.1}
-                                        value={autoPaintMaxHeight ?? ''}
-                                        placeholder={
-                                            (autoPaintResult?.totalHeight !== undefined
-                                                ? localizeDecimal(autoPaintResult.totalHeight.toFixed(1), i18n.resolvedLanguage)
-                                                : undefined) ??
-                                            t('autoPaintTab.auto')
-                                        }
-                                        onChange={(e) => {
-                                            const v = e.target.value;
-                                            if (v === '' || v === undefined) {
-                                                setAutoPaintMaxHeight(undefined);
-                                            } else {
-                                                const num = Number(v);
-                                                if (!isNaN(num) && num > 0)
-                                                    setAutoPaintMaxHeight(num);
+                                    <div className="relative w-[5.25rem] shrink-0">
+                                        <NumberInput
+                                            id="autopaint-max-height"
+                                            data-testid="autopaint-max-height"
+                                            min={0.5}
+                                            max={20}
+                                            step={0.1}
+                                            value={autoPaintMaxHeight ?? ''}
+                                            placeholder={
+                                                autoPaintResult
+                                                    ? localizeDecimal(
+                                                          autoPaintResult.totalHeight.toFixed(2),
+                                                          i18n.resolvedLanguage
+                                                      )
+                                                    : t('autoPaintTab.auto')
                                             }
-                                        }}
-                                        onBlur={() => {
-                                            if (autoPaintMaxHeight !== undefined) {
-                                                setAutoPaintMaxHeight(
-                                                    Math.max(0.5, Math.min(20, autoPaintMaxHeight))
-                                                );
-                                            }
-                                        }}
-                                        className="h-8 w-24 shrink-0"
-                                    />
+                                            onChange={(e) => {
+                                                const v = e.target.value;
+                                                if (v === '' || v === undefined) {
+                                                    setAutoPaintMaxHeight(undefined);
+                                                } else {
+                                                    const num = Number(v);
+                                                    if (!isNaN(num) && num > 0)
+                                                        setAutoPaintMaxHeight(num);
+                                                }
+                                            }}
+                                            onBlur={() => {
+                                                if (autoPaintMaxHeight !== undefined) {
+                                                    setAutoPaintMaxHeight(
+                                                        Math.max(
+                                                            0.5,
+                                                            Math.min(20, autoPaintMaxHeight)
+                                                        )
+                                                    );
+                                                }
+                                            }}
+                                            className="h-8 pl-2 pr-8 text-sm"
+                                        />
+                                        <span
+                                            aria-hidden
+                                            className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground"
+                                        >
+                                            mm
+                                        </span>
+                                    </div>
                                     <Button
                                         variant="ghost"
                                         size="sm"
@@ -1206,6 +1274,7 @@ export default function AutoPaintTab({
                                     tip={t(
                                         'autoPaintTab.onlyReplacesColorsUsedExclusivelyInTinyEnclosedSpecks'
                                     )}
+                                    guide="auto-paint#printable-detail"
                                     checked={omitAtRiskPixels}
                                     onCheckedChange={setOmitAtRiskPixels}
                                 />
@@ -1220,121 +1289,128 @@ export default function AutoPaintTab({
                                     label={t('autoPaintTab.enhancedColorMatching')}
                                     aboutLabel={about(t('autoPaintTab.enhancedColorMatching'))}
                                     tip={t('autoPaintTab.enhancedColorMatchingTip')}
+                                    guide="auto-paint#enhanced-color-matching"
                                     checked={enhancedColorMatch}
                                     onCheckedChange={setEnhancedColorMatch}
                                 />
-                                <div className={SUBLIST}>
-                                    <SelectRow
-                                        id="repeated-swaps"
-                                        label={t('autoPaintTab.totalRepeatLimit')}
-                                        value={maxRepeatedSwaps.toString()}
-                                        onValueChange={(value) =>
-                                            setMaxRepeatedSwaps(
-                                                Number(value) as AutoPaintRepeatLimit
-                                            )
-                                        }
-                                        disabled={!enhancedColorMatch}
-                                        dimmed={!enhancedColorMatch}
-                                        options={REPEAT_LIMIT_OPTIONS.map(([v, k]) => [v, t(k)])}
-                                    />
-                                    <SwitchRow
-                                        id="preserve-separation"
-                                        testId="autopaint-preserve-separation"
-                                        label={t('autoPaintTab.preserveColorSeparation')}
-                                        checked={preserveSeparation}
-                                        onCheckedChange={setPreserveSeparation}
-                                        disabled={!enhancedColorMatch}
-                                        dimmed={!enhancedColorMatch}
-                                    />
-                                    {preserveSeparation && enhancedColorMatch && (
-                                        <>
-                                            <div className={ROW}>
-                                                <span className={LABEL_GROUP}>
-                                                    <Label
-                                                        htmlFor="separation-max-delta-e"
-                                                        className={LABEL}
-                                                    >
-                                                        {t('autoPaintTab.uniqueMatchLimitE')}
-                                                    </Label>
-                                                    <InfoTip
-                                                        label={about(
-                                                            t('autoPaintTab.uniqueMatchLimitE')
+                                {/* A project can have one of these on by itself, and it still
+                                    applies. */}
+                                {(enhancedColorMatch || preserveSeparation || heightDithering) && (
+                                    <div className={SUBLIST}>
+                                        <SelectRow
+                                            id="repeated-swaps"
+                                            label={t('autoPaintTab.totalRepeatLimit')}
+                                            value={maxRepeatedSwaps.toString()}
+                                            onValueChange={(value) =>
+                                                setMaxRepeatedSwaps(
+                                                    Number(value) as AutoPaintRepeatLimit
+                                                )
+                                            }
+                                            options={REPEAT_LIMIT_OPTIONS.map(([v, k]) => [
+                                                v,
+                                                t(k),
+                                            ])}
+                                        />
+                                        <SelectRow
+                                            id="auto-paint-detail"
+                                            fill
+                                            label={t('autoPaintTab.detail')}
+                                            aboutLabel={about(t('autoPaintTab.detail'))}
+                                            tip={t('autoPaintTab.detailTip')}
+                                            value={detailMode}
+                                            onValueChange={(value) =>
+                                                actions.change(
+                                                    detailModeSettings(value as DetailMode)
+                                                )
+                                            }
+                                            options={DETAIL_MODES.map((mode) => [
+                                                mode,
+                                                t(DETAIL_LABELS[mode]),
+                                            ])}
+                                        />
+                                        {preserveSeparation && (
+                                            <>
+                                                <div className={ROW}>
+                                                    <span className={LABEL_GROUP}>
+                                                        <Label
+                                                            htmlFor="separation-max-delta-e"
+                                                            className={LABEL}
+                                                        >
+                                                            {t('autoPaintTab.uniqueMatchLimitE')}
+                                                        </Label>
+                                                        <InfoTip
+                                                            label={about(
+                                                                t('autoPaintTab.uniqueMatchLimitE')
+                                                            )}
+                                                            guide="auto-paint#preserve-color-separation"
+                                                        >
+                                                            {t('autoPaintTab.separationLimitTip')}
+                                                        </InfoTip>
+                                                    </span>
+                                                    <NumberInput
+                                                        id="separation-max-delta-e"
+                                                        data-testid="autopaint-separation-max-delta-e"
+                                                        aria-label={t(
+                                                            'autoPaintTab.uniqueMatchColorErrorLimit'
                                                         )}
-                                                    >
-                                                        {t('autoPaintTab.separationLimitTip')}
-                                                    </InfoTip>
-                                                </span>
-                                                <NumberInput
-                                                    id="separation-max-delta-e"
-                                                    data-testid="autopaint-separation-max-delta-e"
-                                                    aria-label={t(
-                                                        'autoPaintTab.uniqueMatchColorErrorLimit'
-                                                    )}
-                                                    min={MIN_SEPARATION_MAX_DELTA_E}
-                                                    max={MAX_SEPARATION_MAX_DELTA_E}
-                                                    step={0.1}
-                                                    inputMode="decimal"
-                                                    value={localSeparationMaxDeltaE}
-                                                    onChange={(event) =>
-                                                        setLocalSeparationMaxDeltaE(
-                                                            event.target.value
-                                                        )
-                                                    }
-                                                    onBlur={() => {
-                                                        const parsed =
-                                                            Number(localSeparationMaxDeltaE);
-                                                        const normalized =
-                                                            localSeparationMaxDeltaE.trim() ===
-                                                                '' || !Number.isFinite(parsed)
-                                                                ? separationMaxDeltaE
-                                                                : normalizeSeparationMaxDeltaE(
-                                                                      parsed
-                                                                  );
-                                                        setSeparationMaxDeltaE(normalized);
-                                                        setLocalSeparationMaxDeltaE(
-                                                            normalized.toString()
-                                                        );
-                                                    }}
-                                                    onKeyDown={(event) => {
-                                                        if (event.key === 'Enter')
-                                                            event.currentTarget.blur();
-                                                    }}
-                                                    className="h-7 w-20 shrink-0 text-right font-mono text-xs font-semibold"
-                                                />
-                                            </div>
-                                            <SwitchRow
-                                                id="fail-on-separation-error"
-                                                testId="autopaint-fail-on-separation-error"
-                                                label={t(
-                                                    'autoPaintTab.requireAUniqueMatchForEveryColor'
-                                                )}
-                                                aboutLabel={about(
-                                                    t(
+                                                        min={MIN_SEPARATION_MAX_DELTA_E}
+                                                        max={MAX_SEPARATION_MAX_DELTA_E}
+                                                        step={0.1}
+                                                        inputMode="decimal"
+                                                        value={localSeparationMaxDeltaE}
+                                                        onChange={(event) =>
+                                                            setLocalSeparationMaxDeltaE(
+                                                                event.target.value
+                                                            )
+                                                        }
+                                                        onBlur={() => {
+                                                            const parsed =
+                                                                Number(localSeparationMaxDeltaE);
+                                                            const normalized =
+                                                                localSeparationMaxDeltaE.trim() ===
+                                                                    '' || !Number.isFinite(parsed)
+                                                                    ? separationMaxDeltaE
+                                                                    : normalizeSeparationMaxDeltaE(
+                                                                          parsed
+                                                                      );
+                                                            setSeparationMaxDeltaE(normalized);
+                                                            setLocalSeparationMaxDeltaE(
+                                                                normalized.toString()
+                                                            );
+                                                        }}
+                                                        onKeyDown={(event) => {
+                                                            if (event.key === 'Enter')
+                                                                event.currentTarget.blur();
+                                                        }}
+                                                        className="h-7 w-20 shrink-0 text-right font-mono text-xs font-semibold"
+                                                    />
+                                                </div>
+                                                <SwitchRow
+                                                    id="fail-on-separation-error"
+                                                    testId="autopaint-fail-on-separation-error"
+                                                    label={t(
                                                         'autoPaintTab.requireAUniqueMatchForEveryColor'
-                                                    )
-                                                )}
-                                                tip={t('autoPaintTab.requireEveryColorTip')}
-                                                checked={failOnSeparationError}
-                                                onCheckedChange={setFailOnSeparationError}
-                                            />
-                                            {autoPaintResult?.colorSeparation && (
-                                                <ColorSeparationSummary
-                                                    report={autoPaintResult.colorSeparation}
-                                                    onShowDetails={onShowSeparationDetails}
+                                                    )}
+                                                    aboutLabel={about(
+                                                        t(
+                                                            'autoPaintTab.requireAUniqueMatchForEveryColor'
+                                                        )
+                                                    )}
+                                                    tip={t('autoPaintTab.requireEveryColorTip')}
+                                                    guide="auto-paint#preserve-color-separation"
+                                                    checked={failOnSeparationError}
+                                                    onCheckedChange={setFailOnSeparationError}
                                                 />
-                                            )}
-                                        </>
-                                    )}
-                                    <SwitchRow
-                                        id="height-dithering"
-                                        testId="autopaint-height-dithering"
-                                        label={t('autoPaintTab.heightDithering')}
-                                        checked={heightDithering}
-                                        onCheckedChange={setHeightDithering}
-                                        disabled={!enhancedColorMatch}
-                                        dimmed={!enhancedColorMatch}
-                                    />
-                                </div>
+                                                {autoPaintResult?.colorSeparation && (
+                                                    <ColorSeparationSummary
+                                                        report={autoPaintResult.colorSeparation}
+                                                        onShowDetails={onShowSeparationDetails}
+                                                    />
+                                                )}
+                                            </>
+                                        )}
+                                    </div>
+                                )}
                             </div>
 
                             {/* Print method: Flat Paint, Per-region stacks, Multi-head */}
@@ -1346,21 +1422,22 @@ export default function AutoPaintTab({
                                     label={t('autoPaintTab.flatPaint')}
                                     aboutLabel={about(t('autoPaintTab.flatPaint'))}
                                     tip={t('autoPaintTab.flatPaintTip')}
+                                    guide="flat-paint"
                                     checked={flatPaint}
                                     onCheckedChange={handleFlatPaintToggle}
                                 />
                                 <ConflictNote note={conflictNote} anchor="flatPaint" />
-                                <div className={SUBLIST}>
-                                    <SwitchRow
-                                        id="flat-paint-face-up"
-                                        testId="autopaint-flat-paint-face-up"
-                                        label={t('autoPaintTab.faceUpNoClearLayer')}
-                                        checked={flatPaintFaceUp}
-                                        onCheckedChange={setFlatPaintFaceUp}
-                                        disabled={!flatPaint}
-                                        dimmed={!flatPaint}
-                                    />
-                                </div>
+                                {flatPaint && (
+                                    <div className={SUBLIST}>
+                                        <SwitchRow
+                                            id="flat-paint-face-up"
+                                            testId="autopaint-flat-paint-face-up"
+                                            label={t('autoPaintTab.faceUpNoClearLayer')}
+                                            checked={flatPaintFaceUp}
+                                            onCheckedChange={setFlatPaintFaceUp}
+                                        />
+                                    </div>
+                                )}
 
                                 <SwitchRow
                                     id="region-stacks"
@@ -1368,6 +1445,7 @@ export default function AutoPaintTab({
                                     label={t('autoPaintTab.regionStacks')}
                                     aboutLabel={about(t('autoPaintTab.regionStacks'))}
                                     tip={t('autoPaintTab.regionStacksTip')}
+                                    guide="auto-paint#per-region-stacks"
                                     checked={regionStacks}
                                     onCheckedChange={handleRegionStacksToggle}
                                 />
@@ -1431,6 +1509,7 @@ export default function AutoPaintTab({
                                     label={t('multiHead.mode')}
                                     aboutLabel={about(t('multiHead.mode'))}
                                     tip={t('multiHead.tip', { heads: multiHeadCount })}
+                                    guide="multi-head-printing"
                                     checked={multiHeadMode}
                                     onCheckedChange={handleMultiHeadToggle}
                                 />
@@ -1472,6 +1551,7 @@ export default function AutoPaintTab({
                                             label={t('multiHead.searchDepth')}
                                             aboutLabel={about(t('multiHead.searchDepth'))}
                                             tip={t('multiHead.searchHelp')}
+                                            guide="multi-head-printing#choosing-filaments-per-window"
                                             value={multiHeadSearchDepth}
                                             onValueChange={(v) =>
                                                 setMultiHeadSearchDepth(
@@ -1489,6 +1569,7 @@ export default function AutoPaintTab({
                                             label={t('multiHead.colorGrouping')}
                                             aboutLabel={about(t('multiHead.colorGrouping'))}
                                             tip={t('multiHead.colorGroupingHelp')}
+                                            guide="multi-head-printing#color-grouping"
                                             value={multiHeadColorMode}
                                             selectedLabel={
                                                 multiHeadColorMode === 'color'
@@ -1510,27 +1591,26 @@ export default function AutoPaintTab({
                                 </p>
                             </div>
 
-                            {/* Base: a fixed base layer under the stack */}
-                            <BaseSection
-                                filaments={filaments}
-                                baseFilamentId={baseFilamentId}
-                                onChange={setBaseFilamentId}
-                            />
-
-                            {/* Filler: one filament for hidden material */}
-                            <FillerSection
-                                filaments={filaments}
-                                fillerFilamentId={fillerFilamentId}
-                                onChange={setFillerFilamentId}
-                                result={fillerResult}
-                            />
+                            <div className="space-y-2.5 border-t border-border pt-3">
+                                <BaseSection
+                                    filaments={filaments}
+                                    baseFilamentId={baseFilamentId}
+                                    onChange={setBaseFilamentId}
+                                />
+                                <FillerSection
+                                    filaments={filaments}
+                                    fillerFilamentId={fillerFilamentId}
+                                    onChange={setFillerFilamentId}
+                                    result={fillerResult}
+                                />
+                            </div>
 
                             {/* Optimizer Settings */}
-                            <div
-                                className={`space-y-2 transition-opacity ${enhancedColorMatch ? 'opacity-100' : DIMMED}`}
-                            >
-                                <SectionLabel>{t('autoPaintTab.sectionOptimizer')}</SectionLabel>
-                                <div className="space-y-2">
+                            <div className="space-y-2">
+                                <div className={optimizerGroup}>
+                                    <SectionLabel>
+                                        {t('autoPaintTab.sectionOptimizer')}
+                                    </SectionLabel>
                                     <SelectRow
                                         compact
                                         id="optimizer-algorithm"
@@ -1575,6 +1655,19 @@ export default function AutoPaintTab({
                                             ['edge', t('autoPaintTab.edgeWeighted')],
                                         ]}
                                     />
+                                </div>
+                                <ImportantAreaRow
+                                    marked={hasImportantArea}
+                                    strength={importantAreaStrength}
+                                    onStrengthChange={setImportantAreaStrength}
+                                    onMark={
+                                        paletteProofImageCanvas ? onMarkImportantArea : undefined
+                                    }
+                                    ignored={importantAreaIgnored}
+                                    empty={importantAreaEmpty}
+                                    onEnableEnhanced={() => setEnhancedColorMatch(true)}
+                                />
+                                <div className={optimizerGroup}>
                                     <SelectRow
                                         compact
                                         id="transition-opacity"
@@ -1595,7 +1688,7 @@ export default function AutoPaintTab({
                                     <div className="flex items-center gap-2">
                                         <Label
                                             htmlFor="optimizer-seed"
-                                            className="w-28 shrink-0 text-xs text-muted-foreground whitespace-nowrap"
+                                            className="w-28 shrink-0 text-xs text-muted-foreground"
                                         >
                                             {t('autoPaintTab.seedOptional')}
                                         </Label>
@@ -1634,11 +1727,10 @@ export default function AutoPaintTab({
                         </>
                     )}
 
-                    {(filaments.length === 0 || filteredCount === 0) && (
+                    {/* Without filaments, the empty filament list already says what to do. */}
+                    {filaments.length > 0 && filteredCount === 0 && (
                         <div className="mt-3 p-2 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-600 text-[10px]">
-                            {filaments.length === 0
-                                ? t('autoPaintTab.addAtLeastOneFilamentToGenerateAutoPaint')
-                                : t('autoPaintTab.loadAnImageToGenerateAutoPaintLayers')}
+                            {t('autoPaintTab.loadAnImageToGenerateAutoPaintLayers')}
                         </div>
                     )}
                 </div>
@@ -1650,6 +1742,20 @@ export default function AutoPaintTab({
                 open={communityOpen}
                 onOpenChange={setCommunityOpen}
                 onDownload={handleCommunityDownload}
+            />
+
+            <FilamentLibraryDialog
+                open={libraryOpen}
+                onOpenChange={(open) => {
+                    setLibraryOpen(open);
+                    if (!open) setLibraryStartsNew(false);
+                }}
+                library={library}
+                filaments={filaments}
+                profileName={activeProfile?.name}
+                selectedId={libraryFilamentId}
+                onSelect={setLibraryFilamentId}
+                createOnOpen={libraryStartsNew}
             />
 
             <FilamentCalibrationDialog

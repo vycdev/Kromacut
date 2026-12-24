@@ -29,13 +29,13 @@ test('@smoke Image colors sort by share or hue, switch to a list, and remember b
         .poll(() => order(page, 'swatch-grid'))
         .toEqual(['#ff0000', '#0000ff', '#00ff00', '#ffffff']);
 
-    // Hovering a swatch shows its hex, share and pixel count.
+    // Hovering a swatch shows its hex, name and share.
     await page
         .getByTestId('swatch-grid')
         .getByTitle(/^#0000ff /)
         .hover();
     await expect(page.getByTestId('swatch-readout')).toHaveText(
-        '#0000ff · 30% of nontransparent pixels · 120 px'
+        '#0000ff · Blue · 30% of the image'
     );
 
     await hue.click();
@@ -51,8 +51,13 @@ test('@smoke Image colors sort by share or hue, switch to a list, and remember b
     await expect
         .poll(() => order(page, 'swatch-list'))
         .toEqual(['#0000ff', '#00ff00', '#ffffff', '#ff0000']);
-    await expect(list.getByRole('button').first()).toContainText('30%');
+    await expect(list.getByRole('button').first()).toContainText('#0000ffBlue30%');
     await expect(list.getByRole('button').last()).toContainText('50%');
+    // Bars are as long as the percentages say: 30% is three fifths of 50%.
+    const bars = await list
+        .locator('.bg-primary')
+        .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+    expect(bars[0] / bars[3]).toBeCloseTo(0.6, 2);
 
     // Both choices survive a reload, for the next image too.
     await page.reload();
@@ -88,8 +93,8 @@ test('@smoke sorting the panel leaves 3D color order and heights alone', async (
     await page.getByRole('button', { name: 'Hue', exact: true }).click();
     await page.getByRole('button', { name: 'List view', exact: true }).click();
 
-    const mode3d = page.getByRole('button', { name: '3D', exact: true });
-    const mode2d = page.getByRole('button', { name: '2D', exact: true });
+    const mode3d = page.getByRole('button', { name: '3D model', exact: true });
+    const mode2d = page.getByRole('button', { name: '2D image', exact: true });
     const rows = () =>
         page.locator('[aria-label^="Color swatch"]').evaluateAll((swatches) =>
             swatches.map((swatch) => {
@@ -124,6 +129,33 @@ test('@smoke sorting the panel leaves 3D color order and heights alone', async (
     await page.getByRole('button', { name: 'Grid view', exact: true }).click();
     await mode3d.click();
     await expect.poll(rows).toEqual(before);
+});
+
+test('@smoke the readout does not move a color from under the pointer', async ({ page }) => {
+    await openWithSample(page);
+    await page.getByTestId('image-file-input').setInputFiles(await fourColors(page));
+    await expect(currentSize(page)).toContainText('40 × 10');
+    const swatch = page.getByTestId('swatch-grid').getByRole('button').nth(1);
+    const readout = page.getByTestId('swatch-readout');
+    const center = async () => {
+        const box = (await swatch.boundingBox())!;
+        return [box.x + box.width / 2, box.y + box.height / 2] as const;
+    };
+    // Scrolled to the end over the colors, the sidebar gets shorter as the pointer leaves.
+    const sidebar = page.getByTestId('workspace-sidebar');
+    await sidebar.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await page.mouse.move(...(await center()));
+    await expect(readout).toBeVisible();
+    await sidebar.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await page.mouse.move(700, 20);
+    await expect(readout).toHaveCount(0);
+
+    const [x, y] = await center();
+    await page.mouse.move(x, y);
+    await expect(readout).toBeVisible();
+    expect(Math.abs((await center())[1] - y)).toBeLessThan(2);
+    await page.mouse.click(x, y);
+    await expect(page.getByTestId('swatch-merge-popover')).toBeVisible();
 });
 
 async function fourColors(page: Page) {

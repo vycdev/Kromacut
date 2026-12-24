@@ -61,7 +61,7 @@ test('@smoke smoothing strengths apply on Build, persist, and export healthy geo
         mimeType: 'image/png',
         buffer: Buffer.from(png, 'base64'),
     });
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await chooseManualPaint(page);
     await expect(page.getByTestId('print-smooth-meshing')).toHaveText('Medium');
     const meshesByStrength = new Map<string, string[]>();
@@ -133,8 +133,8 @@ test('@smoke smoothing strengths apply on Build, persist, and export healthy geo
     expect(meshesByStrength.get('Medium')).not.toEqual(meshesByStrength.get('Minimal'));
     expect(meshesByStrength.get('Aggressive')).not.toEqual(meshesByStrength.get('Medium'));
     // Flat Paint retains the selected strength in both viewing orientations.
-    await page.getByRole('button', { name: '2D', exact: true }).click();
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '2D image', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await expect(page.getByTestId('print-smooth-meshing')).toHaveText('Aggressive');
     await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
     await importFilamentProfile(page, TWO_COLOR_PROFILE_PATH);
@@ -201,7 +201,7 @@ test('@smoke smoothing strengths apply on Build, persist, and export healthy geo
     await page.screenshot({ path: test.info().outputPath('smooth-flat-paint.png') });
     await selectStrength(page, 'Minimal');
     await page.reload();
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await expect(page.getByTestId('print-smooth-meshing')).toHaveText('Minimal');
     await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
     await expect(flatPaint).toHaveAttribute('data-state', 'checked');

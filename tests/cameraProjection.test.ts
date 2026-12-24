@@ -4,12 +4,17 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
     cameraKeepOutBounds,
+    createCameraApproach,
+    currentCameraView,
     framePerspectiveCamera,
     keepCameraOutsideBounds,
     matchOrthographicToPerspective,
     orthographicFromPerspective,
+    PREVIEW_CAMERA_UP,
+    refitCameraToAspect,
     syncPerspectiveFromOrthographic,
     visibleViewHeight,
+    withWholeDepth,
 } from '../src/lib/cameraProjection.ts';
 
 const ASPECT = 16 / 9;
@@ -200,7 +205,19 @@ function assertOnBoundsSurface(point: THREE.Vector3, bounds: THREE.Box3, message
     );
 }
 
-test('framing fits the model bounding sphere in the perspective view', () => {
+/** The model's corners as the camera sees them, from -1 to 1 across the view. */
+function projectedCorners(camera: THREE.PerspectiveCamera, model: THREE.Box3) {
+    camera.updateMatrixWorld();
+    return [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
+        new THREE.Vector3(
+            i & 1 ? model.max.x : model.min.x,
+            i & 2 ? model.max.y : model.min.y,
+            i & 4 ? model.max.z : model.min.z
+        ).project(camera)
+    );
+}
+
+test('framing shows the whole model upright from above its front edge', () => {
     const model = createSlab();
     const sphere = model.getBoundingSphere(new THREE.Sphere());
     const camera = new THREE.PerspectiveCamera(45, ASPECT, 0.1, 1000);
@@ -210,14 +227,40 @@ test('framing fits the model bounding sphere in the perspective view', () => {
 
     assertVectorClose(target, sphere.center, 'target');
     const distance = camera.position.distanceTo(target);
-    const halfFov = THREE.MathUtils.degToRad(camera.fov) / 2;
-    assertClose(distance * Math.sin(halfFov), 1.35 * sphere.radius, 'padded sphere fit');
+    assertClose(camera.position.x, sphere.center.x, 'camera is centered on the model');
+    assert.ok(camera.position.y < sphere.center.y, 'camera is in front of the model');
+    assert.ok(camera.position.z > model.max.z, 'camera is above the bed');
     const viewDirection = camera.getWorldDirection(new THREE.Vector3());
     const towardTarget = target.clone().sub(camera.position).normalize();
     assertVectorClose(viewDirection, towardTarget, 'looks at target');
     assertClose(camera.near, sphere.radius * 0.01, 'near plane');
     assertClose(camera.far, sphere.radius * 20, 'far plane');
     assert.ok(camera.far > distance + sphere.radius, 'far plane includes the whole model');
+});
+
+test('framing fills the view without cutting off models or panes of any shape', () => {
+    const shapes = [
+        [100, 80],
+        [30, 110],
+        [140, 24],
+        [5, 5],
+    ];
+    for (const [width, height] of shapes) {
+        for (const aspect of [0.45, 1, 1.6, 3]) {
+            const model = new THREE.Box3(
+                new THREE.Vector3(0, 0, 0),
+                new THREE.Vector3(width, height, 1.3)
+            );
+            const camera = new THREE.PerspectiveCamera(45, aspect, 0.1, 1000);
+            framePerspectiveCamera(camera, model, new THREE.Vector3());
+            const corners = projectedCorners(camera, model);
+            const label = `${width} × ${height} at ${aspect}`;
+            const side = Math.max(...corners.map(({ x }) => Math.abs(x))) / 0.9;
+            const top = Math.max(...corners.map(({ y }) => y)) / 0.82;
+            const bottom = -Math.min(...corners.map(({ y }) => y)) / 0.72;
+            assertClose(Math.max(side, top, bottom), 1, `${label} reaches a limit`);
+        }
+    }
 });
 
 test('framing a tiny model keeps a minimum near plane', () => {
@@ -479,4 +522,122 @@ test('an empty keep-out region leaves the camera unchanged', () => {
     assert.equal(keepCameraOutsideBounds(camera, target, new THREE.Box3(), camera.fov), false);
 
     assertVectorClose(camera.position, position, 'position');
+});
+
+/** A preview camera, which turns around the axis standing on the bed. */
+function createPreviewCamera(aspect = ASPECT) {
+    const camera = new THREE.PerspectiveCamera(45, aspect, 0.1, 1000);
+    camera.up.copy(PREVIEW_CAMERA_UP);
+    return camera;
+}
+
+test('the turntable axis leaves the first view exactly as it was', () => {
+    const model = createSlab();
+    const turntable = createPreviewCamera();
+    const plain = new THREE.PerspectiveCamera(45, ASPECT, 0.1, 1000);
+    framePerspectiveCamera(turntable, model, new THREE.Vector3());
+    framePerspectiveCamera(plain, model, new THREE.Vector3());
+
+    assertVectorClose(turntable.position, plain.position, 'position');
+    assert.ok(turntable.quaternion.angleTo(plain.quaternion) < 1e-7, 'orientation');
+});
+
+test('dragging sideways turns the print around its bed in both projections', () => {
+    const model = createSlab();
+    const target = new THREE.Vector3();
+    const perspective = createPreviewCamera();
+    framePerspectiveCamera(perspective, model, target);
+    const ortho = orthographicFromPerspective(perspective, target, ASPECT);
+    const controls = new OrbitControls(perspective);
+    controls.target.copy(target);
+
+    for (const camera of [perspective, ortho]) {
+        controls.object = camera;
+        const height = camera.position.z;
+        const x = camera.position.x;
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 600;
+        controls.update();
+        controls.autoRotate = false;
+        assert.ok(Math.abs(camera.position.x - x) > 1, 'the camera moved around the print');
+        assert.ok(Math.abs(camera.position.z - height) < 1e-6, 'the camera kept its height');
+        const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+        assert.ok(Math.abs(right.z) < 1e-6, 'the horizon stayed level');
+        assert.equal(currentCameraView(camera, target), null);
+    }
+});
+
+test('every quick view shows the whole model and is recognized', () => {
+    const model = createSlab();
+    for (const view of ['tilted', 'top', 'front', 'bottom'] as const) {
+        const camera = createPreviewCamera();
+        const target = new THREE.Vector3();
+        framePerspectiveCamera(camera, model, target, view);
+        for (const { x, y } of projectedCorners(camera, model)) {
+            assert.ok(Math.abs(x) <= 0.9 + 1e-9 && Math.abs(y) <= 0.82 + 1e-9, view);
+        }
+        assert.equal(currentCameraView(camera, target), view);
+        // Zooming keeps the view; turning the print does not, even seen from above.
+        camera.position.lerp(target, 0.4);
+        assert.equal(currentCameraView(camera, target), view);
+        const turn = camera.position.clone().sub(target).applyAxisAngle(PREVIEW_CAMERA_UP, 0.1);
+        camera.position.copy(target).add(turn);
+        camera.lookAt(target);
+        assert.equal(currentCameraView(camera, target), null);
+    }
+});
+
+test('a pane that changes shape keeps a framed model framed and a zoomed one zoomed', () => {
+    const model = createSlab();
+    const target = new THREE.Vector3();
+    for (const ortho of [false, true]) {
+        const framed = (aspect: number) => {
+            const perspective = createPreviewCamera(aspect);
+            framePerspectiveCamera(perspective, model, target);
+            return ortho ? orthographicFromPerspective(perspective, target, aspect) : perspective;
+        };
+        const camera = framed(1.4);
+        const zoomed = framed(1.4);
+        if (zoomed instanceof THREE.OrthographicCamera) zoomed.zoom = 2;
+        else zoomed.position.lerp(target, 0.5);
+        for (const [from, to] of [
+            [1.4, 0.5],
+            [0.5, 2.2],
+        ]) {
+            refitCameraToAspect(camera, target, model, from, to, 45);
+            refitCameraToAspect(zoomed, target, model, from, to, 45);
+            const height = visibleViewHeight(framed(to), target);
+            assert.ok(Math.abs(visibleViewHeight(camera, target) / height - 1) < 1e-9);
+            assert.ok(Math.abs(visibleViewHeight(zoomed, target) / height - 0.5) < 1e-9);
+        }
+    }
+});
+
+test('an approach centers a spot closer up without turning either camera', () => {
+    const target = new THREE.Vector3(1, 2, 0);
+    const point = new THREE.Vector3(-4, 6, 1);
+    const perspective = createPerspective(new THREE.Vector3(1, -20, 40), target);
+    for (const camera of [perspective, orthographicFromPerspective(perspective, target, ASPECT)]) {
+        const center = target.clone();
+        const height = visibleViewHeight(camera, center);
+        const direction = camera.position.clone().sub(center).normalize();
+        const show = createCameraApproach(camera, center, point, 0.4);
+        show(0);
+        assertVectorClose(center, target, 'start');
+        assertClose(visibleViewHeight(camera, center), height);
+        show(1);
+        assertVectorClose(center, point, 'end');
+        assertClose(visibleViewHeight(camera, center), height * 0.4);
+        assertVectorClose(camera.position.clone().sub(center).normalize(), direction, 'direction');
+    }
+});
+
+test('an orthographic view draws what is behind its camera, and keeps its near plane', () => {
+    const camera = new THREE.OrthographicCamera(-100, 100, 100, -100, 1, 1000);
+    const behind = new THREE.Vector3(0, 0, 50);
+    const depth = () => behind.clone().project(camera).z;
+    assert.ok(depth() < -1);
+    withWholeDepth(camera, () => assert.ok(Math.abs(depth()) < 1));
+    assert.equal(camera.near, 1);
+    assert.ok(depth() < -1);
 });

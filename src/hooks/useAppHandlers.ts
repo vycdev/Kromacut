@@ -9,13 +9,14 @@ import type { CanvasPreviewHandle } from '../types/workspace';
 import type { SwatchEntry } from './useSwatches';
 import { clampProgress } from '../lib/progress';
 import { saveBlobToFile } from './saveBlobToFile';
-import { canvasToPngBlob } from './canvasTools';
+import { canvasToPngBlob, pixelsToCanvas } from './canvasTools';
 import { openModelInSlicer, type SlicerApp } from '../lib/desktopSlicer';
 import type * as THREE from 'three';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
-import { recordHistoryOp } from '../lib/historySteps';
-import { mergeColor, parseRgbaHex, swatchRgba, type Rgba } from '../lib/colorMerge';
-import { delay, nextAnimationFrame } from '../lib/yield';
+import type { PictureOptions } from '../lib/pictureOptions';
+import { recordHistoryOp, type HistoryOp } from '../lib/historySteps';
+import { mergeColors, parseRgbaHex, swatchRgba, type Rgba } from '../lib/colorMerge';
+import { delay, nextFrameOrTask } from '../lib/yield';
 
 interface UseAppHandlersParams {
     /**
@@ -23,8 +24,12 @@ interface UseAppHandlersParams {
      * while a swatch remap encodes. Returns null when another edit holds it.
      */
     beginExclusiveEdit: () => (() => boolean) | null;
+    /** The same lock, once touch-up strokes still being saved have landed as steps of their own. */
+    beginSettledEdit: () => Promise<(() => boolean) | null>;
     endExclusiveEdit: () => void;
     canvasPreviewRef: RefObject<CanvasPreviewHandle | null>;
+    /** The 3D view as it is on screen; null when it cannot be drawn. */
+    capturePicture: (options: PictureOptions) => HTMLCanvasElement | null;
     imageSrc?: string | null;
     invalidate: () => void;
     setImage: (url: string, push?: boolean) => void;
@@ -45,8 +50,11 @@ interface UseAppHandlersParams {
         onProgress?: (p: number) => void,
         onZipProgress?: (progress: { percent: number; currentFile?: string | null }) => void
     ) => Promise<Blob>;
-    /** Called after a model export reaches its destination (not when a save is cancelled). */
-    onModelExported?: () => void;
+    /**
+     * Called after a model export reaches its destination (not when a save is cancelled), with
+     * the saved file's name or path for a 3MF download.
+     */
+    onModelExported?: (downloaded3mf: string | null) => void;
     /** A swatch merge or recolor is being encoded; another must wait until it lands. */
     onSwatchRemapBusyChange?: (busy: boolean) => void;
 }
@@ -90,8 +98,8 @@ function createExportProgressReporter(
 }
 
 async function waitForOverlayPaint() {
-    await nextAnimationFrame();
-    await nextAnimationFrame();
+    await nextFrameOrTask();
+    await nextFrameOrTask();
 }
 
 async function keepOverlayVisibleSince(startedAt: number, minMs = 300) {
@@ -116,6 +124,8 @@ function compressionStepLabel(percent: number): MessageCode {
 
 /** Where a finished 3MF goes: a saved file, or the desktop's default 3MF app. */
 interface ThreeMFDestination {
+    /** Saves a file, rather than handing the model to a slicer. */
+    download?: boolean;
     stepLabel: MessageCode;
     /** Resolves to null when the user cancels, such as closing the desktop save dialog. */
     deliver: (blob: Blob, fileName: string) => Promise<string | null>;
@@ -136,16 +146,18 @@ function createPercentStepThrottler(onStep: (percent: number) => void) {
     };
 }
 
-function exportFileName(extension: string) {
+function exportFileName(extension: string, name = 'kromacut') {
     const timestamp = new Date().toISOString().slice(0, 10);
-    return `kromacut-${timestamp}.${extension}`;
+    return `${name}-${timestamp}.${extension}`;
 }
 
 export function useAppHandlers(params: UseAppHandlersParams) {
     const {
         beginExclusiveEdit,
+        beginSettledEdit,
         endExclusiveEdit,
         canvasPreviewRef,
+        capturePicture,
         imageSrc,
         invalidate,
         setImage,
@@ -200,6 +212,44 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         }
     }, [canvasPreviewRef]);
 
+    /** Puts the image on the clipboard; true once it is there. */
+    const onCopyImage = useCallback(async () => {
+        const image = canvasPreviewRef.current?.exportImageBlob();
+        if (!image) return false;
+        try {
+            // Safari only allows the write during the click, so the picture follows as a promise.
+            const png = image.then((blob) => blob ?? Promise.reject(new Error('No image')));
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+            return true;
+        } catch (err) {
+            console.warn('Image copy failed', err);
+            alert(translate('messages:files.copyFailed'));
+            return false;
+        }
+    }, [canvasPreviewRef]);
+
+    const onSavePicture = useCallback(
+        async (options: PictureOptions) => {
+            try {
+                const picture = capturePicture(options);
+                const blob = picture && (await canvasToPngBlob(picture));
+                if (!blob) {
+                    alert(translate('messages:files.modelNotReady'));
+                    return;
+                }
+                await saveBlobToFile(blob, {
+                    defaultFileName: exportFileName('png', 'kromacut-3d'),
+                    extension: 'png',
+                    filterName: messageCode('messages:files.png'),
+                });
+            } catch (err) {
+                console.warn('3D picture could not be saved', err);
+                alertFailure('messages:files.imageFailed', err);
+            }
+        },
+        [capturePicture]
+    );
+
     const runModelExport = useCallback(
         async (destination: ThreeMFDestination | 'stl') => {
             const stl = destination === 'stl';
@@ -230,7 +280,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
             setExportProgress(0);
             const overlayStartedAt = performance.now();
             let delivering = false;
-            let exported = false;
+            let savedAs: string | null = null;
             try {
                 await waitForOverlayPaint();
                 let blob: Blob;
@@ -268,14 +318,13 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                 );
                 setExportProgress(1);
                 delivering = true;
-                const saved = stl
+                savedAs = stl
                     ? await saveBlobToFile(blob, {
                           defaultFileName: exportFileName('stl'),
                           extension: 'stl',
                           filterName: messageCode('messages:files.stl'),
                       })
                     : await destination.deliver(blob, exportFileName('3mf'));
-                exported = saved !== null;
             } catch (err) {
                 if (stl) {
                     console.warn('STL export failed', err);
@@ -297,7 +346,8 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                 setExportingSTL(false);
                 scheduleExportReset();
             }
-            if (exported) onModelExported?.();
+            if (savedAs === null) return;
+            onModelExported?.(!stl && destination.download ? savedAs : null);
         },
         [
             exportingSTL,
@@ -318,6 +368,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
     const onExport3MF = useCallback(
         () =>
             runModelExport({
+                download: true,
                 stepLabel: messageCode('messages:progress.save3mf'),
                 deliver: (blob, fileName) =>
                     saveBlobToFile(blob, {
@@ -340,53 +391,53 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         [runModelExport]
     );
 
+    // An edit that waited for a stroke starts from the image the stroke made.
+    const latestImageSrc = useRef(imageSrc ?? null);
+    latestImageSrc.current = imageSrc ?? null;
     /**
-     * Move every pixel of one swatch color to another, as exact RGBA, as one Undo step. Only that
-     * color's pixels change; nothing is requantized, and other pixels keep their alpha.
+     * Runs one color change of the whole image under the shared edit lock, one at a time. `edit`
+     * returns the new image and its history step, or null when nothing changed. Returns false when
+     * it can't start because another edit holds the lock. A failure while the image is still
+     * current shows `failed`.
      */
-    const remapSwatchColor = useCallback(
-        (from: Rgba, to: Rgba): boolean => {
+    const startColorEdit = useCallback(
+        (
+            failed: string,
+            edit: (
+                preview: CanvasPreviewHandle
+            ) => Promise<{ blob: Blob | null | undefined; op: HistoryOp } | null>
+        ): boolean => {
             const preview = canvasPreviewRef.current;
-            // One remap at a time, and never while a touch-up is still being saved: taking the
-            // lock then would refuse that stroke's own Undo step. The caller keeps its popover
-            // open; the stroke landing changes the image, which closes it.
-            if (remapBusyRef.current || !preview || !imageSrc || preview.hasPendingTouchUps?.()) {
-                return false;
-            }
-            // The lock is taken now, on the image the selection belongs to.
-            const current = beginExclusiveEdit();
-            if (!current) return false;
-            let data: ImageData | null = null;
-            try {
-                data = preview.readImageData();
-            } catch (err) {
-                console.warn('swatch remap readback failed', err);
-            }
-            if (!data) {
-                endExclusiveEdit();
-                return false;
-            }
+            if (remapBusyRef.current || !preview || !imageSrc) return false;
+            // Taking the lock now would refuse the Undo step of a stroke still being saved.
+            const lock = preview.hasPendingTouchUps?.() ? beginSettledEdit() : beginExclusiveEdit();
+            if (!lock) return false;
             remapBusyRef.current = true;
-            onSwatchRemapBusyChange?.(true);
             void (async () => {
+                // With nothing to wait for, it starts at once, on the image it was chosen for.
+                const current = typeof lock === 'function' ? lock : await lock;
                 try {
-                    if (mergeColor(data.data, from, to).length === 0) return;
-                    const c = document.createElement('canvas');
-                    c.width = data.width;
-                    c.height = data.height;
-                    const ctx = c.getContext('2d');
-                    if (!ctx) return;
-                    ctx.putImageData(data, 0, 0);
-                    const outBlob = await canvasToPngBlob(c);
-                    if (!outBlob || !current()) return;
-                    const url = createHistoryImageUrl(outBlob);
-                    recordHistoryOp(url, imageSrc, { type: 'remapColor', from, to });
+                    // The preview's functions read the image of the render they come from.
+                    const latestPreview = canvasPreviewRef.current;
+                    if (!current?.() || !latestPreview) return;
+                    // Only now: while it waits, this would drop the stroke. Edits are paused then.
+                    onSwatchRemapBusyChange?.(true);
+                    const source = latestImageSrc.current;
+                    const result = await edit(latestPreview);
+                    // A lost lock: the image changed meanwhile, so the result is stale.
+                    if (!result || !current()) return;
+                    if (!result.blob) throw new Error('The image could not be encoded');
+                    const url = createHistoryImageUrl(result.blob);
+                    recordHistoryOp(url, source, result.op);
                     invalidate();
                     setImage(url, true);
                 } catch (err) {
-                    if (current()) console.warn('swatch remap failed', err);
+                    if (current?.()) {
+                        console.warn('Image color change failed', err);
+                        alertFailure(failed, err);
+                    }
                 } finally {
-                    endExclusiveEdit();
+                    if (current) endExclusiveEdit();
                     remapBusyRef.current = false;
                     onSwatchRemapBusyChange?.(false);
                 }
@@ -395,6 +446,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         },
         [
             beginExclusiveEdit,
+            beginSettledEdit,
             endExclusiveEdit,
             canvasPreviewRef,
             imageSrc,
@@ -402,84 +454,67 @@ export function useAppHandlers(params: UseAppHandlersParams) {
             setImage,
             onSwatchRemapBusyChange,
         ]
+    );
+
+    /**
+     * Move every pixel of one swatch color to another, as exact RGBA, as one Undo step. Only that
+     * color's pixels change; nothing is requantized, and other pixels keep their alpha.
+     */
+    const remapSwatchColors = useCallback(
+        (from: readonly Rgba[], to: Rgba): boolean =>
+            startColorEdit('workspace:threshold.error', async (preview) => {
+                const data = preview.readImageData();
+                if (!data) throw new Error('The image could not be read');
+                if (mergeColors(data.data, from, to).length === 0) return null;
+                return {
+                    blob: await canvasToPngBlob(
+                        pixelsToCanvas(data.data.buffer as ArrayBuffer, data.width, data.height)
+                    ),
+                    op:
+                        from.length === 1
+                            ? { type: 'remapColor', from: from[0], to }
+                            : { type: 'mergeColors', from: [...from], to },
+                };
+            }),
+        [startColorEdit]
     );
 
     /**
      * Swap exact colors throughout the image (the filament matcher's choices), as one Undo step.
      * The shared image worker renders the full-resolution result; live adjustments stay live.
-     * Returns false when it can't start (another edit holds the lock or is being saved). A render
-     * that fails, or yields nothing, while the image is still current shows an error.
      */
     const onApplyColorReplacements = useCallback(
-        (replacements: Record<string, string>): boolean => {
-            const preview = canvasPreviewRef.current;
-            if (
-                remapBusyRef.current ||
-                !preview?.exportAdjustedImageBlob ||
-                !imageSrc ||
-                preview.hasPendingTouchUps?.() ||
-                Object.keys(replacements).length === 0
-            ) {
-                return false;
-            }
-            const current = beginExclusiveEdit();
-            if (!current) return false;
-            remapBusyRef.current = true;
-            onSwatchRemapBusyChange?.(true);
-            void (async () => {
-                try {
-                    // Default adjustments: only the replacements are baked in.
-                    const blob = await preview.exportAdjustedImageBlob?.({}, replacements);
-                    // A lost lock: the image changed meanwhile, so the result is stale.
-                    if (!current()) return;
-                    if (!blob) throw new Error('The image worker returned no image');
-                    const url = createHistoryImageUrl(blob);
-                    recordHistoryOp(url, imageSrc, {
-                        type: 'replaceColors',
-                        replacements: { ...replacements },
-                    });
-                    invalidate();
-                    setImage(url, true);
-                } catch (err) {
-                    if (current()) {
-                        console.warn('Filament color apply failed', err);
-                        alert(translate('workspace:filamentMatch.applyFailed'));
-                    }
-                } finally {
-                    endExclusiveEdit();
-                    remapBusyRef.current = false;
-                    onSwatchRemapBusyChange?.(false);
-                }
-            })();
-            return true;
-        },
-        [
-            beginExclusiveEdit,
-            endExclusiveEdit,
-            canvasPreviewRef,
-            imageSrc,
-            invalidate,
-            setImage,
-            onSwatchRemapBusyChange,
-        ]
+        (replacements: Record<string, string>): boolean =>
+            Object.keys(replacements).length > 0 &&
+            startColorEdit('workspace:filamentMatch.applyFailed', async (preview) => ({
+                // Default adjustments: only the replacements are baked in.
+                blob: await preview.exportAdjustedImageBlob?.({}, replacements),
+                op: { type: 'replaceColors', replacements: { ...replacements } },
+            })),
+        [startColorEdit]
     );
 
-    /** Merge one image color into another color already in the image. */
+    /** Merge image colors into another color already in the image. */
     const onSwatchMerge = useCallback(
-        (from: SwatchEntry, to: SwatchEntry) =>
-            remapSwatchColor(swatchRgba(from.hex, from.a), swatchRgba(to.hex, to.a)),
-        [remapSwatchColor]
+        (from: readonly SwatchEntry[], to: SwatchEntry) =>
+            remapSwatchColors(
+                from.map((s) => swatchRgba(s.hex, s.a)),
+                swatchRgba(to.hex, to.a)
+            ),
+        [remapSwatchColors]
     );
 
     /** Recolor: replace one image color with any RGBA color ("#rrggbb" or "#rrggbbaa"). */
     const onSwatchApply = useCallback(
         (original: SwatchEntry, newHex: string) =>
-            remapSwatchColor(swatchRgba(original.hex, original.a), parseRgbaHex(newHex)),
-        [remapSwatchColor]
+            remapSwatchColors([swatchRgba(original.hex, original.a)], parseRgbaHex(newHex)),
+        [remapSwatchColors]
     );
 
     return {
         onExportImage,
+        onCopyImage,
+        onSavePicture,
         onExportStl,
         onExport3MF,
         onOpenInSlicer,

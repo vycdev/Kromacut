@@ -27,8 +27,8 @@ Uma linha descreve uma bobina real, não uma cor desejada da imagem.
 
 | Controlo | Função | Consequência importante |
 | -------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Amostra / Hex | Define cor opaca nominal | Mudar desativa calibração da cor antiga e altera compatibilidade de evidências guardadas. |
-| Nome | Dá nome legível | Não altera ótica. Guarde antes de acompanhar provas ou matrizes. |
+| Amostra / Hex | Define cor opaca nominal ([biblioteca de filamentos](auto-paint#filament-library)) | Mudar desativa calibração da cor antiga e altera compatibilidade de evidências guardadas. |
+| Nome | Dá nome legível ([biblioteca de filamentos](auto-paint#filament-library)) | Não altera ótica. |
 | HD | Introduz HD frontal em mm, 0,01–2 | Maior costuma exigir mais espessura. Confirmar manualmente apaga calibração de cunha. |
 | Chip de estado | Mostra Estimativa (ícone de varinha mágica nos telemóveis com ecrã estreito) ou qualidade medida. Clique para abrir o menu HD da linha | Passe o rato para HD por canal. Não garante correspondência da obra final. |
 | Calibrar este filamento… | No menu do chip de estado, abre a calibração com este filamento já selecionado | Mesmo fluxo de **Calibrar**, a partir desta bobina. |
@@ -36,14 +36,14 @@ Uma linha descreve uma bobina real, não uma cor desejada da imagem.
 | Converter de TD… | No menu do chip de estado, converte TD convencional por cerca de TD × 0,1 | Introduza aqui, não em HD. É estimativa e substitui calibração de cunha. |
 | Adicionar filamento / Remover filamento | Adiciona ou retira bobina | Cores disponíveis e compatibilidade podem mudar. |
 
-Use a barra de perfis em **Filamentos** para manter um conjunto nomeado e inalterado antes de registar aparência:
+Use o menu de perfis, **Guardar** e o menu **⋯** em **Filamentos** para manter um conjunto nomeado e inalterado antes de registar aparência:
 
 - **Lista de perfis:** carrega um conjunto. Outro substitui a lista de trabalho, por isso guarde alterações desejadas primeiro.
-- **Guardar perfil selecionado:** substitui filamentos pelos valores atuais. Provas e matrizes mantêm-se, mas incompatíveis deixam de aplicar-se.
+- **Guardar:** substitui filamentos pelos valores atuais. Provas e matrizes mantêm-se, mas incompatíveis deixam de aplicar-se.
 - **Guardar como novo perfil:** cria conjunto separado. Copia linhas e medições de cunha, não histórico de provas/matrizes.
 - **Renomear:** altera nome sem mudar medições.
 - **Importar:** carrega ficheiros. **Exportar** faz cópia de perfil nomeado sem alterações pendentes, incluindo avaliações e matrizes, em `.kfil`. Ambiente de trabalho abre Guardar como; web segue o navegador.
-- **Eliminar perfil selecionado:** retira perfil e evidências. Exporte cópia antes se puder precisar dele.
+- **Eliminar perfil:** retira perfil e evidências. Exporte cópia antes se puder precisar dele.
 
 **Alterações por guardar** significa conjunto diferente do perfil. Guarde ou substitua antes de criar matriz ou registar prova. Exportar nesse estado cria «edições por guardar» sem histórico antigo; não é cópia completa desse histórico. Consulte [Formatos e importação](settings-and-controls#filament-profile-files).
 
@@ -213,7 +213,7 @@ Selecione a placa na lista e **Escolher fotografia** ou largue imagem na área. 
 | Mostrar grelha do modelo | Projeta fronteiras para comparar. É sobreposição de revisão, não correção de cor. |
 | Detetar novamente | Reestima alinhamento da foto atual. |
 | Repor | Restaura estimativa inicial e anula ajustes manuais. Não apaga calibração guardada. |
-| Verifiquei todas as linhas e centros | Obrigatório após ajuste manual ou deteção pouco fiável. Confirme só depois de examinar toda a grelha e quatro centros. |
+| Verifiquei todas as linhas e centros | Obrigatório após ajuste manual, deteção pouco fiável ou se a placa parecer rodada ou cortada na fotografia. Confirme só depois de examinar toda a grelha e quatro centros. |
 
 Não coloque pegas nas últimas receitas nem nos cantos exteriores físicos. O contorno azul deve ir meia casa além de cada centro. Veja a **Pré-visualização corrigida de perspetiva**: casas quadradas e disposição igual à impressa. A aplicação amostra centros recuados, mas grelha deslocada continua a atribuir cores erradas.
 

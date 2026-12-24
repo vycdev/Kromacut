@@ -15,11 +15,11 @@ Usa Kromacut para crear una impresión de estilo HueForge, un relieve de tipo li
 
 La mayoría de los proyectos siguen el mismo recorrido:
 
-1. [Carga o importa una imagen](loading-images).
-2. [Reduce los colores](reducing-colors) hasta que la vista previa tenga una paleta imprimible.
-3. [Elimina el tramado o limpia](dedithering-cleanup) los píxeles aislados si la imagen tiene ruido.
-4. Cambia al [modo 3D](3d-mode) y elige Manual o Pintura automática.
-5. [Genera y exporta](generating-exporting-output) un archivo STL o 3MF y sigue las instrucciones de impresión.
+1. ![Foto del monte Fuji sobre un lago](workflow-load.webp) [Carga una imagen](loading-images)
+2. ![La foto reducida a ocho colores planos](workflow-reduce.webp) [Reduce los colores](reducing-colors)
+3. ![Árboles con píxeles sueltos a la izquierda y zonas lisas a la derecha](workflow-clean.webp) [Limpia](dedithering-cleanup)
+4. ![El modelo 3D hasta la capa 9 de 14 sobre la cama de impresión](workflow-preview.webp) [Vista previa en 3D](3d-mode)
+5. ![Impresión terminada del monte Fuji en negro, grises y blanco](workflow-export.webp) [Exporta](generating-exporting-output)
 
 ## Dos formas de pintar
 
@@ -57,9 +57,8 @@ Empieza por la tarea que quieras realizar. Cada guía explica los controles, sus
 
 El espacio de trabajo tiene tres zonas principales:
 
-- La cabecera tiene el logotipo de Kromacut y un botón **Ajustes**. Ajustes contiene el tema, el idioma, los enlaces a la documentación y a la comunidad, la elección de laminador y las opciones experimentales. Consulta [Controles de la cabecera](settings-and-controls#header-controls).
-- El panel izquierdo contiene los controles del modo actual.
-    - La sección **Proyecto** de la parte superior guarda y abre proyectos `.kproj` en ambos modos.
+- La cabecera tiene el logotipo de Kromacut, el nombre del proyecto con su menú y los botones **Guías** y **Ajustes**. Ajustes contiene el tema, el idioma, los enlaces a la comunidad, la elección de laminador y las opciones experimentales. Consulta [Controles de la cabecera](settings-and-controls#header-controls).
+- El panel izquierdo contiene los controles del modo actual. Los iconos de arriba llevan a cada tarjeta.
     - En **2D**, muestra ajustes, cambio de tamaño, eliminación de tramado, cuantización con paletas personalizadas, colores de la imagen, umbrales de color y la vista previa según el tamaño de boquilla.
     - En **3D**, muestra ajustes de impresión, controles manuales, controles de pintura automática e instrucciones de impresión.
 - La vista principal muestra el lienzo de imagen 2D o el modelo 3D.

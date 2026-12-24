@@ -46,6 +46,8 @@ Questi metodi raggruppano colori. Nessuno aggiunge dithering spaziale né garant
 
 Non esiste un algoritmo universalmente migliore. Controlla soggetto, scritte piccole e accenti importanti alla dimensione fisica prevista.
 
+Il pulsante **Confronta gli algoritmi**, accanto all’elenco, mostra fianco a fianco la tua immagine ridotta con ciascuno. Scegline uno e premi **Applica** per usarlo. Le anteprime usano una copia più piccola dell’immagine, quindi i colori possono differire leggermente dal risultato finale.
+
 ## Tavolozze fisse e dei fornitori
 
 Una tavolozza fissa offre solo i colori scelti. Dopo l’eventuale prima riduzione, ogni pixel non trasparente va al colore disponibile più vicino in Lab. È corrispondenza d’immagine, non simulazione ottica dei filamenti.
@@ -68,29 +70,32 @@ Le tavolozze integrate sono di sola lettura: clonale per personalizzarle. Una ta
 
 | Controllo | Cosa fare |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Crea tavolozza | Assegna nome e almeno un colore valido abilitato. Diventa l’unica tavolozza spuntata. |
-| Modifica tavolozza selezionata | Cambia la tavolozza, non i pixel correnti. Applica poi quantizzazione. |
+| Crea tavolozza | Assegna nome e almeno un colore valido abilitato. Diventa l’unica tavolozza spuntata. **Dall’immagine** aggiunge i colori di un’immagine con al massimo 256 colori, prima i più usati. **Incolla** aggiunge i codici esadecimali o il link coolors.co che hai copiato. |
+| Modifica tavolozza | Cambia la tavolozza, non i pixel correnti. Applica poi quantizzazione. |
 | Aggiungi | Aggiunge selettore, esadecimale e nome facoltativo. Validi `#RGB` o `#RRGGBB`; righe non valide escluse al salvataggio. |
 | Nome facoltativo | Etichetta il colore, per esempio con la bobina. Non cambia la corrispondenza. |
 | Occhio | Disabilita senza cancellare. Deve rimanere almeno un colore valido attivo. |
+| Maniglia di trascinamento | Sposta il colore su o giù nella tavolozza. Da tastiera, premi Spazio, usa le frecce, poi premi di nuovo Spazio. |
 | Rimuovi riga | Cancella la riga; non puoi rimuovere l’ultima. |
 | Clona | Copia una tavolozza diversa da Automatico in una modificabile, preservando nomi e disabilitazioni. |
 | Importa | **Da file…** legge `.kpal` e segnala importati, sovrascritti, duplicati o rinominati. Spunta solo la prima importata quando applicabile. **Tavolozze della community…** scarica una tavolozza dei fornitori. |
 | Esporta | Salva la personalizzata in `.kpal`, con nomi e disabilitati. Clona prima le integrate per una copia modificabile. |
-| Elimina tavolozza selezionata | Rimuove il salvataggio e toglie la spunta; se nient’altro è spuntato, Tavolozza torna ad Automatico. Non cancella pixel. |
+| Elimina tavolozza | Rimuove il salvataggio e toglie la spunta; se nient’altro è spuntato, Tavolozza torna ad Automatico. Non cancella pixel. |
 | Salva / Annulla | Conferma o scarta la bozza. |
 
-Modifica, Clona, Esporta ed Elimina agiscono su una sola tavolozza, quindi sono disponibili solo con esattamente una tavolozza spuntata. **Le mie bobine (5/8)** significa cinque colori abilitati su otto. Partecipano solo gli abilitati. Tavolozze e spunte si salvano localmente: esporta copie prima di cancellare dati. Sono separate dai [profili filamenti](settings-and-controls#filament-profile-files).
+Modifica, Clona, Esporta ed Elimina agiscono su una sola tavolozza, quindi sono disponibili solo con esattamente una tavolozza spuntata. Modifica, Esporta ed Elimina sono nel menu **⋯**. **Le mie bobine (5/8)** significa cinque colori abilitati su otto. Partecipano solo gli abilitati. Tavolozze e spunte si salvano localmente: esporta copie prima di cancellare dati. Sono separate dai [profili filamenti](settings-and-controls#filament-profile-files).
 
 ## Colori dell’immagine
 
 Descrive la sorgente, non regolazioni live non incorporate. Il contatore esclude trasparenza completa. Le descrizioni mostrano esadecimale, alfa e pixel. Alfa diversi possono creare voci separate con stesso RGB. Immagini molto colorate hanno una lista limitata, non ogni colore fotografico.
 
-I colori sono elencati dai **Più usati**. La barra sotto ogni campione confronta il suo numero di pixel con il colore più usato su scala a radice quadrata, così i colori poco usati restano visibili. Passando sopra o mettendo a fuoco un campione compaiono sotto i colori il suo esadecimale, la sua percentuale dei pixel non trasparenti e il suo numero di pixel. **Tonalità** raggruppa invece i colori per tonalità. Il pulsante elenco mostra un elenco compatto con esadecimale, barra e percentuale di ogni colore. Entrambe le scelte vengono ricordate.
+I colori sono elencati dai **Più usati**. La barra sotto ogni campione confronta il suo numero di pixel con il colore più usato su scala a radice quadrata, così i colori poco usati restano visibili. Passando sopra o mettendo a fuoco un campione compaiono sotto i colori il suo esadecimale, un nome semplice come Oliva e la sua percentuale dell’immagine; il suggerimento del campione aggiunge il numero di pixel. I pixel trasparenti non contano nella percentuale. **Tonalità** raggruppa invece i colori per tonalità. Il pulsante elenco mostra un elenco compatto con esadecimale, nome, barra e percentuale di ogni colore; lì la lunghezza della barra è proporzionale alla percentuale. Oltre 256 colori i nomi vengono omessi. Entrambe le scelte vengono ricordate.
 
 Passare sopra, mettere a fuoco o aprire un campione attenua tutti gli altri colori nell’immagine, così vedi dove è usato quel colore. **Scegli dall'immagine** trasforma il puntatore in un contagocce: fai clic su un pixel per aprirne il colore. Premi Esc per smettere di scegliere.
 
-Fai clic su un campione per aprire **Unisci a…** per quel colore, con quota e numero di pixel. Suggerisce dove potrebbero andare i pixel: **Confinanti nell'immagine** elenca i colori che condividono un bordo con esso (per un tono di sfocatura, le regioni tra cui si trova) e **Colori più vicini** elenca i colori più vicini per ΔE (CIEDE2000, più l’eventuale differenza di alfa). Puoi anche fare clic sull’immagine per scegliere qualsiasi colore come destinazione. Mentre è scelta una destinazione, l’immagine mostra l’anteprima dell’unione, con un piccolo ingrandimento prima/dopo; nulla cambia finché non fai clic su **Unisci a #…**, che è un solo passo Annulla. Esc o il pulsante di chiusura la scartano.
+Fai clic su un campione per aprire **Unisci a…** per quel colore, con la sua percentuale dell’immagine; passa sopra la percentuale per vedere il numero di pixel. Il pulsante accanto all’esadecimale lo copia. Suggerisce in un solo elenco dove potrebbero andare i pixel, con il colore più vicino per ΔE (CIEDE2000, più l’eventuale differenza di alfa) per primo. Il segno con due cerchi, **Confinanti nell'immagine**, indica i colori che condividono un bordo con esso (per un tono di sfocatura, le regioni tra cui si trova). Puoi anche fare clic sull’immagine per scegliere qualsiasi colore come destinazione. Mentre è scelta una destinazione, l’immagine mostra l’anteprima dell’unione, con un piccolo ingrandimento prima/dopo; nulla cambia finché non fai clic su **Unisci a #…**, che è un solo passo Annulla. Esc o il pulsante di chiusura la scartano.
+
+Per unire più colori insieme, scegli **Unisci più colori** e selezionali, oppure tieni premuto Ctrl (⌘ su Mac) e fai clic su ciascuno. Maiusc+clic seleziona tutto ciò che sta tra due campioni. Poi scegli quale tenere: **Unisci a #…** vi sposta tutti gli altri in un solo passo Annulla.
 
 **Ricolora…** apre **Modifica colore** per qualsiasi nuovo colore. Usa RGBA o esadecimale, poi Applica. Sei cifre cambiano RGB mantenendo l’alfa corrente; otto includono alfa esplicito. Usa il controllo trasparenza o un suffisso alfa quando l’opacità conta.
 
@@ -118,9 +123,9 @@ I colori di riferimento sono campioni sRGB approssimativi tratti dalle cartelle 
 
 ## Soglie di luminosità in tempo reale
 
-Sotto **Colori dell'immagine**, la scheda **Soglie di colore** offre **Modifica soglie**, che assegna la luminosità dell’immagine a 2–64 colori. Se l’immagine ha già 8 colori o meno, l’editor parte da quei colori, dal più scuro al più chiaro. Le immagini non ancora ridotte partono da nero, grigio e bianco.
+Nella scheda **Strumenti**, sotto **Colori dell'immagine**, apri **Soglie di colore** per assegnare la luminosità dell’immagine a 2–64 colori. Se l’immagine ha già 8 colori o meno, l’editor parte da quei colori, dal più scuro al più chiaro. Le immagini non ancora ridotte partono da nero, grigio e bianco.
 
-Trascina i triangoli bicolore, sposta con i tasti freccia il triangolo selezionato oppure inserisci limiti da 1 a 255. Un pixel esattamente su un limite va nella fascia più chiara. Imposta ogni colore con il suo campione o il campo esadecimale, oppure scegli una tavolozza in **Tavolozze salvate / di marca** per usarne i colori dal più scuro al più chiaro. Aumentando il **Numero di colori** i tuoi colori restano e quelli nuovi vengono sfumati tra di essi. Diminuendolo resta il colore più chiaro e vengono eliminati i colori appena sotto di esso. Cambiare il numero, o scegliere una tavolozza con un numero di colori diverso, distribuisce di nuovo i limiti in modo uniforme. Un numero digitato si applica quando premi Invio o esci dal campo; le frecce del campo lo applicano subito. **Distribuisci le soglie in modo uniforme** reimposta i limiti, e a ogni apertura dell’editor ripartono distribuiti in modo uniforme.
+Trascina i triangoli bicolore, sposta con i tasti freccia il triangolo selezionato oppure inserisci limiti da 1 a 255. Un pixel esattamente su un limite va nella fascia più chiara. Imposta ogni colore con il suo campione o il campo esadecimale, oppure scegli una tavolozza in **Tavolozze salvate / di marca** per usarne i colori dal più scuro al più chiaro. Aumentando il **Numero di colori** i tuoi colori restano e quelli nuovi vengono sfumati tra di essi. Diminuendolo resta il colore più chiaro e vengono eliminati i colori appena sotto di esso. Cambiare il numero, o scegliere una tavolozza con un numero di colori diverso, distribuisce di nuovo i limiti in modo uniforme. Un numero digitato si applica quando premi Invio o esci dal campo; le frecce del campo lo applicano subito. **Distribuisci le soglie in modo uniforme** reimposta i limiti, e a ogni apertura dell’editor ripartono distribuiti in modo uniforme. La curva sopra i triangoli mostra quanta parte dell’immagine ha ciascuna luminosità. Fai clic in un avvallamento per portarvi il triangolo più vicino.
 
 L’anteprima ridotta si aggiorna mentre sposti un triangolo. **Mostra originale** confronta con l’immagine regolata prima dell’assegnazione delle fasce. **Applica soglie** rende effettivo il risultato a piena risoluzione, mantiene i pixel trasparenti e semitrasparenti e aggiunge un passaggio annullabile. Incorpora le regolazioni attive e azzera i loro cursori, come fa **Applica** nel pannello Regolazioni. **Annulla** o Esc scarta la bozza e interrompe un’applicazione in corso.
 

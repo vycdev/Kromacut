@@ -23,7 +23,7 @@ async function openApp(page: Page) {
 /** Imports a small image into the open app and builds its 3D model. */
 async function buildModel(page: Page) {
     await uploadStripesPng(page, 'star-prompt.png', 16, 8, ['#000000', '#ffffff']);
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await chooseManualPaint(page);
     await build3DModel(page);
     await expect(page.getByTestId('download-3d-model')).toBeEnabled();
@@ -75,6 +75,11 @@ test('@smoke Star on GitHub opens the repository in a new tab and closes the pro
     await openApp(page);
     await buildModel(page);
     await exportModel(page, '3mf');
+    // The question waits until the download note is closed.
+    const note = page.getByTestId('download-note');
+    await expect(note).toBeVisible();
+    await expect(prompt(page)).toHaveCount(0);
+    await note.getByRole('button', { name: 'Close' }).last().click();
     const popupEvent = page.waitForEvent('popup');
     await prompt(page).getByRole('link', { name: 'Star on GitHub' }).click();
     const popup = await popupEvent;
@@ -87,7 +92,6 @@ test('@smoke Star on GitHub opens the repository in a new tab and closes the pro
 test('@smoke a cancelled desktop save does not use up the star prompt', async ({ page }) => {
     const desktopSave = await installDesktopSaveMock(page, {
         selectedPath: '/mock/model.stl',
-        rid: 7,
         beforeLoad: true,
     });
     await fakeDesktopBeforeLoad(page, (desktop) => {

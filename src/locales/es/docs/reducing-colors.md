@@ -46,6 +46,8 @@ Estos métodos agrupan colores. Ninguno añade tramado espacial ni garantiza que
 
 No existe un algoritmo universalmente mejor. Inspecciona el sujeto, letras pequeñas y acentos importantes al tamaño físico previsto.
 
+El botón **Comparar algoritmos**, junto a la lista, muestra tu imagen reducida con cada uno, lado a lado. Elige uno y pulsa **Aplicar** para usarlo. Las vistas previas usan una copia más pequeña de la imagen, así que los colores pueden variar un poco respecto al resultado final.
+
 ## Paletas fijas y de proveedores
 
 Una paleta fija solo ofrece sus colores elegidos. Después de cualquier reducción inicial, cada píxel no transparente se asigna al color disponible más cercano en el espacio Lab. Es correspondencia de colores de imagen, no simulación óptica del filamento.
@@ -68,29 +70,32 @@ Las paletas integradas son de solo lectura; clona una para personalizarla. Una p
 
 | Control | Qué hacer |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Crear paleta | Ponle nombre y añade al menos un color válido activado. Queda como la única paleta marcada. |
-| Editar paleta seleccionada | Cambia una paleta personalizada, no los píxeles actuales. Aplica después la cuantización. |
+| Crear paleta | Ponle nombre y añade al menos un color válido activado. Queda como la única paleta marcada. **De la imagen** añade los colores de una imagen de hasta 256 colores, primero los más usados. **Pegar** añade los códigos hexadecimales o el enlace de coolors.co que hayas copiado. |
+| Editar paleta | Cambia una paleta personalizada, no los píxeles actuales. Aplica después la cuantización. |
 | Añadir | Añade selector, campo hexadecimal y nombre opcional. Valores válidos: `#RGB` o `#RRGGBB`; las filas no válidas se omiten al guardar. |
 | Nombre opcional del color | Etiqueta un color, por ejemplo con el nombre de la bobina. No cambia la correspondencia. |
 | Icono de ojo | Desactiva un color guardado sin borrarlo. Debe quedar al menos uno válido activado. |
+| Asa de arrastre | Sube o baja el color en la paleta. Con el teclado, pulsa Espacio, usa las flechas y vuelve a pulsar Espacio. |
 | Quitar fila | Borra la fila; no puedes quitar la última. |
 | Clonar | Copia una paleta distinta de Auto a una personalizada editable, conservando nombres y estados desactivados. |
 | Importar | **Desde archivo…** lee un `.kpal` e informa de entradas importadas, sobrescritas, duplicadas o renombradas. Marca solo la primera importada cuando procede. **Paletas de la comunidad…** descarga una paleta de proveedor. |
 | Exportar | Guarda la paleta personalizada seleccionada como `.kpal`, con nombres y colores desactivados. Clona las integradas antes de exportar una copia editable. |
-| Eliminar paleta seleccionada | Quita la paleta guardada y la desmarca; si no queda otra marcada, Paleta vuelve a Auto. No borra píxeles. |
+| Eliminar paleta | Quita la paleta guardada y la desmarca; si no queda otra marcada, Paleta vuelve a Auto. No borra píxeles. |
 | Guardar / Cancelar | Confirma o descarta el borrador del editor. |
 
-Editar, Clonar, Exportar y Eliminar actúan sobre una sola paleta, así que están disponibles mientras haya exactamente una paleta marcada. Una etiqueta como **Mis bobinas (5/8)** significa cinco colores activados de ocho guardados. Solo participan los activados. Las paletas y cuáles están marcadas se guardan localmente; exporta copias antes de borrar datos de la aplicación o navegador. Son independientes de los [perfiles de filamentos](settings-and-controls#filament-profile-files).
+Editar, Clonar, Exportar y Eliminar actúan sobre una sola paleta, así que están disponibles mientras haya exactamente una paleta marcada. Editar, Exportar y Eliminar están en el menú **⋯**. Una etiqueta como **Mis bobinas (5/8)** significa cinco colores activados de ocho guardados. Solo participan los activados. Las paletas y cuáles están marcadas se guardan localmente; exporta copias antes de borrar datos de la aplicación o navegador. Son independientes de los [perfiles de filamentos](settings-and-controls#filament-profile-files).
 
 ## Colores de la imagen
 
 Colores de la imagen describe la imagen subyacente, no ajustes en directo sin aplicar. Su insignia excluye píxeles totalmente transparentes. Las ayudas muestran hexadecimal, alfa y número de píxeles. Distintos valores alfa pueden crear entradas separadas con el mismo RGB. Las imágenes muy coloridas muestran una lista limitada, no todos sus colores fotográficos.
 
-Los colores se muestran con los **Más usados** primero. La barra bajo cada muestra compara su número de píxeles con el color más usado en escala de raíz cuadrada, para que los colores poco usados sigan viéndose. Al pasar el cursor o enfocar una muestra aparecen bajo los colores su hexadecimal, su porcentaje de los píxeles no transparentes y su número de píxeles. **Tono** agrupa los colores por tono. El botón de lista muestra una lista compacta con el hexadecimal, la barra y el porcentaje de cada color. Ambas opciones se recuerdan.
+Los colores se muestran con los **Más usados** primero. La barra bajo cada muestra compara su número de píxeles con el color más usado en escala de raíz cuadrada, para que los colores poco usados sigan viéndose. Al pasar el cursor o enfocar una muestra aparecen bajo los colores su hexadecimal, un nombre sencillo como Oliva y su porcentaje de la imagen; la información emergente de la muestra añade el número de píxeles. Los píxeles transparentes no cuentan en el porcentaje. **Tono** agrupa los colores por tono. El botón de lista muestra una lista compacta con el hexadecimal, el nombre, la barra y el porcentaje de cada color; ahí, la longitud de la barra es proporcional al porcentaje. Con más de 256 colores se omiten los nombres. Ambas opciones se recuerdan.
 
 Al pasar el puntero sobre una muestra, enfocarla o abrirla, se atenúan los demás colores de la imagen para que veas dónde se usa ese color. **Elegir de la imagen** convierte el puntero en un cuentagotas: haz clic en un píxel para abrir su color. Pulsa Escape para dejar de elegir.
 
-Haz clic en una muestra para abrir **Fusionar con…** para ese color, con su porcentaje y su número de píxeles. Sugiere adónde podrían ir los píxeles: **Junto a él en la imagen** muestra los colores que comparten un borde con él (en un tono de desenfoque, las regiones entre las que se encuentra) y **Colores más parecidos** muestra los colores más cercanos por ΔE (CIEDE2000, más cualquier diferencia de alfa). También puedes hacer clic en la imagen para elegir cualquier color como destino. Mientras haya un destino elegido, la imagen previsualiza la fusión, con un pequeño primer plano de antes y después; nada cambia hasta que haces clic en **Fusionar con #…**, que es un solo paso de Deshacer. Escape o el botón de cerrar la descartan.
+Haz clic en una muestra para abrir **Fusionar con…** para ese color, con su porcentaje de la imagen; pasa el cursor sobre el porcentaje para ver el número de píxeles. El botón junto al hexadecimal lo copia. Sugiere en una sola lista adónde podrían ir los píxeles, con el color más parecido por ΔE (CIEDE2000, más cualquier diferencia de alfa) primero. La marca de dos círculos, **Junto a él en la imagen**, señala los colores que comparten un borde con él (en un tono de desenfoque, las regiones entre las que se encuentra). También puedes hacer clic en la imagen para elegir cualquier color como destino. Mientras haya un destino elegido, la imagen previsualiza la fusión, con un pequeño primer plano de antes y después; nada cambia hasta que haces clic en **Fusionar con #…**, que es un solo paso de Deshacer. Escape o el botón de cerrar la descartan.
+
+Para fusionar varios colores a la vez, elige **Fusionar varios colores** y selecciónalos, o mantén pulsado Ctrl (⌘ en Mac) y haz clic en cada uno. Mayús+clic selecciona todo lo que hay entre dos muestras. Después elige cuál se queda, y **Fusionar con #…** lleva allí todos los demás en un solo paso de Deshacer.
 
 **Recolorear…** abre **Editar color** para cualquier color nuevo. Usa el selector RGBA o el campo hexadecimal y aplica. Seis dígitos cambian RGB conservando el alfa actual del selector; ocho incluyen el alfa explícitamente. Usa el control de transparencia o un sufijo alfa explícito cuando importe la opacidad.
 
@@ -118,9 +123,9 @@ Los colores de referencia son muestras sRGB aproximadas de las cartas de colores
 
 ## Umbrales de brillo en directo
 
-Bajo **Colores de la imagen**, la tarjeta **Umbrales de color** incluye **Editar umbrales**, que asigna el brillo de la imagen a entre 2 y 64 colores. Si la imagen ya tiene 8 colores o menos, el editor empieza con esos colores, del más oscuro al más claro. Las imágenes que aún no se han reducido empiezan con negro, gris y blanco.
+En la tarjeta **Herramientas**, bajo **Colores de la imagen**, abre **Umbrales de color** para asignar el brillo de la imagen a entre 2 y 64 colores. Si la imagen ya tiene 8 colores o menos, el editor empieza con esos colores, del más oscuro al más claro. Las imágenes que aún no se han reducido empiezan con negro, gris y blanco.
 
-Arrastra los triángulos bicolores, mueve con las flechas del teclado el triángulo que tenga el foco o escribe valores de límite del 1 al 255. Un píxel justo en un límite pasa a la banda más clara. Define cada color con su muestra o su campo hexadecimal, o elige una paleta en **Paletas guardadas / de marca** para usar sus colores del más oscuro al más claro. Al subir el **Número de colores** se conservan tus colores y se mezclan otros nuevos entre ellos. Al bajarlo se conserva el color más claro y se quitan los colores que quedan justo por debajo de él. Cambiar el número, o elegir una paleta con otro número de colores, vuelve a espaciar los límites uniformemente. Un número escrito se aplica al pulsar Intro o al salir del campo; las flechas del campo lo aplican al instante. **Espaciar umbrales uniformemente** restablece los límites, y cada vez que se abre el editor empiezan espaciados uniformemente.
+Arrastra los triángulos bicolores, mueve con las flechas del teclado el triángulo que tenga el foco o escribe valores de límite del 1 al 255. Un píxel justo en un límite pasa a la banda más clara. Define cada color con su muestra o su campo hexadecimal, o elige una paleta en **Paletas guardadas / de marca** para usar sus colores del más oscuro al más claro. Al subir el **Número de colores** se conservan tus colores y se mezclan otros nuevos entre ellos. Al bajarlo se conserva el color más claro y se quitan los colores que quedan justo por debajo de él. Cambiar el número, o elegir una paleta con otro número de colores, vuelve a espaciar los límites uniformemente. Un número escrito se aplica al pulsar Intro o al salir del campo; las flechas del campo lo aplican al instante. **Espaciar umbrales uniformemente** restablece los límites, y cada vez que se abre el editor empiezan espaciados uniformemente. La curva sobre los triángulos muestra qué parte de la imagen tiene cada brillo. Haz clic en un valle para llevar allí el triángulo más cercano.
 
 La vista previa reducida se actualiza mientras mueves un triángulo. **Mostrar original** compara con la fuente ajustada antes de asignar las bandas. **Aplicar umbrales** guarda el resultado a resolución completa, conserva los píxeles transparentes y semitransparentes y crea un paso que se puede deshacer. Incorpora los ajustes en directo y restablece sus deslizadores, como hace **Aplicar** en el panel de Ajustes. **Cancelar** o Esc descarta el borrador y detiene una aplicación en curso.
 

@@ -43,6 +43,7 @@ import {
 import { isMessageCode, messageCode } from '../lib/messageCode.ts';
 import { importSummaryMessage } from '../lib/importSummary.ts';
 import { MessageError } from '../lib/messageError.ts';
+import { useFilamentLibrary } from './useFilamentLibrary';
 
 const PROFILE_STORAGE_FAILURE_MESSAGE = messageCode('messages:profiles.saveFailed');
 const PROFILE_BACKGROUND_SAVE_FAILURE_MESSAGE = messageCode(
@@ -61,6 +62,7 @@ export interface UseProfileManagerOptions {
     filaments: Filament[];
     /** Setter to replace the filament list when loading a profile. */
     setFilaments: (filaments: Filament[]) => void;
+    followLibrary: (filaments: Filament[]) => void;
     /** App-owned editor state also defers incoming desktop files. */
     showSaveNewPopover: boolean;
     setShowSaveNewPopover: (open: boolean) => void;
@@ -71,6 +73,7 @@ export interface UseProfileManagerOptions {
 export function useProfileManager({
     filaments,
     setFilaments,
+    followLibrary,
     showSaveNewPopover,
     setShowSaveNewPopover,
     showRenamePopover,
@@ -99,27 +102,41 @@ export function useProfileManager({
         profilesRef.current = updated;
         setProfilesState(updated);
     }, []);
-    const [activeProfileId, setActiveProfileId] = useState<string | null>(
+    const [selectedProfileId, setActiveProfileId] = useState<string | null>(
         initialState.activeProfileId
     );
+    const activeProfile = useMemo(
+        () => profiles.find((profile) => profile.id === selectedProfileId),
+        [selectedProfileId, profiles]
+    );
+    // Another tab can delete the selected profile; its filaments then belong to none.
+    const activeProfileId = activeProfile?.id ?? null;
     const [saveProfileName, setSaveProfileName] = useState('');
     const [renameProfileName, setRenameProfileName] = useState('');
     const [importFeedback, setImportFeedback] = useState<RuntimeMessage | null>(null);
     const importInputRef = useRef<HTMLInputElement>(null);
     // Dirty state: detect if current filaments differ from the active profile's
-    const isDirty = useMemo(() => {
-        if (!activeProfileId) return false;
-        const active = profiles.find((p) => p.id === activeProfileId);
-        if (!active) return false;
-        return !profileFilamentsEqual(active.filaments, filaments);
-    }, [activeProfileId, profiles, filaments]);
-    const activeProfile = useMemo(
-        () => profiles.find((profile) => profile.id === activeProfileId),
-        [activeProfileId, profiles]
+    const isDirty = useMemo(
+        () => !!activeProfile && !profileFilamentsEqual(activeProfile.filaments, filaments),
+        [activeProfile, filaments]
     );
+    const {
+        libraryRef,
+        reload: reloadLibrary,
+        takeSettings,
+        ...library
+    } = useFilamentLibrary({
+        profiles,
+        profilesRef,
+        setProfiles,
+        activeProfile,
+        filaments,
+        setFilaments,
+        followLibrary,
+    });
     const persistAndCommit = useCallback(
         (updated: AutoPaintProfile[], onCommitted?: () => void) => {
-            if (!saveProfilesToStorage(updated)) {
+            if (!saveProfilesToStorage(updated, libraryRef.current)) {
                 setImportFeedback(PROFILE_STORAGE_FAILURE_MESSAGE);
                 return;
             }
@@ -127,7 +144,7 @@ export function useProfileManager({
             onCommitted?.();
             setImportFeedback(null);
         },
-        [setProfiles]
+        [setProfiles, libraryRef]
     );
 
     // Save New: always creates a new profile
@@ -175,6 +192,13 @@ export function useProfileManager({
         [profiles, setFilaments]
     );
 
+    /** Selects the profile a kept result was built with, without loading its filaments. */
+    const restoreActiveProfile = useCallback((id: string | null) => {
+        const known = profilesRef.current.some((profile) => profile.id === id) ? id : null;
+        setActiveProfileId(known);
+        saveLastProfileId(known);
+    }, []);
+
     const handleDeleteProfile = useCallback(
         (id: string) => {
             const updated = deleteProfileFromList(profilesRef.current, id);
@@ -189,8 +213,7 @@ export function useProfileManager({
     );
 
     const handleExportProfile = useCallback(async () => {
-        const active = activeProfile;
-        const profile = buildProfileExportSnapshot(active, filaments, isDirty);
+        const profile = buildProfileExportSnapshot(activeProfile, filaments, isDirty);
 
         try {
             const saved = await saveBlobToFile(exportProfileBlob(profile), {
@@ -200,7 +223,7 @@ export function useProfileManager({
             });
             if (!saved) return;
             setImportFeedback(null);
-            if (active && isDirty) {
+            if (isDirty) {
                 setImportFeedback(messageCode('messages:profiles.unsavedExport'));
             }
         } catch (error) {
@@ -240,11 +263,12 @@ export function useProfileManager({
                     ? { ...profile, appearance, updatedAt: Date.now() }
                     : profile
             );
-            if (!saveProfilesToStorage(updated)) throw new MessageError(messages.storage);
+            if (!saveProfilesToStorage(updated, libraryRef.current))
+                throw new MessageError(messages.storage);
             setProfiles(updated);
             return result;
         },
-        [activeProfile, activeProfileId, isDirty, setProfiles]
+        [activeProfile, activeProfileId, isDirty, setProfiles, libraryRef]
     );
 
     const handleRegisterPaletteProof = useCallback(
@@ -380,12 +404,14 @@ export function useProfileManager({
             }
             const result = importProfiles(profilesRef.current, incoming);
             if (result.imported.length > 0) {
-                if (!saveProfilesToStorage(result.profiles)) {
+                if (!saveProfilesToStorage(result.profiles, libraryRef.current)) {
                     setImportFeedback(messageCode('messages:profiles.importSaveFailed'));
                     return false;
                 }
                 setProfiles(result.profiles);
             }
+            // A profile that is already saved is skipped, but can still bring slicer settings.
+            takeSettings(result.accepted.flatMap(({ filaments }) => filaments));
 
             setImportFeedback(importSummaryMessage(result, messageCode('messages:profiles.none')));
 
@@ -400,7 +426,7 @@ export function useProfileManager({
             }
             return result.resolved.length > 0;
         },
-        [setProfiles, setFilaments]
+        [setProfiles, setFilaments, libraryRef, takeSettings]
     );
 
     /**
@@ -443,12 +469,18 @@ export function useProfileManager({
     );
     // Another tab's save must be the base for this panel's next save.
     useEffect(() => {
-        const unsubscribe = subscribeToStoredProfileChanges(() => setProfiles(loadProfiles()));
+        const unsubscribe = subscribeToStoredProfileChanges(() => {
+            setProfiles(loadProfiles());
+            reloadLibrary();
+        });
         // A refresh may have landed between the first render and this subscription.
         const latest = loadProfiles();
-        if (latest !== profilesRef.current) setProfiles(latest);
+        if (latest !== profilesRef.current) {
+            setProfiles(latest);
+            reloadLibrary();
+        }
         return unsubscribe;
-    }, [setProfiles]);
+    }, [setProfiles, reloadLibrary]);
     useEffect(() => {
         if (profileStorageDegraded()) setImportFeedback(PROFILE_STORAGE_DEGRADED_MESSAGE);
     }, []);
@@ -467,28 +499,35 @@ export function useProfileManager({
 
     useEffect(() => {
         if (!showRenamePopover) return;
-        const active = activeProfileId ? profiles.find((p) => p.id === activeProfileId) : null;
-        setRenameProfileName(active?.name ?? '');
-    }, [activeProfileId, profiles, showRenamePopover]);
+        setRenameProfileName(activeProfile?.name ?? '');
+    }, [activeProfile, showRenamePopover]);
 
     // Prefill Save New with a "(copy)" name forked from the active profile.
     useEffect(() => {
         if (!showSaveNewPopover) return;
-        const active = activeProfileId ? profiles.find((p) => p.id === activeProfileId) : null;
         setSaveProfileName(
-            active
+            activeProfile
                 ? deduplicateName(
-                      `${active.name} (copy)`,
+                      `${activeProfile.name} (copy)`,
                       profiles.map((p) => p.name)
                   )
                 : ''
         );
-    }, [activeProfileId, profiles, showSaveNewPopover]);
+    }, [activeProfile, profiles, showSaveNewPopover]);
 
     return {
+        library,
         profiles,
         activeProfileId,
         appearance: isDirty ? undefined : activeProfile?.appearance,
+        /** The appearance evidence a working list uses: the profile's, for its own filaments. */
+        appearanceFor: useCallback(
+            (working: Filament[]) =>
+                activeProfile && profileFilamentsEqual(activeProfile.filaments, working)
+                    ? activeProfile.appearance
+                    : undefined,
+            [activeProfile]
+        ),
         isDirty,
         showSaveNewPopover,
         setShowSaveNewPopover,
@@ -505,6 +544,7 @@ export function useProfileManager({
         handleOverwriteProfile,
         handleRenameProfile,
         handleLoadProfile,
+        restoreActiveProfile,
         handleDeleteProfile,
         handleExportProfile,
         handleImportFile,

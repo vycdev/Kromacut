@@ -13,11 +13,11 @@ Acest ghid parcurge un proiect obișnuit, de la încărcarea imaginii până la 
 
 Când nu este încărcată nicio imagine, previzualizarea 2D afișează o zonă de plasare. Trage o imagine pe ea sau apasă **Alege imaginea**. Ca să explorezi mai întâi, apasă **Încearcă un exemplu** pentru a încărca sigla Kromacut. Ulterior, butonul **Alege fișierul** din bara de instrumente a previzualizării pornește un proiect nou cu altă imagine. Dacă imaginea curentă sau istoricul ei de anulare are modificări nesalvate, Kromacut te întreabă mai întâi, cu variantele **Salvează proiectul…**, **Nu salva** sau **Anulează**.
 
-După încărcare, folosește rotița mouse-ului pentru zoom și trage previzualizarea pentru deplasare. Dacă imaginea are transparență, butonul cu tablă de șah poate face zonele transparente mai ușor de văzut.
+După încărcare, folosește rotița mouse-ului pentru zoom și trage previzualizarea pentru deplasare. Dacă imaginea are transparență, în spatele ei apare un model de tablă de șah. Butonul de fundal îl schimbă în alb, negru sau simplu.
 
 ## Ajustează imaginea
 
-În **2D**, folosește **Ajustări** înainte de reducerea culorilor. Expunerea, contrastul, zonele luminoase, umbrele, alburile, negrurile, saturația, vibranța, nuanța, temperatura, tenta și claritatea pot schimba culorile identificate de instrumentele pentru paletă.
+În **2D**, folosește **Ajustări** înainte de reducerea culorilor. Expunerea, contrastul, zonele luminoase, umbrele, alburile, negrurile, saturația, vibranța, nuanța, temperatura, tenta și claritatea pot schimba culorile identificate de instrumentele pentru paletă. Un **Stil** din partea de sus, cum ar fi **Sepia**, recolorează toată imaginea dintr-un clic.
 
 Apasă **Aplică** în panoul Ajustări pentru a integra ajustările curente în imagine înainte de reducerea culorilor, generarea geometriei 3D sau descărcare. Ajustările live sunt doar o previzualizare, nu o imagine sursă actualizată. Consultă [Ajustările imaginii](image-adjustments) pentru exemple înainte/după și comportamentul resetării.
 
@@ -27,7 +27,7 @@ Dacă imaginea este mult mai mare decât detaliile pe care vrei să le imprimi, 
 
 ## Redu culorile
 
-În **Setări de cuantizare**:
+În **Redu culorile**:
 
 1. Lasă **Paletă** pe **Auto**, dacă nu ai deja în vedere o anumită paletă.
 2. Începe cu **Număr de culori** la **16**. Micșorează-l pentru mai puține regiuni de culoare sursă sau mărește-l dacă previzualizarea are nevoie de mai multe detalii. În colorarea automată, acest număr nu reprezintă numărul de role sau de schimbări.
@@ -46,7 +46,7 @@ Ca să verifici dacă liniile subțiri și zonele mici sunt suficient de late pe
 
 ## Activează modul 3D
 
-Apasă **3D**. Stabilește întâi parametrii de bază ai imprimării:
+Apasă **Model 3D**. Stabilește întâi parametrii de bază ai imprimării:
 
 - **Dimensiunea pixelului** controlează lățimea și adâncimea fizică a fiecărui pixel al imaginii.
 - **Înălțimea stratului** trebuie să coincidă cu înălțimea pe care intenționezi să o folosești în slicer.
@@ -67,7 +67,7 @@ Pentru prima utilizare de colorare automată:
 2. Setează cât mai precis culoarea fiecărui filament.
 3. Setează **HD** pentru fiecare filament. Dă clic pe cipul de stare al filamentului: **Estimează HD din culoare** este potrivită pentru experimente, iar **Convertește din TD…** convertește o valoare TD convențională (≈10× HD); distanțele de acoperire calibrate dau de obicei cele mai bune rezultate.
 4. Lasă inițial **Înălțime maximă** pe **Auto**.
-5. Activează **Potrivire îmbunătățită a culorilor** dacă primul rezultat ratează culori importante sau dacă vrei ca optimizatorul să caute o ordine mai bună a filamentelor.
+5. Lasă **Potrivire îmbunătățită a culorilor** activată, cu **Detalii** pe **Păstrează umbrele**. Încearcă **Cele mai apropiate culori** dacă exactitatea culorilor contează mai mult decât umbrele sau **Separarea culorilor** pentru logouri și litere.
 
 După ce colorarea automată calculează o stivă, verifică zonele de tranziție și detaliile de încredere înainte de export. Încrederea redusă înseamnă de obicei că setului de filamente îi lipsește o culoare utilă, distanțele de acoperire necesită calibrare sau înălțimea maximă este prea restrictivă.
 
@@ -75,7 +75,7 @@ După ce colorarea automată calculează o stivă, verifică zonele de tranziți
 
 Apasă **Generează modelul 3D**. Când apare modelul, folosește glisorul **Previzualizarea straturilor** pentru a inspecta construirea imprimării de jos în sus.
 
-Deschide meniul de descărcare și alege **Descarcă STL** sau **Descarcă 3MF**. Apoi copiază **Instrucțiunile de imprimare**, ca să ai culoarea de început, straturile de schimbare și setările recomandate pentru slicer.
+După generare, **Descarcă 3MF** ia locul butonului **Generează modelul 3D** până când schimbi o setare. Pentru un STL, deschide meniul de descărcare din bara de previzualizare și alege **Descarcă STL**. Apoi copiază **Instrucțiunile de imprimare**, ca să ai culoarea de început, straturile de schimbare și setările recomandate pentru slicer.
 
 În aplicația desktop, **Deschide în slicer** din același meniu exportă fișierul 3MF și îl deschide direct în slicer. Dacă salvezi un anumit slicer în loc de **Implicit în sistem**, elementul din meniu îi afișează numele, de exemplu **Deschide în Bambu Studio**. Consultă [Salvare și anulare](generating-exporting-output#saving-and-cancelling).
 

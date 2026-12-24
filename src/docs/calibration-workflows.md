@@ -27,8 +27,8 @@ A filament row describes a real spool, not a desired image color.
 
 | Control                        | What it does                                                                                              | Important consequence                                                                                                                 |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Color swatch / Hex             | Sets the filament's nominal opaque color                                                                  | Changing it deactivates a wedge calibration measured for the old color. It also changes compatibility with saved appearance evidence. |
-| Name                           | Gives the spool a readable label                                                                          | A label change does not change its optics. Save the edit before tracking proofs or matrices.                                          |
+| Color swatch / Hex             | Sets the filament's nominal opaque color ([filament library](auto-paint#filament-library))                | Changing it deactivates a wedge calibration measured for the old color. It also changes compatibility with saved appearance evidence. |
+| Name                           | Gives the spool a readable label ([filament library](auto-paint#filament-library))                        | A label change does not change its optics.                                                                                            |
 | HD field                       | Enters frontlit hiding distance in mm, from 0.01 to 2                                                     | A larger HD generally needs more thickness to hide the substrate. Committing a manual value clears the wedge calibration.             |
 | Status chip                    | Shows Estimate (wand icon on narrow phones), or a measured calibration's quality label. Click it for the row's HD menu                 | Hover to inspect channel HD values. The label is not a guarantee that a finished artwork will match its source.                       |
 | Calibrate this filament…       | In the status chip menu, opens calibration with this filament already selected                            | Same wedge workflow as **Calibrate**, starting from this spool.                                                                       |
@@ -36,14 +36,14 @@ A filament row describes a real spool, not a desired image color.
 | Convert from TD…               | In the status chip menu, converts a conventional backlit/lithophane TD to HD using approximately TD × 0.1 | Enter a conventional TD here, not in the HD field. The converted value is an estimate and replaces the wedge calibration.             |
 | Add filament / Remove filament | Adds or removes a spool from the working set                                                              | The available physical colors and evidence compatibility can change.                                                                  |
 
-Use the profile toolbar under **Filaments** to keep a named, unchanged set before recording appearance evidence:
+Use the profile menu, **Save** and the **⋯** menu under **Filaments** to keep a named, unchanged set before recording appearance evidence:
 
 - **Profile dropdown:** loads a saved set into the working filaments. Loading another set replaces the current working list, so save any edits you want to keep first.
-- **Save selected profile:** overwrites its filament list with the working values. Existing proof and matrix records are retained, but incompatible records no longer apply to the changed set.
+- **Save:** overwrites its filament list with the working values. Existing proof and matrix records are retained, but incompatible records no longer apply to the changed set.
 - **Save as new profile:** creates a separate named filament set. It copies the filament rows and their wedge measurements, not the old profile's proof and matrix history.
 - **Rename:** changes the profile label without changing its measurements.
 - **Import:** loads filament files. **Export** backs up a clean named profile, including its proof judgments and matrix measurements, as `.kfil`. Desktop export opens Save As; web export follows the browser's download behavior.
-- **Delete selected profile:** removes the saved profile and its evidence. Export a backup first if you may need it again.
+- **Delete profile:** removes the saved profile and its evidence. Export a backup first if you may need it again.
 
 An **unsaved changes** indicator means the working set differs from the selected profile. Save or overwrite it before creating a matrix or recording proof results. Exporting while dirty creates an “unsaved edits” profile without the old appearance history; it is not a full backup of that history. See [profile file formats and import handling](settings-and-controls#filament-profile-files).
 
@@ -213,7 +213,7 @@ Select the printed board in the saved-matrix dropdown, then **Choose photo** or 
 | Show template grid                           | Shows projected cell boundaries so you can compare them with the print. This is a review overlay, not a color correction.                                                                                              |
 | Detect again                                 | Re-estimates alignment from the current photo.                                                                                                                                                                         |
 | Reset                                        | Restores the initial estimate for the current photo, undoing manual handle adjustments. It does not delete a saved calibration.                                                                                        |
-| I verified every grid line and marker center | Required after manual adjustment or low-confidence detection. Confirm only after checking the full grid and all four centers.                                                                                          |
+| I verified every grid line and marker center | Required after manual adjustment, low-confidence detection, or when the board looks turned or cut off in the photo. Confirm only after checking the full grid and all four centers.                                    |
 
 Do not place handles on the last recipe cells or on the physical outside corners. The blue board outline should extend half a cell beyond each marker center. Check the **Perspective-corrected preview**: cells should look square and match the printed layout. The app samples inset centers to avoid cell boundaries, but a shifted grid still assigns the wrong colors to recipes.
 

@@ -27,8 +27,8 @@ Una fila describe una bobina real, no un color deseado de imagen.
 
 | Control | Función | Consecuencia importante |
 | -------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Muestra / Hex | Define el color opaco nominal | Cambiarlo desactiva la calibración de cuña del color antiguo y cambia compatibilidad con evidencia guardada. |
-| Nombre | Da una etiqueta legible | Cambiarla no altera la óptica. Guarda antes de registrar pruebas o matrices. |
+| Muestra / Hex | Define el color opaco nominal ([biblioteca de filamentos](auto-paint#filament-library)) | Cambiarlo desactiva la calibración de cuña del color antiguo y cambia compatibilidad con evidencia guardada. |
+| Nombre | Da una etiqueta legible ([biblioteca de filamentos](auto-paint#filament-library)) | Cambiarla no altera la óptica. |
 | Campo HD | Introduce HD frontal en mm, de 0,01 a 2 | Una HD mayor suele necesitar más grosor. Confirmar un valor manual borra la calibración de cuña. |
 | Chip de estado | Muestra Estimación (icono de varita mágica en móviles estrechos) o calidad de la medición. Haz clic para abrir el menú de HD de la fila | Pasa el puntero para HD por canal. No garantiza que la obra final coincida con el original. |
 | Calibrar este filamento… | En el menú del chip de estado, abre la calibración con este filamento ya seleccionado | Mismo flujo que **Calibrar**, empezando por esta bobina. |
@@ -36,14 +36,14 @@ Una fila describe una bobina real, no un color deseado de imagen.
 | Convertir desde TD… | En el menú del chip de estado, convierte TD convencional de retroiluminación/litofanía con aproximadamente TD × 0,1 | Introduce TD aquí, no en HD. La conversión es estimada y sustituye la calibración de cuña. |
 | Añadir filamento / Quitar filamento | Añade o quita una bobina del conjunto | Pueden cambiar colores físicos disponibles y compatibilidad de evidencia. |
 
-Usa la barra de perfiles bajo **Filamentos** para mantener un conjunto nombrado sin cambios antes de registrar apariencia:
+Usa el menú de perfiles, **Guardar** y el menú **⋯** bajo **Filamentos** para mantener un conjunto nombrado sin cambios antes de registrar apariencia:
 
 - **Lista de perfiles:** carga un conjunto guardado. Cargar otro sustituye la lista de trabajo; guarda antes las ediciones que quieras conservar.
-- **Guardar perfil seleccionado:** sobrescribe sus filamentos con los valores de trabajo. Conserva pruebas y matrices, pero los registros incompatibles dejan de aplicarse.
+- **Guardar:** sobrescribe sus filamentos con los valores de trabajo. Conserva pruebas y matrices, pero los registros incompatibles dejan de aplicarse.
 - **Guardar como nuevo perfil:** crea un conjunto separado. Copia filas y mediciones de cuña, no historial de pruebas y matrices del antiguo.
 - **Renombrar:** cambia la etiqueta sin cambiar mediciones.
 - **Importar:** carga archivos de filamentos. **Exportar** respalda un perfil nombrado sin cambios pendientes, incluidas valoraciones y matrices, como `.kfil`. Escritorio abre Guardar como; web sigue el navegador.
-- **Eliminar perfil seleccionado:** quita el perfil y su evidencia. Exporta una copia antes si podrías necesitarlo.
+- **Eliminar perfil:** quita el perfil y su evidencia. Exporta una copia antes si podrías necesitarlo.
 
 **Cambios sin guardar** indica que el conjunto difiere del perfil. Guárdalo o sobrescríbelo antes de crear matriz o registrar prueba. Exportar con cambios crea un perfil de «ediciones sin guardar» sin historial anterior; no es copia completa de ese historial. Consulta [Formatos e importación de perfiles](settings-and-controls#filament-profile-files).
 
@@ -213,7 +213,7 @@ Selecciona la placa impresa en la lista y usa **Elegir foto** o arrastra una ima
 | Mostrar cuadrícula de plantilla | Proyecta bordes para comparar con la impresión. Es una superposición de revisión, no corrección de color. |
 | Detectar de nuevo | Reestima la alineación desde la foto actual. |
 | Restablecer | Recupera la estimación inicial de la foto y deshace controles manuales. No elimina calibración guardada. |
-| He verificado cada línea y centro de marcador | Obligatorio tras ajuste manual o baja confianza. Confirma solo al revisar toda la cuadrícula y los cuatro centros. |
+| He verificado cada línea y centro de marcador | Obligatorio tras un ajuste manual, con baja confianza o si la placa parece girada o cortada en la foto. Confirma solo al revisar toda la cuadrícula y los cuatro centros. |
 
 No pongas controles en las últimas recetas ni en las esquinas físicas exteriores. El contorno azul debe quedar media celda más allá de cada centro. Revisa la **Vista corregida de perspectiva**: las celdas deben verse cuadradas y coincidir con la disposición impresa. Se muestrean centros internos para evitar bordes, pero una cuadrícula desplazada sigue asignando colores incorrectos.
 

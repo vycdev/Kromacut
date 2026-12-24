@@ -6,6 +6,8 @@ import { initAppStorage } from './helpers/workspace';
 
 type LegalLinkTestWindow = Window & { legalLinkTest: { calls: string[]; fail: boolean } };
 
+const openAbout = (page: Page) => page.getByTestId('settings-section-about').click();
+
 async function prepare(page: Page, desktop = false) {
     await initAppStorage(page, {
         storage: {
@@ -34,6 +36,7 @@ test('@smoke Settings legal links open localized web pages in a new tab', async 
         ['/terms', 'Terms & conditions'],
         ['/awards', 'Awards'],
     ]) {
+        await openAbout(page);
         const link = page.getByRole('dialog').getByRole('link', { name: label, exact: true });
         await expect(link).toHaveAttribute('href', path);
         const popupEvent = page.waitForEvent('popup');
@@ -46,6 +49,7 @@ test('@smoke Settings legal links open localized web pages in a new tab', async 
     }
     await page.getByTestId('app-language').click();
     await page.getByRole('option', { name: 'Română', exact: true }).click();
+    await openAbout(page);
     const privacy = page.getByRole('link', { name: publicRo.navigation.privacy, exact: true });
     await expect(privacy).toHaveAttribute('href', '/ro/privacy');
     await expect(
@@ -66,6 +70,7 @@ test('@smoke desktop Settings legal links use the native browser command and kee
     page,
 }, testInfo) => {
     await prepare(page, true);
+    await openAbout(page);
     await expect(
         page.getByRole('link', { name: 'Privacy & local data', exact: true })
     ).toHaveAttribute('href', 'https://kromacut.com/privacy');
@@ -74,6 +79,7 @@ test('@smoke desktop Settings legal links use the native browser command and kee
     await page.getByRole('button', { name: 'Open settings' }).click();
     await page.getByTestId('app-language').click();
     await page.getByRole('option', { name: 'Română', exact: true }).click();
+    await openAbout(page);
     const terms = page.getByRole('link', { name: publicRo.navigation.terms, exact: true });
     await expect(terms).toHaveAttribute('href', 'https://kromacut.com/ro/terms');
     await expect(
@@ -99,10 +105,41 @@ test('@smoke desktop Settings legal links use the native browser command and kee
     await expect(page.getByRole('button', { name: commonRo.settings.open })).toBeVisible();
 });
 
+test('@smoke desktop links to other websites open in the browser', async ({ page }) => {
+    const opened: string[] = [];
+    await page.exposeFunction('websiteOpened', (url: string) => void opened.push(url));
+    await fakeDesktopBeforeLoad(page, (native) =>
+        native.handle('open_announcement_link', ({ url }: { url: string }) =>
+            (window as unknown as { websiteOpened: (url: string) => void }).websiteOpened(url)
+        )
+    );
+    await prepare(page);
+    const links = {
+        Discord: 'https://discord.gg/nU63sFMcnX',
+        'r/kromacut on Reddit': 'https://www.reddit.com/r/kromacut/',
+        GitHub: 'https://github.com/vycdev/Kromacut',
+        'Support me on Patreon': 'https://www.patreon.com/cw/vycdev',
+    };
+    for (const [name, url] of Object.entries(links)) {
+        await openAbout(page);
+        await page.getByRole('dialog').getByRole('link', { name, exact: true }).click();
+        await expect.poll(() => opened.splice(0)).toEqual([url]);
+        await page.getByRole('button', { name: 'Open settings' }).click();
+    }
+    // A link in a guide.
+    await page.goto('/docs/community-profiles');
+    const guide = page.getByRole('article').locator('a[target="_blank"][href^="https:"]').first();
+    const url = await guide.getAttribute('href');
+    await guide.click();
+    await expect.poll(() => opened.splice(0)).toEqual([url]);
+    expect(page.context().pages()).toHaveLength(1);
+});
+
 test('@smoke desktop browser-open failure leaves Settings available for retry', async ({
     page,
 }) => {
     await prepare(page, true);
+    await openAbout(page);
     await page.evaluate(() => {
         (window as unknown as LegalLinkTestWindow).legalLinkTest.fail = true;
     });

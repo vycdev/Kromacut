@@ -39,11 +39,13 @@ test('desktop release notes switch languages without refetching or replacing the
     await page.goto('/app');
     await expect(page.getByText(feed.release_notes, { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Open settings' }).click();
+    await page.getByTestId('settings-section-updates').click();
     await page.getByRole('button', { name: 'Check', exact: true }).click();
     await expect(page.getByText(feed.release_notes, { exact: true })).toHaveCount(2);
     const updateChecks = async () =>
         (await fakeDesktopCalls(page)).filter((command) => command === 'check_for_updates').length;
     const calls = await updateChecks();
+    await page.getByTestId('settings-section-general').click();
     await selectLanguage(page, 'fr');
     const notes = page.getByText(feed.release_notes_localized.fr, { exact: true });
     await expect(notes).toHaveCount(2);
@@ -57,7 +59,7 @@ test('language changes live, persists, and leaves workspace print settings untou
 }) => {
     const errors = collectPageErrors(page);
     await page.goto('/app');
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     const width = page.getByTestId('print-effective-line-width');
     await width.fill('0.27');
     await width.press('Enter');
@@ -144,7 +146,7 @@ test('English public pages and legal contact remain usable through i18n', async 
     await expect(
         page.getByRole('button', { name: 'Copy email address', exact: true })
     ).toBeVisible();
-    await page.getByRole('link', { name: 'Browse documentation', exact: true }).click();
+    await page.getByRole('link', { name: 'Docs', exact: true }).click();
     await expect(
         page.getByRole('navigation', { name: 'Documentation', exact: true })
     ).toBeVisible();
@@ -158,19 +160,14 @@ for (const width of [1440, 1024, 768, 390]) {
         await page.goto('/ro/?landing=1');
         const language = page.getByTestId('app-language');
         const footer = page.locator('footer').filter({ has: language });
-        const navigation = footer.getByRole('navigation');
-        const community = navigation.getByTestId('landing-footer-community');
-        const utility = navigation.getByTestId('landing-footer-utility');
-        const terms = utility.getByTestId('landing-terms-link');
-        const privacy = utility.getByTestId('landing-privacy-link');
-        // The utility row starts with whichever link comes first (Awards since #126).
-        const firstUtilityLink = utility.getByRole('link').first();
+        const terms = footer.getByTestId('landing-terms-link');
+        const tagline = footer.locator('p').first();
         const brand = footer.getByRole('link', { name: 'Kromacut', exact: true });
 
         for (const code of ['ro', 'en'] as const) {
             if (code === 'en') await selectLanguage(page, code);
             await expect(page.locator('html')).toHaveAttribute('lang', code);
-            await expect(utility.getByTestId('app-language')).toHaveCount(1);
+            await expect(footer.getByTestId('app-language')).toHaveCount(1);
             await expect(language).toHaveRole('combobox');
             await expect(language).toHaveText(languageName(code));
             await expect(language).toHaveAccessibleName(code === 'ro' ? 'Limbă' : 'Language');
@@ -208,45 +205,19 @@ for (const width of [1440, 1024, 768, 390]) {
             ).toBe(true);
 
             const triggerBounds = (await language.boundingBox())!;
-            const termsBounds = (await terms.boundingBox())!;
-            const privacyBounds = (await privacy.boundingBox())!;
-            const firstUtilityBounds = (await firstUtilityLink.boundingBox())!;
-            const utilityBounds = (await utility.boundingBox())!;
+            const taglineBounds = (await tagline.boundingBox())!;
             const brandBounds = (await brand.boundingBox())!;
-            const communityLinkBounds = await Promise.all(
-                (await community.getByRole('link').all()).map(
-                    async (link) => (await link.boundingBox())!
-                )
-            );
-            const firstCommunityLink = communityLinkBounds[0];
-            const centerY = (bounds: { y: number; height: number }) => bounds.y + bounds.height / 2;
-            const rowGap = await utility.evaluate((element) =>
-                parseFloat(getComputedStyle(element).rowGap)
-            );
-            const rowDistance =
-                (centerY(triggerBounds) - centerY(termsBounds)) / (termsBounds.height + rowGap);
-            expect(triggerBounds.height).toBeCloseTo(termsBounds.height, 0);
-            expect(rowDistance).toBeGreaterThanOrEqual(-0.01);
-            expect(rowDistance).toBeCloseTo(Math.round(rowDistance), 1);
-            expect(triggerBounds.x).toBeGreaterThanOrEqual(utilityBounds.x - 1);
-            expect(triggerBounds.x + triggerBounds.width).toBeLessThanOrEqual(
-                utilityBounds.x + utilityBounds.width + 1
-            );
+            expect(triggerBounds.height).toBeCloseTo((await terms.boundingBox())!.height, 0);
             if (width >= 1024) {
-                expect(centerY(triggerBounds)).toBeCloseTo(centerY(termsBounds), 0);
-                expect(centerY(triggerBounds)).toBeCloseTo(centerY(privacyBounds), 0);
-                expect(centerY(brandBounds)).toBeCloseTo(centerY(firstCommunityLink), 0);
-                const firstRowRight = Math.max(
-                    ...communityLinkBounds
-                        .filter(
-                            (bounds) => Math.abs(centerY(bounds) - centerY(firstCommunityLink)) < 1
-                        )
-                        .map((bounds) => bounds.x + bounds.width)
-                );
-                expect(triggerBounds.x + triggerBounds.width).toBeCloseTo(firstRowRight, 0);
+                // Under the text, with the icon in line with it.
+                expect(triggerBounds.y).toBeGreaterThan(taglineBounds.y + taglineBounds.height);
+                const icon = (await language.locator('svg').first().boundingBox())!;
+                expect(icon.x).toBeCloseTo(brandBounds.x, 0);
             } else {
-                expect(firstCommunityLink.x).toBeCloseTo(brandBounds.x, 0);
-                expect(firstUtilityBounds.x).toBeCloseTo(brandBounds.x, 0);
+                // Across from the logo, at the right edge.
+                expect(triggerBounds.y).toBeCloseTo(brandBounds.y, 0);
+                expect(triggerBounds.x + triggerBounds.width).toBeLessThanOrEqual(width);
+                expect(triggerBounds.x).toBeGreaterThan(brandBounds.x + brandBounds.width);
             }
             expect(
                 await page.evaluate(
@@ -347,7 +318,7 @@ test('switching language keeps the built mesh and exported STL unchanged', async
         [0, 0, 24, 24, '#ffffff'],
         [8, 0, 8, 24, '#000000'],
     ]);
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await build3DModel(page);
     const before = await buildHistoryCount(page);
     const exportStl = async () => (await downloadModelFile(page, 'stl')).bytes.subarray(80);
@@ -414,6 +385,102 @@ test('all languages fit mobile settings and use bundled fonts', async ({ page },
     await expect(dialog.getByRole('heading', { level: 2 }).first()).toBeInViewport({ ratio: 1 });
     await expect(dialog.getByRole('button').first()).toBeInViewport({ ratio: 1 });
     expect(externalFonts).toEqual([]);
+});
+
+test('Auto-paint and calibration controls keep inside their cards on phones in every language', async ({
+    page,
+}) => {
+    test.setTimeout(180_000);
+    // A live announcement would cover the print profile button.
+    await page.route('https://raw.githubusercontent.com/**', (route) => route.abort());
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.goto('/app');
+    for (const { code } of SUPPORTED_LANGUAGES) {
+        await page.evaluate(
+            ([languageKey, autoPaintKey, language]) => {
+                localStorage.setItem(languageKey, language);
+                localStorage.setItem(
+                    autoPaintKey,
+                    JSON.stringify({
+                        schemaVersion: 2,
+                        paintMode: 'autopaint',
+                        filaments: [
+                            { id: 'black', name: 'Black', color: '#111111', td: 0.05 },
+                            { id: 'white', name: 'White', color: '#f4f4f4', td: 0.6 },
+                        ],
+                    })
+                );
+            },
+            [STORAGE_KEYS.language, STORAGE_KEYS.autoPaint, code] as const
+        );
+        await page.reload();
+        await expect(page.locator('html')).toHaveAttribute('lang', code);
+        await page.locator('button[aria-pressed]:has(svg.lucide-box):visible').first().click();
+
+        // Labels end before their field, and lists keep their arrow.
+        const outside = await page.locator('#optimizer-seed').evaluate((seed) => {
+            const rows = [seed, ...['region-weighting', 'transition-opacity'].map(byId)];
+            return rows.flatMap((field) => {
+                const box = field!.getBoundingClientRect();
+                const text = document.createRange();
+                text.selectNodeContents(document.querySelector(`label[for="${field!.id}"]`)!);
+                const arrow = field!.querySelector('svg')?.getBoundingClientRect();
+                return text.getBoundingClientRect().right > box.left ||
+                    (arrow && arrow.right > box.right)
+                    ? [field!.id]
+                    : [];
+            });
+            function byId(id: string) {
+                return document.getElementById(id);
+            }
+        });
+        expect(outside, code).toEqual([]);
+
+        await page.getByTestId('print-profile-save').click();
+        const profile = page.getByTestId('print-profile-dialog');
+        await expect(profile).toBeVisible();
+        expect(
+            await profile.evaluate((element) => element.scrollWidth <= element.clientWidth),
+            `${code}: print profile`
+        ).toBe(true);
+        await page.keyboard.press('Escape');
+        await expect(profile).toHaveCount(0);
+
+        const calibration = JSON.parse(
+            await readFile(`src/locales/${code}/calibration.json`, 'utf8')
+        );
+        await page.locator('button:has(svg.lucide-flask-conical)').first().click();
+        const dialog = page.getByRole('alertdialog');
+        await dialog.getByRole('button', { name: calibration.hd.selectAll }).click();
+        for (let step = 0; step < 2; step++)
+            await dialog.locator('button:has(svg.lucide-arrow-right)').click();
+        const fits = async (name: string) =>
+            expect(
+                await dialog.getByRole('button', { name, exact: true }).evaluate((button) => {
+                    let card = button.parentElement!;
+                    while (!parseFloat(getComputedStyle(card).borderRightWidth))
+                        card = card.parentElement!;
+                    return (
+                        button.getBoundingClientRect().right <= card.getBoundingClientRect().right
+                    );
+                }),
+                `${code}: ${name}`
+            ).toBe(true);
+        await fits(calibration.hd.threeMfFormat);
+        await dialog.getByTestId('calibration-surface-tabs').getByRole('tab').last().click();
+        await fits(calibration.matrix.createAndDownload3MF);
+    }
+});
+
+test('the German multi-head section fits a narrow phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/de/');
+    const section = page.getByTestId('landing-multi-head');
+    await expect(section.getByText('Druckkopf 4')).toBeVisible();
+    const right = await section
+        .locator('figure')
+        .evaluate((figure) => figure.getBoundingClientRect().right);
+    expect(right).toBeLessThanOrEqual(301);
 });
 
 test('a failed language download keeps the current language and preference', async ({ page }) => {
@@ -503,7 +570,6 @@ test('desktop save prompts translate without changing filenames or bytes', async
     const desktopSave = await installDesktopSaveMock(page, {
         selectedPath: 'C:\\prints\\my-model.stl',
         initialOutcome: 'success',
-        rid: 17,
     });
     const saved = await page.evaluate(async () => {
         const modulePath = '/src/hooks/saveBlobToFile.ts';

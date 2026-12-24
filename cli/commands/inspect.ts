@@ -1,9 +1,15 @@
 /** `inspect`: describe an image, project, filament profile, palette, or exported model. */
+import { describePrintProfile } from '../../src/lib/printProfile.ts';
 import { extname } from 'node:path';
 import { isAllDefault } from '../../src/lib/applyAdjustments.ts';
 import { appearanceHasEvidence } from '../../src/lib/profileManager.ts';
 import { enabledColors } from '../../src/lib/paletteManager.ts';
-import { IMAGE_SWATCH_CAP, scanImageSwatches } from '../../src/lib/imageSwatches.ts';
+import {
+    IMAGE_SWATCH_CAP,
+    printedColors,
+    printedSwatches,
+    scanImageSwatches,
+} from '../../src/lib/imageSwatches.ts';
 import { opaqueBounds } from '../../src/lib/modelBuild.ts';
 import type { CommandSpec, ParsedOptions } from '../args.ts';
 import type { CommandContext } from '../context.ts';
@@ -99,9 +105,12 @@ export function describeImage(image: RgbaImage, top: number) {
     const scan = scanImageSwatches(image.data, image.width, image.height);
     const opaque = scan.swatches.filter((s) => s.a !== 0);
     const bounds = opaqueBounds(image);
+    // The indexes export takes, which swatches that print in one color share.
+    const printedIndex = new Map(printedSwatches(opaque).map((s, index) => [s.hex, index]));
+    const printed = printedColors(opaque);
     const swatches = opaque
-        .map((swatch, index) => ({
-            index,
+        .map((swatch, i) => ({
+            index: printedIndex.get(printed[i]!)!,
             color: swatch.hex.toUpperCase(),
             alpha: swatch.a,
             count: swatch.count,
@@ -178,7 +187,12 @@ export async function runInspect(
                 keepDetail: state.quantize.keepDetail,
                 paletteIds: state.quantize.paletteIds,
             },
-            print: state.print,
+            print: {
+                ...state.print,
+                ...(state.print.printProfile
+                    ? { printProfile: describePrintProfile(state.print.printProfile) }
+                    : {}),
+            },
             working3D: working,
             filaments: filaments.map((f) => ({
                 id: f.id,

@@ -11,7 +11,7 @@ Commencez ici lorsqu’un résultat paraît incorrect ou qu’une commande est d
 
 ## La peinture automatique est lente sur une petite photo
 
-Une petite photo non quantifiée peut contenir des milliers de couleurs distinctes, évaluées pour de nombreuses piles. Réduisez les couleurs dans **2D → Paramètres de quantification → Appliquer** (commencez par 16–32), désactivez les répétitions ou choisissez **Rapide / Compact**. À partir de 1 024 couleurs cibles, la correspondance améliorée affiche des conseils et attend **Lancer la peinture automatique**. Pendant la recherche, **Annuler la peinture automatique** permet de l’arrêter ; relancez-la ou modifiez les réglages. Le pourcentage ne donne pas de durée restante. Voir [Peinture automatique](auto-paint).
+Une petite photo non quantifiée peut contenir des milliers de couleurs distinctes, évaluées pour de nombreuses piles. Réduisez les couleurs dans **2D → Réduire les couleurs → Appliquer** (commencez par 16–32), désactivez les répétitions ou choisissez **Rapide / Compact**. À partir de 1 024 couleurs cibles, la correspondance améliorée affiche des conseils et attend **Lancer la peinture automatique**. Pendant la recherche, **Annuler la peinture automatique** permet de l’arrêter ; relancez-la ou modifiez les réglages. Le pourcentage ne donne pas de durée restante. **Garder les ombrages** regroupe les couleurs proches et démarre sans attendre. Voir [Peinture automatique](auto-paint).
 
 ## Une Image Ne S’Ouvre Pas
 
@@ -31,7 +31,7 @@ Les paramètres 3D ne sont appliqués que lorsque vous cliquez sur **Générer l
 
 ## Les instructions de changement sont désactivées
 
-En mode Manuel, les images de plus de 64 couleurs désactivent les instructions de changement. Retournez en **2D**, utilisez les **Paramètres de quantification** et réduisez l’image à 64 couleurs ou moins. La peinture à plat n’a volontairement pas de séquence de changements manuels, car chaque couche peut contenir plusieurs filaments.
+En mode Manuel, les images de plus de 64 couleurs désactivent les instructions de changement. Retournez en **2D**, utilisez **Réduire les couleurs** et réduisez l’image à 64 couleurs ou moins. La peinture à plat n’a volontairement pas de séquence de changements manuels, car chaque couche peut contenir plusieurs filaments.
 
 ## Le modèle est trop haut
 
@@ -59,7 +59,8 @@ Causes courantes :
 - Le jeu de filaments couvre mal les couleurs de l’image.
 - La **Hauteur maximale** comprime trop les zones de transition.
 - L’optimiseur a besoin de la **Correspondance des couleurs améliorée**.
-- Le sujet important se situe au centre ou sur les bords, mais la **Priorité régionale** est **Uniforme**.
+- Le sujet important se situe au centre ou sur les bords, mais la **Priorité des zones** est **Uniforme**.
+- Le sujet important occupe peu de place dans l’image. [Marquez-le](loading-images#mark-the-important-area) pour que ses couleurs comptent davantage.
 
 Étalonnez vos filaments et ouvrez **Résultats** pour trouver des indices : la liste **Couleurs** montre les couleurs mal reproduites, et **Étape suivante** indique quoi imprimer ou ajouter.
 
@@ -67,7 +68,7 @@ Vérifiez séparément la ligne **Modèle d’apparence**. Un score global élev
 
 ## Une option en a désactivé une autre
 
-**Préserver la séparation des couleurs** et **Tramage de hauteur** restent exclusifs, car ils affectent différemment les couleurs sources aux hauteurs imprimables. **Peinture à plat** et **Mode multi-têtes** se désactivent l’un l’autre, tout comme **Mode multi-têtes** et **Empilements par région**. Désactiver **Correspondance des couleurs améliorée** désactive aussi **Préserver la séparation des couleurs** et **Tramage de hauteur**. **Maillage lissé** et **Peinture à plat** peuvent être utilisés ensemble ; reconstruisez après toute modification. Consultez [Peinture à plat](flat-paint) et [Peinture automatique](auto-paint).
+**Peinture à plat** et **Mode multi-têtes** se désactivent l’un l’autre, tout comme **Mode multi-têtes** et **Empilements par région**. Désactiver **Correspondance des couleurs améliorée** masque aussi **Détails** ; la réactiver avant de recharger la page rétablit votre choix. **Maillage lissé** et **Peinture à plat** peuvent être utilisés ensemble ; reconstruisez après toute modification. Consultez [Peinture à plat](flat-paint) et [Peinture automatique](auto-paint).
 
 ## La séparation des couleurs ne trouve aucun résultat
 
@@ -101,7 +102,7 @@ Pour le 3MF, vérifiez les affectations de matériaux ou de filaments dans le lo
 
 Le STL ne contient aucune affectation de couleur de filament. Utilisez les **Instructions d’impression** pour les changements.
 
-La vue Simulées de peinture automatique montre des mélanges estimés ; les logiciels de découpe affichent généralement les couleurs des filaments physiques. Passez Kromacut en **Physiques** pour vérifier les affectations, puis contrôlez l’association réelle des bobines. Aucune des deux vues ne prouve la couleur finale imprimée.
+La vue **Couleurs mélangées** de la peinture automatique montre des mélanges estimés ; les logiciels de découpe affichent généralement les couleurs des filaments physiques. Passez Kromacut en **Couleurs des filaments** pour vérifier les affectations, puis contrôlez l’association réelle des bobines. Aucune des deux vues ne prouve la couleur finale imprimée.
 
 ## Le logiciel de découpe ne s’ouvre pas
 
@@ -119,6 +120,6 @@ Utilisez **Annuler**. Rétablir est disponible si vous annulez trop loin. L’an
 
 ## L’application a planté ou s’est rechargée
 
-Si Kromacut affiche **Un problème est survenu**, cliquez sur **Recharger**. Si une création ou un export indique **Mémoire insuffisante**, fermez d’autres onglets, ou redimensionnez l’image ou réduisez ses couleurs, puis réessayez. Rouvrez Kromacut dans le même navigateur ou la même application de bureau. La dernière image de travail revient avec jusqu’à 30 étapes d’annulation et 30 de rétablissement. Les ajustements non appliqués, les sélections de recadrage, les brouillons de texte et les modèles 3D construits ne reviennent pas : reconstruisez le modèle. Rien n’est restauré après **Retirer l’image**, dans une fenêtre privée qui efface les données du site, ni après l’effacement des données de l’application ou du navigateur. Voir [Annuler, télécharger et vider](loading-images#undo-download-and-clear).
+Si Kromacut affiche **Un problème est survenu**, cliquez sur **Recharger**. Si une création ou un export indique **Mémoire insuffisante**, fermez d’autres onglets, ou redimensionnez l’image ou réduisez ses couleurs, puis réessayez. Rouvrez Kromacut dans le même navigateur ou la même application de bureau. La dernière image de travail revient avec jusqu’à 30 étapes d’annulation et 30 de rétablissement, le nom du projet et ses réglages d’image ; un projet ouvert garde aussi ses paramètres. Les sélections de recadrage, les brouillons de texte, les résultats conservés pour comparer et les modèles 3D construits ne reviennent pas : reconstruisez le modèle. Rien n’est restauré après **Retirer l’image**, dans une fenêtre privée qui efface les données du site, ni après l’effacement des données de l’application ou du navigateur. Voir [Annuler, télécharger et vider](loading-images#undo-download-and-clear).
 
 Suite : [FAQ](faq).

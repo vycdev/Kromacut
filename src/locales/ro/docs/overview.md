@@ -15,11 +15,11 @@ Folosește Kromacut pentru o imprimare în stil HueForge, un relief colorat în 
 
 Majoritatea proiectelor urmează aceiași pași:
 
-1. [Încarcă sau importă o imagine](loading-images).
-2. [Redu culorile](reducing-colors) până când previzualizarea are o paletă imprimabilă.
-3. [Elimină ditheringul sau curăță](dedithering-cleanup) pixelii izolați dacă imaginea pare zgomotoasă.
-4. Treci în [modul 3D](3d-mode) și alege Manual sau Colorare automată.
-5. [Generează și exportă](generating-exporting-output) un fișier STL sau 3MF și urmează instrucțiunile de imprimare.
+1. ![Fotografie cu Muntele Fuji deasupra unui lac](workflow-load.webp) [Încarcă o imagine](loading-images)
+2. ![Fotografia redusă la opt culori uniforme](workflow-reduce.webp) [Redu culorile](reducing-colors)
+3. ![Copaci cu pixeli răzleți în stânga și zone netede în dreapta](workflow-clean.webp) [Curăță](dedithering-cleanup)
+4. ![Modelul 3D până la stratul 9 din 14, pe patul de imprimare](workflow-preview.webp) [Previzualizează în 3D](3d-mode)
+5. ![Print finalizat cu Muntele Fuji în negru, griuri și alb](workflow-export.webp) [Exportă](generating-exporting-output)
 
 ## Două moduri de colorare
 
@@ -57,9 +57,8 @@ Folosește 2D pentru a pregăti imaginea și 3D pentru a planifica straturile fi
 
 Spațiul de lucru are trei zone principale:
 
-- Antetul are sigla Kromacut și un buton **Setări**. Setările conțin tema, limba, legăturile spre documentație și comunitate, alegerea slicerului și opțiunile experimentale. Consultă [Comenzile din antet](settings-and-controls#header-controls).
-- Panoul din stânga conține comenzile modului curent.
-    - Secțiunea **Proiect** din partea de sus salvează și deschide proiecte `.kproj` în ambele moduri.
+- Antetul are sigla Kromacut, numele proiectului cu meniul lui și butoanele **Ghiduri** și **Setări**. Setările conțin tema, limba, legăturile spre comunitate, alegerea slicerului și opțiunile experimentale. Consultă [Comenzile din antet](settings-and-controls#header-controls).
+- Panoul din stânga conține comenzile modului curent. Pictogramele de sus duc la fiecare card.
     - În **2D**, afișează ajustările, redimensionarea, eliminarea ditheringului, cuantizarea cu palete personalizate, culorile imaginii, pragurile de culoare și previzualizarea după diametrul duzei.
     - În **3D**, afișează setările de imprimare, comenzile Manual și Colorare automată și instrucțiunile de imprimare.
 - Previzualizarea principală afișează pânza imaginii 2D sau modelul 3D.

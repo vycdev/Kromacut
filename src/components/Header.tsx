@@ -1,7 +1,10 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import LanguageSetting from './LanguageSetting';
+import { ShortcutsMenu } from './ShortcutsMenu';
+import SettingsDialog, { SECTION_START } from './SettingsDialog';
 import { Button } from '@/components/ui/button';
+import { DeleteDataDialog, YourDataSetting } from './YourData';
 import { SEGMENT_GROUP, segmentClass } from '@/components/ui/segmented';
 import {
     AlertCircle,
@@ -16,7 +19,6 @@ import {
     Sun,
     RefreshCw,
     Settings,
-    X,
     Monitor,
     MessageCircle,
     FileJson,
@@ -40,11 +42,8 @@ import {
     subscribeToUpdateCheckOnStartup,
 } from '@/lib/updatePreferences';
 import {
-    getMultiPlateEnabled,
     getWasmEnabled,
-    saveMultiPlateEnabled,
     saveWasmEnabled,
-    subscribeToMultiPlateEnabled,
     subscribeToWasmEnabled,
 } from '@/lib/experimentalFeatures';
 import logo from '../assets/logo.png';
@@ -59,6 +58,7 @@ import {
 import { openAutoPaintDiagnosticsDirectory } from '@/lib/desktopDiagnostics';
 import { localizedReleaseNotes } from '@/lib/localizedReleaseNotes';
 import type { SlicerPreference } from '@/lib/slicerPreference';
+import { folderProblemKey, type ProjectFolderSetting } from '@/hooks/useProjectFolder';
 
 interface SlicerSetting {
     preference: SlicerPreference | null;
@@ -70,12 +70,19 @@ interface SlicerSetting {
 
 interface Props {
     modeTabs: React.ReactNode;
+    /** Saves the open project before its data is deleted; undefined while it can't be saved. */
+    saveProject?: () => Promise<unknown>;
+    /** The project title and its menu; hidden while the guides are open. */
+    project?: React.ReactNode;
     notifications: { enabled: boolean; change: (enabled: boolean) => void };
     docsOpen: boolean;
     onBackToApp: () => void;
+    actionSearch: React.ReactNode;
     onOpenDocs: () => void;
     /** Desktop only: the slicer Open in Slicer uses without asking. */
     slicer?: SlicerSetting;
+    /** Where Save puts projects (#328); hidden where the browser can't save to a folder. */
+    projectFolder: ProjectFolderSetting;
 }
 
 const appVersion = __APP_VERSION__;
@@ -162,28 +169,105 @@ function SettingsSwitchRow({
     );
 }
 
+/** Where Save puts projects: choose, change or forget the folder. */
+function ProjectFolderSection({ folder, problem, choose, forget }: ProjectFolderSetting) {
+    const { t } = useTranslation('common');
+    const titleId = React.useId();
+    const currentId = React.useId();
+    const chooseRef = React.useRef<HTMLButtonElement>(null);
+    return (
+        <section
+            className="mt-5 space-y-3 border-t border-border pt-5"
+            data-testid="settings-project-folder"
+        >
+            <div>
+                <div id={titleId} className="text-sm font-medium text-foreground">
+                    {t('settings.folder')}
+                </div>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    {t('settings.folderDescription')}
+                </p>
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-background p-3">
+                <div className="min-w-0">
+                    <div
+                        id={currentId}
+                        className="truncate text-sm font-medium text-foreground"
+                        title={folder?.shelf.label}
+                        data-testid="settings-project-folder-current"
+                    >
+                        {folder?.shelf.label ?? t('settings.folderNone')}
+                    </div>
+                    {folder?.shelf.location && (
+                        <div
+                            className="mt-1 truncate text-xs text-muted-foreground"
+                            title={folder.shelf.location}
+                        >
+                            {folder.shelf.location}
+                        </div>
+                    )}
+                </div>
+                <div className="flex flex-shrink-0 items-center gap-2">
+                    <Button
+                        ref={chooseRef}
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        aria-describedby={`${titleId} ${currentId}`}
+                        onClick={() => void choose()}
+                        data-testid="settings-project-folder-choose"
+                    >
+                        {t(folder ? 'settings.folderChange' : 'settings.folderPick')}
+                    </Button>
+                    {folder && (
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            aria-describedby={`${titleId} ${currentId}`}
+                            onClick={() => {
+                                // Forget goes away with the folder; keep the focus in the row.
+                                chooseRef.current?.focus();
+                                void forget();
+                            }}
+                            data-testid="settings-project-folder-forget"
+                        >
+                            {t('settings.folderForget')}
+                        </Button>
+                    )}
+                </div>
+            </div>
+            {problem && (
+                <p role="alert" className="text-xs text-destructive">
+                    {t(folderProblemKey(problem))}
+                </p>
+            )}
+        </section>
+    );
+}
+
 export const Header: React.FC<Props> = ({
     modeTabs,
+    saveProject,
+    project,
     docsOpen,
     onBackToApp,
+    actionSearch,
     onOpenDocs,
     slicer,
+    projectFolder,
     notifications,
 }) => {
     const { t, i18n } = useTranslation('common');
     const [themeMode, setTheme] = useThemeMode();
     const [settingsOpen, setSettingsOpen] = React.useState(false);
+    const [deletingData, setDeletingData] = React.useState(false);
     const isDesktopApp = isDesktopUpdateSupported();
     const [checkOnStartup, setStartupUpdateChecks] = useStoredToggle(
         getUpdateCheckOnStartup,
         saveUpdateCheckOnStartup,
         subscribeToUpdateCheckOnStartup,
         isDesktopApp
-    );
-    const [multiPlateEnabled, updateMultiPlate] = useStoredToggle(
-        getMultiPlateEnabled,
-        saveMultiPlateEnabled,
-        subscribeToMultiPlateEnabled
     );
     const [wasmEnabled, setWasm] = useStoredToggle(
         getWasmEnabled,
@@ -207,7 +291,6 @@ export const Header: React.FC<Props> = ({
     const settingsTitleId = React.useId();
     const notificationSwitchId = React.useId();
     const updateStartupSwitchId = React.useId();
-    const multiPlateSwitchId = React.useId();
     const wasmSwitchId = React.useId();
     const slicerTitleId = React.useId();
     const slicerCurrentId = React.useId();
@@ -227,7 +310,8 @@ export const Header: React.FC<Props> = ({
                 dialog?.querySelectorAll<HTMLElement>(
                     'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
                 ) ?? []
-            );
+                // Sections that are not shown.
+            ).filter((element) => element.getClientRects().length > 0);
         getFocusable()[0]?.focus();
 
         const handleKeyDown = (event: KeyboardEvent) => {
@@ -270,13 +354,6 @@ export const Header: React.FC<Props> = ({
         setUpdateError('');
         setDiagnosticsError('');
     }, [settingsOpen]);
-
-    const setMultiPlate = (enabled: boolean) => {
-        updateMultiPlate(enabled);
-        // Enabling plays a full-screen unlock flourish; close settings first so it
-        // plays over the app rather than on top of the open dialog.
-        if (enabled) setSettingsOpen(false);
-    };
 
     const handleOpenDiagnosticsDirectory = async () => {
         setDiagnosticsError('');
@@ -334,8 +411,8 @@ export const Header: React.FC<Props> = ({
     };
 
     return (
-        <header className="h-12 flex items-center justify-between px-4 border-b border-border bg-card">
-            <div className="flex items-center gap-2">
+        <header className="h-12 flex items-center justify-between px-4 border-b border-border bg-sidebar">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
                 {docsOpen ? (
                     <button
                         type="button"
@@ -362,9 +439,33 @@ export const Header: React.FC<Props> = ({
                         </span>
                     </a>
                 )}
+                {project && (
+                    <div
+                        className={docsOpen ? 'hidden' : 'flex min-w-0 flex-1 items-center gap-1.5'}
+                    >
+                        <span className="text-muted-foreground/60 select-none" aria-hidden>
+                            /
+                        </span>
+                        {project}
+                    </div>
+                )}
             </div>
-            {!docsOpen && <div className="w-42 max-w-3/5 sm:hidden">{modeTabs}</div>}
-            <div className="flex gap-2.5 items-center">
+            {!docsOpen && <div className="w-42 shrink-0 sm:hidden">{modeTabs}</div>}
+            <div className="flex items-center justify-end gap-2.5 max-sm:flex-1">
+                {actionSearch}
+                {!docsOpen && (
+                    <Button
+                        variant="ghost"
+                        onClick={onOpenDocs}
+                        data-testid="header-guides"
+                        title={t('navigation.guides')}
+                        aria-label={t('navigation.guides')}
+                        className="h-8 gap-1.5 bg-transparent px-2.5 max-sm:w-8 max-sm:px-0"
+                    >
+                        <BookOpen className="h-4 w-4" aria-hidden />
+                        <span className="max-sm:hidden">{t('navigation.guides')}</span>
+                    </Button>
+                )}
                 {docsOpen && (
                     <Button
                         type="button"
@@ -378,6 +479,7 @@ export const Header: React.FC<Props> = ({
                         {t('navigation.backToApp')}
                     </Button>
                 )}
+                {!docsOpen && <ShortcutsMenu />}
                 <Button
                     ref={settingsButtonRef}
                     size="icon"
@@ -393,36 +495,16 @@ export const Header: React.FC<Props> = ({
             {settingsOpen && (
                 <div
                     className="fixed inset-0 z-[100] flex items-center justify-center bg-background/70 p-4 backdrop-blur-sm"
-                    onClick={() => setSettingsOpen(false)}
+                    onClick={(event) => {
+                        if (event.target === event.currentTarget) setSettingsOpen(false);
+                    }}
                 >
-                    <div
+                    <SettingsDialog
                         ref={settingsDialogRef}
-                        role="dialog"
-                        aria-modal="true"
-                        aria-labelledby={settingsTitleId}
-                        className="max-h-[min(90vh,42rem)] w-[min(92vw,36rem)] overflow-y-auto scroll-pt-16 rounded-lg border border-border bg-popover px-5 pb-5 text-popover-foreground shadow-2xl"
-                        onClick={(event) => event.stopPropagation()}
+                        titleId={settingsTitleId}
+                        updates={isDesktopApp}
+                        onClose={() => setSettingsOpen(false)}
                     >
-                        <div className="sticky top-0 z-10 -mx-5 mb-5 flex items-center justify-between gap-4 border-b bg-popover px-5 py-3">
-                            <h2
-                                id={settingsTitleId}
-                                className="text-lg font-semibold text-foreground"
-                            >
-                                {t('settings.title')}
-                            </h2>
-                            <Button
-                                type="button"
-                                size="icon"
-                                variant="ghost"
-                                onClick={() => setSettingsOpen(false)}
-                                aria-label={t('settings.close')}
-                                title={t('settings.close')}
-                                className="h-8 w-8 bg-transparent"
-                            >
-                                <X className="w-4 h-4" />
-                            </Button>
-                        </div>
-
                         <section className="space-y-3">
                             <div className="text-sm font-medium text-foreground">
                                 {t('settings.theme')}
@@ -466,7 +548,292 @@ export const Header: React.FC<Props> = ({
 
                         <LanguageSetting />
 
-                        <section className="mt-5 space-y-3 border-t border-border pt-5">
+                        <div className="mt-5 flex items-center justify-between gap-4 border-t border-border pt-5">
+                            <label
+                                htmlFor={notificationSwitchId}
+                                className="min-w-0 cursor-pointer"
+                            >
+                                <span className="block text-sm font-medium">
+                                    {t('settings.notifications')}
+                                </span>
+                                <span className="mt-1 block text-xs text-muted-foreground">
+                                    {t('settings.notificationsDescription')}
+                                </span>
+                            </label>
+                            <Switch
+                                id={notificationSwitchId}
+                                checked={notifications.enabled}
+                                onCheckedChange={notifications.change}
+                                aria-label={t('settings.notifications')}
+                            />
+                        </div>
+
+                        {projectFolder.supported && <ProjectFolderSection {...projectFolder} />}
+
+                        {slicer && (
+                            <section
+                                className="mt-5 space-y-3 border-t border-border pt-5"
+                                data-testid="settings-slicer"
+                            >
+                                <div>
+                                    <div
+                                        id={slicerTitleId}
+                                        className="text-sm font-medium text-foreground"
+                                    >
+                                        {t('settings.slicer')}
+                                    </div>
+                                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                        {t('settings.slicerDescription')}
+                                    </p>
+                                </div>
+
+                                <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-background p-3">
+                                    <div className="min-w-0">
+                                        <div
+                                            id={slicerCurrentId}
+                                            className="truncate text-sm font-medium text-foreground"
+                                            title={
+                                                slicer.preference?.kind === 'app'
+                                                    ? slicer.preference.app.name
+                                                    : undefined
+                                            }
+                                            data-testid="settings-slicer-current"
+                                        >
+                                            {slicer.preference === null
+                                                ? t('settings.slicerAskEveryTime')
+                                                : slicer.preference.kind === 'system'
+                                                  ? t('workspace:slicerChooser.systemDefault')
+                                                  : slicer.preference.app.name}
+                                        </div>
+                                        {slicer.preference?.kind === 'app' && (
+                                            <div
+                                                className="mt-1 truncate text-xs text-muted-foreground"
+                                                title={slicer.preference.app.path}
+                                            >
+                                                {slicer.preference.app.path}
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="flex flex-shrink-0 items-center gap-2">
+                                        <Button
+                                            ref={slicerChangeRef}
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            aria-describedby={`${slicerTitleId} ${slicerCurrentId}`}
+                                            onClick={() => {
+                                                // The chooser returns focus here once it closes.
+                                                settingsButtonRef.current?.focus();
+                                                setSettingsOpen(false);
+                                                slicer.onChange();
+                                            }}
+                                            data-testid="settings-slicer-change"
+                                        >
+                                            {t('settings.slicerChange')}
+                                        </Button>
+                                        {slicer.preference && (
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                aria-describedby={`${slicerTitleId} ${slicerCurrentId}`}
+                                                onClick={() => {
+                                                    slicer.onForget();
+                                                    // Forget disappears, so keep focus in Settings.
+                                                    slicerChangeRef.current?.focus();
+                                                }}
+                                                data-testid="settings-slicer-forget"
+                                            >
+                                                {t('settings.slicerForget')}
+                                            </Button>
+                                        )}
+                                    </div>
+                                </div>
+                            </section>
+                        )}
+
+                        <YourDataSetting
+                            onDelete={() => {
+                                // The dialog returns focus here once it closes.
+                                settingsButtonRef.current?.focus();
+                                setSettingsOpen(false);
+                                setDeletingData(true);
+                            }}
+                        />
+
+                        {isDesktopApp && (
+                            <section
+                                data-section="advanced"
+                                className={cn(
+                                    'mt-5 space-y-3 border-t border-border pt-5',
+                                    SECTION_START
+                                )}
+                            >
+                                <div>
+                                    <div className="text-sm font-medium text-foreground">
+                                        {t('diagnostics.title')}
+                                    </div>
+                                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                        {t('diagnostics.description')}
+                                    </p>
+                                </div>
+
+                                <SettingsSwitchRow
+                                    id={diagnosticsSwitchId}
+                                    icon={<FileJson className="h-4 w-4 text-primary" />}
+                                    title={t('diagnostics.record')}
+                                    description={t('diagnostics.recordDescription')}
+                                    checked={diagnosticsEnabled}
+                                    onCheckedChange={setDiagnostics}
+                                    ariaLabel={t('diagnostics.record')}
+                                    footer={
+                                        <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
+                                            <span className="text-xs text-muted-foreground">
+                                                {t('diagnostics.newCalculations')}
+                                            </span>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={handleOpenDiagnosticsDirectory}
+                                            >
+                                                <FolderOpen className="h-4 w-4" />
+                                                {t('diagnostics.openFolder')}
+                                            </Button>
+                                        </div>
+                                    }
+                                />
+
+                                {diagnosticsError && (
+                                    <div
+                                        role="alert"
+                                        className="flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-foreground"
+                                    >
+                                        <AlertCircle className="h-4 w-4 flex-shrink-0 text-destructive" />
+                                        {t(diagnosticsError)}
+                                    </div>
+                                )}
+                            </section>
+                        )}
+
+                        {isDesktopApp && (
+                            <section
+                                data-section="updates"
+                                className={cn(
+                                    'mt-5 space-y-3 border-t border-border pt-5',
+                                    SECTION_START
+                                )}
+                            >
+                                <div className="flex items-center justify-between gap-3">
+                                    <div className="text-sm font-medium text-foreground">
+                                        {t('updates.title')}
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={handleCheckForUpdates}
+                                        disabled={updateStatus === 'checking'}
+                                        title={t('updates.checkTitle')}
+                                    >
+                                        {updateStatus === 'checking' ? (
+                                            <Loader2 className="w-4 h-4 animate-spin" />
+                                        ) : (
+                                            <RefreshCw className="w-4 h-4" />
+                                        )}
+                                        {updateStatus === 'checking'
+                                            ? t('updates.checking')
+                                            : t('updates.check')}
+                                    </Button>
+                                </div>
+
+                                <SettingsSwitchRow
+                                    id={updateStartupSwitchId}
+                                    title={t('updates.startup')}
+                                    description={t('updates.startupDescription')}
+                                    checked={checkOnStartup}
+                                    onCheckedChange={setStartupUpdateChecks}
+                                    ariaLabel={t('updates.startupLabel')}
+                                />
+
+                                <div aria-live="polite" className="space-y-2">
+                                    {updateStatus === 'available' && availableUpdate && (
+                                        <div className="rounded-md border border-primary/40 bg-primary/10 p-3">
+                                            <div className="flex items-start gap-3">
+                                                <Download className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary" />
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="text-sm font-medium text-foreground">
+                                                        {t('updates.available', {
+                                                            version: availableUpdate.version,
+                                                        })}
+                                                    </div>
+                                                    {releaseNotes && (
+                                                        <div
+                                                            lang={releaseNotes.language}
+                                                            className="mt-1 line-clamp-2 text-xs text-muted-foreground"
+                                                        >
+                                                            {releaseNotes.text}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    onClick={handleDownloadUpdate}
+                                                    className="h-8 flex-shrink-0"
+                                                >
+                                                    <Download className="w-4 h-4" />
+                                                    {t('updates.download')}
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {updateStatus === 'current' && (
+                                        <div className="flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-foreground">
+                                            <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-emerald-500" />
+                                            {t('updates.current')}
+                                        </div>
+                                    )}
+
+                                    {updateStatus === 'error' && (
+                                        <div className="flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-foreground">
+                                            <AlertCircle className="h-4 w-4 flex-shrink-0 text-destructive" />
+                                            {t(updateError)}
+                                        </div>
+                                    )}
+                                </div>
+                            </section>
+                        )}
+
+                        <section
+                            data-section="advanced"
+                            className={cn(
+                                'mt-5 space-y-3 border-t border-border pt-5',
+                                !isDesktopApp && SECTION_START
+                            )}
+                        >
+                            <div className="text-sm font-medium text-foreground">
+                                {t('settings.experimental')}
+                            </div>
+                            <SettingsSwitchRow
+                                id={wasmSwitchId}
+                                title={t('settings.wasm')}
+                                description={t('settings.wasmDescription')}
+                                checked={wasmEnabled}
+                                onCheckedChange={setWasm}
+                                ariaLabel={t('settings.wasmEnable')}
+                                testId="settings-wasm-switch"
+                            />
+                        </section>
+
+                        <section
+                            data-section="about"
+                            className={cn(
+                                'mt-5 space-y-3 border-t border-border pt-5',
+                                SECTION_START
+                            )}
+                        >
                             <div className="text-sm font-medium text-foreground">
                                 {t('settings.resources')}
                             </div>
@@ -585,270 +952,21 @@ export const Header: React.FC<Props> = ({
                             </div>
                         </section>
 
-                        <div className="mt-5 flex items-center justify-between gap-4 border-t border-border pt-5">
-                            <label
-                                htmlFor={notificationSwitchId}
-                                className="min-w-0 cursor-pointer"
-                            >
-                                <span className="block text-sm font-medium">
-                                    {t('settings.notifications')}
-                                </span>
-                                <span className="mt-1 block text-xs text-muted-foreground">
-                                    {t('settings.notificationsDescription')}
-                                </span>
-                            </label>
-                            <Switch
-                                id={notificationSwitchId}
-                                checked={notifications.enabled}
-                                onCheckedChange={notifications.change}
-                                aria-label={t('settings.notifications')}
-                            />
-                        </div>
-
-                        {slicer && (
-                            <section
-                                className="mt-5 space-y-3 border-t border-border pt-5"
-                                data-testid="settings-slicer"
-                            >
-                                <div>
-                                    <div
-                                        id={slicerTitleId}
-                                        className="text-sm font-medium text-foreground"
-                                    >
-                                        {t('settings.slicer')}
-                                    </div>
-                                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                                        {t('settings.slicerDescription')}
-                                    </p>
-                                </div>
-
-                                <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-background p-3">
-                                    <div className="min-w-0">
-                                        <div
-                                            id={slicerCurrentId}
-                                            className="truncate text-sm font-medium text-foreground"
-                                            title={
-                                                slicer.preference?.kind === 'app'
-                                                    ? slicer.preference.app.name
-                                                    : undefined
-                                            }
-                                            data-testid="settings-slicer-current"
-                                        >
-                                            {slicer.preference === null
-                                                ? t('settings.slicerAskEveryTime')
-                                                : slicer.preference.kind === 'system'
-                                                  ? t('workspace:slicerChooser.systemDefault')
-                                                  : slicer.preference.app.name}
-                                        </div>
-                                        {slicer.preference?.kind === 'app' && (
-                                            <div
-                                                className="mt-1 truncate text-xs text-muted-foreground"
-                                                title={slicer.preference.app.path}
-                                            >
-                                                {slicer.preference.app.path}
-                                            </div>
-                                        )}
-                                    </div>
-                                    <div className="flex flex-shrink-0 items-center gap-2">
-                                        <Button
-                                            ref={slicerChangeRef}
-                                            type="button"
-                                            size="sm"
-                                            variant="outline"
-                                            aria-describedby={`${slicerTitleId} ${slicerCurrentId}`}
-                                            onClick={() => {
-                                                // The chooser returns focus here once it closes.
-                                                settingsButtonRef.current?.focus();
-                                                setSettingsOpen(false);
-                                                slicer.onChange();
-                                            }}
-                                            data-testid="settings-slicer-change"
-                                        >
-                                            {t('settings.slicerChange')}
-                                        </Button>
-                                        {slicer.preference && (
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                variant="outline"
-                                                aria-describedby={`${slicerTitleId} ${slicerCurrentId}`}
-                                                onClick={() => {
-                                                    slicer.onForget();
-                                                    // Forget disappears, so keep focus in Settings.
-                                                    slicerChangeRef.current?.focus();
-                                                }}
-                                                data-testid="settings-slicer-forget"
-                                            >
-                                                {t('settings.slicerForget')}
-                                            </Button>
-                                        )}
-                                    </div>
-                                </div>
-                            </section>
-                        )}
-
-                        {isDesktopApp && (
-                            <section className="mt-5 space-y-3 border-t border-border pt-5">
-                                <div>
-                                    <div className="text-sm font-medium text-foreground">
-                                        {t('diagnostics.title')}
-                                    </div>
-                                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                                        {t('diagnostics.description')}
-                                    </p>
-                                </div>
-
-                                <SettingsSwitchRow
-                                    id={diagnosticsSwitchId}
-                                    icon={<FileJson className="h-4 w-4 text-primary" />}
-                                    title={t('diagnostics.record')}
-                                    description={t('diagnostics.recordDescription')}
-                                    checked={diagnosticsEnabled}
-                                    onCheckedChange={setDiagnostics}
-                                    ariaLabel={t('diagnostics.record')}
-                                    footer={
-                                        <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
-                                            <span className="text-xs text-muted-foreground">
-                                                {t('diagnostics.newCalculations')}
-                                            </span>
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                variant="outline"
-                                                onClick={handleOpenDiagnosticsDirectory}
-                                            >
-                                                <FolderOpen className="h-4 w-4" />
-                                                {t('diagnostics.openFolder')}
-                                            </Button>
-                                        </div>
-                                    }
-                                />
-
-                                {diagnosticsError && (
-                                    <div
-                                        role="alert"
-                                        className="flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-foreground"
-                                    >
-                                        <AlertCircle className="h-4 w-4 flex-shrink-0 text-destructive" />
-                                        {t(diagnosticsError)}
-                                    </div>
-                                )}
-                            </section>
-                        )}
-
-                        {isDesktopApp && (
-                            <section className="mt-5 space-y-3 border-t border-border pt-5">
-                                <div className="flex items-center justify-between gap-3">
-                                    <div className="text-sm font-medium text-foreground">
-                                        {t('updates.title')}
-                                    </div>
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={handleCheckForUpdates}
-                                        disabled={updateStatus === 'checking'}
-                                        title={t('updates.checkTitle')}
-                                    >
-                                        {updateStatus === 'checking' ? (
-                                            <Loader2 className="w-4 h-4 animate-spin" />
-                                        ) : (
-                                            <RefreshCw className="w-4 h-4" />
-                                        )}
-                                        {updateStatus === 'checking'
-                                            ? t('updates.checking')
-                                            : t('updates.check')}
-                                    </Button>
-                                </div>
-
-                                <SettingsSwitchRow
-                                    id={updateStartupSwitchId}
-                                    title={t('updates.startup')}
-                                    description={t('updates.startupDescription')}
-                                    checked={checkOnStartup}
-                                    onCheckedChange={setStartupUpdateChecks}
-                                    ariaLabel={t('updates.startupLabel')}
-                                />
-
-                                <div aria-live="polite" className="space-y-2">
-                                    {updateStatus === 'available' && availableUpdate && (
-                                        <div className="rounded-md border border-primary/40 bg-primary/10 p-3">
-                                            <div className="flex items-start gap-3">
-                                                <Download className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary" />
-                                                <div className="min-w-0 flex-1">
-                                                    <div className="text-sm font-medium text-foreground">
-                                                        {t('updates.available', {
-                                                            version: availableUpdate.version,
-                                                        })}
-                                                    </div>
-                                                    {releaseNotes && (
-                                                        <div
-                                                            lang={releaseNotes.language}
-                                                            className="mt-1 line-clamp-2 text-xs text-muted-foreground"
-                                                        >
-                                                            {releaseNotes.text}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    onClick={handleDownloadUpdate}
-                                                    className="h-8 flex-shrink-0"
-                                                >
-                                                    <Download className="w-4 h-4" />
-                                                    {t('updates.download')}
-                                                </Button>
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {updateStatus === 'current' && (
-                                        <div className="flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-foreground">
-                                            <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-emerald-500" />
-                                            {t('updates.current')}
-                                        </div>
-                                    )}
-
-                                    {updateStatus === 'error' && (
-                                        <div className="flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-foreground">
-                                            <AlertCircle className="h-4 w-4 flex-shrink-0 text-destructive" />
-                                            {t(updateError)}
-                                        </div>
-                                    )}
-                                </div>
-                            </section>
-                        )}
-
-                        <section className="mt-5 space-y-3 border-t border-border pt-5">
-                            <div className="text-sm font-medium text-foreground">
-                                {t('settings.experimental')}
-                            </div>
-                            <SettingsSwitchRow
-                                id={multiPlateSwitchId}
-                                title={t('settings.multiPlate')}
-                                description={t('settings.multiPlateDescription')}
-                                checked={multiPlateEnabled}
-                                onCheckedChange={setMultiPlate}
-                                ariaLabel={t('settings.multiPlateEnable')}
-                            />
-                            <SettingsSwitchRow
-                                id={wasmSwitchId}
-                                title={t('settings.wasm')}
-                                description={t('settings.wasmDescription')}
-                                checked={wasmEnabled}
-                                onCheckedChange={setWasm}
-                                ariaLabel={t('settings.wasmEnable')}
-                                testId="settings-wasm-switch"
-                            />
-                        </section>
-
-                        <div className="mt-5 flex items-center justify-between border-t border-border pt-4 text-xs text-muted-foreground">
+                        <div
+                            data-section="about"
+                            className="mt-5 flex items-center justify-between border-t border-border pt-4 text-xs text-muted-foreground"
+                        >
                             <span>Kromacut</span>
                             <span className="font-mono">v{appVersion}</span>
                         </div>
-                    </div>
+                    </SettingsDialog>
                 </div>
+            )}
+            {deletingData && (
+                <DeleteDataDialog
+                    saveProject={saveProject}
+                    onClose={() => setDeletingData(false)}
+                />
             )}
         </header>
     );

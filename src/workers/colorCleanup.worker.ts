@@ -4,9 +4,12 @@
  */
 
 import { runColorCleanupJob, type ColorCleanupJobRequest } from '../lib/colorCleanupJob.ts';
+import { loadWasmKernels } from '../lib/wasmKernels.ts';
 
 self.onmessage = (event: MessageEvent<ColorCleanupJobRequest>) => {
-    runColorCleanupJob(event.data, (response, transfer) =>
-        self.postMessage(response, { transfer: transfer ?? [] })
+    void runColorCleanupJob(
+        event.data,
+        (response, transfer) => self.postMessage(response, { transfer: transfer ?? [] }),
+        loadWasmKernels
     );
 };

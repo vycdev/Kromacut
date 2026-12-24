@@ -11,7 +11,7 @@ Comece aqui quando um resultado parecer errado ou um controlo estiver desativado
 
 ## A pintura automática é lenta numa fotografia pequena
 
-Uma fotografia pequena sem quantização pode conter milhares de cores distintas, avaliadas para muitas pilhas candidatas. Reduza as cores em **2D → Definições de quantização → Aplicar** (comece por 16–32), desative as repetições ou escolha **Rápido / Compacto**. A partir de 1024 cores de destino, a correspondência melhorada apresenta orientações e aguarda **Iniciar pintura automática**. Use **Cancelar pintura automática** para parar a pesquisa; reinicie ou altere as definições. A percentagem não estima o tempo restante. Consulte [Pintura automática](auto-paint).
+Uma fotografia pequena sem quantização pode conter milhares de cores distintas, avaliadas para muitas pilhas candidatas. Reduza as cores em **2D → Reduzir cores → Aplicar** (comece por 16–32), desative as repetições ou escolha **Rápido / Compacto**. A partir de 1024 cores de destino, a correspondência melhorada apresenta orientações e aguarda **Iniciar pintura automática**. Use **Cancelar pintura automática** para parar a pesquisa; reinicie ou altere as definições. A percentagem não estima o tempo restante. **Manter sombreado** agrupa as cores semelhantes e começa sem esperar. Consulte [Pintura automática](auto-paint).
 
 ## Uma Imagem Não Abre
 
@@ -31,7 +31,7 @@ As definições só são aplicadas ao clicar em **Gerar modelo 3D**. Altere-as e
 
 ## As instruções de troca estão desativadas
 
-Em Manual, imagens com mais de 64 cores desativam as instruções. Volte a **2D**, use **Definições de quantização** e reduza a 64 ou menos. A pintura plana não tem sequência manual de propósito, porque cada camada pode conter vários filamentos.
+Em Manual, imagens com mais de 64 cores desativam as instruções. Volte a **2D**, use **Reduzir cores** e reduza a 64 ou menos. A pintura plana não tem sequência manual de propósito, porque cada camada pode conter vários filamentos.
 
 ## O modelo é demasiado alto
 
@@ -58,8 +58,9 @@ Causas comuns:
 - HD estimadas em vez de calibradas.
 - O conjunto de filamentos cobre mal as cores.
 - **Altura máxima** comprime demasiado as transições.
-- O otimizador precisa de **Correspondência de cor melhorada**.
-- O motivo importante está no centro ou margens, mas **Prioridade regional** está em **Uniforme**.
+- O otimizador precisa de **Correspondência de cores melhorada**.
+- O motivo importante está no centro ou margens, mas **Prioridade das regiões** está em **Uniforme**.
+- O motivo importante ocupa pouco espaço na imagem. [Marque-o](loading-images#mark-the-important-area) para as suas cores contarem mais.
 
 Calibre os filamentos e abra **Resultados** para obter pistas: a lista **Cores** mostra que cores falham e **Próximo passo** indica o que imprimir ou adicionar.
 
@@ -67,7 +68,7 @@ Verifique separadamente **Modelo de aparência**. Uma pontuação global alta n�
 
 ## Uma opção desligou outra
 
-**Preservar separação de cores** e **Pontilhamento de altura** continuam a ser exclusivos, pois atribuem as cores de origem às alturas imprimíveis de formas diferentes. **Pintura plana** e **Modo multicabeças** desativam-se mutuamente, tal como **Modo multicabeças** e **Pilhas por região**. Desativar **Correspondência de cor melhorada** desativa também **Preservar separação de cores** e **Pontilhamento de altura**. **Malha suavizada** e **Pintura plana** podem ser usadas em conjunto; gere novamente depois de alterar qualquer definição. Consulte [Pintura plana](flat-paint) e [Pintura automática](auto-paint).
+**Pintura plana** e **Modo multicabeças** desativam-se mutuamente, tal como **Modo multicabeças** e **Pilhas por região**. Desativar **Correspondência de cores melhorada** também oculta **Detalhe**; se a reativar antes de recarregar, a sua escolha volta. **Malha suavizada** e **Pintura plana** podem ser usadas em conjunto; gere novamente depois de alterar qualquer definição. Consulte [Pintura plana](flat-paint) e [Pintura automática](auto-paint).
 
 ## A separação de cores não encontra resultado
 
@@ -101,7 +102,7 @@ Em 3MF, reveja atribuições de materiais ou filamentos no laminador. O Kromacut
 
 STL não transporta atribuições de cor. Use **Instruções de impressão** para trocas.
 
-A vista Simuladas mostra misturas estimadas; laminadores mostram normalmente cores físicas. Mude para **Físicas** para conferir atribuições e verifique as bobinas reais. Nenhuma vista prova a cor final impressa.
+A vista **Cores misturadas** mostra misturas estimadas; laminadores mostram normalmente cores físicas. Mude para **Cores dos filamentos** para conferir atribuições e verifique as bobinas reais. Nenhuma vista prova a cor final impressa.
 
 ## O laminador não abre
 
@@ -119,6 +120,6 @@ Use **Anular**. Refazer está disponível se anular demasiado. Anular não recua
 
 ## A aplicação falhou ou foi recarregada
 
-Se o Kromacut mostrar **Algo correu mal**, clique em **Recarregar**. Se uma criação ou exportação indicar **Memória insuficiente**, feche outros separadores, ou redimensione a imagem ou reduza as suas cores, e tente novamente. Abra novamente o Kromacut no mesmo navegador ou na mesma aplicação de ambiente de trabalho. A última imagem de trabalho volta com até 30 passos de Anular e 30 de Refazer. Ajustes não aplicados, seleções de recorte, rascunhos de texto e modelos 3D construídos não voltam, por isso construa o modelo novamente. Nada é restaurado depois de **Remover imagem**, numa janela privada que descarta os dados do site ou depois de apagar os dados da aplicação ou do navegador. Consulte [Anular, transferir e limpar](loading-images#undo-download-and-clear).
+Se o Kromacut mostrar **Algo correu mal**, clique em **Recarregar**. Se uma criação ou exportação indicar **Memória insuficiente**, feche outros separadores, ou redimensione a imagem ou reduza as suas cores, e tente novamente. Abra novamente o Kromacut no mesmo navegador ou na mesma aplicação de ambiente de trabalho. A última imagem de trabalho volta com até 30 passos de Anular e 30 de Refazer, o nome do projeto e os ajustes; um projeto aberto mantém também as suas definições. Seleções de recorte, rascunhos de texto, resultados mantidos para comparar e modelos 3D construídos não voltam, por isso construa o modelo novamente. Nada é restaurado depois de **Remover imagem**, numa janela privada que descarta os dados do site ou depois de apagar os dados da aplicação ou do navegador. Consulte [Anular, transferir e limpar](loading-images#undo-download-and-clear).
 
 Seguinte: [Perguntas frequentes](faq).

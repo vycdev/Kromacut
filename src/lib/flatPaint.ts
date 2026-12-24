@@ -290,7 +290,8 @@ export function faceDownBaseExtraThickness(firstLayerThickness: number, layerHei
     return Math.max(0, Math.ceil(firstLayerThickness / layerHeight - 1e-6) - 1) * layerHeight;
 }
 
-const flatPaintFilamentGroup = (hex: string) => `flat-paint:filament:${hex}`;
+/** Not `flat-paint:filament:`, which region stacks follow with a filament's id. */
+const flatPaintFilamentGroup = (hex: string) => `flat-paint:color:${hex}`;
 const flatPaintFilamentPartName = (hex: string) => `Flat Paint filament (${hex})`;
 
 /**

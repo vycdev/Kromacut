@@ -27,8 +27,8 @@ Un rând de filament descrie o rolă reală, nu o culoare dorită a imaginii.
 
 | Comandă | Ce face | Consecință importantă |
 | -------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Mostră de culoare / Hex | Stabilește culoarea opacă nominală a filamentului | Schimbarea ei dezactivează calibrarea cu pană măsurată pentru vechea culoare. Schimbă și compatibilitatea cu datele de aspect salvate. |
-| Nume | Dă rolei o etichetă lizibilă | Schimbarea etichetei nu îi schimbă optica. Salvează editarea înainte de a urmări probe sau matrice. |
+| Mostră de culoare / Hex | Stabilește culoarea opacă nominală a filamentului ([biblioteca de filamente](auto-paint#filament-library)) | Schimbarea ei dezactivează calibrarea cu pană măsurată pentru vechea culoare. Schimbă și compatibilitatea cu datele de aspect salvate. |
+| Nume | Dă rolei o etichetă lizibilă ([biblioteca de filamente](auto-paint#filament-library)) | Schimbarea etichetei nu îi schimbă optica. |
 | Câmp HD | Introduce distanța de acoperire frontală în mm, de la 0,01 la 2 | HD mai mare cere în general mai multă grosime pentru acoperirea substratului. Confirmarea unei valori manuale șterge calibrarea cu pană. |
 | Cip de stare | Afișează „Estimare” (pictograma cu baghetă magică pe telefoanele cu ecran îngust) sau eticheta de calitate a unei calibrări măsurate. Dă clic pe el pentru meniul HD al rândului | Treci cursorul pentru a inspecta HD pe canale. Eticheta nu garantează că lucrarea finală va corespunde sursei. |
 | Calibrează acest filament… | În meniul cipului de stare, deschide calibrarea cu acest filament deja selectat | Același flux ca **Calibrează**, pornind de la această rolă. |
@@ -36,14 +36,14 @@ Un rând de filament descrie o rolă reală, nu o culoare dorită a imaginii.
 | Convertește din TD… | În meniul cipului de stare, convertește TD convențional pentru retroiluminare/litofanie în HD folosind aproximativ TD × 0,1 | Introdu TD convențional aici, nu în câmpul HD. Valoarea convertită este o estimare și înlocuiește calibrarea cu pană. |
 | Adaugă filament / Elimină filamentul | Adaugă sau elimină o rolă din setul de lucru | Culorile fizice disponibile și compatibilitatea datelor se pot schimba. |
 
-Folosește bara de profiluri de sub **Filamente** pentru a păstra un set denumit, nemodificat, înainte de a înregistra date de aspect:
+Folosește meniul de profiluri, **Salvează** și meniul **⋯** de sub **Filamente** pentru a păstra un set denumit, nemodificat, înainte de a înregistra date de aspect:
 
 - **Lista de profiluri:** încarcă un set salvat în filamentele de lucru. Încărcarea altui set înlocuiește lista curentă, deci salvează mai întâi editările pe care vrei să le păstrezi.
-- **Salvează profilul selectat:** suprascrie lista sa de filamente cu valorile de lucru. Înregistrările existente ale probelor și matricelor sunt păstrate, dar cele incompatibile nu se mai aplică setului schimbat.
+- **Salvează:** suprascrie lista sa de filamente cu valorile de lucru. Înregistrările existente ale probelor și matricelor sunt păstrate, dar cele incompatibile nu se mai aplică setului schimbat.
 - **Salvează ca profil nou:** creează un set separat de filamente, cu nume. Copiază rândurile și măsurătorile lor cu pană, nu istoricul probelor și matricelor din vechiul profil.
 - **Redenumește:** schimbă eticheta profilului fără a-i schimba măsurătorile.
 - **Importă:** încarcă fișiere de filamente. **Exportă** face o copie de siguranță a unui profil denumit fără modificări nesalvate, inclusiv evaluările probelor și măsurătorile matricelor, ca `.kfil`. Desktop deschide Salvează ca; exportul web urmează comportamentul de descărcare al browserului.
-- **Șterge profilul selectat:** elimină profilul salvat și datele sale. Exportă întâi o copie de siguranță dacă ai putea avea nevoie de el din nou.
+- **Șterge profilul:** elimină profilul salvat și datele sale. Exportă întâi o copie de siguranță dacă ai putea avea nevoie de el din nou.
 
 Indicatorul **modificări nesalvate** înseamnă că setul de lucru diferă de profilul selectat. Salvează-l sau suprascrie-l înainte de crearea unei matrice ori înregistrarea rezultatelor probelor. Exportarea cu modificări nesalvate creează un profil de „editări nesalvate” fără vechiul istoric de aspect; nu este o copie completă a acelui istoric. Consultă [formatele de profil și gestionarea importului](settings-and-controls#filament-profile-files).
 
@@ -213,7 +213,7 @@ Selectează placa imprimată din lista matricelor salvate, apoi **Alege fotograf
 | Afișează grila șablonului | Arată limitele proiectate ale celulelor pentru a le compara cu imprimarea. Este o suprapunere de verificare, nu o corecție de culoare. |
 | Detectează din nou | Reestimează alinierea din fotografia curentă. |
 | Resetează | Restabilește estimarea inițială pentru fotografia curentă, anulând ajustările manuale ale reperelor. Nu șterge calibrarea salvată. |
-| Am verificat fiecare linie de grilă și centru de marcaj | Obligatoriu după ajustare manuală sau detecție cu încredere redusă. Confirmă doar după verificarea întregii grile și a tuturor celor patru centre. |
+| Am verificat fiecare linie de grilă și centru de marcaj | Obligatoriu după ajustare manuală, detecție cu încredere redusă sau dacă placa pare rotită ori tăiată în fotografie. Confirmă doar după verificarea întregii grile și a tuturor celor patru centre. |
 
 Nu plasa reperele pe ultimele celule de rețetă sau în colțurile fizice exterioare. Conturul albastru al plăcii trebuie să se extindă cu jumătate de celulă dincolo de fiecare centru de marcaj. Verifică **Previzualizarea cu perspectivă corectată**: celulele trebuie să pară pătrate și să corespundă aranjamentului imprimat. Aplicația eșantionează centre retrase de la margine pentru a evita limitele celulelor, dar o grilă deplasată atribuie în continuare culori greșite rețetelor.
 

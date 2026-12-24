@@ -3,6 +3,7 @@ import { mkdir, open as openFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NOTIFICATIONS_URL } from '../../src/lib/notifications';
+import { chooseDetail } from './helpers/model3d';
 
 type ImageCase = {
     name: string;
@@ -268,7 +269,7 @@ async function runFlow(
         memory,
         'configure-autopaint-3d',
         async () => {
-            await page.getByRole('button', { name: '3D', exact: true }).click();
+            await page.getByRole('button', { name: '3D model', exact: true }).click();
             await setNumberInput(page.getByTestId('print-pixel-size'), '0.1');
             await setNumberInput(page.getByTestId('print-layer-height'), '0.08');
             await setNumberInput(page.getByTestId('print-first-layer-height'), '0.16');
@@ -290,7 +291,7 @@ async function runFlow(
             await page
                 .getByRole('option', { name: 'Up to 2 extra appearances', exact: true })
                 .click();
-            await setSwitch(page, 'autopaint-height-dithering', true);
+            await chooseDetail(page, 'Dithering');
 
             await waitForAutoPaintIdle(page, profile.colorCount >= 8 ? 3 * 60 * 1000 : 90 * 1000);
 

@@ -39,16 +39,17 @@ Săgețile de resetare ale câmpurilor readuc intensitatea la 4 sau trecerile la
 
 ## Aplică și inspectează
 
-1. Folosește întâi **Aplică** pentru toate ajustările active. Eliminarea ditheringului citește vederea ajustată, iar integrarea lor prealabilă evită să lași ajustări live active peste rezultatul curățat.
-2. Începe cu o trecere. Intensitatea implicită este 4; încearcă valori mai mici dacă detaliile fine sunt importante.
-3. Apasă **Aplică**, apoi inspectează contururile, literele și marginile transparente la zoom mare.
-4. Anulează înainte de a compara altă setare pe aceeași imagine inițială.
+Eliminarea ditheringului citește imaginea ajustată, apoi aplică definitiv ajustările live și le resetează glisoarele, așa cum face **Aplică** din Ajustări.
+
+1. Începe cu o trecere. Intensitatea implicită este 4; încearcă valori mai mici dacă detaliile fine sunt importante. Cele două miniaturi de sub glisoare arată o bucată mărită din imagine, înainte și după, și urmează glisoarele.
+2. Apasă **Aplică**, apoi inspectează contururile, literele și marginile transparente la zoom mare.
+3. Anulează înainte de a compara altă setare pe aceeași imagine inițială. Anularea nu readuce glisoarele, așa că, dacă le folosești, apasă mai întâi **Aplică** din Ajustări.
 
 Apăsările repetate pe Aplică continuă curățarea imaginii deja curățate. Nu sunt comparații independente cu originalul.
 
 ## Curățarea culorilor
 
-Cardul **Culorile imaginii** are sub mostre un rând **Curăță culorile**. Ambele acțiuni lucrează pe imaginea redusă actuală, așa că folosește-le după **Setări de cuantizare** → **Aplică**. Au nevoie de cel mult 256 de culori și fiecare este un singur pas de **Anulează acțiunea**. Spre deosebire de eliminarea ditheringului, rulează după cuantizare.
+Cardul **Culorile imaginii** are sub mostre un rând **Curăță culorile**. Ambele acțiuni lucrează pe imaginea redusă actuală, așa că folosește-le după **Redu culorile** → **Aplică**. Au nevoie de cel mult 256 de culori și fiecare este un singur pas de **Anulează acțiunea**. Spre deosebire de eliminarea ditheringului, rulează după cuantizare.
 
 - **Curăță marginile** atribuie tonurile de estompare și anti-aliasing zonei sau liniei din care fac parte, astfel încât un contur devine un ton continuu în loc de o trecere prin culori intermediare. Folosește doar culori care există deja în imagine, iar aceeași imagine dă mereu același rezultat. Nota de sub butoane arată câte culori rămân, împărțite în culori de zonă și culori de linie.
 - **Unește culorile mici…** deschide un ajutor care unește fiecare culoare ce acoperă mai puțin decât procentul ales din imagine (implicit **0,5%**) cu cea mai apropiată culoare rămasă. Înainte de unire, arată câte culori vor rămâne, iar butonul de unire câte se unesc. ⓘ de lângă „Păstrează liniile subțiri” arată de ce rămâne o culoare mică: nu există nimic asemănător, este o linie subțire sau a preluat culori mai mici și a depășit pragul. Escape închide ajutorul. Procentul ia în calcul doar pixelii opaci; zonele transparente nu contează.
@@ -59,7 +60,7 @@ Verifică apoi contururile la zoom mare. Curăță marginile mută fiecare pixel
 
 ## Previzualizare după diametrul duzei
 
-Cardul **Previzualizare după diametrul duzei** din 2D are butonul **Compară lățimile de linie**. Arată două previzualizări ale imaginii la dimensiunea de imprimare, alăturate, pornind de la o lățime de linie de **0,42 mm** și de **0,21 mm**. Dimensiunea de pornire este lățimea vizibilă a imaginii înmulțită cu **Dimensiunea pixelului** din [Setări de imprimare 3D](3d-mode). Previzualizarea nu modifică niciodată imaginea, istoricul de anulare sau setările de imprimare; doar **Unește zonele înguste** (mai jos) modifică imaginea.
+În 2D, deschide **Previzualizare după diametrul duzei** în cardul **Instrumente**. Arată două previzualizări ale imaginii la dimensiunea de imprimare, alăturate, pornind de la o lățime de linie de **0,42 mm** și de **0,21 mm**. Dimensiunea de pornire este lățimea vizibilă a imaginii înmulțită cu **Dimensiunea pixelului** din [Setări de imprimare 3D](3d-mode). Previzualizarea nu modifică niciodată imaginea, istoricul de anulare sau setările de imprimare; doar **Unește zonele înguste** (mai jos) modifică imaginea. Dacă [profilul de imprimare](3d-mode#print-profiles) ales setează o lățime a liniei, prima previzualizare începe cu ea.
 
 Este o **estimare geometrică**, nu un traseu generat de slicer. Ține cont doar de zonele de culoare ale imaginii, de dimensiunea de imprimare și de lățimea liniei. Extrudarea, pereții, umplerea și amestecul culorilor nu sunt modelate, așa că verifică rezultatul în slicer.
 

@@ -11,7 +11,7 @@ Parti da qui se un risultato è errato o un controllo disattivato.
 
 ## La pittura automatica è lenta con una piccola foto
 
-Una piccola foto non quantizzata può contenere migliaia di colori distinti, valutati per molte pile candidate. Riduci i colori in **2D → Impostazioni di quantizzazione → Applica** (inizia con 16–32), disattiva le ripetizioni o scegli **Veloce / Compatto**. Da 1.024 colori di destinazione, la corrispondenza avanzata mostra indicazioni e attende **Avvia pittura automatica**. Usa **Annulla pittura automatica** per interrompere la ricerca; riavvia o modifica le impostazioni. La percentuale non indica il tempo restante. Vedi [Pittura automatica](auto-paint).
+Una piccola foto non quantizzata può contenere migliaia di colori distinti, valutati per molte pile candidate. Riduci i colori in **2D → Riduci i colori → Applica** (inizia con 16–32), disattiva le ripetizioni o scegli **Veloce / Compatto**. Da 1.024 colori di destinazione, la corrispondenza avanzata mostra indicazioni e attende **Avvia pittura automatica**. Usa **Annulla pittura automatica** per interrompere la ricerca; riavvia o modifica le impostazioni. La percentuale non indica il tempo restante. **Mantieni sfumature** raggruppa i colori simili e parte senza attendere. Vedi [Pittura automatica](auto-paint).
 
 ## Un’Immagine Non Si Apre
 
@@ -25,13 +25,13 @@ Ridimensiona il file in un editor di immagini prima di importarlo di nuovo. L’
 
 L’indirizzo può contenere un errore o riferirsi a pagina rimossa. Usa **Apri Kromacut**, **Vai alla pagina iniziale** o **Esplora documentazione** per raggiungere strumento, home o guida corrente. Un indirizzo sconosciuto non viene sostituito automaticamente con un’altra guida.
 
-## Genera modello 3D non aggiorna la vista
+## Crea modello 3D non aggiorna la vista
 
-Le impostazioni vengono applicate solo facendo clic su **Genera modello 3D**. Modificale e genera di nuovo.
+Le impostazioni vengono applicate solo facendo clic su **Crea modello 3D**. Modificale e genera di nuovo.
 
 ## Istruzioni cambi disattivate
 
-In Manuale, oltre 64 colori disattivano le istruzioni. Torna a **2D**, usa **Impostazioni di quantizzazione** e riduci a 64 o meno. La pittura piatta non ha cambi manuali perché uno strato può contenere diversi filamenti.
+In Manuale, oltre 64 colori disattivano le istruzioni. Torna a **2D**, usa **Riduci i colori** e riduci a 64 o meno. La pittura piatta non ha cambi manuali perché uno strato può contenere diversi filamenti.
 
 ## Il modello è troppo alto
 
@@ -41,7 +41,7 @@ Prova nell’ordine:
 2. In Manuale verifica i colori. Molti colori creano molti spessori sovrapposti e quindi altezza.
 3. Riduci in **2D** se non serve ogni colore come strato distinto.
 4. In Manuale riduci uno o più spessori.
-5. Conferma che **Altezza strato** e **Primo strato** coincidano con lo slicer.
+5. Conferma che **Altezza dello strato** e **Primo strato** coincidano con lo slicer.
 
 ## Il modello è troppo grande in X o Y
 
@@ -49,7 +49,7 @@ Riduci **Dimensione pixel**. Ritaglia prima bordi o sfondo inutilizzati.
 
 ## L’immagine ha puntini o isole minuscole
 
-Usa **Rimuovi dithering** dopo la riduzione. Se restano troppi pixel isolati, prova meno colori o un altro algoritmo.
+Usa **Rimozione dithering** dopo la riduzione. Se restano troppi pixel isolati, prova meno colori o un altro algoritmo.
 
 ## La pittura automatica sembra imprecisa
 
@@ -59,7 +59,8 @@ Cause comuni:
 - Filamenti che non coprono bene i colori.
 - **Altezza massima** comprime troppo.
 - Serve **Corrispondenza colori avanzata**.
-- Il soggetto importante è al centro o ai bordi, ma **Priorità regione** è **Uniforme**.
+- Il soggetto importante è al centro o ai bordi, ma **Priorità delle regioni** è **Uniforme**.
+- Il soggetto importante occupa poco spazio nell’immagine. [Segnalo](loading-images#mark-the-important-area) perché i suoi colori contino di più.
 
 Calibra e apri **Risultati** per trovare indizi: l’elenco **Colori** mostra quali colori non corrispondono e **Passo successivo** indica cosa stampare o aggiungere.
 
@@ -67,7 +68,7 @@ Verifica separatamente **Modello di aspetto**. Un punteggio alto non garantisce 
 
 ## Un interruttore ne ha spento un altro
 
-**Mantieni separazione dei colori** e **Dithering dell’altezza** restano esclusivi perché assegnano i colori sorgente alle altezze stampabili in modi diversi. **Pittura piatta** e **Modalità multi-testa** si disattivano a vicenda, come **Modalità multi-testa** e **Pile per regione**. Disattivare **Corrispondenza colori avanzata** disattiva anche **Mantieni separazione dei colori** e **Dithering dell’altezza**. **Mesh levigata** e **Pittura piatta** possono essere usati insieme; ricrea il modello dopo ogni modifica. Vedi [Pittura piatta](flat-paint) e [Pittura automatica](auto-paint).
+**Pittura piatta** e **Modalità multi-testa** si disattivano a vicenda, come **Modalità multi-testa** e **Pile per regione**. Disattivare **Corrispondenza colori avanzata** nasconde anche **Dettaglio**; riattivandola prima di ricaricare ritrovi la tua scelta. **Mesh levigata** e **Pittura piatta** possono essere usati insieme; ricrea il modello dopo ogni modifica. Vedi [Pittura piatta](flat-paint) e [Pittura automatica](auto-paint).
 
 ## La separazione colori non trova risultati
 
@@ -101,7 +102,7 @@ Con 3MF verifica materiali o filamenti nello slicer. Kromacut conserva le inform
 
 STL non contiene assegnazioni cromatiche. Usa le **Istruzioni di stampa** per i cambi.
 
-La vista Simulati mostra miscele stimate; gli slicer mostrano normalmente colori fisici. Passa a **Fisici** per confrontare e verifica bobine reali. Nessuna vista prova il colore finale.
+La vista **Colori fusi** mostra miscele stimate; gli slicer mostrano normalmente colori fisici. Passa a **Colori dei filamenti** per confrontare e verifica bobine reali. Nessuna vista prova il colore finale.
 
 ## Lo slicer non si apre
 
@@ -119,6 +120,6 @@ Usa **Annulla**. Ripeti è disponibile se annulli troppo. Annulla non torna oltr
 
 ## L’app si è chiusa per errore o è stata ricaricata
 
-Se Kromacut mostra **Si è verificato un problema**, fai clic su **Ricarica**. Se una creazione o un'esportazione indica **Memoria insufficiente**, chiudi altre schede, oppure ridimensiona l'immagine o riducine i colori, poi riprova. Riapri Kromacut nello stesso browser o nella stessa app desktop. L’ultima immagine di lavoro torna con fino a 30 passi di Annulla e 30 di Ripeti. Le regolazioni non applicate, le selezioni di ritaglio, le bozze di testo e i modelli 3D costruiti non tornano: ricostruisci il modello. Non viene ripristinato nulla dopo **Rimuovi immagine**, in una finestra privata che scarta i dati del sito o dopo aver cancellato i dati dell’app o del browser. Vedi [Annullare, scaricare e svuotare](loading-images#undo-download-and-clear).
+Se Kromacut mostra **Si è verificato un problema**, fai clic su **Ricarica**. Se una creazione o un'esportazione indica **Memoria insufficiente**, chiudi altre schede, oppure ridimensiona l'immagine o riducine i colori, poi riprova. Riapri Kromacut nello stesso browser o nella stessa app desktop. L’ultima immagine di lavoro torna con fino a 30 passi di Annulla e 30 di Ripeti, il nome del progetto e le regolazioni; un progetto aperto mantiene anche le sue impostazioni. Le selezioni di ritaglio, le bozze di testo, i risultati conservati per il confronto e i modelli 3D costruiti non tornano: ricostruisci il modello. Non viene ripristinato nulla dopo **Rimuovi immagine**, in una finestra privata che scarta i dati del sito o dopo aver cancellato i dati dell’app o del browser. Vedi [Annullare, scaricare e svuotare](loading-images#undo-download-and-clear).
 
 Successivo: [Domande frequenti](faq).

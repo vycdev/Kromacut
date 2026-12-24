@@ -71,6 +71,6 @@ Les **Instructions d’impression** remplacent la liste des changements manuels 
 
 Une face plane n’est pas nécessairement plus simple à imprimer. Remplir l’emprise à chaque couche ajoute de la matière et une géométrie plus lourde que le relief. Des couches fines, des empilements hauts et le **Tramage de hauteur** peuvent produire de nombreuses petites zones, davantage de déplacements et ralentir la génération, l’export ou la découpe.
 
-Kromacut avertit avant de générer les gros projets de peinture à plat. **Générer quand même** accepte cette charge de travail ; cela ne certifie pas que l’imprimante convient. Testez une petite pièce si le matériau ou la finition n’est pas validé. La peinture à plat conserve l’agencement optique voulu des colonnes, mais dépend toujours de matériaux étalonnés et d’un procédé d’impression correspondant.
+Kromacut avertit avant de générer les gros projets de peinture à plat. **Créer quand même** accepte cette charge de travail ; cela ne certifie pas que l’imprimante convient. Testez une petite pièce si le matériau ou la finition n’est pas validé. La peinture à plat conserve l’agencement optique voulu des colonnes, mais dépend toujours de matériaux étalonnés et d’un procédé d’impression correspondant.
 
 Suite : [Génération et export](generating-exporting-output).

@@ -210,7 +210,11 @@ for (const { code: language } of SUPPORTED_LANGUAGES) {
     }
     for (const kind of ['privacy', 'terms']) {
         const notice = readJson(path.join(dir, `${kind}.json`));
-        let html = localizeShell(generateLegalPage(template, kind, notice), language, catalog);
+        let html = localizeShell(
+            generateLegalPage(template, kind, notice, catalog),
+            language,
+            catalog
+        );
         html = html.replace(
             `Updated ${escapeHtml(notice.updated)}`,
             escapeHtml(interpolate(catalog.legal.updated, { date: notice.updated }))
@@ -252,7 +256,7 @@ for (const { code: language } of SUPPORTED_LANGUAGES) {
     write(
         `${language}/404.html`,
         localeHead(
-            localizeShell(generateNotFoundPage(template), language, catalog),
+            localizeShell(generateNotFoundPage(template, catalog), language, catalog),
             language,
             '/404.html',
             catalog.seo.notFoundTitle,
@@ -369,7 +373,6 @@ for (const { code } of SUPPORTED_LANGUAGES) {
         if (route === '/awards') {
             for (const text of [
                 catalog.awards.title,
-                catalog.awards.intro,
                 catalog.landing.snapmakerInnovationFundWinner,
                 catalog.landing.aboutTheSnapmakerInnovationFund,
             ]) {

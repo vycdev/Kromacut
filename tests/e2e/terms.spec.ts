@@ -7,6 +7,7 @@ import {
     expectNoContactEmailInDist,
     expectTocLinksMatchHeadings,
     scrollToLandingFooterAndCheckLinks,
+    openLegalContents,
 } from './helpers/legalNotice';
 import { requirePlaywrightConfig } from './helpers/playwrightConfig';
 
@@ -113,11 +114,11 @@ test.describe('public terms and conditions @terms', () => {
             await expect(page.getByTestId('terms-page').getByRole('link', { name: 'Open Kromacut', exact: true }))
                 .toHaveAttribute('href', '/app');
             await page.getByTestId('terms-page').locator('footer')
-                .getByRole('link', { name: 'Privacy & local data', exact: true }).click();
+                .getByRole('link', { name: 'Privacy', exact: true }).click();
             await expect(page).toHaveURL(/\/privacy$/);
             await expect(page.getByTestId('privacy-page')).toBeVisible();
             await page.getByTestId('privacy-page').locator('footer')
-                .getByRole('link', { name: 'Terms & conditions', exact: true }).click();
+                .getByRole('link', { name: 'Terms', exact: true }).click();
             await expect(page).toHaveURL(/\/terms$/);
             await expectTermsPage(page);
         } finally {
@@ -150,7 +151,7 @@ test.describe('public terms and conditions @terms', () => {
                 await expect(page.getByTestId('privacy-page')).toBeVisible();
                 await expect(page).toHaveTitle('Privacy & local data | Kromacut');
                 await page.getByTestId('privacy-page').locator('footer')
-                    .getByRole('link', { name: 'Terms & conditions', exact: true }).click();
+                    .getByRole('link', { name: 'Terms', exact: true }).click();
                 await expectTermsPage(page);
                 continue;
             } else {
@@ -183,6 +184,7 @@ test.describe('public terms and conditions @terms', () => {
                 expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
                 expect(await page.getByTestId('terms-page').evaluate(element => element.scrollWidth)).toBeLessThanOrEqual(width);
                 await page.screenshot({ path: testInfo.outputPath(`terms-${width}-${theme}.png`) });
+                await openLegalContents(page);
                 await page.getByRole('navigation', { name: 'On this page' })
                     .getByRole('link', { name: notice.contactTitle, exact: true }).click();
                 await expect(page.locator('#terms-contact-heading')).toBeInViewport();

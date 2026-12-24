@@ -3,8 +3,10 @@
 
 pub mod color_passes;
 pub mod dedither;
+pub mod edge_clean;
 pub mod kmeans;
 pub mod median_cut;
+pub mod zip_entry;
 
 use wasm_bindgen::prelude::*;
 
@@ -305,5 +307,195 @@ impl MedianCut {
     #[wasm_bindgen(getter)]
     pub fn progress(&self) -> f64 {
         self.0.progress()
+    }
+}
+
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_namespace = Math, js_name = hypot)]
+    fn hypot2(x: f64, y: f64) -> f64;
+    #[wasm_bindgen(js_namespace = Math, js_name = hypot)]
+    fn hypot3(x: f64, y: f64, z: f64) -> f64;
+}
+
+/// The Clean edges analysis of a reduced image: JavaScript writes up to `maxPixels` RGBA pixels at
+/// `chunkPtr()`, calls `add(pixels)`, and repeats for the rest of the image. It then passes the
+/// tables it makes from `palette()` to `analyze` and calls `step()` until it returns true. The
+/// results are the getters and, at `indicesPtr()`, a palette index per pixel.
+#[wasm_bindgen]
+pub struct EdgeClean {
+    run: edge_clean::EdgeCleanRun,
+    chunk: Chunk,
+}
+
+#[wasm_bindgen]
+impl EdgeClean {
+    #[wasm_bindgen(constructor)]
+    pub fn new(width: u32, height: u32, max_pixels: u32) -> EdgeClean {
+        let hypot = edge_clean::Hypot {
+            two: hypot2,
+            three: hypot3,
+        };
+        EdgeClean {
+            run: edge_clean::EdgeCleanRun::new(width as usize, height as usize, hypot),
+            chunk: Chunk::new(max_pixels),
+        }
+    }
+
+    /// Byte offset of the chunk in WebAssembly memory. Valid until memory grows.
+    #[wasm_bindgen(js_name = chunkPtr)]
+    pub fn chunk_ptr(&mut self) -> *mut u8 {
+        self.chunk.0.as_mut_ptr()
+    }
+
+    /// Indexes the first `pixels` pixels of the chunk; false, leaving the run unusable, once the
+    /// image has more than `MAX_COLORS` fully opaque colors.
+    pub fn add(&mut self, pixels: u32) -> bool {
+        self.run.add(self.chunk.pixels(pixels))
+    }
+
+    /// The fully opaque colors, packed RGB, in order of first appearance.
+    pub fn palette(&self) -> Vec<u32> {
+        self.run.palette.clone()
+    }
+
+    /// The pixel count of each color in `palette()`.
+    pub fn counts(&self) -> Vec<u32> {
+        self.run.counts.clone()
+    }
+
+    /// Starts the analysis: each color's Lab triplet, the ΔE between every two colors, and the
+    /// color each one folds into. Without `resolve`, only `lineCounts()` is worked out.
+    pub fn analyze(&mut self, lab: &[f64], delta_e: &[f64], folded_into: &[u16], resolve: bool) {
+        self.run.analyze(lab, delta_e, folded_into, resolve);
+    }
+
+    /// Processes up to `max_rows` rows of the current pass; returns true once the run is done.
+    pub fn step(&mut self, max_rows: u32) -> bool {
+        self.run.step(max_rows)
+    }
+
+    /// How far the analysis is, from 0 to 1.
+    #[wasm_bindgen(getter)]
+    pub fn progress(&self) -> f64 {
+        self.run.progress()
+    }
+
+    /// Byte offset of a 16-bit palette index per pixel, 0xffff where the pixel is not fully
+    /// opaque. A resolved run leaves the new index of each changed pixel, and 0xffff elsewhere.
+    #[wasm_bindgen(js_name = indicesPtr)]
+    pub fn indices_ptr(&mut self) -> *mut u16 {
+        self.run.indices.as_mut_ptr()
+    }
+
+    /// Pixels resolved as part of a line, per folded color.
+    #[wasm_bindgen(js_name = lineCounts)]
+    pub fn line_counts(&self) -> Vec<u32> {
+        self.run.line_counts().to_vec()
+    }
+
+    #[wasm_bindgen(getter, js_name = regionColors)]
+    pub fn region_colors(&self) -> u32 {
+        self.run.region_colors()
+    }
+
+    #[wasm_bindgen(getter, js_name = lineColors)]
+    pub fn line_colors(&self) -> u32 {
+        self.run.line_colors()
+    }
+
+    #[wasm_bindgen(getter, js_name = changedPixels)]
+    pub fn changed_pixels(&self) -> u32 {
+        self.run.changed_pixels
+    }
+
+    /// Fully opaque colors left once the run is resolved.
+    #[wasm_bindgen(getter, js_name = colorsAfter)]
+    pub fn colors_after(&self) -> u32 {
+        self.run.used.iter().filter(|&&used| used).count() as u32
+    }
+}
+
+/// One compressed ZIP entry of a 3MF export: JavaScript writes text bytes, vertex coordinates or
+/// triangle indices at `inputPtr()` (in `memory.buffer`) and calls the matching method, which
+/// returns how many compressed bytes are at `outputPtr()`. After each call, `crc` and `written`
+/// describe the entry's text, and the output so far ends on a byte boundary.
+#[wasm_bindgen]
+pub struct ZipEntry {
+    entry: zip_entry::ZipEntry,
+    /// Of 64-bit values, so every kind of input is aligned.
+    input: Vec<f64>,
+}
+
+#[wasm_bindgen]
+impl ZipEntry {
+    /// Takes up to `max_bytes` of input per call.
+    #[wasm_bindgen(constructor)]
+    pub fn new(max_bytes: u32) -> ZipEntry {
+        ZipEntry {
+            entry: zip_entry::ZipEntry::new(),
+            input: vec![0.0; max_bytes.div_ceil(8) as usize],
+        }
+    }
+
+    /// Byte offset of the input in WebAssembly memory. Valid until memory grows.
+    #[wasm_bindgen(js_name = inputPtr)]
+    pub fn input_ptr(&mut self) -> *mut f64 {
+        self.input.as_mut_ptr()
+    }
+
+    /// Byte offset of the last call's compressed bytes. Valid until the next call.
+    #[wasm_bindgen(js_name = outputPtr)]
+    pub fn output_ptr(&self) -> *const u8 {
+        self.entry.output.as_ptr()
+    }
+
+    /// The CRC-32 of the entry's text so far.
+    #[wasm_bindgen(getter)]
+    pub fn crc(&self) -> u32 {
+        self.entry.crc
+    }
+
+    /// The bytes of text the last call wrote.
+    #[wasm_bindgen(getter)]
+    pub fn written(&self) -> u32 {
+        self.entry.written as u32
+    }
+
+    /// Compresses the first `length` input bytes.
+    pub fn write(&mut self, length: u32) -> u32 {
+        // SAFETY: the slice covers exactly the Vec's initialized f64 values, which are valid to read
+        // as bytes. A `length` past it panics below.
+        let bytes = unsafe {
+            std::slice::from_raw_parts(self.input.as_ptr().cast::<u8>(), self.input.len() * 8)
+        };
+        self.entry.write(&bytes[..length as usize]);
+        self.entry.output.len() as u32
+    }
+
+    /// Writes a vertex row per three 64-bit coordinates; -1, with nothing written, if JavaScript
+    /// must write them.
+    pub fn vertices(&mut self, count: u32) -> i32 {
+        if self.entry.vertices(&self.input[..count as usize * 3]) {
+            self.entry.output.len() as i32
+        } else {
+            -1
+        }
+    }
+
+    /// Writes a triangle row per three 32-bit indices.
+    pub fn triangles(&mut self, count: u32) -> u32 {
+        // SAFETY: as in `write`, with half the size and a weaker alignment than f64.
+        let indices = unsafe {
+            std::slice::from_raw_parts(self.input.as_ptr().cast::<u32>(), self.input.len() * 2)
+        };
+        self.entry.triangles(&indices[..count as usize * 3]);
+        self.entry.output.len() as u32
+    }
+
+    /// Ends the entry.
+    pub fn finish(&mut self) -> u32 {
+        self.entry.finish();
+        self.entry.output.len() as u32
     }
 }

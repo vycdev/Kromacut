@@ -15,11 +15,11 @@ Use Kromacut when you want a HueForge-style print, a color lithophane-style reli
 
 Most projects follow the same path:
 
-1. [Load or import an image](loading-images).
-2. [Reduce colors](reducing-colors) until the preview has a printable palette.
-3. [Dedither or clean up](dedithering-cleanup) isolated pixels if the image looks noisy.
-4. Switch to [3D mode](3d-mode) and choose Manual or Auto-paint.
-5. [Build and export](generating-exporting-output) an STL or 3MF file and follow the print instructions.
+1. ![Photo of Mount Fuji above a lake](workflow-load.webp) [Load an image](loading-images)
+2. ![The photo reduced to eight flat colors](workflow-reduce.webp) [Reduce colors](reducing-colors)
+3. ![Trees with stray pixels on the left and smooth areas on the right](workflow-clean.webp) [Clean up](dedithering-cleanup)
+4. ![The 3D model built up to layer 9 of 14 on the print bed](workflow-preview.webp) [Preview in 3D](3d-mode)
+5. ![Finished Mount Fuji print in black, grays and white](workflow-export.webp) [Export](generating-exporting-output)
 
 ## Two ways to paint
 
@@ -57,9 +57,8 @@ Start with the task you want to do. Each guide explains the controls, their inte
 
 The workspace has three main areas:
 
-- The header has the Kromacut logo and a **Settings** button. Settings holds the theme, language, docs and community links, the slicer choice, and experimental options. See [Header controls](settings-and-controls#header-controls).
-- The left panel contains the current mode controls.
-    - The **Project** section at the top saves and opens `.kproj` projects in both modes.
+- The header has the Kromacut logo, the project's name with its menu, and the **Guides** and **Settings** buttons. Settings holds the theme, language, community links, the slicer choice, and experimental options. See [Header controls](settings-and-controls#header-controls).
+- The left panel contains the current mode controls. The icons at its top jump to each card.
     - In **2D**, it shows adjustments, resize, dedither, quantization with custom palettes, image colors, color thresholds, and the nozzle size preview.
     - In **3D**, it shows print settings, Manual controls, Auto-paint controls, and print instructions.
 - The main preview shows the 2D image canvas or the 3D model.

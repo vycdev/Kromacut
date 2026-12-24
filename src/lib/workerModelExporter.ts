@@ -1,0 +1,83 @@
+/** Downloads of a model that the mesh worker built. */
+import type * as THREE from 'three';
+import type { ModelMeshPart } from '../types/modelMesh';
+import { getWasmEnabled } from './experimentalFeatures';
+import { exportObjectTo3MFBlob } from './export3mf';
+import { exportObjectToStlBlob } from './exportStl';
+import {
+    MeshWorkerUnavailableError,
+    type MeshBuildClient,
+    type MeshWorkerBuild,
+} from './meshBuildClient';
+import type { ModelExporter } from './modelExport';
+import type { RgbaRowSource } from './png';
+
+/**
+ * The build's image for the 3MF export, which stores it as a lossless PNG and
+ * makes its thumbnails from it. This is the processed 2D canvas the user sees
+ * (after edits and quantization), not the `printableFeaturePixels` Auto-paint
+ * may build the geometry from. Canvases keep premultiplied alpha, so fully
+ * transparent pixels read back as transparent black and partly transparent
+ * ones may have rounded colors. The canvas is an immutable snapshot, so every
+ * read returns the pixels the model was built from. Rows are read a band at a
+ * time, so the export never copies the whole canvas at once.
+ */
+export function canvasSourceImage(canvas: HTMLCanvasElement): RgbaRowSource {
+    const { width, height } = canvas;
+    return {
+        width,
+        height,
+        readRows(y, rows) {
+            const context = canvas.getContext('2d', { willReadFrequently: true });
+            if (!context) throw new Error('Unable to read the model image');
+            return context.getImageData(0, y, width, rows).data;
+        },
+    };
+}
+
+/**
+ * Exports a model the mesh worker built, in the worker. If the worker is gone, a model with
+ * preview parts only is written on the page from its meshes instead.
+ */
+export function workerModelExporter(
+    client: MeshBuildClient,
+    build: MeshWorkerBuild,
+    parts: ModelMeshPart[],
+    modelGroup: THREE.Object3D,
+    canvas: HTMLCanvasElement
+): ModelExporter {
+    const onPage = async (inWorker: () => Promise<Blob>, local: () => Promise<Blob>) => {
+        try {
+            return await inWorker();
+        } catch (error) {
+            if (!(error instanceof MeshWorkerUnavailableError) || build.exportsSolids) throw error;
+            console.warn('[ThreeDView] mesh worker export failed; exporting on the page', error);
+            return local();
+        }
+    };
+    return {
+        stl: (onProgress) =>
+            onPage(
+                () => client.export({ buildId: build.buildId, format: 'stl', parts, onProgress }),
+                () => exportObjectToStlBlob(modelGroup, onProgress)
+            ),
+        threeMf: (options = {}) =>
+            onPage(
+                () =>
+                    client.export({
+                        buildId: build.buildId,
+                        format: '3mf',
+                        // Slab layouts write the merged solids the worker keeps.
+                        parts: build.exportsSolids ? [] : parts,
+                        options,
+                        onProgress: options.onProgress,
+                        onZipProgress: options.onZipProgress,
+                        wasm: getWasmEnabled(),
+                        sourceImage:
+                            options.sourceImage === null ? null : canvasSourceImage(canvas),
+                    }),
+                () => exportObjectTo3MFBlob(modelGroup, options)
+            ),
+        release: () => client.release(build.buildId),
+    };
+}

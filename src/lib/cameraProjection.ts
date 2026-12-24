@@ -34,9 +34,31 @@ export function matchOrthographicToPerspective(
     ortho.near = perspective.near;
     ortho.far = perspective.far;
     ortho.zoom = 1;
+    // OrbitControls turns both cameras around the same axis.
+    ortho.up.copy(perspective.up);
     ortho.position.copy(perspective.position);
     ortho.quaternion.copy(perspective.quaternion);
     ortho.updateProjectionMatrix();
+}
+
+/**
+ * Runs `render` with an orthographic camera that also shows what is beside or behind it, such as
+ * the front of a print bed much larger than the print. Zooming out never moves that camera back.
+ */
+export function withWholeDepth(camera: THREE.Camera, render: () => void): void {
+    if (!(camera instanceof THREE.OrthographicCamera)) {
+        render();
+        return;
+    }
+    const { near } = camera;
+    camera.near = -camera.far;
+    camera.updateProjectionMatrix();
+    try {
+        render();
+    } finally {
+        camera.near = near;
+        camera.updateProjectionMatrix();
+    }
 }
 
 /** Creates an orthographic camera that frames `target` like the perspective camera does. */
@@ -85,10 +107,31 @@ export function syncPerspectiveFromOrthographic(
     perspective.updateProjectionMatrix();
 }
 
-/** Direction from the model toward an auto-framed camera: above, in front, slightly right. */
-const FRAMING_DIRECTION = new THREE.Vector3(0.9, 0.8, 1).normalize();
-/** Extra distance around the model's bounding sphere so it does not touch the view edges. */
-const FRAMING_PADDING = 1.35;
+/** The up axis of every preview camera: dragging sideways turns the print on its bed. */
+export const PREVIEW_CAMERA_UP = new THREE.Vector3(0, 0, 1);
+
+/** Views the preview can jump to. The first view of a model is `tilted`. */
+export type CameraView = 'tilted' | 'top' | 'front' | 'bottom';
+
+/**
+ * Direction from the model toward the camera of each view. The print lies on the bed (the XY
+ * plane), so all of them look from its front edge and the picture reads upright. `top` leans by a
+ * hair, because straight down has no up direction, and `front` stays a little above the bed, where
+ * the steps between the layers of a thin print still show. `bottom` is the print turned over like a
+ * page, so the mirrored picture of a face-down print reads upright too.
+ */
+const VIEW_DIRECTIONS: Record<CameraView, THREE.Vector3> = {
+    tilted: new THREE.Vector3(0, -0.55, 1).normalize(),
+    top: new THREE.Vector3(0, -0.0001, 1).normalize(),
+    front: new THREE.Vector3(0, -1, 0.3).normalize(),
+    bottom: new THREE.Vector3(0, 0.0001, -1).normalize(),
+};
+
+/**
+ * Part of the half view a framed model may reach on each side. The bottom keeps about 14% of the
+ * view clear for the layer control.
+ */
+const FRAMING_LIMITS = { side: 0.9, top: 0.82, bottom: 0.72 };
 
 /** Near plane used for a model with the given bounding-sphere radius. */
 function framingNearPlane(radius: number): number {
@@ -96,25 +139,153 @@ function framingNearPlane(radius: number): number {
 }
 
 /**
- * Points the perspective camera at the center of `model` from a fixed viewing angle, far enough
- * away that the whole bounding sphere fits the vertical field of view. Writes the orbit center to
- * `target`. Orthographic views are framed by converting this camera with
+ * Distance from the center of `model` at which a perspective camera looking along `-direction`
+ * keeps every corner of its bounding box within `FRAMING_LIMITS`.
+ */
+function framingDistance(
+    model: THREE.Box3,
+    direction: THREE.Vector3,
+    right: THREE.Vector3,
+    up: THREE.Vector3,
+    fov: number,
+    aspect: number
+): number {
+    const center = model.getCenter(new THREE.Vector3());
+    const tan = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
+    // A corner nearer than the center by `near` is `distance - near` away along the view.
+    let distance = 0;
+    const corner = new THREE.Vector3();
+    for (let i = 0; i < 8; i++) {
+        corner
+            .set(
+                i & 1 ? model.max.x : model.min.x,
+                i & 2 ? model.max.y : model.min.y,
+                i & 4 ? model.max.z : model.min.z
+            )
+            .sub(center);
+        const near = corner.dot(direction);
+        const x = Math.abs(corner.dot(right));
+        const y = corner.dot(up);
+        const yLimit = y < 0 ? FRAMING_LIMITS.bottom : FRAMING_LIMITS.top;
+        distance = Math.max(
+            distance,
+            near + x / (tan * aspect * FRAMING_LIMITS.side),
+            near + Math.abs(y) / (tan * yLimit)
+        );
+    }
+    return distance;
+}
+
+/**
+ * Points the perspective camera at the center of `model` from the given view, just far enough away
+ * that every corner of its bounding box stays within `FRAMING_LIMITS`, on panes of any shape.
+ * Writes the orbit center to `target`. Orthographic views are framed by converting this camera with
  * `matchOrthographicToPerspective`, so both projections frame a model identically.
  */
 export function framePerspectiveCamera(
     camera: THREE.PerspectiveCamera,
     model: THREE.Box3,
-    target: THREE.Vector3
+    target: THREE.Vector3,
+    view: CameraView = 'tilted'
 ): void {
+    const direction = VIEW_DIRECTIONS[view];
     const sphere = model.getBoundingSphere(new THREE.Sphere());
-    const halfFov = THREE.MathUtils.degToRad(camera.fov) / 2;
-    const distance = (FRAMING_PADDING * sphere.radius) / Math.sin(halfFov);
+    const aspect = camera.aspect > 0 && Number.isFinite(camera.aspect) ? camera.aspect : 1;
+    const right = new THREE.Vector3().crossVectors(camera.up, direction).normalize();
+    const up = new THREE.Vector3().crossVectors(direction, right);
+    const distance = framingDistance(model, direction, right, up, camera.fov, aspect);
 
     target.copy(sphere.center);
-    camera.position.copy(sphere.center).addScaledVector(FRAMING_DIRECTION, distance);
+    camera.position.copy(sphere.center).addScaledVector(direction, distance);
     camera.lookAt(target);
     camera.near = framingNearPlane(sphere.radius);
-    camera.far = sphere.radius * 20;
+    camera.far = Math.max(sphere.radius * 20, distance + sphere.radius * 2);
+    camera.updateProjectionMatrix();
+}
+
+/** The view the camera shows, whatever its zoom or pan; null once it was turned. */
+export function currentCameraView(
+    camera: THREE.PerspectiveCamera | THREE.OrthographicCamera,
+    target: THREE.Vector3
+): CameraView | null {
+    // Every view is level with the front edge. Seen from above, only this tells a turned print.
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+    if (Math.hypot(right.y, right.z) > 0.002) return null;
+    const direction = directionFromTarget(camera, target);
+    const views = Object.keys(VIEW_DIRECTIONS) as CameraView[];
+    return (
+        views.find(
+            (view) =>
+                direction.angleTo(VIEW_DIRECTIONS[view]) < 0.002 &&
+                // Turned over, the print's right side is on the left.
+                right.x > 0 === (view !== 'bottom')
+        ) ?? null
+    );
+}
+
+/**
+ * Centers `point` and shows `scale` times as much around it, from the same direction. Call the
+ * result with 0 to 1 for the way there; it keeps `target`, the orbit center, in step.
+ */
+export function createCameraApproach(
+    camera: THREE.PerspectiveCamera | THREE.OrthographicCamera,
+    target: THREE.Vector3,
+    point: THREE.Vector3,
+    scale: number
+): (progress: number) => void {
+    const from = target.clone();
+    const offset = camera.position.clone().sub(target);
+    const zoom = camera.zoom;
+    return (progress) => {
+        const size = scale ** progress;
+        target.lerpVectors(from, point, progress);
+        camera.position.copy(target);
+        if (camera instanceof THREE.OrthographicCamera) {
+            camera.position.add(offset);
+            camera.zoom = zoom / size;
+            camera.updateProjectionMatrix();
+        } else {
+            camera.position.addScaledVector(offset, size);
+        }
+    };
+}
+
+/**
+ * Keeps the model as large in its pane as it was when the pane changes shape: a framed model stays
+ * framed, and a zoomed one keeps its zoom. Otherwise a pane that only gets taller, such as full
+ * screen on a phone, would cut off the model's sides. Sets the camera's new aspect ratio.
+ */
+export function refitCameraToAspect(
+    camera: THREE.PerspectiveCamera | THREE.OrthographicCamera,
+    target: THREE.Vector3,
+    model: THREE.Box3 | null,
+    previousAspect: number,
+    aspect: number,
+    perspectiveFov: number
+): void {
+    let scale = 1;
+    if (model && !model.isEmpty() && previousAspect > 0 && Number.isFinite(previousAspect)) {
+        const direction = directionFromTarget(camera, target);
+        const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+        const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+        const distanceAt = (ratio: number) =>
+            framingDistance(model, direction, right, up, perspectiveFov, ratio);
+        scale = distanceAt(aspect) / distanceAt(previousAspect);
+    }
+    if (camera instanceof THREE.OrthographicCamera) {
+        camera.top *= scale;
+        camera.bottom *= scale;
+        const halfWidth = ((camera.top - camera.bottom) * aspect) / 2;
+        camera.left = -halfWidth;
+        camera.right = halfWidth;
+    } else {
+        const offset = camera.position.clone().sub(target);
+        const distance = offset.length();
+        camera.position.copy(target).addScaledVector(offset, scale);
+        // Moving back must not bring the far plane into the model.
+        camera.far += Math.max(0, distance * (scale - 1));
+        camera.aspect = aspect;
+    }
     camera.updateProjectionMatrix();
 }
 

@@ -10,6 +10,7 @@ import {
     createProfile,
     exportProfileBlob,
     importProfiles,
+    loadFilamentLibrary,
     loadLastProfileId,
     loadProfiles,
     parseProfileFile,
@@ -17,6 +18,7 @@ import {
     profileFileName,
     renameProfile,
     sanitizeProfileFilament,
+    saveFilamentLibrary,
     saveProfilesToStorage,
     repairDuplicateFilamentIds,
     type AutoPaintProfile,
@@ -55,6 +57,9 @@ const oldPhotoCalibration = {
 
 test('auto-paint profile exports use kfil filenames', () => {
     assert.equal(profileFileName('PLA Basic White'), 'PLA_Basic_White.kfil');
+    // Every alphabet keeps its letters; what a file system refuses is still replaced.
+    assert.equal(profileFileName('Мой профиль'), 'Мой_профиль.kfil');
+    assert.equal(profileFileName('红色 1/2: "x"'), '红色_1_2___x_.kfil');
 });
 
 test('OS-opened profile duplicates resolve to the saved item while preserving import safeguards', () => {
@@ -64,6 +69,7 @@ test('OS-opened profile duplicates resolve to the saved item while preserving im
     assert.equal(result.imported.length, 0);
     assert.equal(result.resolved[0], saved);
     assert.equal(result.profiles.length, 1);
+    assert.deepEqual(result.accepted[0].filaments, duplicate.filaments);
     const overwritten = importProfiles([saved], [{ ...saved, name: 'Updated profile' }]);
     assert.equal(overwritten.resolved[0], overwritten.imported[0]);
     assert.equal(overwritten.resolved[0].name, 'Updated profile');
@@ -949,3 +955,55 @@ testWithStorage(
         assert.notEqual(result.profiles[1].id, 'newer-appearance');
     }
 );
+
+testWithStorage('saving keeps stored entries this build cannot read', (storage) => {
+    const good = makeProfile({
+        id: 'good',
+        name: 'Good',
+        filaments: [{ id: 'a', color: '#ffffff', td: 0.4 }],
+    });
+    const unreadable = [{ id: 'tpl_odd', version: 99, title: 'From a newer build' }, null, 'text'];
+    const raw = JSON.stringify([unreadable[0], good, ...unreadable.slice(1)]);
+    storage.setItem(PROFILES_KEY, raw);
+    const stored = () => JSON.parse(storage.getItem(PROFILES_KEY)!);
+
+    const loaded = loadProfiles();
+    assert.equal(storage.getItem(PROFILES_KEY), raw, 'loading has nothing to repair');
+    assert.deepEqual(
+        loaded.map(({ id }) => id),
+        ['good']
+    );
+    assert.ok(saveProfilesToStorage(renameProfile(loaded, 'good', 'Renamed')));
+    assert.equal(stored()[0].name, 'Renamed');
+    assert.deepEqual(stored().slice(1), unreadable);
+    // Once each, however often it saves, and also when every profile is deleted.
+    assert.ok(saveProfilesToStorage([]));
+    assert.deepEqual(stored(), unreadable);
+});
+
+testWithStorage('a library this build cannot read is kept beside the one it saves', (storage) => {
+    const library = { id: 'library:filaments', version: 99, shelves: ['From a newer build'] };
+    storage.setItem(PROFILES_KEY, JSON.stringify([library]));
+    const filament = { id: 'a', color: '#ffffff', td: 0.4 };
+    assert.ok(saveFilamentLibrary([filament]));
+    assert.ok(saveProfilesToStorage([]));
+    storage.setItem(PROFILES_KEY, `${storage.getItem(PROFILES_KEY)} `);
+    assert.deepEqual(loadFilamentLibrary(), [filament]);
+    const stored = JSON.parse(storage.getItem(PROFILES_KEY)!);
+    assert.deepEqual(JSON.parse(stored[0]), library);
+    assert.equal(stored.length, 2);
+});
+
+testWithStorage('saving over a damaged profile list keeps its text', (storage) => {
+    const damaged = '[{"id":"half","name":"Half writ';
+    storage.setItem(PROFILES_KEY, damaged);
+    assert.deepEqual(loadProfiles(), []);
+    const profile = makeProfile({ id: 'new', name: 'New', filaments: [] });
+    assert.ok(saveProfilesToStorage([profile]));
+    assert.deepEqual(
+        loadProfiles().map(({ id }) => id),
+        ['new']
+    );
+    const stored = JSON.parse(storage.getItem(PROFILES_KEY)!);
+    assert.equal(stored.at(-1), damaged);
+});

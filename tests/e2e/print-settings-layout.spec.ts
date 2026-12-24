@@ -10,7 +10,7 @@ async function openPrintSettings(page: Page) {
     });
     await page.goto('/app');
     await trySample(page);
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     return page.getByTestId('print-settings-grid');
 }
 
@@ -36,7 +36,7 @@ test('@smoke print settings sit in a 2×2 grid with units inside the fields', as
     // The model size is one plain line; Manual paint has heights without filaments.
     await chooseManualPaint(page);
     await expect(page.getByTestId('print-model-size')).toHaveText(
-        /^Model \d+\.\d × \d+\.\d × \d+\.\d mm$/
+        /^Model \d+\.\d × \d+\.\d × \d+\.\d{2} mm$/
     );
 
     // The first-layer note stays visible because it asks for a slicer change.

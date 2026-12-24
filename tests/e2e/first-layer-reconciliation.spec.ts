@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { waitForClicksAfterDrag } from './helpers/dragEnd';
 import { build3DModel, downloadModelFile } from './helpers/model3d';
 import { uploadRectsPng } from './helpers/testImages';
-import { currentSize, initAppStorage, resizeApply } from './helpers/workspace';
+import { currentSize, initAppStorage, resizeToHalf } from './helpers/workspace';
 import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 
 async function openTwoColorImage(page: Page, edge: number, e2eHook = false) {
@@ -18,8 +18,8 @@ async function openTwoColorImage(page: Page, edge: number, e2eHook = false) {
         [0, 0, edge, 16, '#000000'],
         [edge, 0, 16 - edge, 16, '#ffffff'],
     ]);
-    const mode3d = page.getByRole('button', { name: '3D', exact: true });
-    const mode2d = page.getByRole('button', { name: '2D', exact: true });
+    const mode3d = page.getByRole('button', { name: '3D model', exact: true });
+    const mode2d = page.getByRole('button', { name: '2D image', exact: true });
     await mode3d.click();
     await page.getByTestId('print-layer-height').fill('0.08');
     await page.getByTestId('print-layer-height').press('Tab');
@@ -58,7 +58,7 @@ async function moveWhiteFirst(page: Page) {
 }
 
 async function applyResize(page: Page) {
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(currentSize(page)).toContainText('8 × 8');
 }
 
@@ -164,7 +164,7 @@ test('@smoke a first layer thinner than the layer height builds, plans and expor
     await expect(page.getByText(/at layer 2 \(~/)).toBeVisible();
     // The instructions name the first layer the model is built on.
     const firstLayerSetting = page.locator('dl > div').filter({ hasText: 'First layer height' });
-    await expect(firstLayerSetting.locator('dd')).toHaveText('0.300 mm');
+    await expect(firstLayerSetting.locator('dd')).toHaveText('0.3 mm');
 
     const { bytes } = await downloadModelFile(page, '3mf');
     const zip = await JSZip.loadAsync(bytes);

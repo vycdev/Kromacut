@@ -12,9 +12,9 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { InfoTip } from '@/components/ui/info-tip';
-import { NumberInput } from '@/components/ui/input';
+import { UnitInput } from '@/components/ui/unit-input';
 import { Label } from '@/components/ui/label';
-import { CollapsibleCard } from '@/components/CollapsibleCard';
+import { ToolRow } from '@/components/ToolsCard';
 import type { CanvasPreviewHandle } from './CanvasPreview';
 import { useNozzlePreview, type NozzlePreviewRenderer } from '../hooks/useNozzlePreview';
 import {
@@ -42,6 +42,8 @@ interface Props {
     adjustments: Record<string, number>;
     /** The current 3D pixel size, read when the preview opens. */
     getPixelSizeMm: () => number;
+    /** The print profile's line width, read when the preview opens; undefined keeps the last one. */
+    getLineWidthMm: () => number | undefined;
     /** Full image size, transparent margins included, for the merge size limit. */
     imageSize: { width: number; height: number } | null;
     disabled: boolean;
@@ -157,6 +159,7 @@ function useNumberFormats() {
 function MmField({
     id,
     label,
+    inlineOnPhone = false,
     value,
     min,
     max,
@@ -166,6 +169,7 @@ function MmField({
 }: {
     id: string;
     label: string;
+    inlineOnPhone?: boolean;
     value: number;
     min: number;
     max: number;
@@ -181,12 +185,26 @@ function MmField({
     const parsed = Number.parseFloat(draft);
     const invalid = editing && !(parsed >= min && parsed <= max);
     return (
-        <div className="min-w-0 space-y-1">
-            <Label htmlFor={id} className="text-xs">
+        <div
+            className={cn(
+                'flex min-w-0 flex-col gap-1',
+                inlineOnPhone &&
+                    'max-sm:flex-row max-sm:items-center max-sm:justify-end max-sm:gap-1.5'
+            )}
+        >
+            <Label
+                htmlFor={id}
+                className={cn(
+                    'text-xs',
+                    inlineOnPhone && 'max-sm:wrap-anywhere max-sm:text-muted-foreground'
+                )}
+            >
                 {label}
             </Label>
-            <NumberInput
+            <UnitInput
                 id={id}
+                unit="mm"
+                wrapperClassName={cn(inlineOnPhone && 'max-sm:w-20 max-sm:shrink-0')}
                 inputMode="decimal"
                 min={min}
                 max={max}
@@ -194,7 +212,7 @@ function MmField({
                 value={shown}
                 aria-invalid={invalid || undefined}
                 data-testid={testId}
-                className="h-8"
+                className={cn('h-8', inlineOnPhone && 'max-sm:pl-2 max-sm:text-sm')}
                 onBlur={() => setEditing(false)}
                 onChange={(event) => {
                     setEditing(true);
@@ -322,8 +340,8 @@ function NozzlePreviewColumn({
             data-selected={selected}
             onClick={onSelect}
         >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between gap-2 sm:flex-wrap">
+                <div className="flex items-center gap-2 max-sm:max-w-[42%]">
                     <input
                         id={`${idBase}-select`}
                         type="radio"
@@ -331,18 +349,24 @@ function NozzlePreviewColumn({
                         checked={selected}
                         onChange={onSelect}
                         aria-labelledby={`${idBase}-title`}
-                        className="h-4 w-4 cursor-pointer accent-[hsl(var(--primary))]"
+                        className="h-4 w-4 shrink-0 cursor-pointer accent-[hsl(var(--primary))]"
                         data-testid="nozzle-preview-select"
                     />
                     <h3 id={`${idBase}-title`} className="cursor-pointer text-sm font-semibold">
-                        {t('nozzlePreview.previewTitle', {
-                            index: index + 1,
-                            lineWidth: format.mm(lineWidthMm),
-                        })}
+                        <span className="max-sm:sr-only">
+                            {t('nozzlePreview.previewTitle', {
+                                index: index + 1,
+                                lineWidth: format.mm(lineWidthMm),
+                            })}
+                        </span>
+                        <span aria-hidden className="wrap-anywhere sm:hidden">
+                            {t('nozzlePreview.previewNumber', { index: index + 1 })}
+                        </span>
                     </h3>
                 </div>
-                <div className="w-28">
+                <div className="min-w-0 max-sm:flex-1 sm:w-28">
                     <MmField
+                        inlineOnPhone
                         id={`${idBase}-line`}
                         label={t('nozzlePreview.lineWidth')}
                         value={lineWidthMm}
@@ -460,6 +484,7 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
     imageSrc,
     adjustments,
     getPixelSizeMm,
+    getLineWidthMm,
     imageSize,
     disabled,
     onApplyMerge,
@@ -480,7 +505,7 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
     );
     const pixelSizeRef = useRef(0.1);
     const openButtonRef = useRef<HTMLButtonElement>(null);
-    const cardBodyRef = useRef<HTMLDivElement>(null);
+    const rowRef = useRef<HTMLDivElement>(null);
     // The crop the print width was last sized for; null sizes it on the next source.
     const sizedForRef = useRef<string | null>(null);
 
@@ -557,6 +582,14 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
     const openPreview = () => {
         pixelSizeRef.current = getPixelSizeMm();
         sizedForRef.current = null;
+        const profileWidth = getLineWidthMm();
+        // The second pane stays for comparing with a narrower nozzle.
+        if (profileWidth !== undefined) {
+            setLineWidths(([, second]) => [
+                Math.min(NOZZLE_LINE_WIDTH_MAX, Math.max(NOZZLE_LINE_WIDTH_MIN, profileWidth)),
+                second,
+            ]);
+        }
         setOpen(true);
     };
 
@@ -583,37 +616,20 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
     };
 
     return (
-        <CollapsibleCard
-            id="nozzle-preview"
-            title={t('nozzlePreview.title')}
-            subtitle={t('nozzlePreview.subtitle')}
-            actions={
-                <InfoTip
-                    label={t('printing:autoPaintTab.aboutSetting', {
-                        setting: t('nozzlePreview.title'),
-                    })}
-                >
-                    {t('nozzlePreview.cardHint')}
-                </InfoTip>
-            }
-        >
-            <div className="outline-none" ref={cardBodyRef} tabIndex={-1}>
-                <Button
-                    ref={openButtonRef}
-                    size="sm"
-                    variant="outline"
-                    className="w-full"
-                    disabled={disabled}
-                    onClick={openPreview}
-                    data-testid="nozzle-preview-open"
-                >
-                    <ScanSearch />
-                    {t('nozzlePreview.open')}
-                </Button>
-            </div>
+        <>
+            <ToolRow
+                icon={ScanSearch}
+                title={t('nozzlePreview.title')}
+                description={t('nozzlePreview.subtitle')}
+                rowRef={rowRef}
+                buttonRef={openButtonRef}
+                disabled={disabled}
+                onOpen={openPreview}
+                testId="nozzle-preview-open"
+            />
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent
-                    className="flex max-h-[94vh] w-[96vw] max-w-[1200px] flex-col gap-3 overflow-y-auto p-4 sm:rounded-lg"
+                    className="flex max-h-[94vh] w-[96vw] max-w-[1200px] scroll-pt-20 flex-col gap-3 overflow-y-auto p-4 sm:rounded-lg"
                     data-testid="nozzle-preview-dialog"
                     onOpenAutoFocus={(event) => {
                         // Start on the dialog itself, not the print size field, so a touch
@@ -622,20 +638,50 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                         (event.currentTarget as HTMLElement | null)?.focus();
                     }}
                     onCloseAutoFocus={(event) => {
-                        // Focus goes back to the open button, or to the card when closing
+                        // Focus goes back to the open button, or to its row when closing
                         // disabled the button.
                         event.preventDefault();
                         const button = openButtonRef.current;
                         if (button && !button.disabled) button.focus();
-                        else cardBodyRef.current?.focus();
+                        else rowRef.current?.focus();
                     }}
                 >
-                    <DialogHeader>
-                        <DialogTitle>{t('nozzlePreview.title')}</DialogTitle>
-                        {/* The guide explains the estimate; the dialog only names it for screen readers. */}
+                    <DialogHeader className="sticky -top-4 z-10 -mx-4 -mt-4 shrink-0 space-y-0 border-b bg-background py-3.5 pl-4 pr-12">
+                        <div className="flex items-center gap-1.5">
+                            <DialogTitle>{t('nozzlePreview.title')}</DialogTitle>
+                            <InfoTip
+                                label={t('printing:autoPaintTab.aboutSetting', {
+                                    setting: t('nozzlePreview.title'),
+                                })}
+                                guide="dedithering-cleanup#nozzle-size-preview"
+                            >
+                                <p>{t('nozzlePreview.cardHint')}</p>
+                                <p className="mt-1.5">{t('nozzlePreview.disclaimer')}</p>
+                                {source && (
+                                    <p className="mt-1.5" data-testid="nozzle-source-info">
+                                        {t('nozzlePreview.sourceInfo', {
+                                            width: source.cropWidth,
+                                            height: source.cropHeight,
+                                        })}
+                                        {sampled
+                                            ? ` ${t('nozzlePreview.sampledInfo', {
+                                                  width: source.width,
+                                                  height: source.height,
+                                              })}`
+                                            : ''}{' '}
+                                        {t('nozzlePreview.pixelSize', {
+                                            size: format.pixel(
+                                                nozzlePixelSizeMm(source, printWidthMm)
+                                            ),
+                                        })}
+                                    </p>
+                                )}
+                            </InfoTip>
+                        </div>
                         <DialogDescription className="sr-only">
                             {t('nozzlePreview.disclaimer')}
                         </DialogDescription>
+                        <CornerClose kind="dialog" />
                     </DialogHeader>
 
                     <div className="grid grid-cols-2 items-end gap-2 sm:max-w-xl sm:grid-cols-[1fr_1fr_auto]">
@@ -678,27 +724,6 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                             {t('nozzlePreview.use3dSize')}
                         </Button>
                     </div>
-
-                    {source && (
-                        <p
-                            className="text-xs text-muted-foreground"
-                            data-testid="nozzle-source-info"
-                        >
-                            {t('nozzlePreview.sourceInfo', {
-                                width: source.cropWidth,
-                                height: source.cropHeight,
-                            })}
-                            {sampled
-                                ? ` ${t('nozzlePreview.sampledInfo', {
-                                      width: source.width,
-                                      height: source.height,
-                                  })}`
-                                : ''}{' '}
-                            {t('nozzlePreview.pixelSize', {
-                                size: format.pixel(nozzlePixelSizeMm(source, printWidthMm)),
-                            })}
-                        </p>
-                    )}
 
                     <div className="grid gap-3 md:grid-cols-2">
                         <Segmented
@@ -779,7 +804,7 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                         </div>
                     )}
 
-                    <DialogFooter className="flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+                    <DialogFooter className="flex-col sm:items-center">
                         {tooLarge && imageSize && (
                             <p
                                 className="text-[11px] text-amber-700 dark:text-amber-400 sm:mr-auto"
@@ -809,9 +834,8 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                             </Button>
                         </div>
                     </DialogFooter>
-                    <CornerClose kind="dialog" />
                 </DialogContent>
             </Dialog>
-        </CollapsibleCard>
+        </>
     );
 };

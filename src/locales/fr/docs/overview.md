@@ -15,11 +15,11 @@ Utilisez Kromacut pour réaliser une impression de type HueForge, un relief colo
 
 La plupart des projets suivent le même chemin :
 
-1. [Charger ou importer une image](loading-images).
-2. [Réduire les couleurs](reducing-colors) jusqu’à obtenir une palette imprimable dans l’aperçu.
-3. [Détramer ou nettoyer](dedithering-cleanup) les pixels isolés si l’image paraît bruitée.
-4. Passer en [mode 3D](3d-mode) et choisir Manuel ou Peinture automatique.
-5. [Générer et exporter](generating-exporting-output) un fichier STL ou 3MF, puis suivre les instructions d’impression.
+1. ![Photo du mont Fuji au-dessus d’un lac](workflow-load.webp) [Charger une image](loading-images)
+2. ![La photo réduite à huit couleurs unies](workflow-reduce.webp) [Réduire les couleurs](reducing-colors)
+3. ![Arbres avec des pixels isolés à gauche et des zones lisses à droite](workflow-clean.webp) [Nettoyer](dedithering-cleanup)
+4. ![Le modèle 3D jusqu’à la couche 9 sur 14 sur le plateau d’impression](workflow-preview.webp) [Aperçu en 3D](3d-mode)
+5. ![Impression terminée du mont Fuji en noir, gris et blanc](workflow-export.webp) [Exporter](generating-exporting-output)
 
 ## Deux façons de peindre
 
@@ -57,9 +57,8 @@ Commencez par la tâche que vous souhaitez accomplir. Chaque guide explique les 
 
 L’espace de travail comprend trois zones principales :
 
-- L’en-tête contient le logo Kromacut et un bouton **Paramètres**. Les paramètres regroupent le thème, la langue, les liens vers la documentation et la communauté, le choix du logiciel de découpe et les options expérimentales. Consultez [Commandes de l’en-tête](settings-and-controls#header-controls).
-- Le panneau de gauche contient les commandes du mode actif.
-    - La section **Projet**, en haut, enregistre et ouvre les projets `.kproj` dans les deux modes.
+- L’en-tête contient le logo Kromacut, le nom du projet avec son menu et les boutons **Guides** et **Paramètres**. Les paramètres regroupent le thème, la langue, les liens vers la communauté, le choix du logiciel de découpe et les options expérimentales. Consultez [Commandes de l’en-tête](settings-and-controls#header-controls).
+- Le panneau de gauche contient les commandes du mode actif. Les icônes en haut mènent à chaque carte.
     - En **2D**, il présente les réglages, le redimensionnement, le détramage, la quantification avec les palettes personnalisées, les couleurs de l’image, les seuils de couleur et l’aperçu selon la taille de buse.
     - En **3D**, il présente les paramètres d’impression, les commandes manuelles, celles de peinture automatique et les instructions d’impression.
 - L’aperçu principal affiche le canevas de l’image 2D ou le modèle 3D.

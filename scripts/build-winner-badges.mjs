@@ -1,6 +1,6 @@
 // Maintenance-only generator for the Snapmaker Innovation Fund winner badges.
 // Snapmaker's rules: use their official logo files unaltered, and state only
-// "Snapmaker Innovation Fund Winner". Their dark wordmark goes in content/badges/logo/
+// "Snapmaker Innovation Fund Winner". Their dark wordmark goes in assets/brand/badges/logo/
 // as snapmaker-logo.(svg|png); until then a dashed placeholder marks the logo slot. An
 // optional snapmaker-icon-white.(svg|png|jpg) (the white "ʃ" mark) fills the small badge's
 // medal. Both badges carry their own light card, so one version suits any page background.
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const output = path.join(root, 'content/badges');
+const output = path.join(root, 'assets/brand/badges');
 const logoDir = path.join(output, 'logo');
 mkdirSync(logoDir, { recursive: true });
 
@@ -186,7 +186,7 @@ const files = {
 };
 for (const [name, svg] of Object.entries(files)) {
     writeFileSync(path.join(output, name), svg);
-    console.log(`wrote content/badges/${name} (${(svg.length / 1024).toFixed(1)} KB)`);
+    console.log(`wrote assets/brand/badges/${name} (${(svg.length / 1024).toFixed(1)} KB)`);
 }
 
 const PNG_SCALE = 2;
@@ -204,7 +204,7 @@ try {
         const png = await page.locator('#badge').screenshot({ omitBackground: true });
         const pngName = name.replace(/\.svg$/, '.png');
         writeFileSync(path.join(output, pngName), png);
-        console.log(`wrote content/badges/${pngName} (${(png.length / 1024).toFixed(1)} KB)`);
+        console.log(`wrote assets/brand/badges/${pngName} (${(png.length / 1024).toFixed(1)} KB)`);
     }
 } finally {
     await browser.close();

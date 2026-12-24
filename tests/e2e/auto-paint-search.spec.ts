@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { setSwitchState } from './helpers/model3d';
+import { chooseDetail, detailPicker } from './helpers/model3d';
 import {
     currentSize,
     FOUR_COLOR_PROFILE_PATH,
@@ -74,7 +74,7 @@ async function setup(page: Page, colors: number) {
     await expect(currentSize(page)).toContainText(`64 × ${Math.ceil(colors / 64)}`);
     await openAutoPaintTab(page);
     await importFilamentProfile(page, FOUR_COLOR_PROFILE_PATH);
-    await setSwitchState(page, 'autopaint-enhanced-color-match', true);
+    await expect(page.getByTestId('autopaint-enhanced-color-match')).toBeChecked();
 }
 
 async function starts(page: Page) {
@@ -88,11 +88,18 @@ test('@smoke high-target search waits for guidance, supports a cheaper preset, a
 }) => {
     await page.clock.install({ time: new Date('2026-11-15T12:00:00Z') });
     await setup(page, 1024);
+    await chooseDetail(page, 'Closest colors');
     const guidance = page.getByTestId('auto-paint-search-guidance');
     await expect(guidance).toContainText('1,024 distinct target colors');
     const run = page.getByRole('button', { name: 'Run Auto-paint', exact: true });
     await expect(run).toBeEnabled();
-    expect(await starts(page)).toBe(0);
+    // Keep shading may have started its own search before the choice.
+    await page.evaluate(() =>
+        Object.assign((window as unknown as { autoPaintProbe: object }).autoPaintProbe, {
+            starts: 0,
+            terminations: 0,
+        })
+    );
     await guidance.getByRole('button', { name: 'Use Fast / Compact, repeats off' }).click();
     await expect(page.locator('#optimizer-algorithm')).toHaveText('Fast');
     await expect(page.locator('#transition-opacity')).toContainText('Compact');
@@ -134,7 +141,7 @@ test('@smoke high-target search waits for guidance, supports a cheaper preset, a
     await run.click();
     await page.clock.runFor(250);
     await expect.poll(() => starts(page)).toBe(3);
-    await page.getByRole('button', { name: '2D', exact: true }).click();
+    await page.getByRole('button', { name: '2D image', exact: true }).click();
     await expect
         .poll(() =>
             page.evaluate(
@@ -144,6 +151,16 @@ test('@smoke high-target search waits for guidance, supports a cheaper preset, a
             )
         )
         .toBe(3);
+});
+
+test('@smoke a first start keeps shading and searches thousands of colors without asking', async ({
+    page,
+}) => {
+    await setup(page, 4096);
+    await expect(detailPicker(page)).toHaveText('Keep shading');
+    await expect.poll(() => starts(page)).toBeGreaterThan(0);
+    await expect(page.getByTestId('auto-paint-search-guidance')).toHaveCount(0);
+    await expect(page.getByTestId('cancel-auto-paint')).toBeVisible();
 });
 
 test('@smoke quantized inputs start automatically and cancel during the debounce without restarting', async ({

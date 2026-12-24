@@ -22,7 +22,8 @@ O cartão mostra **Tamanho do píxel** e **Largura de linha** e, a seguir, **Alt
 | **Primeira camada** | Primeiro passo acima da placa. | Corresponda separadamente. A primeira cor deve ter pelo menos a maior das alturas normal e inicial. |
 | **Largura de linha** | Extrusão usada nas verificações de detalhe e pontilhamento de altura. | Corresponda à linha prevista no laminador, não ao bico nem ao píxel. Não muda o perfil da impressora. |
 | **Malha suavizada** | Transforma fronteiras em degraus em contornos ligados suaves. | Muda geometria exportada, não só luz. Não acrescenta detalhe nem passa a ferro a superfície. |
-| **Repor** | Repõe 0,1 mm/píxel, camadas de 0,12 mm, primeira de 0,2 mm, largura de 0,42 mm e suavização desligada. | Também repõe espessuras manuais mínimas, preservando a ordem. |
+| **Trocas de filamento** | Indica como a impressora troca de filamento. Com **À mão**, o 3MF faz uma pausa em cada troca. | Muda o 3MF, não o modelo, por isso não é preciso reconstruir. Consulte [Pausas para trocas à mão](generating-exporting-output#pauses-for-swaps-by-hand). |
+| **Repor** | Repõe 0,1 mm/píxel, camadas de 0,12 mm, primeira de 0,2 mm, largura de 0,42 mm e suavização desligada. | Também repõe espessuras manuais mínimas, preservando a ordem. As trocas de filamento voltam a **Automático**. |
 
 ### O tamanho do píxel não é o do bico
 
@@ -52,9 +53,25 @@ Mudar **Altura de camada** repõe espessuras manuais no novo passo e aplica o m�
 
 Os campos aceitam gamas amplas: 0,01–10 mm/píxel para tamanho, 0,01–10 mm para camada e 0–10 mm para primeira. São limites de entrada, não recomendações; a primeira cor respeita sempre o mínimo físico. Use valores suportados por bico, material e laminador. Uma altura mais fina muda receitas disponíveis, não torna a calibração antiga automaticamente compatível.
 
+### Perfis de impressão
+
+Um **perfil de impressão** guarda uma vez as definições do teu slicer e escreve-as em cada 3MF. Sem ele, o slicer abre o ficheiro com uma impressora **Kromacut** genérica e valores de fábrica em vez das tuas definições habituais.
+
+1. No teu slicer, prepara um projeto qualquer com a impressora e o processo habituais e guarda-o como 3MF.
+2. Em **Definições de impressão 3D**, clica em **Guardar** ao lado de **Sem perfil de impressão**.
+3. Clica em **Ler de um projeto do slicer** e escolhe esse ficheiro. Dá um nome ao perfil e guarda-o.
+
+O 3MF abre então com as tuas próprias predefinições de impressora e processo, e só mudam as definições preenchidas aqui. Todas as definições são opcionais: uma vazia mostra **Do slicer** e mantém o valor da tua predefinição. Os perfis novos começam com 1 perímetro e 100% de preenchimento, que tornam sólidas as camadas de cor. Os filamentos sem predefinição própria usam a do primeiro filamento desse projeto.
+
+Funciona no Bambu Studio, no OrcaSlicer e no Snapmaker Orca, se as predefinições estiverem instaladas no slicer que abre o ficheiro. O Bambu Studio ignora um perfil que não indica predefinições. Os ficheiros STL, as impressões de calibração e o PrusaSlicer não usam perfis de impressão.
+
+Escolher um perfil também define **Altura de camada**, **Primeira camada** e **Largura de linha**, quando o perfil os inclui. Podes continuar a editá-los; **Guardar** mantém a alteração no perfil. O menu **⋯** edita, duplica e elimina perfis, e partilha-os como ficheiros `.kprint`. Um projeto mantém o perfil com que foi guardado.
+
+Um perfil também pode ter a tua **Mesa**, lida do mesmo ficheiro ou escrita à mão. A pré-visualização 3D desenha-a à volta da impressão e avisa quando a impressão não cabe, mesmo rodada 90°. As transferências não mudam.
+
 ## Modo Manual
 
-**Espessuras de cor** lista as **Cores da imagem** não transparentes. Cada linha tem pega, amostra, controlo de espessura e leitura em mm. O valor é a espessura da sequência, não a altura absoluta do topo. Pode abranger várias camadas do laminador.
+**Alturas das faixas de cor** lista as **Cores da imagem** não transparentes. Cada linha tem pega, amostra, controlo de espessura e a espessura em camadas e mm. O valor é a espessura da sequência, não a altura absoluta do topo. Pode abranger várias camadas do laminador.
 
 ![Três sequências formam alturas acumuladas; aumentar uma inferior eleva todas as superfícies seguintes.](11_manual_layers.svg)
 
@@ -64,15 +81,15 @@ Por exemplo, preto **0,20 mm**, vermelho **0,16 mm** e branco **0,08 mm**, com c
 
 ### Reordenar cores
 
-Arraste linhas de cima para baixo pela ordem de impressão. A primeira começa na placa. As seguintes imprimem sobre anteriores só onde necessário, formando relevo. Mover uma cor muda suporte, altura de superfície e trocas. Ao passar para primeiro lugar, sobe ao mínimo inicial se preciso.
+Arraste linhas de cima para baixo pela ordem de impressão. A primeira começa na placa. As seguintes imprimem sobre anteriores só onde necessário, formando relevo. Mover uma cor muda suporte, altura de superfície e trocas. Ao passar para primeiro lugar, sobe ao mínimo inicial se preciso. O botão de ordenação coloca todas as cores do escuro ao claro, do claro ao escuro ou por uso, e mantém o número de camadas de cada uma.
 
 Vista e exportação manuais usam cores da imagem, não o modelo HD. Vermelho fino sobre preto pode imprimir mais escuro que a amostra, mesmo que a vista seja vermelha. Escolha materiais e espessuras em conformidade.
 
 ### Ajustar e repor espessuras
 
-Arraste e solte para confirmar. Sequências posteriores avançam por **Altura de camada**. A primeira parte do mínimo e acrescenta passos normais. Aumentar uma inferior eleva todas as superfícies e trocas seguintes, não apenas zonas onde a cor continua visível.
+Arraste e solte para confirmar. Ou clique na altura e escreva-a: ajusta-se a camadas inteiras. Sequências posteriores avançam por **Altura de camada**. A primeira parte do mínimo e acrescenta passos normais. Aumentar uma inferior eleva todas as superfícies e trocas seguintes, não apenas zonas onde a cor continua visível. **Camadas por cor**, no topo, dá a todas as cores o mesmo número de camadas.
 
-Repor **Espessuras de cor** ordena do escuro ao claro por luminância e atribui mínimos. Difere de repor **Definições de impressão 3D**, que também altera parâmetros físicos mas preserva a ordem.
+Repor **Alturas das faixas de cor** ordena do escuro ao claro por luminância e atribui mínimos. Difere de repor **Definições de impressão 3D**, que também altera parâmetros físicos mas preserva a ordem.
 
 Controlos manuais e instruções suportam **64 cores**. Reduza paletas maiores em 2D. Píxeis totalmente transparentes não criam material, não um suporte branco. Ilhas opacas desligadas permanecem peças separadas salvo se a imagem as ligar.
 
@@ -103,7 +120,7 @@ Malha suavizada também funciona com [Pintura plana](flat-paint). Ambas as orien
 
 Aceita cores reais e **Distância de ocultação (HD)**, prevê misturas e mapeia cores para alturas imprimíveis. Consulte [Controlos de pintura automática](auto-paint) para filamentos, correspondência, detalhe e confiança.
 
-O cartão agrupa as definições em **Filamentos**, **Tamanho**, **Correspondência de cores**, **Método de impressão**, **Base**, **Filamento oculto** e **Otimizador**. Passe o cursor sobre o ⓘ junto a uma definição ou toque nele para ver uma breve explicação.
+O cartão agrupa as definições em **Filamentos**, **Tamanho**, **Correspondência de cores**, **Método de impressão** e **Otimizador**. **Camada de base** e **Material oculto** ficam juntos acima de **Otimizador**. Passe o cursor sobre o ⓘ junto a uma definição ou toque nele para ver uma breve explicação. Nela, **Saber mais** abre a secção correspondente do guia.
 
 ## Calibrar a distância de ocultação
 
@@ -125,9 +142,9 @@ O limite encurta transições em fronteiras válidas, mas não remove a fundaç�
 
 Defina **Largura de linha** nas **Definições de impressão 3D** e use **Pré-visualizar** para regiões finas. **Omitir pontos isolados de cor** substitui opcionalmente cores usadas só em pontos pequenos fechados, mantendo linhas e detalhes ligados. Avisos e contagens reais de omissão aparecem separados. Consulte [Detalhe imprimível](auto-paint#printable-detail).
 
-## Correspondência de cor melhorada
+## Correspondência de cores melhorada
 
-Procura ordens com repetições, distinção de cores ou pontilhamento espacial. São compromissos entre cobertura, espessura, trocas e cálculo. Consulte [Correspondência de cor melhorada](auto-paint#enhanced-color-matching).
+Procure ordens de materiais com repetições e escolha em **Detalhe** como o sombreado é tratado: **Manter sombreado**, **Cores mais próximas**, **Pontilhamento** ou **Separação de cores**. Consulte [Correspondência de cores melhorada](auto-paint#enhanced-color-matching).
 
 ## Pintura plana
 
@@ -135,11 +152,11 @@ Crie placa multimaterial em vez de relevo, de face para baixo com suporte ou par
 
 ## Definições do otimizador
 
-**Algoritmo**, **Prioridade regional**, **Detalhe de transição** e **Semente** ajustam correspondência, não velocidade de impressão. Consulte [Definições do otimizador](auto-paint#optimizer-settings).
+**Algoritmo**, **Prioridade das regiões**, **Zona importante**, **Detalhe das transições** e **Semente** ajustam correspondência, não velocidade de impressão. Consulte [Definições do otimizador](auto-paint#optimizer-settings).
 
 ## Zonas de transição e confiança
 
-Depois de a Pintura automática concluir o cálculo, alterne o painel direito entre **Modelo 3D** e **Resultados**. Uma pequena etiqueta **Desatualizado** assinala um modelo gerado antes do último resultado; nunca bloqueia o modelo. Zonas descrevem sequências físicas; confiança descreve evidência e limitações, não exatidão medida. Consulte [Vista de resultados](auto-paint#results-view) e [Ler o resultado](auto-paint#transition-zones-and-confidence).
+Depois de a Pintura automática concluir o cálculo, alterne o painel direito entre **Modelo 3D** e **Resultados**. Uma pequena etiqueta **Desatualizado** assinala um modelo que já não corresponde às definições e indica o que mudou; nunca bloqueia o modelo. Zonas descrevem sequências físicas; confiança descreve evidência e limitações, não exatidão medida. Consulte [Vista de resultados](auto-paint#results-view) e [Ler o resultado](auto-paint#transition-zones-and-confidence).
 
 ## Prova de paleta
 
@@ -151,7 +168,9 @@ Fotografe uma placa de receitas guardada, verifique alinhamento e guarde cores m
 
 ## Controlos de pré-visualização
 
-Arraste com o botão principal para rodar, use roda para ampliar e botão secundário para deslocar. A câmara nunca altera dimensões físicas.
+Arraste com o botão principal para rodar, use roda para ampliar e botão secundário para deslocar. A câmara nunca altera dimensões físicas. A grelha sob o modelo tem quadrados de 10 mm em impressões até 400 mm. Ao lado do modelo há uma imagem pequena da sua imagem 2D; feche-a com o **✕** e volte a abri-la no mesmo canto. Deixe o rato parado sobre a impressão para ver a camada, a altura e o filamento nesse ponto.
+
+**Inclinada**, **De cima**, **De frente** e **De baixo** passam diretamente para uma vista. **De baixo** mostra a imagem de uma impressão de pintura plana com a face para baixo. Arrastar para o lado roda a impressão sobre a base. **Ajustar o modelo à vista** ajusta a última vista escolhida. A largura e a profundidade estão escritas ao longo das margens da impressão. **Ecrã inteiro** oculta as definições; prima Escape para as recuperar. Clique na imagem pequena para ver a imagem 2D em grande sobre o modelo. Faça duplo clique num ponto do modelo para o centrar e aproximar; faça duplo clique ao lado do modelo para o ajustar de novo.
 
 A câmara mantém-se junto ao modelo, mas no exterior, em ambas as projeções. O zoom ortográfico é limitado para que a câmara também permaneça no exterior ao mudar para Perspetiva.
 
@@ -161,16 +180,18 @@ A câmara mantém-se junto ao modelo, mas no exterior, em ambas as projeções. 
 | **Sombreado** | Examinar relevo iluminado e forma. | Só vista; a luz muda a cor aparente. |
 | **Transparente** | Ver camadas sobrepostas. | Só vista; não torna o filamento transparente. |
 | **Aramado** | Examinar arestas coloridas por camada. | Só vista; não são trajetórias de extrusão. |
-| **Cores da pré-visualização** | Alternar misturas simuladas e cores físicas. | Só vista. Exportações mantêm materiais reais. |
+| **Altura** | Ver melhor um relevo baixo, no menu de vista. | Apenas pré-visualização. As exportações mantêm a altura real. |
+| **Cores da pré-visualização** | Escolher entre **Cores misturadas** simuladas e **Cores dos filamentos** físicas. | Só vista. Exportações mantêm materiais reais. |
 | **Alternar câmara** | Perspetiva com profundidade ou alinhamento ortográfico sem encurtamento. | Só vista. O ângulo de visão e a ampliação mantêm-se entre modos. |
 | **Anular / Refazer** | Percorrer histórico partilhado da imagem. | Não anula campos 3D nem filamentos. Regenere após mudar imagem. |
+| **Guardar uma imagem** | Transferir o modelo tal como o vê num PNG com fundo transparente, recortado ao seu tamanho. Pode manter o fundo, acrescentar a mesa e as medidas ou duplicar a resolução. | Nenhum. |
 | **Transferir** | Exportar STL ou 3MF gerado. | Usa o último modelo, não definições laterais por aplicar. |
 
-Modo de vista e escolha simulada/física são recordados. **Cores da pré-visualização** só aparece para um modelo automático gerado.
+Modo de vista e a escolha **Cores misturadas** / **Cores dos filamentos** são recordados. **Cores da pré-visualização** só aparece para um modelo automático gerado.
 
 ## Pré-visualização de camadas
 
-Arraste as pegas inferior e superior da barra para isolar alturas. As posições encaixam na grelha de camadas. Passe sobre segmentos para informação de início ou troca.
+Arraste as pegas inferior e superior da barra para isolar alturas. As posições encaixam na grelha de camadas. Passe sobre segmentos para informação de início ou troca. **Reproduzir camadas** empilha a impressão camada a camada, e a barra indica a camada atual e o respetivo filamento. Os números sob a barra são as camadas onde o filamento muda. As setas junto à reprodução avançam ou recuam uma camada. O número ao lado é a velocidade de reprodução: 1×, 2× ou 4×. **Mostrar só uma camada**, no fim da barra, oculta todas as outras; a reprodução, as setas e as pegas percorrem-nas então.
 
 Foca uma pega e usa as setas para avançar uma camada impressa de cada vez. Shift+seta ou Page Up/Down avança dez camadas; Home/End vai até um limite do intervalo. As pegas não podem cruzar-se.
 

@@ -6,18 +6,23 @@
  */
 import type {
     Filament,
+    FilamentSwaps,
     FillerSummary,
     InstructionBaseLayer,
     InstructionFiller,
     MultiHeadRangeAssignment,
+    PrintProfile,
     SmoothMeshingStrength,
     Swatch,
     ThreeDControlsStateShape,
 } from '../types/index.ts';
 import type { AutoPaintResult, TransitionZone } from './autoPaint.ts';
-import { describeBaseLayer } from './baseLayer.ts';
+import { describeBaseLayer, standardMappingFloor } from './baseLayer.ts';
+import { getLuminance } from './colorHeight.ts';
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
+import { parseHexRgb } from './colorSpace.ts';
 import type { WindowResult } from './multiHeadAnalysis.ts';
+import { recommendedStrength } from './printProfile.ts';
 import { buildMultiHeadSchedule, type MultiHeadScheduleEvent } from './multiHeadSchedule.ts';
 import {
     buildPrintInstructionsText,
@@ -41,6 +46,8 @@ export interface PrintInstructionSettings {
     nozzleAssignments?: number[][];
     windowRunFilaments?: string[][];
     nonWindowedRanges?: MultiHeadRangeAssignment[];
+    /** See `printedTopHeight`. */
+    printedTop?: number;
     filaments?: Filament[];
     /** Multi-head is the instruction mode; without a schedule the plan is still pending. */
     multiHeadMode?: boolean;
@@ -55,6 +62,10 @@ export interface PrintInstructionSettings {
     filler?: InstructionFiller;
     /** Fixed base layer under the model (#95). */
     baseLayer?: InstructionBaseLayer;
+    /** With `by-hand`, the 3MF pauses at each swap (#450). */
+    filamentSwaps?: FilamentSwaps;
+    /** The chosen print profile (#330). */
+    printProfile?: PrintProfile | null;
 }
 
 /** The 3D panel's settings before anything is built. */
@@ -72,6 +83,8 @@ export interface WorkingInstructionSettings {
     regionStacks: boolean;
     multiHeadMode: boolean;
     smoothMeshingStrength: SmoothMeshingStrength;
+    filamentSwaps: FilamentSwaps;
+    printProfile?: PrintProfile | null;
 }
 
 /**
@@ -114,6 +127,7 @@ export function printInstructionSettingsFromState(
         nozzleAssignments: multiHead ? state.nozzleAssignments : undefined,
         windowRunFilaments: multiHead ? state.windowRunFilaments : undefined,
         nonWindowedRanges: multiHead ? state.nonWindowedRanges : undefined,
+        printedTop: autoPaint ? state.printedTop : undefined,
         filaments: state.filaments,
         multiHeadMode: multiHead && autoPaint,
         flatPaint: autoPaint && !!state.flatPaint,
@@ -124,6 +138,8 @@ export function printInstructionSettingsFromState(
         baseLayer: autoPaint
             ? describeBaseLayer(state.autoPaintResult?.finalStack, state.filaments)
             : undefined,
+        filamentSwaps: state.filamentSwaps,
+        printProfile: state.printProfile,
     };
 }
 
@@ -141,6 +157,10 @@ export function printInstructionSettings(
         return {
             ...settings,
             smoothMeshingStrength: settings.smoothMeshingStrength ?? working.smoothMeshingStrength,
+            // A 3MF is written with the current setting, not the build's.
+            filamentSwaps: working.filamentSwaps,
+            // The 3MF gets the profile in use when it is written, not the build's.
+            printProfile: working.printProfile,
         };
     }
     const autoPaint = working.paintMode === 'autopaint';
@@ -165,7 +185,60 @@ export function printInstructionSettings(
         baseLayer: autoPaint
             ? describeBaseLayer(working.autoPaintResult?.finalStack, working.filaments)
             : undefined,
+        filamentSwaps: working.filamentSwaps,
+        printProfile: working.printProfile,
     };
+}
+
+/**
+ * The top of an Auto-paint print whose image colors leave the highest planned layers unused.
+ * Undefined when it is the whole stack or cannot be told: another way of printing, or an image
+ * color the plan did not map.
+ */
+export function printedTopHeight(
+    state: Pick<
+        ThreeDControlsStateShape,
+        | 'autoPaintResult'
+        | 'enhancedColorMatch'
+        | 'heightDithering'
+        | 'preserveSeparation'
+        | 'layerHeight'
+        | 'flatPaint'
+        | 'multiHeadMode'
+        | 'regionStackPlan'
+    >,
+    imageColors: readonly { hex: string }[]
+): number | undefined {
+    const stack = state.autoPaintResult?.finalStack;
+    if (!stack || imageColors.length === 0) return undefined;
+    // Those prints lay out their own layers.
+    if (state.flatPaint || state.regionStackPlan) return undefined;
+    let top = stack.palette.find((entry) => entry.surfaceEligible !== false)?.height ?? 0;
+    if (!state.enhancedColorMatch) {
+        // Brightness sets the heights (`autoPaintPixelHeights`), unless Multi-head routes the
+        // colors. The lightest color reaches the top, but colors that are all as bright stay at
+        // the bottom of the range.
+        const brightness = new Set(
+            imageColors.map(({ hex }) => getLuminance(...(parseHexRgb(hex) ?? [0, 0, 0])))
+        );
+        if (state.multiHeadMode || brightness.size > 1) return undefined;
+        top = Math.max(top, standardMappingFloor(stack));
+        return top < stack.totalHeight ? top : undefined;
+    }
+    const heights = new Map(
+        stack.targetMappings.map((mapping) => [
+            mapping.targetColor.hex.toLowerCase(),
+            mapping.projectedHeight,
+        ])
+    );
+    for (const { hex } of imageColors) {
+        const height = heights.get(hex.slice(0, 7).toLowerCase());
+        if (height === undefined) return undefined;
+        top = Math.max(top, height);
+    }
+    // Dithering mixes a color's layer with the one above or below it.
+    if (state.heightDithering && !state.preserveSeparation) top += state.layerHeight;
+    return top < stack.totalHeight ? top : undefined;
 }
 
 /** The single-nozzle swap sequence the instructions list. */
@@ -180,6 +253,7 @@ export function instructionSwapPlan(settings: PrintInstructionSettings): SwapEnt
         autoPaintLayers: settings.autoPaintResult?.layers,
         patchedTransitionZones: settings.patchedTransitionZones,
         finalStackLayers: settings.autoPaintResult?.finalStack?.layers,
+        printedTop: settings.printedTop,
         filler: settings.filler,
         multiFilamentLayers: !!settings.flatPaint || !!settings.regionStacks,
     });
@@ -231,6 +305,9 @@ export function instructionText(
             smoothMeshingStrength: settings.smoothMeshingStrength,
             filler: settings.filler,
             baseLayer: settings.baseLayer,
+            pausesInFile: settings.filamentSwaps === 'by-hand',
+            strength: recommendedStrength(settings.printProfile?.settings),
+            filaments: settings.filaments,
         },
         translator
     );

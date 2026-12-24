@@ -1,61 +1,101 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { isImageFile } from '../lib/imageFile';
 
-interface UseDropzone {
-    dragOver: boolean;
-    onDragOver: (e: React.DragEvent) => void;
-    onDragLeave: (e: React.DragEvent) => void;
-    onDrop: (e: React.DragEvent) => void;
-}
-
-// Generic dropzone hook: blocks drops when disabled, extracts first File and passes to handler
-export function useDropzone(options: {
+interface FileIntakeOptions {
+    /** False while an edit, build or export holds the workspace; files are refused then. */
     enabled: boolean;
     onFile: (file: File) => void;
-}): UseDropzone {
-    const { enabled, onFile } = options;
+}
+
+const DRAG_LEAVE_MS = 100;
+
+const carriesFiles = (transfer: DataTransfer | null) =>
+    !!transfer && Array.from(transfer.types).includes('Files');
+
+/** A dialog holds the workspace. Menus and help tips also use role="dialog", but do not. */
+function isDialogOpen(): boolean {
+    return Array.from(
+        document.querySelectorAll('dialog[open], [role="dialog"], [role="alertdialog"]')
+    ).some((dialog) => !dialog.closest('[data-radix-popper-content-wrapper]'));
+}
+
+/** Accepts one file dropped anywhere in the window; true while such a file is dragged over it. */
+export function useWindowFileDrop({ enabled, onFile }: FileIntakeOptions): boolean {
     const [dragOver, setDragOver] = useState(false);
+    const latest = useRef({ enabled, onFile });
+    useEffect(() => {
+        latest.current = { enabled, onFile };
+    });
 
-    const onDragOver = useCallback(
-        (e: React.DragEvent) => {
-            e.preventDefault();
-            // Only files can be dropped; dragged text or links do not light up the zone.
-            if (!enabled || !Array.from(e.dataTransfer.types).includes('Files')) return;
-            setDragOver(true);
-        },
-        [enabled]
-    );
-
-    const onDragLeave = useCallback((e: React.DragEvent) => {
-        // Moving onto a child also fires dragleave on the zone; only leaving it counts.
-        const next = e.relatedTarget;
-        if (next instanceof Node && e.currentTarget.contains(next)) return;
-        setDragOver(false);
+    useEffect(() => {
+        let leaveTimer = 0;
+        const accepts = (event: DragEvent) =>
+            latest.current.enabled && carriesFiles(event.dataTransfer) && !isDialogOpen();
+        const onDragOver = (event: DragEvent) => {
+            window.clearTimeout(leaveTimer);
+            setDragOver(accepts(event));
+        };
+        // Moving between elements also fires dragleave, and some browsers never name the next
+        // one. The next dragover follows at once unless the file really left the window.
+        const onDragLeave = (event: DragEvent) => {
+            if (event.relatedTarget) return;
+            window.clearTimeout(leaveTimer);
+            leaveTimer = window.setTimeout(() => setDragOver(false), DRAG_LEAVE_MS);
+        };
+        const onDrop = (event: DragEvent) => {
+            window.clearTimeout(leaveTimer);
+            setDragOver(false);
+            if (!accepts(event)) return;
+            event.preventDefault();
+            const file = event.dataTransfer?.files[0];
+            if (file) latest.current.onFile(file);
+        };
+        window.addEventListener('dragover', onDragOver);
+        window.addEventListener('dragleave', onDragLeave);
+        window.addEventListener('drop', onDrop);
+        return () => {
+            window.clearTimeout(leaveTimer);
+            window.removeEventListener('dragover', onDragOver);
+            window.removeEventListener('dragleave', onDragLeave);
+            window.removeEventListener('drop', onDrop);
+        };
     }, []);
 
-    const onDrop = useCallback(
-        (e: React.DragEvent) => {
-            e.preventDefault();
-            setDragOver(false);
-            if (!enabled) return;
-            const file = e.dataTransfer.files && e.dataTransfer.files[0];
-            if (file) onFile(file);
-        },
-        [enabled, onFile]
-    );
+    return dragOver && enabled;
+}
 
-    return { dragOver, onDragOver, onDragLeave, onDrop };
+const TEXT_FIELD =
+    'textarea, [contenteditable]:not([contenteditable="false"]), input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="file"], [type="color"])';
+
+/** Accepts an image pasted anywhere except into a text field or while a dialog is open. */
+export function useImagePaste({ enabled, onFile }: FileIntakeOptions) {
+    const latest = useRef({ enabled, onFile });
+    useEffect(() => {
+        latest.current = { enabled, onFile };
+    });
+
+    useEffect(() => {
+        const onPaste = (event: ClipboardEvent) => {
+            if (!latest.current.enabled || event.defaultPrevented) return;
+            if (event.target instanceof Element && event.target.closest(TEXT_FIELD)) return;
+            const file = Array.from(event.clipboardData?.files ?? []).find(isImageFile);
+            if (!file || isDialogOpen()) return;
+            event.preventDefault();
+            latest.current.onFile(file);
+        };
+        window.addEventListener('paste', onPaste);
+        return () => window.removeEventListener('paste', onPaste);
+    }, []);
 }
 
 /**
- * A file dropped outside a drop zone would make the browser open it in place of the app, losing
- * the session. Cancel file drags everywhere; drop zones still get their events first.
+ * A file dropped where nothing accepts it would make the browser open it in place of the app,
+ * losing the session. Cancel file drags everywhere; drop zones still get their events first.
  */
 export function usePreventFileNavigation() {
     useEffect(() => {
         const cancelFileDrag = (event: DragEvent) => {
-            if (event.dataTransfer && Array.from(event.dataTransfer.types).includes('Files')) {
-                event.preventDefault();
-            }
+            if (carriesFiles(event.dataTransfer)) event.preventDefault();
         };
         window.addEventListener('dragover', cancelFileDrag);
         window.addEventListener('drop', cancelFileDrag);

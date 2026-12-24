@@ -33,6 +33,7 @@ import {
 } from '../src/lib/headlessBuild.ts';
 import { multiHeadBuildSnapshot, singleHeadBuildSnapshot } from '../src/lib/multiHeadBuild.ts';
 import { runMultiHeadLayerAnalysisColorFirst } from '../src/lib/multiHeadAnalysisColorFirst.ts';
+import { restoreSoftEdgeColors } from '../src/lib/imageSwatches.ts';
 import { simulatePrintableFeatures } from '../src/lib/printableFeatures.ts';
 import {
     instructionText,
@@ -95,6 +96,7 @@ function working(state: ThreeDControlsStateShape): WorkingInstructionSettings {
         regionStacks: !!state.regionStacks,
         multiHeadMode: !!state.multiHeadMode,
         smoothMeshingStrength: state.smoothMeshingStrength ?? 'none',
+        filamentSwaps: state.filamentSwaps ?? 'automatic',
     };
 }
 
@@ -164,6 +166,14 @@ const autoPaintImage = bands([
     [240, 240, 240],
     [140, 70, 60],
 ]);
+// Soft edge pixels in shades a browser canvas gives them.
+for (const [pixel, r, g, b, a] of [
+    [9, 221, 60, 50, 128],
+    [10, 217, 57, 47, 27],
+    [18, 236, 210, 70, 200],
+]) {
+    autoPaintImage.data.set([r, g, b, a], pixel * 4);
+}
 
 for (const mode of ['relief', 'flat-paint', 'per-region', 'multi-head'] as const) {
     test(`Auto-paint ${mode}: the CLI builds the app's layer plan and instructions`, () => {
@@ -182,10 +192,11 @@ for (const mode of ['relief', 'flat-paint', 'per-region', 'multi-head'] as const
         const simulation = simulatePrintableFeatures({
             width: autoPaintImage.width,
             height: autoPaintImage.height,
-            data: autoPaintImage.data,
+            data: restoreSoftEdgeColors(autoPaintImage.data),
             pixelSizeMm: print.pixelSize,
             lineWidthMm: autoPaint.ditherLineWidth,
             omitAtRiskPixels: autoPaint.omitAtRiskPixels,
+            measureShading: autoPaint.keepShading,
         });
         const imageSwatches = weightAutoPaintImageSwatches(
             printableSwatchesFromSimulation(simulation, filtered),
@@ -209,8 +220,9 @@ for (const mode of ['relief', 'flat-paint', 'per-region', 'multi-head'] as const
                 seed: autoPaint.optimizerSeed,
             },
             baseFilamentId: null,
+            shadingBorders: simulation.shadingBorders,
         };
-        const result = generateAutoPaintLayers(request, fitAutoPaintAppearanceModel(request));
+        const { result } = generateAutoPaintLayers(request, fitAutoPaintAppearanceModel(request));
         const sliceData = autoPaintToSliceHeights(
             result,
             print.layerHeight,

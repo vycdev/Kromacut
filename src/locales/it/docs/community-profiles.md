@@ -11,7 +11,7 @@ Gli utenti di Kromacut condividono profili filamento misurati e cartelle colori 
 
 ## Scaricare un profilo
 
-1. Nella pittura automatica, apri il menu **Importa** nella barra dei filamenti e scegli **Profili della community…**. Con l’elenco dei filamenti vuoto, **Sfoglia i profili della community** apre lo stesso elenco.
+1. Nella pittura automatica, apri il menu **⋯** accanto al profilo e scegli **Profili della community…**. Con l’elenco dei filamenti vuoto, **Sfoglia i profili della community** apre lo stesso elenco.
 2. Cerca un profilo per marca, linea di prodotto, colore o stampante.
 3. Scegli **Scarica**. Kromacut lo salva tra i tuoi profili e lo seleziona.
 
@@ -52,7 +52,7 @@ Un profilo della community è un buon punto di partenza, non una garanzia. Calib
 
 ## Condividere le tue misure
 
-Chiunque può aggiungere un profilo o una tavolozza. Esporta il profilo con l’icona di download nella barra dei filamenti, poi segui la [guida per chi contribuisce](https://github.com/vycdev/Kromacut/blob/develop/community/README.md): spiega quali dettagli di misurazione annotare e come aprire una pull request. Se non puoi aprire una pull request, usa il modulo di issue **Community filament profile** su GitHub e allega lì il file.
+Chiunque può aggiungere un profilo o una tavolozza. Esporta il profilo con **Esporta come file .kfil** nel menu **⋯**, poi segui la [guida per chi contribuisce](https://github.com/vycdev/Kromacut/blob/develop/community/README.md): spiega quali dettagli di misurazione annotare e come aprire una pull request. Se non puoi aprire una pull request, usa il modulo di issue **Community filament profile** su GitHub e allega lì il file.
 
 Ogni contributo viene controllato automaticamente prima della revisione: file leggibile, dettagli di misurazione completi, valori plausibili e duplicati. Una volta unito, compare nell’app senza bisogno di aggiornarla.
 

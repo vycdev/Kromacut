@@ -6,6 +6,7 @@ import {
     dimOtherColors,
     findColorPixels,
     mergeColor,
+    mergeColors,
     parseRgbaHex,
     rgbaToHex,
     swatchDistance,
@@ -138,6 +139,13 @@ test('a touching limit keeps the same leaders as the full ranking', () => {
     assert.ok(all.length > 4);
     assert.deepEqual(touchingColors(data, width, height, pixels, BLUR, 4), all.slice(0, 4));
     assert.deepEqual(touchingColors(data, width, height, pixels, BLUR, 0), []);
+    // Colors asked for are added when they touch, and never twice.
+    const last = all[all.length - 1];
+    const also = [all[0].color, last.color, RED];
+    assert.deepEqual(touchingColors(data, width, height, pixels, BLUR, 4, also), [
+        ...all.slice(0, 4),
+        last,
+    ]);
 });
 
 test('touching ties sort like hex text: opaque first, then alpha variants', () => {
@@ -238,4 +246,15 @@ test('dimming keeps the chosen color exact and darkens the rest without touching
             assert.equal(out[i], Math.round(data[i] * 0.25));
         }
     }
+});
+
+test('merging several colors at once equals merging them one by one', () => {
+    const { data } = image(ROWS, PALETTE);
+    const oneByOne = data.slice();
+    for (const color of [RED, BLUR, HOLE_B]) mergeColor(oneByOne, color, DARK);
+    // The kept color may be among the chosen ones; its own pixels don't count as changed.
+    const changed = mergeColors(data, [RED, BLUR, HOLE_B, DARK], DARK);
+    assert.deepEqual(data, oneByOne);
+    assert.equal(changed.length, 9 + 5 + 3);
+    assert.equal(findColorPixels(data, GLASS).length, 2);
 });

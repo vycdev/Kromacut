@@ -30,7 +30,10 @@ import {
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 import { srgbLuma } from './colorSpace.ts';
 import {
+    countExtraFilamentOccurrences,
     optimizeFilamentOrder,
+    resolveMaxExtraRepeats,
+    withProgressSpan,
     type OptimizerOptions,
     type OptimizerResult,
     type ScoringContext,
@@ -63,6 +66,9 @@ import {
     ceilAutoPaintHeightToPrintableStack,
     floorAutoPaintHeightToPrintableStack,
     buildPrintableAutoPaintStack,
+    fittedOpticsSource,
+    joinRepeatedZones,
+    buildAchievableColorPalette,
     type AchievableColor,
     type SequenceScoringWorkspace,
     normalizeSeparationMaxDeltaE,
@@ -72,7 +78,15 @@ import {
     mapTargetsToPrintablePalette,
     weightedErrorPercentileFromOrdered,
     evaluateSequenceAgainstImage,
+    type MappedTarget,
 } from './autoPaintModel.ts';
+import {
+    createShadingMatcher,
+    refineOrderForShading,
+    type ShadingMatcher,
+    type ShadingTarget,
+} from './keepShading.ts';
+import type { ShadingBorders } from './shadingBorders.ts';
 import { MessageError } from './messageError.ts';
 import { messageCode } from './messageCode.ts';
 
@@ -173,15 +187,7 @@ function trimPrintableAutoPaintStack(
                   ...zone,
                   endHeight: totalHeight,
                   actualThickness: roundPrintableHeight(totalHeight - zone.startHeight),
-                  ...(zone.transitionOptics && zone.transitionOptics.maxFittedThickness > 0
-                      ? {
-                            opticsSource:
-                                totalHeight - zone.startHeight >
-                                zone.transitionOptics.maxFittedThickness + PRINTABLE_HEIGHT_EPSILON
-                                    ? ('matrix-continuation' as const)
-                                    : ('matrix-supported' as const),
-                        }
-                      : {}),
+                  ...fittedOpticsSource(zone, totalHeight - zone.startHeight),
               }
             : zone
     );
@@ -228,6 +234,30 @@ export function freezeFinalPrintableStackSnapshot(
     return freezeSnapshotValue(snapshot);
 }
 
+function achievableColors(palette: FinalPrintableStackSnapshot['palette']): AchievableColor[] {
+    const lab = ([L, a, b]: readonly [number, number, number]) => ({ L, a, b });
+    return palette.map((entry) => {
+        const [r, g, b] = entry.predictedColor.rgb;
+        return {
+            surfaceEligible: entry.surfaceEligible,
+            height: entry.height,
+            lab: lab(entry.predictedLab),
+            rgb: { r, g, b },
+            exactAnchorId: entry.exactAnchorId,
+            exactAnchorTargetLab: entry.exactAnchorTargetLab && lab(entry.exactAnchorTargetLab),
+            predictionConfidence: entry.predictionConfidence,
+        };
+    });
+}
+
+/** The palette entry that a color outside the stack's own targets prints. */
+export function paletteEntryFor(stack: FinalPrintableStackSnapshot, lab: Lab) {
+    const [mapped] = mapTargetsToPrintablePalette(achievableColors(stack.palette), [
+        { ...lab, weight: 1 },
+    ]);
+    return mapped && stack.palette[mapped.paletteIndex];
+}
+
 function buildFinalPrintableStackSnapshot(
     stack: PrintableAutoPaintStack,
     imageSwatches: AutoPaintImageSwatch[],
@@ -244,6 +274,8 @@ function buildFinalPrintableStackSnapshot(
         appearanceModel?: AppearanceRankModelV1;
         baseFilamentId?: string;
         baseZoneAdded?: boolean;
+        /** The colors Keep shading chose, instead of each one's closest printable color. */
+        shadedTargets?: MappedTarget[];
     }
 ): FinalPrintableStackSnapshot {
     const appearanceModel = settings.appearanceModel ?? createIdentityAppearanceRankModel();
@@ -471,38 +503,17 @@ function buildFinalPrintableStackSnapshot(
         }))
         .filter((target) => target.weight > 0);
     const mappedTargets =
-        palette.length > 0
+        settings.shadedTargets ??
+        (palette.length > 0
             ? mapTargetsToPrintablePalette(
-                  palette.map((entry) => ({
-                      surfaceEligible: entry.surfaceEligible,
-                      height: entry.height,
-                      lab: {
-                          L: entry.predictedLab[0],
-                          a: entry.predictedLab[1],
-                          b: entry.predictedLab[2],
-                      },
-                      rgb: {
-                          r: entry.predictedColor.rgb[0],
-                          g: entry.predictedColor.rgb[1],
-                          b: entry.predictedColor.rgb[2],
-                      },
-                      exactAnchorId: entry.exactAnchorId,
-                      exactAnchorTargetLab: entry.exactAnchorTargetLab
-                          ? {
-                                L: entry.exactAnchorTargetLab[0],
-                                a: entry.exactAnchorTargetLab[1],
-                                b: entry.exactAnchorTargetLab[2],
-                            }
-                          : undefined,
-                      predictionConfidence: entry.predictionConfidence,
-                  })),
+                  achievableColors(palette),
                   sourceTargets.map((target) => ({ ...target.lab, weight: target.weight })),
                   {
                       preserveSeparation: settings.preserveSeparation,
                       separationMaxDeltaE: settings.separationMaxDeltaE,
                   }
               )
-            : [];
+            : []);
     const targetMappings: FinalStackTargetMappingSnapshot[] = mappedTargets.map((mapped, index) => {
         const source = sourceTargets[index];
         const paletteEntry = palette[mapped.paletteIndex];
@@ -571,113 +582,6 @@ function buildFinalPrintableStackSnapshot(
     };
 
     return freezeFinalPrintableStackSnapshot(snapshot);
-}
-
-// =============================================================================
-// IMAGE COLOR ANALYSIS
-// =============================================================================
-
-/**
- * Cluster image swatches into a smaller set of weighted representative colors.
- *
- * Uses greedy agglomerative clustering in Lab space:
- * 1. Convert all swatches to Lab, sorted by frequency (descending)
- * 2. For each swatch, merge into the nearest existing cluster if
- *    DeltaE < threshold, otherwise create a new cluster
- * 3. Cluster centroid is the weighted average of its members
- * 4. Normalize weights so they sum to 1.0
- *
- * This reduces thousands of unique image colors to ~20-40 representative
- * targets, weighted by how much of the image each color region covers.
- * The result is both faster scoring and smarter optimization —
- * dominant image colors have higher weight and drive filament selection.
- *
- * @param swatches - Image colors with optional pixel counts
- * @param maxClusters - Maximum number of clusters to produce (default 32)
- * @param threshold - DeltaE merge threshold (default 5.0)
- * @returns Weighted Lab targets, normalized so weights sum to 1.0
- */
-export function clusterImageColors(
-    swatches: AutoPaintImageSwatch[],
-    maxClusters: number = 32,
-    threshold: number = 5.0
-): WeightedLab[] {
-    if (swatches.length === 0) return [];
-
-    // Convert to Lab with counts
-    const items = swatches.map((s) => ({
-        lab: rgbToLab(hexToRgb(s.hex)),
-        count: s.count ?? 1,
-    }));
-
-    // Sort by count descending — most common colors seed clusters first
-    items.sort((a, b) => b.count - a.count);
-
-    // Greedy clustering
-    const clusters: Array<{
-        L: number;
-        a: number;
-        b: number;
-        totalCount: number;
-    }> = [];
-
-    for (const item of items) {
-        // Find nearest existing cluster
-        let bestIdx = -1;
-        let bestDistance = Infinity;
-
-        for (let ci = 0; ci < clusters.length; ci++) {
-            const c = clusters[ci];
-            const distance = optimizerColorDistance(item.lab, c);
-            if (distance < bestDistance) {
-                bestDistance = distance;
-                bestIdx = ci;
-            }
-        }
-
-        if (bestIdx >= 0 && bestDistance < threshold) {
-            // Merge into existing cluster (weighted centroid update)
-            const c = clusters[bestIdx];
-            const total = c.totalCount + item.count;
-            const w1 = c.totalCount / total;
-            const w2 = item.count / total;
-            c.L = c.L * w1 + item.lab.L * w2;
-            c.a = c.a * w1 + item.lab.a * w2;
-            c.b = c.b * w1 + item.lab.b * w2;
-            c.totalCount = total;
-        } else if (clusters.length < maxClusters) {
-            // Create new cluster
-            clusters.push({
-                L: item.lab.L,
-                a: item.lab.a,
-                b: item.lab.b,
-                totalCount: item.count,
-            });
-        } else {
-            // At max clusters — force-merge into nearest
-            if (bestIdx >= 0) {
-                const c = clusters[bestIdx];
-                const total = c.totalCount + item.count;
-                const w1 = c.totalCount / total;
-                const w2 = item.count / total;
-                c.L = c.L * w1 + item.lab.L * w2;
-                c.a = c.a * w1 + item.lab.a * w2;
-                c.b = c.b * w1 + item.lab.b * w2;
-                c.totalCount = total;
-            }
-        }
-    }
-
-    // Normalize weights to sum to 1.0
-    const totalPixels = clusters.reduce((s, c) => s + c.totalCount, 0);
-    if (totalPixels === 0) return [];
-
-    return clusters.map((c) => ({
-        L: c.L,
-        a: c.a,
-        b: c.b,
-        weight: c.totalCount / totalPixels,
-    }));
 }
 
 type DitherPaletteEntry = Pick<
@@ -868,9 +772,6 @@ function findBestFilamentOrder(
 }
 
 /**
- * Advanced optimizer path using the shared variable-length sequence search.
- */
-/**
  * Convert the already-processed 2D palette into weighted optimizer targets
  * without applying another palette-reduction pass.
  */
@@ -888,6 +789,47 @@ export function buildOptimizerImageTargets(imageSwatches: AutoPaintImageSwatch[]
         .filter((target) => target.weight > 0);
 }
 
+/** The image colors Keep shading maps: the same ones, in the same order, as the final stack's. */
+function shadingTargets(imageSwatches: AutoPaintImageSwatch[]): ShadingTarget[] {
+    const totalWeight = imageSwatches.reduce(
+        (sum, swatch) => sum + Math.max(0, swatch.count ?? 1),
+        0
+    );
+    return imageSwatches
+        .map((swatch) => ({
+            hex: swatch.hex,
+            ...rgbToLab(hexToRgb(swatch.hex)),
+            weight: Math.max(0, swatch.count ?? 1) / Math.max(1, totalWeight),
+        }))
+        .filter((target) => target.weight > 0);
+}
+
+/** Keep shading's color groups as swatches for the filament-order search. */
+function shadingGroupSwatches({ groups }: ShadingMatcher): AutoPaintImageSwatch[] {
+    return groups.map(({ L, a, b, weight }) => {
+        const [red, green, blue] = appearanceLabToRgb({ L, a, b });
+        return { hex: rgbToHex({ r: red, g: green, b: blue }), count: weight * 1e6 };
+    });
+}
+
+/** Filaments from dark to light, by the color the appearance model expects them to print. */
+function sortFilamentsByLuminance(
+    filaments: readonly Filament[],
+    appearanceModel: AppearanceRankModelV1
+): Filament[] {
+    const luminance = new Map(
+        filaments.map((filament) => {
+            const [r, g, b] = resolveEffectiveFilamentOptics(
+                appearanceModel.effectiveOptics,
+                filament
+            ).color;
+            return [filament, getLuminance({ r, g, b })];
+        })
+    );
+    return [...filaments].sort((a, b) => luminance.get(a)! - luminance.get(b)!);
+}
+
+/** Search the filament order with the shared variable-length sequence search. */
 function findBestFilamentOrderWithOptimizer(
     filaments: Filament[],
     imageSwatches: AutoPaintImageSwatch[],
@@ -948,6 +890,9 @@ function findBestFilamentOrderWithOptimizer(
  * @param optimizerOptions - Advanced optimizer settings (algorithm and seeding)
  * @param baseFilamentId - Optional fixed base layer filament (#95). The stack is
  *   planned over it; an ID missing from `filaments` means no base.
+ * @param shadingBorders - Where the image's colors touch, for Keep shading (#449): the order and
+ *   the color matches then trade color for shading. Used only with enhancedColorMatch and
+ *   without preserveSeparation.
  * @returns Generated layer segments with zone information
  */
 export function generateAutoLayers(
@@ -960,7 +905,8 @@ export function generateAutoLayers(
     allowRepeatedSwaps?: boolean,
     optimizerOptions?: Partial<OptimizerOptions>,
     appearanceModel: AppearanceRankModelV1 = createIdentityAppearanceRankModel(),
-    baseFilamentId?: string | null
+    baseFilamentId?: string | null,
+    shadingBorders?: ShadingBorders
 ): AutoPaintResult {
     const baseFilament = baseFilamentId
         ? filaments.find((filament) => filament.id === baseFilamentId)
@@ -1004,44 +950,173 @@ export function generateAutoLayers(
     // --- STEP 2: DETERMINE FILAMENT ORDERING ---
     let sortedFilaments: Filament[];
     let optimizerResult: OptimizerResult | undefined;
-
-    if (enhancedColorMatch) {
-        // Enhanced: find the ordering that best covers the image's color palette
-        const orderingResult = findBestFilamentOrder(
+    /** What Keep shading plans: its color matches, the height they reach, and that without a limit. */
+    let shaded: { targets: MappedTarget[]; height?: number; autoHeight?: number } | undefined;
+    let planMaxHeight = maxHeight;
+    const shading =
+        enhancedColorMatch && shadingBorders && !optimizerOptions?.preserveSeparation
+            ? createShadingMatcher(shadingTargets(imageSwatches), shadingBorders, filaments.length)
+            : undefined;
+    // Enhanced: find the ordering that best covers the image's color palette. Keep shading
+    // searches grouped colors, so photos with thousands of them stay quick.
+    const findOrder = (limit: number | undefined, options = optimizerOptions) =>
+        findBestFilamentOrder(
             filaments,
-            imageSwatches,
+            shading ? shadingGroupSwatches(shading) : imageSwatches,
             layerHeight,
             firstLayerHeight,
-            optimizerOptions,
-            maxHeight,
+            options,
+            limit,
             allowRepeatedSwaps,
             appearanceModel,
             baseFilament
         );
 
-        sortedFilaments = orderingResult.sortedFilaments;
-        optimizerResult = orderingResult.result;
+    if (shading) {
+        const darkToLight = sortFilamentsByLuminance(filaments, appearanceModel);
+        const transitionThicknesses = new Map<string, number>();
+        // With measured filaments, orders that lose one to a height limit are left out. Their
+        // predictions are right, but allowing them would change existing plans.
+        const measured =
+            !!appearanceModel?.effectiveOptics?.applied ||
+            filaments.some((filament) => activeFrontlitCalibration(filament));
+        const swapsToItself = (order: readonly Filament[]) =>
+            order.some(({ id }, index) => id === order[index - 1]?.id);
+
+        const planShading = (
+            limit: number | undefined,
+            options: Partial<OptimizerOptions> | undefined
+        ) => {
+            const found = findOrder(limit, options);
+            const paletteOf = (order: readonly Filament[]) =>
+                buildAchievableColorPalette(
+                    [...order],
+                    layerHeight,
+                    firstLayerHeight,
+                    limit,
+                    options?.transitionOpacity,
+                    transitionThicknesses,
+                    appearanceModel,
+                    undefined,
+                    baseFilament
+                );
+            /** The filaments that get layers; a height limit can squeeze some out. */
+            const printedOrder = (
+                order: readonly Filament[],
+                palette: AchievableColor[] = paletteOf(order)
+            ) => {
+                const bands = palette.filter(
+                    ({ zoneIndex }, index) => zoneIndex !== palette[index - 1]?.zoneIndex
+                );
+                const baseAdded = baseFilament !== undefined && order[0]?.id !== baseFilament.id;
+                return bands
+                    .slice(baseAdded ? 1 : 0)
+                    .map(({ filamentId }) => filaments.find(({ id }) => id === filamentId)!);
+            };
+            const scoreOrder = (order: readonly Filament[]) => {
+                const palette = paletteOf(order);
+                const printed = printedOrder(order, palette);
+                return swapsToItself(printed) || (measured && printed.length < order.length)
+                    ? Infinity
+                    : shading.score(palette, order.length - 1);
+            };
+            /** An order the search can start from: this one, or what prints of it. */
+            const printable = (order: Filament[]): Filament[] => {
+                if (scoreOrder(order) < Infinity) return order;
+                const kept = printedOrder(order).filter(
+                    ({ id }, index, printed) => id !== printed[index - 1]?.id
+                );
+                return kept.length === 0 || kept.length === order.length ? order : printable(kept);
+            };
+            const showsAll = (order: readonly Filament[]) =>
+                printedOrder(order).length === order.length;
+            const starts =
+                filaments.length > 2
+                    ? [printable(found.sortedFilaments), printable(darkToLight)]
+                    : // Dark first, unless a low height limit leaves no room to show both.
+                      [
+                          showsAll(darkToLight) && scoreOrder(darkToLight) < Infinity
+                              ? darkToLight
+                              : printable([...new Set(found.sortedFilaments)]),
+                      ];
+            const refined = refineOrderForShading(
+                starts,
+                filaments,
+                resolveMaxExtraRepeats({ ...options, allowRepeatedSwaps }),
+                scoreOrder,
+                baseFilament !== undefined
+            );
+
+            // Plan only what the image's colors use: a band or layer above them never prints, so it
+            // must not count as height or a swap.
+            const planOf = (order: Filament[]) => {
+                const all = paletteOf(order);
+                const targets = shading.map(all);
+                const top = targets.reduce((most, t) => Math.max(most, t.paletteIndex), -1);
+                const used = all.slice(0, top + 1);
+                const swaps = used.at(-1)?.zoneIndex ?? 0;
+                return {
+                    order,
+                    printed: printedOrder(order, used),
+                    targets,
+                    height: used.at(-1)?.height,
+                    hasUnusedBand: swaps !== all.at(-1)?.zoneIndex,
+                    score: shading.score(used, swaps),
+                };
+            };
+            let plan = planOf(refined.order);
+            while (plan.hasUnusedBand && plan.order.length > 1) {
+                // Under a height limit the bands below get thicker without it, which can look worse.
+                const shorter = plan.order.slice(0, -1);
+                const next = scoreOrder(shorter) < Infinity && planOf(shorter);
+                if (!next || next.score > plan.score) break;
+                plan = next;
+            }
+            return {
+                ...plan,
+                limit,
+                result: found.result && {
+                    order: plan.printed,
+                    usedHeight: plan.height,
+                    score: plan.score,
+                    iterations: found.result.iterations + refined.candidates,
+                    converged: found.result.converged,
+                    cacheHit: found.result.cacheHit,
+                    resolvedAlgorithm: found.result.resolvedAlgorithm,
+                    extraRepeatCount: countExtraFilamentOccurrences(plan.printed),
+                    optimality: 'best-found' as const,
+                },
+            };
+        };
+
+        // A limit that the print without one already fits under must not change it.
+        const span = (start: number, end: number) =>
+            optimizerOptions && maxHeight !== undefined
+                ? withProgressSpan(optimizerOptions, start, end)
+                : optimizerOptions;
+        const automatic = planShading(undefined, span(0, 0.5));
+        const fits =
+            maxHeight === undefined ||
+            (automatic.height ?? Infinity) <= maxHeight + PRINTABLE_HEIGHT_EPSILON;
+        const plan = fits ? automatic : planShading(maxHeight, span(0.5, 1));
+        if (fits) optimizerOptions?.onProgress?.(1, 1, plan.score);
+        sortedFilaments = plan.order;
+        optimizerResult = plan.result;
+        if (!fits && optimizerResult)
+            optimizerResult.iterations += automatic.result?.iterations ?? 0;
+        planMaxHeight = plan.limit;
+        shaded = { ...plan, autoHeight: automatic.height };
+    } else if (enhancedColorMatch) {
+        const found = findOrder(maxHeight);
+        sortedFilaments = found.sortedFilaments;
+        optimizerResult = found.result;
     } else {
         // Standard: sort by luminance (dark to light)
-        sortedFilaments = [...filaments].sort((a, b) => {
-            const effectiveA = resolveEffectiveFilamentOptics(appearanceModel.effectiveOptics, a);
-            const effectiveB = resolveEffectiveFilamentOptics(appearanceModel.effectiveOptics, b);
-            const lumA = getLuminance({
-                r: effectiveA.color[0],
-                g: effectiveA.color[1],
-                b: effectiveA.color[2],
-            });
-            const lumB = getLuminance({
-                r: effectiveB.color[0],
-                g: effectiveB.color[1],
-                b: effectiveB.color[2],
-            });
-            return lumA - lumB;
-        });
+        sortedFilaments = sortFilamentsByLuminance(filaments, appearanceModel);
     }
 
     // --- STEP 3: CALCULATE IDEAL HEIGHT WITH TRANSITION ZONES ---
-    const { idealHeight, zones } = calculateIdealHeight(
+    const { idealHeight, zones, transitionOver } = calculateIdealHeight(
         sortedFilaments,
         layerHeight,
         Math.max(firstLayerHeight, layerHeight),
@@ -1060,16 +1135,31 @@ export function generateAutoLayers(
         firstLayerHeight
     );
     const targetMaxHeight =
-        maxHeight === undefined
+        planMaxHeight === undefined
             ? autoHeight
-            : floorAutoPaintHeightToPrintableStack(maxHeight, layerHeight, firstLayerHeight);
+            : floorAutoPaintHeightToPrintableStack(planMaxHeight, layerHeight, firstLayerHeight);
     const { compressedZones, compressionRatio } = compressZones(zones, targetMaxHeight);
 
     // --- STEP 5: BUILD THE ACTUAL PRINTABLE STACK ---
-    const printableStack = trimPrintableAutoPaintStack(
-        buildPrintableAutoPaintStack(compressedZones, layerHeight, firstLayerHeight),
-        optimizerOptions?.preserveSeparation ? optimizerResult?.usedHeight : undefined
+    const trimmedStack = trimPrintableAutoPaintStack(
+        buildPrintableAutoPaintStack(
+            compressedZones,
+            layerHeight,
+            firstLayerHeight,
+            transitionOver
+        ),
+        optimizerOptions?.preserveSeparation ? optimizerResult?.usedHeight : shaded?.height
     );
+    // Joined zones print the same layers, without a swap to the filament that is already loaded.
+    const { zones: joinedZones, joinedIndex } = joinRepeatedZones(trimmedStack.zones);
+    const printableStack: PrintableAutoPaintStack = {
+        ...trimmedStack,
+        zones: joinedZones,
+        layers: trimmedStack.layers.map((layer) => ({
+            ...layer,
+            zoneIndex: joinedIndex[layer.zoneIndex],
+        })),
+    };
     if (!printableStack.layers.some((layer) => layer.surfaceEligible !== false)) {
         throw new MessageError('messages:model.opaqueFoundation');
     }
@@ -1084,54 +1174,37 @@ export function generateAutoLayers(
         .map((id) => filaments.find((filament) => filament.id === id))
         .filter((filament): filament is Filament => filament !== undefined);
 
+    const baseZoneAdded = baseFilament !== undefined && sortedFilaments[0]?.id !== baseFilament.id;
+    /** What prints of the planned order, without a base layer added under it. */
+    const plannedFilaments = baseZoneAdded ? printedFilaments.slice(1) : printedFilaments;
+
     // --- STEP 6: CALCULATE CONFIDENCE METRICS ---
     const confidence = calculateAutoConfidence(imageSwatches, printedFilaments, compressionRatio);
     const finalStack = buildFinalPrintableStackSnapshot(printableStack, imageSwatches, {
         layerHeight,
         firstLayerHeight,
         requestedMaxHeight: maxHeight,
-        printableMaxHeight: targetMaxHeight,
+        // Per-region stacks may use this height, so with Keep shading it is what prints.
+        printableMaxHeight: shaded ? printableStack.totalHeight : targetMaxHeight,
         transitionOpacity: optimizerOptions?.transitionOpacity,
         compressionRatio,
         preserveSeparation: optimizerOptions?.preserveSeparation,
         separationMaxDeltaE: optimizerOptions?.separationMaxDeltaE,
         failOnSeparationError: optimizerOptions?.failOnSeparationError,
         appearanceModel,
+        shadedTargets: shaded?.targets,
         ...(baseFilament
             ? {
                   baseFilamentId: baseFilament.id,
-                  baseZoneAdded: sortedFilaments[0]?.id !== baseFilament.id,
+                  baseZoneAdded,
               }
             : {}),
     });
     let colorSeparation: ColorSeparationReport | undefined;
     if (optimizerOptions?.preserveSeparation) {
         const sourceTargets = buildOptimizerImageTargets(imageSwatches);
-        const palette = finalStack.palette.map((entry) => ({
-            surfaceEligible: entry.surfaceEligible,
-            height: entry.height,
-            lab: {
-                L: entry.predictedLab[0],
-                a: entry.predictedLab[1],
-                b: entry.predictedLab[2],
-            },
-            rgb: {
-                r: entry.predictedColor.rgb[0],
-                g: entry.predictedColor.rgb[1],
-                b: entry.predictedColor.rgb[2],
-            },
-            exactAnchorId: entry.exactAnchorId,
-            exactAnchorTargetLab: entry.exactAnchorTargetLab
-                ? {
-                      L: entry.exactAnchorTargetLab[0],
-                      a: entry.exactAnchorTargetLab[1],
-                      b: entry.exactAnchorTargetLab[2],
-                  }
-                : undefined,
-            predictionConfidence: entry.predictionConfidence,
-        }));
         colorSeparation = mapTargetsWithSeparation(
-            palette,
+            achievableColors(finalStack.palette),
             sourceTargets,
             optimizerOptions.separationMaxDeltaE
         ).report;
@@ -1158,7 +1231,7 @@ export function generateAutoLayers(
         layers,
         totalHeight: printableStack.totalHeight,
         idealHeight,
-        autoHeight,
+        autoHeight: shaded?.autoHeight ?? autoHeight,
         compressionRatio,
         filamentOrder,
         transitionZones: printableStack.zones,
@@ -1176,7 +1249,7 @@ export function generateAutoLayers(
             iterations: optimizerResult.iterations,
             converged: optimizerResult.converged,
             cacheHit: optimizerResult.cacheHit || false,
-            extraRepeatCount: optimizerResult.extraRepeatCount ?? 0,
+            extraRepeatCount: countExtraFilamentOccurrences(plannedFilaments),
             repeatTiersEvaluated: optimizerResult.repeatTiersEvaluated ?? 1,
             minimizationEvaluations: optimizerResult.minimizationEvaluations ?? 0,
             optimality: optimizerResult.optimality ?? 'best-found',

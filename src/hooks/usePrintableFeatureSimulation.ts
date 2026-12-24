@@ -9,6 +9,7 @@ import {
     shouldRunThreeDBackgroundWork,
 } from '../lib/threeDWorkLifecycle.ts';
 import type { RuntimeMessage, Swatch } from '../types';
+import type { ImportantArea } from '../lib/importantArea.ts';
 import { printableSwatchesFromSimulation } from '../lib/autoPaintInputs.ts';
 import type {
     PrintableFeatureWorkerRequest,
@@ -28,12 +29,18 @@ interface UsePrintableFeatureSimulationOptions {
     pixelSizeMm: number;
     lineWidthMm: number;
     omitAtRiskPixels: boolean;
+    /** The marked part of this image; each mark is its own history image, so `imageSrc` keys it. */
+    importantArea?: ImportantArea | null;
+    /** Also measure where colors touch, for Keep shading. */
+    measureShading?: boolean;
 }
 
 interface UsePrintableFeatureSimulationResult {
     simulation?: PrintableFeatureSimulation;
     printableSwatches: Swatch[];
     isComputing: boolean;
+    /** The simulation or the error is for the current inputs, not the ones before them. */
+    isSettled: boolean;
     error?: RuntimeMessage;
 }
 
@@ -69,11 +76,14 @@ export function usePrintableFeatureSimulation(
         pixelSizeMm,
         lineWidthMm,
         omitAtRiskPixels,
+        importantArea = null,
+        measureShading = false,
     } = options;
     const [simulation, setSimulation] = useState<PrintableFeatureSimulation | undefined>();
     const [isComputing, setIsComputing] = useState(false);
     const [error, setError] = useState<RuntimeMessage | undefined>();
     const completedKeyRef = useRef<string | null>(null);
+    const [settledKey, setSettledKey] = useState<string | null>(null);
 
     useEffect(() => {
         const ready = enabled && Boolean(imageSrc) && Boolean(imageCanvas);
@@ -96,9 +106,13 @@ export function usePrintableFeatureSimulation(
         if (!imageSrc || !imageCanvas) return;
 
         const cacheKey = simulationKey(imageSrc, pixelSizeMm, lineWidthMm, omitAtRiskPixels);
-        if (lastCompletedSimulation?.key === cacheKey) {
+        if (
+            lastCompletedSimulation?.key === cacheKey &&
+            (!measureShading || lastCompletedSimulation.simulation.shadingBorders)
+        ) {
             completedKeyRef.current = cacheKey;
             setSimulation(lastCompletedSimulation.simulation);
+            setSettledKey(cacheKey);
             setIsComputing(false);
             setError(undefined);
             return;
@@ -108,6 +122,7 @@ export function usePrintableFeatureSimulation(
         const { signal } = controller;
 
         setSimulation(undefined);
+        setSettledKey(null);
         setIsComputing(true);
         setError(undefined);
 
@@ -138,6 +153,8 @@ export function usePrintableFeatureSimulation(
                             pixelSizeMm,
                             lineWidthMm,
                             omitAtRiskPixels,
+                            importantArea,
+                            measureShading,
                         }),
                         {
                             signal,
@@ -178,24 +195,40 @@ export function usePrintableFeatureSimulation(
                     };
                     completedKeyRef.current = cacheKey;
                     setSimulation(simulation);
+                    setSettledKey(cacheKey);
                     setIsComputing(false);
                     setError(undefined);
                 },
                 (analysisError: unknown) => {
                     if (signal.aborted) return;
                     setSimulation(undefined);
+                    setSettledKey(cacheKey);
                     setIsComputing(false);
                     setError(errorMessage(analysisError));
                 }
             );
 
         return () => controller.abort();
-    }, [active, enabled, imageSrc, imageCanvas, lineWidthMm, omitAtRiskPixels, pixelSizeMm]);
+    }, [
+        active,
+        enabled,
+        imageSrc,
+        imageCanvas,
+        importantArea,
+        lineWidthMm,
+        measureShading,
+        omitAtRiskPixels,
+        pixelSizeMm,
+    ]);
 
     const printableSwatches = useMemo(
         () => (simulation ? printableSwatchesFromSimulation(simulation, sourceSwatches) : []),
         [simulation, sourceSwatches]
     );
 
-    return { simulation, printableSwatches, isComputing, error };
+    const isSettled =
+        enabled &&
+        imageSrc !== null &&
+        settledKey === simulationKey(imageSrc, pixelSizeMm, lineWidthMm, omitAtRiskPixels);
+    return { simulation, printableSwatches, isComputing, isSettled, error };
 }

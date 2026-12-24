@@ -30,7 +30,7 @@
     "mergeSmallColors": "Unione dei colori piccoli",
     "mergeNarrowRegions": "Unione delle zone strette",
     "addBorder": "Aggiunta del contorno",
-    "quantize": "Quantizzazione dei colori",
+    "quantize": "Riduzione dei colori in corso",
     "processing": "Elaborazione",
     "processImage": "Elaborazione dell’immagine",
     "workspace": "Preparazione dell’area di lavoro 3D",
@@ -62,10 +62,12 @@
     "stl": "Modello STL",
     "threeMf": "Modello 3MF",
     "profile": "Profilo filamenti",
+    "printProfile": "Profilo di stampa",
     "palette": "Tavolozza di colori",
     "project": "Progetto Kromacut",
     "noImage": "Nessuna immagine disponibile da scaricare",
     "imageFailed": "Esportazione dell'immagine non riuscita. Riprova.",
+    "copyFailed": "Impossibile copiare l’immagine. Riprova.",
     "modelNotReady": "Il modello 3D non è ancora pronto",
     "stlFailed": "Esportazione STL non riuscita. Riprova o scarica invece il 3MF.",
     "threeMfFailed": "Esportazione 3MF non riuscita. Riprova.",
@@ -81,6 +83,12 @@
     "groupColorMissing": "Nel gruppo di esportazione «{{name}}» manca kromacutFilamentHex",
     "groupColorsMixed": "Il gruppo di esportazione «{{name}}» contiene più colori di filamento",
     "stlTooDetailed": "Il modello è troppo dettagliato per l’STL. Riduci la dimensione dell'immagine o il numero di colori."
+  },
+  "printProfiles": {
+    "saveFailed": "Profilo di stampa non salvato. Lo spazio del browser è pieno o bloccato.",
+    "invalidFile": "Questo non è un file di profilo di stampa.",
+    "newerFile": "Questo profilo di stampa è stato salvato da una versione più recente di Kromacut.",
+    "exportFailed": "Esportazione del profilo di stampa non riuscita. Riprova."
   },
   "workers": {
     "autoPaintFailed": "Processo in background della pittura automatica non riuscito",
@@ -232,9 +240,9 @@
     "notes": "Note: le altezze sono approssimative. Verifica nello slicer prima di stampare.",
     "credit": "Creato con Kromacut di vycdev!",
     "title": "Istruzioni di stampa 3D",
-    "layerHeight": "Altezza strato: {{height}} mm",
+    "layerHeight": "Altezza dello strato: {{height}} mm",
     "firstLayerHeight": "Altezza primo strato: {{height}} mm",
-    "recommended": "Consigliato: perimetri: 1; riempimento: 100%",
+    "recommended": "Consigliato: perimetri: {{walls}}; riempimento: {{infill}}%",
     "flatFaceUp": "Modalità pittura piatta (faccia in su, senza strato trasparente):",
     "flatFaceDown": "Modalità pittura piatta (faccia in giù con supporto trasparente):",
     "export3mf": "- Esporta come 3MF: il modello contiene un oggetto per filamento.",
@@ -311,5 +319,12 @@
   },
   "errors": {
     "outOfMemory": "Memoria insufficiente. Chiudi altre schede, oppure usa un'immagine più piccola o meno colori."
+  },
+  "library": {
+    "saveFailed": "Impossibile salvare la libreria filamenti. Libera spazio nel browser e riprova.",
+    "noFilaments": "Nessun filamento trovato in questo file.",
+    "added_one": "{{count}} filamento aggiunto.",
+    "added_other": "{{count}} filamenti aggiunti.",
+    "added_many": "{{count}} di filamenti aggiunti."
   }
 }

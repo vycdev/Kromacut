@@ -27,8 +27,8 @@ Eine Filamentzeile beschreibt eine echte Spule, keine gewünschte Bildfarbe.
 
 | Steuerelement | Funktion | Wichtige Folge |
 | -------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Farbfeld / Hex | Legt die nominelle deckende Filamentfarbe fest | Eine Änderung deaktiviert eine für die alte Farbe gemessene Keilkalibrierung. Sie verändert auch die Kompatibilität mit gespeicherten Erscheinungsdaten. |
-| Name | Gibt der Spule eine lesbare Bezeichnung | Eine Bezeichnungsänderung verändert die Optik nicht. Speichere sie vor dem Erfassen von Proben oder Matrizen. |
+| Farbfeld / Hex | Legt die nominelle deckende Filamentfarbe fest ([Filamentbibliothek](auto-paint#filament-library)) | Eine Änderung deaktiviert eine für die alte Farbe gemessene Keilkalibrierung. Sie verändert auch die Kompatibilität mit gespeicherten Erscheinungsdaten. |
+| Name | Gibt der Spule eine lesbare Bezeichnung ([Filamentbibliothek](auto-paint#filament-library)) | Eine Bezeichnungsänderung verändert die Optik nicht. |
 | HD-Feld | Gibt die Deckdistanz unter Auflicht in mm von 0,01 bis 2 an | Größere HD benötigt im Allgemeinen mehr Dicke zum Verdecken des Untergrunds. Ein übernommener manueller Wert löscht die Keilkalibrierung. |
 | Status-Chip | Zeigt Schätzung (auf schmalen Smartphones als Zauberstab) oder die Qualitätsbezeichnung einer gemessenen Kalibrierung. Ein Klick öffnet das HD-Menü der Zeile | Mit dem Mauszeiger die Kanal-HD-Werte prüfen. Die Bezeichnung garantiert nicht, dass ein fertiger Druck der Quelle entspricht. |
 | Dieses Filament kalibrieren… | Öffnet im Menü des Status-Chips die Kalibrierung mit diesem Filament bereits ausgewählt | Derselbe Ablauf wie **Kalibrieren**, beginnend mit dieser Spule. |
@@ -36,14 +36,14 @@ Eine Filamentzeile beschreibt eine echte Spule, keine gewünschte Bildfarbe.
 | Aus TD umrechnen… | Wandelt im Menü des Status-Chips herkömmliche TD für Hinterleuchtung/Lithophanien mit ungefähr TD × 0,1 in HD um | Herkömmliche TD hier eingeben, nicht im HD-Feld. Der umgerechnete Wert ist eine Schätzung und ersetzt die Keilkalibrierung. |
 | Filament hinzufügen / Filament entfernen | Fügt dem Arbeitsset eine Spule hinzu oder entfernt sie | Verfügbare physische Farben und Datenkompatibilität können sich ändern. |
 
-Halte mit der Profil-Werkzeugleiste unter **Filamente** ein benanntes, unverändertes Set bereit, bevor du Erscheinungsdaten erfasst:
+Halte mit dem Profilmenü, **Speichern** und dem Menü **⋯** unter **Filamente** ein benanntes, unverändertes Set bereit, bevor du Erscheinungsdaten erfasst:
 
 - **Profilauswahl:** Lädt ein gespeichertes Set in die Arbeitsfilamente. Ein anderes Set ersetzt die aktuelle Arbeitsliste; speichere gewünschte Änderungen deshalb vorher.
-- **Ausgewähltes Profil speichern:** Überschreibt dessen Filamentliste mit den Arbeitswerten. Vorhandene Proben- und Matrixaufzeichnungen bleiben erhalten, inkompatible Aufzeichnungen gelten aber nicht mehr für das geänderte Set.
+- **Speichern:** Überschreibt dessen Filamentliste mit den Arbeitswerten. Vorhandene Proben- und Matrixaufzeichnungen bleiben erhalten, inkompatible Aufzeichnungen gelten aber nicht mehr für das geänderte Set.
 - **Als neues Profil speichern:** Erstellt ein separates benanntes Filamentset. Kopiert werden die Filamentzeilen und deren Keilmessungen, nicht der Proben- und Matrixverlauf des alten Profils.
 - **Umbenennen:** Ändert die Profilbezeichnung, nicht dessen Messungen.
 - **Importieren:** Lädt Filamentdateien. **Exportieren** sichert ein unverändertes benanntes Profil einschließlich Probenbewertungen und Matrixmessungen als `.kfil`. Desktop öffnet Speichern unter; im Web gilt das Downloadverhalten des Browsers.
-- **Ausgewähltes Profil löschen:** Entfernt das gespeicherte Profil und seine Daten. Exportiere vorher eine Sicherung, wenn du es später benötigen könntest.
+- **Profil löschen:** Entfernt das gespeicherte Profil und seine Daten. Exportiere vorher eine Sicherung, wenn du es später benötigen könntest.
 
 **Ungespeicherte Änderungen** zeigt an, dass das Arbeitsset vom ausgewählten Profil abweicht. Speichere oder überschreibe es, bevor du eine Matrix erstellst oder Probenergebnisse erfasst. Ein Export bei ungespeicherten Änderungen erzeugt ein Profil „ungespeicherte Änderungen“ ohne den alten Erscheinungsverlauf; er ist keine vollständige Sicherung dieses Verlaufs. Siehe [Profildateiformate und Importverhalten](settings-and-controls#filament-profile-files).
 
@@ -213,7 +213,7 @@ Wähle die gedruckte Tafel in der Auswahl gespeicherter Matrizen und anschließe
 | Vorlagengitter anzeigen | Zeigt projizierte Zellgrenzen zum Vergleich mit dem Druck. Eine Prüfüberlagerung, keine Farbkorrektur. |
 | Erneut erkennen | Schätzt die Ausrichtung anhand des aktuellen Fotos neu. |
 | Zurücksetzen | Stellt die anfängliche Schätzung des aktuellen Fotos wieder her und nimmt manuelle Griffänderungen zurück. Löscht keine gespeicherte Kalibrierung. |
-| Ich habe jede Gitterlinie und jedes Markierungszentrum geprüft | Nach manueller Änderung oder unsicherer Erkennung erforderlich. Erst nach Prüfung des vollständigen Rasters und aller vier Mittelpunkte bestätigen. |
+| Ich habe jede Gitterlinie und jedes Markierungszentrum geprüft | Erforderlich nach manueller Änderung, bei unsicherer Erkennung oder wenn die Tafel im Foto gedreht oder abgeschnitten wirkt. Erst nach Prüfung des vollständigen Rasters und aller vier Mittelpunkte bestätigen. |
 
 Setze Griffe nicht auf die letzten Rezeptzellen oder die physischen Außenecken. Die blaue Tafellinie sollte eine halbe Zelle über jede Markermitte hinausreichen. Prüfe die **perspektivisch korrigierte Vorschau**: Zellen sollten quadratisch aussehen und zum gedruckten Aufbau passen. Die App tastet nach innen versetzte Mittelpunkte ab, um Zellgrenzen zu vermeiden. Ein verschobenes Raster weist Rezepten trotzdem falsche Farben zu.
 

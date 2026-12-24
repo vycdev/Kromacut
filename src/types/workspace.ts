@@ -22,14 +22,22 @@ import type {
 
 export interface CanvasPreviewHandle {
     redraw: () => void;
-    // promise-based helpers so callers can await the next draw cycle
-    redrawAsync?: () => Promise<void>;
-    waitForNextDraw?: () => Promise<void>;
+    /** Shows the whole image again. */
+    fitView: () => void;
+    /** Zooms by a factor, or to a number of screen pixels per image pixel, around the center. */
+    zoomBy: (factor: number) => void;
+    zoomTo: (scale: number) => void;
+    /** Closes the divider over the original; false when it was not open. */
+    closeCompareDivider: () => boolean;
     /** The selection as whole image pixels, and those pixels as a PNG. */
     exportCroppedImage: () => Promise<{
         blob: Blob;
         rect: { x: number; y: number; width: number; height: number };
     } | null>;
+    /** Fits the crop selection to the visible pixels. */
+    trimCropSelection: () => void;
+    /** Shift+click draws no line from the last stroke any more, as the image has turned. */
+    forgetLastStroke: () => void;
     exportImageBlob: () => Promise<Blob | null>;
     /** The current full-size pixels (touch-ups included), or null while no image is shown. */
     readImageData: () => ImageData | null;
@@ -37,6 +45,14 @@ export interface CanvasPreviewHandle {
     hasPendingTouchUps?: () => boolean;
     /** Resolves once the touch-up saves queued so far have landed or been dropped. */
     settleTouchUps?: () => Promise<void>;
+    /** True when the newest touch-up could not be saved and has been taken off the image. */
+    lastTouchUpFailed?: () => boolean;
+    /** Ends a stroke still being drawn and places an open text draft; both are kept. */
+    finishTouchUps?: () => void;
+    /** Takes touch-ups that are not in history yet, also one still being drawn, off the image. */
+    dropUnsavedTouchUps?: () => void;
+    /** Removes every mark of the important area as one undo step. */
+    clearImportantArea?: () => void;
     hasValidCropSelection: () => boolean;
     onCropSelectionChange?: (hasValid: boolean) => void;
     /**
@@ -96,8 +112,10 @@ export interface ImageDimensions {
 
 export interface MergeSuggestion {
     swatch: SwatchEntry;
-    /** Perceptual distance for "closest" suggestions; undefined for touching ones. */
-    deltaE?: number;
+    /** Perceptual distance; Infinity for the transparent swatch, which has none. */
+    deltaE: number;
+    /** Shares an edge with the selected color in the image. */
+    touching: boolean;
 }
 
 export interface SwatchInspector {
@@ -113,10 +131,14 @@ export interface SwatchInspector {
     select: (swatch: SwatchEntry | null) => void;
     /** Hovered or focused swatch in the panel, dimming the rest of the canvas. */
     setHighlightKey: (key: string | null) => void;
+    /** "Merge several colors": the swatches chosen so far and the one to keep; null when off. */
+    group: { swatches: SwatchEntry[]; target: SwatchEntry | null } | null;
+    /** Sets the chosen swatches by key, and which one to keep if it changes; null turns it off. */
+    setGroup: (keys: string[] | null, target?: string) => void;
     target: SwatchEntry | null;
     setTarget: (swatch: SwatchEntry | null) => void;
-    touching: MergeSuggestion[];
-    closest: MergeSuggestion[];
+    /** The closest colors and those with the most shared edges, each once, closest first. */
+    suggestions: MergeSuggestion[];
     /** Display props for the 2D canvas. */
     canvasView: SwatchCanvasView | null;
     canvasPick: SwatchCanvasPick | null;

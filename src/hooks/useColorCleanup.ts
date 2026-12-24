@@ -7,7 +7,8 @@
  * the same snapshot, so the preview and the merge use the same pixels and the same plan.
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { COLOR_CLEANUP_MAX_COLORS, type EdgeCleanStats } from '../lib/edgeClean';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import { recordHistoryOp, type HistoryOp } from '../lib/historySteps';
@@ -18,7 +19,8 @@ import {
 } from '../lib/mergeSmallColors';
 import { TooManyColorsError, useColorCleanupWorker } from './useColorCleanupWorker';
 import { canvasSnapshotId, canvasToPngBlob, pixelsToCanvas, readCanvasPixels } from './canvasTools';
-import { nextAnimationFrame } from '../lib/yield';
+import { nextFrameOrTask } from '../lib/yield';
+import { failureText } from '../lib/failureMessage.ts';
 import { messageCode } from '../lib/messageCode.ts';
 import { englishMessageText } from '../lib/messageError.ts';
 import type { MessageCode } from '../types';
@@ -39,9 +41,8 @@ interface Params {
     swatchesLoading: boolean;
     /** 3D mode, crop mode, a load, or another edit in progress. */
     blocked: boolean;
-    /** A touch-up stroke is still being saved; its Undo step must land first. */
-    hasPendingTouchUps: () => boolean;
-    beginProcessingEdit: () => (() => boolean) | null;
+    /** Lets touch-up strokes still being saved land first, as steps of their own. */
+    beginProcessingEdit: () => Promise<(() => boolean) | null>;
     onWorkingChange: (working: boolean, label: MessageCode) => void;
     onProgress: (fraction: number) => void;
     commitImage: (url: string) => void;
@@ -54,26 +55,18 @@ interface CleanEdgesResult extends EdgeCleanStats {
     url: string;
 }
 
-function encodePixels(pixels: ArrayBuffer, width: number, height: number) {
-    try {
-        return canvasToPngBlob(pixelsToCanvas(pixels, width, height));
-    } catch {
-        return Promise.resolve(null);
-    }
-}
-
 export function useColorCleanup({
     imageSrc,
     imageCanvas,
     swatches,
     swatchesLoading,
     blocked,
-    hasPendingTouchUps,
     beginProcessingEdit,
     onWorkingChange,
     onProgress,
     commitImage,
 }: Params) {
+    const { t } = useTranslation('workspace');
     const { run: runJob } = useColorCleanupWorker();
     const { run: runStats, cancel: cancelStats } = useColorCleanupWorker();
     const [working, setWorking] = useState(false);
@@ -165,9 +158,12 @@ export function useColorCleanup({
         [statsReady, stats, threshold, keepThinLines]
     );
 
+    // An action that waited for a stroke starts from the image the stroke made.
+    const latest = useRef({ imageSrc, imageCanvas });
+    latest.current = { imageSrc, imageCanvas };
     /**
      * Runs one action on the committed snapshot. `work` returns the new pixels, or null pixels
-     * when nothing changed, in which case nothing is committed.
+     * when nothing changed, in which case nothing is committed and `url` stays the image's.
      */
     const runAction = useCallback(
         async <T>(
@@ -178,51 +174,46 @@ export function useColorCleanup({
                 width: number,
                 height: number
             ) => Promise<{ pixels: ArrayBuffer | null; value: T } | null>
-        ): Promise<{ url: string | null; value: T } | null> => {
-            if (disabled || !imageCanvas || !imageSrc || hasPendingTouchUps()) return null;
-            const isCurrent = beginProcessingEdit();
+        ): Promise<{ url: string; value: T } | null> => {
+            if (disabled) return null;
+            const isCurrent = await beginProcessingEdit();
             if (!isCurrent) return null;
-            const source = imageCanvas;
+            const { imageSrc: sourceUrl, imageCanvas: source } = latest.current;
             setWorking(true);
             onWorkingChange(true, label);
             onProgress(0.01);
             try {
-                await nextAnimationFrame();
-                if (!isCurrent()) return null;
+                await nextFrameOrTask();
+                if (!isCurrent() || !source || !sourceUrl) return null;
                 const { width, height } = source;
                 const result = await work(readCanvasPixels(source), width, height);
                 if (!result || !isCurrent()) return null;
                 if (!result.pixels) {
                     onProgress(1);
-                    return { url: null, value: result.value };
+                    return { url: sourceUrl, value: result.value };
                 }
                 onProgress(0.95);
-                const blob = await encodePixels(result.pixels, width, height);
-                if (!blob || !isCurrent()) return null;
+                const blob = await canvasToPngBlob(pixelsToCanvas(result.pixels, width, height));
+                if (!isCurrent()) return null;
+                if (!blob) throw new Error('The image could not be encoded');
                 onProgress(1);
                 const url = createHistoryImageUrl(blob);
-                recordHistoryOp(url, imageSrc, op);
+                recordHistoryOp(url, sourceUrl, op);
                 commitImage(url);
                 return { url, value: result.value };
             } catch (err) {
                 if (err instanceof TooManyColorsError) setRefusedSnapshot(canvasSnapshotId(source));
-                else if (isCurrent()) console.warn(`${englishMessageText(label)} failed`, err);
+                else if (isCurrent()) {
+                    console.warn(`${englishMessageText(label)} failed`, err);
+                    alert(failureText(t('threshold.error'), err, t));
+                }
                 return null;
             } finally {
                 setWorking(false);
                 onWorkingChange(false, label);
             }
         },
-        [
-            disabled,
-            imageCanvas,
-            imageSrc,
-            hasPendingTouchUps,
-            beginProcessingEdit,
-            onWorkingChange,
-            onProgress,
-            commitImage,
-        ]
+        [disabled, beginProcessingEdit, onWorkingChange, onProgress, commitImage, t]
     );
 
     const workerProgress = useCallback(
@@ -231,7 +222,6 @@ export function useColorCleanup({
     );
 
     const cleanEdges = useCallback(async () => {
-        const sourceUrl = imageSrc;
         const done = await runAction(
             messageCode('messages:progress.cleanEdges'),
             { type: 'cleanEdges' },
@@ -249,9 +239,8 @@ export function useColorCleanup({
                 );
             }
         );
-        const url = done ? (done.url ?? sourceUrl) : null;
-        if (done && url) setCleanResult({ ...done.value, url });
-    }, [imageSrc, runAction, runJob, workerProgress]);
+        if (done) setCleanResult({ ...done.value, url: done.url });
+    }, [runAction, runJob, workerProgress]);
 
     const mergeSmall = useCallback(async () => {
         const options = { thresholdPercent: threshold, keepThinLines };

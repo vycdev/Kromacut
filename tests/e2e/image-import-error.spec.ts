@@ -6,9 +6,9 @@ import { dropFile } from './helpers/testImages';
 import {
     currentSize,
     redoButton,
-    resizeApply,
     testAssetPath,
     undoButton,
+    resizeToHalf,
 } from './helpers/workspace';
 
 const source = testAssetPath('rocco__source.png');
@@ -357,6 +357,23 @@ for (const failure of ['silent', 'throw'] as const) {
     });
 }
 
+test('@smoke on the start screen the import error leaves both start buttons usable', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/app');
+    const error = page.getByTestId('image-import-error');
+    await page.getByTestId('image-file-input').setInputFiles(CORRUPT_PNG);
+    await expect(error).toBeVisible();
+    const errorBox = (await error.boundingBox())!;
+    for (const id of ['start-choose-image', 'start-try-sample']) {
+        const button = (await page.getByTestId(id).boundingBox())!;
+        expect(button.y, id).toBeGreaterThanOrEqual(errorBox.y + errorBox.height);
+    }
+    await page.getByTestId('start-try-sample').click();
+    await expect(error).toHaveCount(0);
+});
+
 test('@smoke removing the image clears the import error and later errors omit the kept-image note', async ({
     page,
 }) => {
@@ -388,7 +405,7 @@ test('@smoke the import error closes when the image changes and does not come ba
     await input.setInputFiles(source);
     await expect(current).toContainText('1000 × 835');
     // A new image starts a fresh history; a resize gives Undo a step to change the image.
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(current).toContainText('500 × 418');
     await input.setInputFiles(CORRUPT_PNG);
     await discardUnsavedChanges(page);
@@ -566,7 +583,7 @@ test('@smoke raster imports share one decode through validation, preview, and sw
     // consumers, and never tries to draw the now-closed validation bitmap. A new
     // image starts a fresh history, so a resize gives Undo the import to return to;
     // it decodes the PNG the preview exports, not the imported file.
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(current).toContainText('1944 × 1458');
     await expect(page.getByText('Updating…', { exact: true })).toHaveCount(0);
     expect(await state()).toEqual({
@@ -701,7 +718,7 @@ test('@smoke image edits made while an import is being checked cancel that impor
     // later import first asks about the unsaved changes.
     await input.setInputFiles(source);
     await expect(current).toContainText('1000 × 835');
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(current).toContainText('500 × 418');
     await hold(true);
     await input.setInputFiles(jpeg);
@@ -718,7 +735,8 @@ test('@smoke image edits made while an import is being checked cancel that impor
     await expect(undo).toBeDisabled();
 
     // Remove image while an import is pending: the preview stays empty and the
-    // history is unchanged. Removing releases the first source, the current image.
+    // history is unchanged. Removing releases the first source, the current image, once its
+    // note is closed.
     await input.setInputFiles(source);
     await discardUnsavedChanges(page);
     await expect.poll(held).toBe(1);
@@ -727,6 +745,10 @@ test('@smoke image edits made while an import is being checked cancel that impor
     await expect(page.getByTestId('image-start-screen')).toBeVisible();
     await expect(removeImage).toHaveCount(0);
     await release();
+    await page
+        .getByTestId('removed-image-note')
+        .getByRole('button', { name: 'Close', exact: true })
+        .click();
     await expect
         .poll(revoked)
         .toEqual(['3888x2916p.jpg', 'rocco__source.png', 'rocco__source.png']);

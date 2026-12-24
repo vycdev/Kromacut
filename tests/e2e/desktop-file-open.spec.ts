@@ -6,8 +6,13 @@ import {
     fakeDesktopCalls,
     type FakeDesktopWindow,
 } from './helpers/fakeDesktop';
-import { storedAutoPaint } from './helpers/appStorage';
-import { canvasSize, collectPageErrors } from './helpers/workspace';
+import { storedAutoPaint, storedProfiles } from './helpers/appStorage';
+import {
+    canvasSize,
+    choosePaletteAction,
+    chooseProfileAction,
+    collectPageErrors,
+} from './helpers/workspace';
 import { uploadRectsPng } from './helpers/testImages';
 
 const legacyContent = readFileSync('tests/assets/filament-profiles/2_Colors.kapp', 'utf8');
@@ -78,8 +83,7 @@ async function mockDesktop(page: Page, initial: DesktopOpenedFile[], entryPath =
             };
             desktop.handle('take_opened_file', () => host.fileOpenTest.pending.shift() ?? null);
             desktop.handle('plugin:dialog|save', () => 'C:\\mock\\proof.3mf');
-            desktop.handle('plugin:fs|open', () => 91);
-            desktop.handle('plugin:fs|write', async ({ data }: { data: Uint8Array }) => {
+            desktop.handle('plugin:fs|write_file', async () => {
                 const state = host.fileOpenTest;
                 if (state.holdNextWrite) {
                     state.holdNextWrite = false;
@@ -90,9 +94,7 @@ async function mockDesktop(page: Page, initial: DesktopOpenedFile[], entryPath =
                         };
                     });
                 }
-                return data.byteLength;
             });
-            desktop.handle('plugin:resources|close', () => undefined);
             desktop.handle('plugin:dialog|message', () => 'Ok');
         },
         initial
@@ -109,8 +111,13 @@ async function openFiles(page: Page, files: DesktopOpenedFile[]) {
     }, files);
 }
 
-const profiles = (page: Page) =>
-    page.evaluate(() => JSON.parse(localStorage.getItem('kromacut.autopaint.profiles') ?? '[]'));
+interface StoredProfile {
+    id: string;
+    filaments: { id: string; color: string; td: number }[];
+    appearance: { proofs: unknown[] };
+    [field: string]: unknown;
+}
+const profiles = (page: Page) => storedProfiles<StoredProfile>(page);
 
 const savedPalettes = (page: Page) =>
     page.evaluate(() => JSON.parse(localStorage.getItem('kromacut.palettes') ?? '[]'));
@@ -277,10 +284,10 @@ for (const ownerChange of ['unchanged', 'renamed', 'replaced', 'deleted'] as con
             content: readFileSync('tests/assets/filament-profiles/4_Colors.kapp', 'utf8'),
         };
         const owner = await loadSingleProfile(page, firstFile);
-        await page.getByRole('button', { name: '2D', exact: true }).click();
+        await page.getByRole('button', { name: '2D image', exact: true }).click();
         await page.getByTestId('image-file-input').setInputFiles('tests/assets/1024x1024p.png');
         await expect(page.locator('body')).toContainText('1024 × 1024 px', { timeout: 60_000 });
-        await page.getByRole('button', { name: '3D', exact: true }).click();
+        await page.getByRole('button', { name: '3D model', exact: true }).click();
         await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
         await expect(page.getByTestId('build-3d-model')).toBeEnabled({ timeout: 90_000 });
         await page.getByRole('button', { name: 'Calibrate', exact: true }).click();
@@ -311,18 +318,14 @@ for (const ownerChange of ['unchanged', 'renamed', 'replaced', 'deleted'] as con
         }
         await dialog.getByRole('button', { name: 'Close calibration dialog', exact: true }).click();
         if (ownerChange === 'renamed') {
-            await page
-                .getByRole('button', { name: 'Rename selected profile', exact: true })
-                .click();
+            await chooseProfileAction(page, 'Rename profile');
             const name = page.getByPlaceholder('Profile name...', { exact: true });
             await name.fill('Renamed proof owner');
             await name.press('Enter');
             await expect(name).not.toBeVisible();
             await openFiles(page, [incoming]);
         } else if (ownerChange === 'deleted') {
-            await page
-                .getByRole('button', { name: 'Delete selected profile', exact: true })
-                .click();
+            await chooseProfileAction(page, 'Delete profile');
             await expect.poll(() => profiles(page)).toEqual([]);
             await openFiles(page, [incoming]);
             await page
@@ -347,7 +350,7 @@ for (const ownerChange of ['unchanged', 'renamed', 'replaced', 'deleted'] as con
         );
         expect(after.length).toBe(beforeSaveFinished.length);
         if (ownerChange === 'unchanged' || ownerChange === 'renamed') {
-            const finalOwner = after.find((profile: { id: string }) => profile.id === owner.id);
+            const finalOwner = after.find((profile) => profile.id === owner.id)!;
             expect(finalOwner.filaments).toEqual(owner.filaments);
             expect(finalOwner.name).toBe(
                 ownerChange === 'renamed' ? 'Renamed proof owner' : owner.name
@@ -361,66 +364,48 @@ for (const ownerChange of ['unchanged', 'renamed', 'replaced', 'deleted'] as con
     });
 }
 
-for (const field of ['name', 'hiding distance'] as const) {
-    test(`@smoke desktop imports wait for a focused filament ${field} draft before protecting its edits`, async ({
-        page,
-    }) => {
-        const original = await loadSingleProfile(page);
-        const originalProfiles = [original];
-        const originalFilaments = await workingFilaments(page);
-        const replacement = incomingProfileFile(original);
-        const row = page.getByTestId('filament-row').first();
-        const draft =
-            field === 'name'
-                ? row.getByPlaceholder('Name', { exact: true })
-                : row.getByRole('spinbutton');
-        const draftValue = field === 'name' ? 'My pink spool' : '0.73';
-        await draft.fill(draftValue);
+test('@smoke desktop imports wait for a focused hiding distance draft before protecting its edits', async ({
+    page,
+}) => {
+    const original = await loadSingleProfile(page);
+    const originalProfiles = [original];
+    const originalFilaments = await workingFilaments(page);
+    const replacement = incomingProfileFile(original);
+    const draft = page.getByTestId('filament-hd-input').first();
+    await draft.fill('0.73');
 
-        const queuedPalette = paletteFile('After filament draft');
-        // A palette arriving first must not hide an uncommitted row draft either.
-        await openFiles(
-            page,
-            field === 'name' ? [queuedPalette, replacement] : [replacement, queuedPalette]
-        );
-        await expectPendingFiles(page, 1);
-        await expect(draft).toBeFocused();
-        await expect(draft).toHaveValue(draftValue);
-        await expect(page.getByRole('alertdialog')).not.toBeVisible();
-        expect(await profiles(page)).toEqual(originalProfiles);
-        expect(await savedPalettes(page)).toEqual([]);
-        expect(await workingFilaments(page)).toEqual(originalFilaments);
+    const queuedPalette = paletteFile('After filament draft');
+    await openFiles(page, [replacement, queuedPalette]);
+    await expectPendingFiles(page, 1);
+    await expect(draft).toBeFocused();
+    await expect(draft).toHaveValue('0.73');
+    await expect(page.getByRole('alertdialog')).not.toBeVisible();
+    expect(await profiles(page)).toEqual(originalProfiles);
+    expect(await savedPalettes(page)).toEqual([]);
+    expect(await workingFilaments(page)).toEqual(originalFilaments);
 
-        // Commit by keyboard or by switching paint tabs; both must precede the dirty-state check.
-        if (field === 'name') await draft.press('Enter');
-        else await page.getByRole('tab', { name: 'Manual', exact: true }).click();
-        const dialog = page.getByRole('alertdialog');
-        await expect(dialog).toContainText('Unsaved filament edits');
-        const committedFilaments = await workingFilaments(page);
-        expect(committedFilaments[0][field === 'name' ? 'name' : 'td']).toBe(
-            field === 'name' ? draftValue : 0.73
-        );
-        expect(await profiles(page)).toEqual(originalProfiles);
-        await dialog.getByRole('button', { name: 'Keep edits', exact: true }).click();
-        await expect
-            .poll(async () =>
-                (await savedPalettes(page)).map((palette: { name: string }) => palette.name)
-            )
-            .toEqual(['After filament draft']);
-        expect(await workingFilaments(page)).toEqual(committedFilaments);
-        expect(await profiles(page)).toEqual(originalProfiles);
+    // Switching paint tabs commits the draft, which must precede the dirty-state check.
+    await page.getByRole('tab', { name: 'Manual', exact: true }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText('Unsaved filament edits');
+    const committedFilaments = await workingFilaments(page);
+    expect(committedFilaments[0].td).toBe(0.73);
+    expect(await profiles(page)).toEqual(originalProfiles);
+    await dialog.getByRole('button', { name: 'Keep edits', exact: true }).click();
+    await expect
+        .poll(async () =>
+            (await savedPalettes(page)).map((palette: { name: string }) => palette.name)
+        )
+        .toEqual(['After filament draft']);
+    expect(await workingFilaments(page)).toEqual(committedFilaments);
+    expect(await profiles(page)).toEqual(originalProfiles);
 
-        await openFiles(page, [replacement]);
-        await expect(dialog).toContainText('Unsaved filament edits');
-        await dialog.getByRole('button', { name: 'Open profile', exact: true }).click();
-        await expect.poll(() => lastProfileId(page)).toBe('incoming-profile');
-        expect((await workingFilaments(page))[0]).toEqual({
-            id: 'white',
-            color: '#ffffff',
-            td: 0.8,
-        });
-    });
-}
+    await openFiles(page, [replacement]);
+    await expect(dialog).toContainText('Unsaved filament edits');
+    await dialog.getByRole('button', { name: 'Open profile', exact: true }).click();
+    await expect.poll(() => lastProfileId(page)).toBe('incoming-profile');
+    expect((await workingFilaments(page))[0]).toEqual({ id: 'white', color: '#ffffff', td: 0.8 });
+});
 
 for (const outcome of ['unchanged focus', 'row removal'] as const) {
     test(`@smoke desktop imports resume when filament editing ends by ${outcome}`, async ({
@@ -428,13 +413,13 @@ for (const outcome of ['unchanged focus', 'row removal'] as const) {
     }) => {
         const original = await loadSingleProfile(page);
         const replacement = incomingProfileFile(original);
-        const name = page.getByPlaceholder('Name', { exact: true }).first();
+        const draft = page.getByTestId('filament-hd-input').first();
         const row = page.getByTestId('filament-row').first();
-        if (outcome === 'row removal') await name.fill('Draft spool');
-        else await name.click();
+        if (outcome === 'row removal') await draft.fill('0.73');
+        else await draft.click();
         await openFiles(page, [replacement]);
         await expectPendingFiles(page, 0);
-        await expect(name).toBeFocused();
+        await expect(draft).toBeFocused();
         await expect(page.getByRole('alertdialog')).not.toBeVisible();
         expect(await profiles(page)).toEqual([original]);
 
@@ -456,7 +441,7 @@ for (const outcome of ['unchanged focus', 'row removal'] as const) {
             expect(await profiles(page)).toEqual([original]);
             expect(await workingFilaments(page)).toEqual([]);
         } else {
-            await name.press('Enter');
+            await draft.press('Enter');
             await expect.poll(() => lastProfileId(page)).toBe('incoming-profile');
             await expect(page.getByRole('alertdialog')).not.toBeVisible();
             expect((await workingFilaments(page))[0].color).toBe('#ffffff');
@@ -501,59 +486,28 @@ for (const outcome of ['convert', 'dismiss'] as const) {
     });
 }
 
-test('@smoke desktop imports wait for an open filament color picker before protecting its edits', async ({
+test('@smoke desktop imports wait for the open filament library, and keep a color picked last', async ({
     page,
 }) => {
     const original = await loadSingleProfile(page);
     const replacement = incomingProfileFile(original);
-    await page.getByTitle('Change filament color', { exact: true }).first().click();
-    const picker = page.getByRole('dialog');
-    const hex = picker.getByRole('textbox');
-    await hex.fill('#123456');
-    await expect.poll(async () => (await workingFilaments(page))[0].color).toBe('#123456');
+    await page.getByTestId('filament-name').first().click();
+    const library = page.getByTestId('filament-library');
+    await library.getByRole('button', { name: 'Change filament color', exact: true }).click();
+    const picker = page.getByRole('dialog').filter({ hasText: 'Pick color' }).last();
     await openFiles(page, [replacement]);
     await expectPendingFiles(page, 0);
-    await expect(picker).toContainText('Pick color');
-    await expect(hex).toHaveValue('#123456');
-    await expect(page.getByRole('alertdialog')).not.toBeVisible();
-    expect(await profiles(page)).toEqual([original]);
-
-    await hex.press('Escape');
-    const dialog = page.getByRole('alertdialog');
-    await expect(dialog).toContainText('Unsaved filament edits');
-    await dialog.getByRole('button', { name: 'Keep edits', exact: true }).click();
-    await expect(dialog).not.toBeVisible();
-    expect(await profiles(page)).toEqual([original]);
-    expect((await workingFilaments(page))[0].color).toBe('#123456');
-});
-
-test('@smoke desktop imports wait for a closed filament color picker debounce to commit', async ({
-    page,
-}) => {
-    await page.clock.install({ time: new Date('2026-09-30T12:00:00Z') });
-    const original = await loadSingleProfile(page);
-    const replacement = incomingProfileFile(original);
-    await page.clock.pauseAt(new Date('2026-09-30T13:00:00Z'));
-    await page.getByTitle('Change filament color', { exact: true }).first().click();
-    const hex = page.getByRole('dialog').getByRole('textbox');
-    await hex.fill('#123456');
-    await hex.press('Escape');
-    await openFiles(page, [replacement]);
-    await page.clock.runFor(199);
-    await expect(page.getByRole('dialog')).not.toBeVisible();
-    await expect(page.getByRole('alertdialog')).not.toBeVisible();
-    expect(await profiles(page)).toEqual([original]);
-    expect((await workingFilaments(page))[0].color).toBe(original.filaments[0].color);
+    await picker.getByRole('textbox').fill('#123456');
     expect(await lastProfileId(page)).toBe(original.id);
-
-    await page.clock.runFor(1);
-    const dialog = page.getByRole('alertdialog');
-    await expect(dialog).toContainText('Unsaved filament edits');
-    expect((await workingFilaments(page))[0].color).toBe('#123456');
-    await page.clock.resume();
-    await dialog.getByRole('button', { name: 'Open profile', exact: true }).click();
+    await page.keyboard.press('Escape');
+    await expect(library).toBeVisible();
+    await page.keyboard.press('Escape');
+    // A library edit is already saved in every profile, so nothing is left to protect.
     await expect.poll(() => lastProfileId(page)).toBe('incoming-profile');
+    await expect(page.getByRole('alertdialog')).not.toBeVisible();
     expect((await workingFilaments(page))[0].color).toBe('#ffffff');
+    const saved = (await profiles(page)).find(({ id }) => id === original.id);
+    expect(saved?.filaments[0].color).toBe('#123456');
 });
 
 test('@smoke desktop imports wait for calibration and protect the resulting unsaved measurements', async ({
@@ -639,7 +593,7 @@ test('@smoke a queued same-ID palette import runs after the editor saves its dra
         updatedAt: 1,
     };
     await mockDesktop(page, [{ ...paletteFile(original.id), content: JSON.stringify(original) }]);
-    await page.getByRole('button', { name: 'Edit selected palette' }).click();
+    await choosePaletteAction(page, 'Edit palette');
     await page.getByLabel('Palette name', { exact: true }).fill('Saved draft');
     const before = await savedPalettes(page);
     const incoming = { ...original, name: 'Imported palette', colors: ['#00ff00', '#0000ff'] };
@@ -658,10 +612,10 @@ test('@smoke a queued same-ID palette import runs after the editor saves its dra
 
 test('@smoke desktop imports wait while the threshold editor is open', async ({ page }) => {
     await mockDesktop(page, []);
-    await page.getByRole('button', { name: '2D', exact: true }).click();
+    await page.getByRole('button', { name: '2D image', exact: true }).click();
     await uploadRectsPng(page, 'thresholds.png', 32, 16, [[0, 0, 16, 16, '#202020']]);
     await expect(canvasSize(page, '32 × 16 px')).toBeVisible();
-    await page.getByRole('button', { name: 'Edit thresholds', exact: true }).click();
+    await page.getByTestId('threshold-open').click();
     const dialog = page.getByRole('dialog', { name: 'Color thresholds' });
     await expect(dialog).toBeVisible();
     const before = await savedPalettes(page);
@@ -686,7 +640,7 @@ test('@smoke cancelling a palette editor resumes a mixed profile/palette queue w
     page,
 }) => {
     await mockDesktop(page, [paletteFile('Original palette')]);
-    await page.getByRole('button', { name: 'Edit selected palette' }).click();
+    await choosePaletteAction(page, 'Edit palette');
     await page.getByLabel('Palette name', { exact: true }).fill('Discarded draft');
     const before = await savedPalettes(page);
     await openFiles(page, [currentFile, paletteFile('Second palette')]);
@@ -715,12 +669,10 @@ for (const editor of ['Rename', 'Save New'] as const) {
         }) => {
             await mockDesktop(page, [currentFile]);
             await expect.poll(() => lastProfileId(page)).toBe('new-profile');
-            await page
-                .getByRole('button', {
-                    name: editor === 'Rename' ? 'Rename selected profile' : 'Save as new profile',
-                    exact: true,
-                })
-                .click();
+            await chooseProfileAction(
+                page,
+                editor === 'Rename' ? 'Rename profile' : 'Save as new profile'
+            );
             const draft = page.getByPlaceholder('Profile name...', { exact: true });
             const draftName = `${editor} original spools`;
             await draft.fill(draftName);
@@ -754,13 +706,13 @@ for (const editor of ['Rename', 'Save New'] as const) {
             await expect(draft).not.toBeVisible();
             await expect.poll(() => lastProfileId(page)).toBe('incoming-profile');
             const after = await profiles(page);
-            const original = after.find((profile: { id: string }) => profile.id === 'new-profile');
+            const original = after.find((profile) => profile.id === 'new-profile')!;
             expect(original.filaments).toEqual(originalProfiles[0].filaments);
             expect(original.name).toBe(
                 editor === 'Rename' && outcome === 'save' ? draftName : 'New spools'
             );
             if (editor === 'Save New' && outcome === 'save') {
-                const copy = after.find((profile: { name: string }) => profile.name === draftName);
+                const copy = after.find((profile) => profile.name === draftName)!;
                 expect(copy.filaments).toEqual(originalProfiles[0].filaments);
                 expect(copy.id).not.toBe('new-profile');
                 expect(after).toHaveLength(3);
@@ -833,6 +785,8 @@ test('@smoke desktop profile opens protect unsaved edits and resolve existing co
         'active'
     );
     await page.getByRole('button', { name: /add filament/i }).click();
+    await page.getByRole('button', { name: 'New filament', exact: true }).click();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
     await expect.poll(async () => (await workingFilaments(page)).length).toBe(3);
     await openFiles(page, [currentFile]);
     const dialog = page.getByRole('alertdialog');

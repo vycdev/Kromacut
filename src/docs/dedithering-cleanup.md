@@ -13,42 +13,43 @@ Use it on repeated-color dither patterns or a reduced image with isolated speckl
 
 ## How a pixel is chosen
 
-![Eight surrounding pixels vote by exact color. Weight sets the matching neighbors needed to keep the center; repeated passes use each preceding result.](36_dedither_neighbors.svg)
+![Eight surrounding pixels vote by exact color. Strength sets the matching neighbors needed to keep the center; repeated passes use each preceding result.](36_dedither_neighbors.svg)
 
 Each pixel checks its eight immediate neighbors, including diagonals. If enough match its **exact RGB and alpha**, it stays. Otherwise, it adopts the most frequent different neighboring color. Ties are broken by a fixed pattern based on each pixel's position, so the same image and settings always produce the same result.
 
 Only existing neighboring colors, including transparent pixels, are used. They are not averaged into a new shade.
 
-## Weight
+## Strength
 
-**Weight** is the matching-neighbor count needed to keep the original pixel. Range **1 to 9**; default **4**.
+**Strength** is the matching-neighbor count needed to keep the original pixel. Range **1 to 9**; default **4**.
 
-| Example                              | Result                                                       |
-| ------------------------------------ | ------------------------------------------------------------ |
-| No matching neighbors                | Changes if another neighbor color exists, even at Weight 1.  |
-| Three matching neighbors             | Stays at Weight 3; eligible for replacement at Weight 4.     |
-| Center and all eight neighbors match | Stays even at Weight 9 because no different neighbor exists. |
+| Example                              | Result                                                         |
+| ------------------------------------ | -------------------------------------------------------------- |
+| No matching neighbors                | Changes if another neighbor color exists, even at Strength 1.  |
+| Three matching neighbors             | Stays at Strength 3; eligible for replacement at Strength 4.   |
+| Center and all eight neighbors match | Stays even at Strength 9 because no different neighbor exists. |
 
-Lower values tend to preserve details; higher values make more pixels eligible for replacement. With only eight neighbors, Weight 9 cannot meet the keep threshold. It is an aggressive boundary setting, not a larger radius. Border pixels also have fewer neighbors available.
+Lower values tend to preserve details; higher values make more pixels eligible for replacement. With only eight neighbors, Strength 9 cannot meet the keep threshold. It is an aggressive boundary setting, not a larger radius. Border pixels also have fewer neighbors available.
 
 ## Passes
 
 **Passes** repeats cleanup from **1 to 10** times, default **1**. Each pass reads the complete preceding result. Extra passes may remove stubborn speckles, but also move edges, break narrow connections, or remove small text.
 
-Per-field reset arrows restore Weight 4 or Passes 1. The panel reset restores both. None restores the earlier image; use Undo for that.
+Per-field reset arrows restore Strength 4 or Passes 1. The panel reset restores both. None restores the earlier image; use Undo for that.
 
 ## Apply and inspect
 
-1. **Apply** any active adjustments first. Dedither reads the adjusted view, and baking first avoids leaving live adjustments active over the cleaned result.
-2. Start with one pass. Weight defaults to 4; try lower values when fine features matter.
-3. Click **Apply**, then inspect outlines, lettering, and transparent edges at high zoom.
-4. Undo before comparing another setting on the same starting image.
+Dedither reads the adjusted image, then bakes any live adjustments in and resets their sliders, as **Apply** in Adjustments does.
+
+1. Start with one pass. Strength defaults to 4; try lower values when fine features matter. The two pictures below the sliders show a zoomed piece of your image, before and after, and follow them.
+2. Click **Apply**, then inspect outlines, lettering, and transparent edges at high zoom.
+3. Undo before comparing another setting on the same starting image. Undo does not bring the sliders back, so click **Apply** in Adjustments first if you use any.
 
 Repeated Apply clicks continue cleaning the already-cleaned image. They are not independent comparisons with the original.
 
 ## Clean up colors
 
-The **Image colors** card has a **Clean up colors** row under the swatches. Both actions work on the current reduced image, so use them after **Quantization settings** → **Apply**. They need 256 colors or fewer, and each one is a single **Undo** step. Unlike Dedither, they run after quantization.
+The **Image colors** card has a **Clean up colors** row under the swatches. Both actions work on the current reduced image, so use them after **Reduce colors** → **Apply**. They need 256 colors or fewer, and each one is a single **Undo** step. Unlike Dedither, they run after quantization.
 
 - **Clean edges** snaps blur and anti-aliasing tones to the region or line they belong to, so an outline becomes one continuous tone instead of a ramp of in-between colors. It only uses colors that are already in the image, and the same image always gives the same result. The note under the buttons shows how many colors are left, split into region colors and line colors.
 - **Merge small colors…** opens a helper that merges every color covering less than the chosen share of the image (default **0.5%**) into its closest remaining color. Before you merge, it shows how many colors will be left, and the merge button how many merge. The ⓘ next to Keep thin lines says why a small color stays: nothing similar exists, it is a thin line, or it took in smaller colors and grew past the threshold. Escape closes the helper. The share counts only opaque pixels; transparent areas don't count.
@@ -59,7 +60,7 @@ Check outlines at high zoom afterward. Clean edges moves each blended pixel to o
 
 ## Nozzle size preview
 
-The **Nozzle size preview** card in 2D has a **Compare line widths** button. It shows two previews of the image at its print size, side by side, starting with a **0.42 mm** and a **0.21 mm** line width. The starting size is the visible image width times **Pixel size** from [3D print settings](3d-mode). Previewing never changes the image, its Undo history or the print settings; only **Merge narrow regions** (below) edits the image.
+In 2D, open **Nozzle size preview** in the **Tools** card. It shows two previews of the image at its print size, side by side, starting with a **0.42 mm** and a **0.21 mm** line width. The starting size is the visible image width times **Pixel size** from [3D print settings](3d-mode). Previewing never changes the image, its Undo history or the print settings; only **Merge narrow regions** (below) edits the image. If the chosen [print profile](3d-mode#print-profiles) sets a line width, the first preview starts with that one.
 
 It is a **geometric estimate**, not a sliced toolpath. It only looks at the image's color regions, the print size and the line width. Extrusion, walls, infill and color blending aren't modeled, so check the result in your slicer.
 

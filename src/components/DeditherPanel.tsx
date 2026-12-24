@@ -1,26 +1,27 @@
 import { useTranslation } from 'react-i18next';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Slider } from '@/components/ui/slider';
-import { Label } from '@/components/ui/label';
 import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
+import { DeditherSample } from '@/components/DeditherSample';
+import { SliderRow, SliderRows } from '@/components/SliderRow';
 import { Check, Loader } from 'lucide-react';
 import type { CanvasPreviewHandle } from './CanvasPreview';
 import { deditherRowProgress } from '../lib/progress';
-import { decodeImage } from '../lib/decodeImage';
-import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import type { HistoryOp } from '../lib/historySteps';
-import { canvasToPngBlob } from '../hooks/canvasTools';
+import { canvasToPngBlob, decodeBlobToCanvas } from '../hooks/canvasTools';
 import { useDeditherWorker } from '../hooks/useDeditherWorker';
-import { nextAnimationFrame } from '@/lib/yield';
+import { nextFrameOrTask } from '@/lib/yield';
 import { messageCode } from '../lib/messageCode.ts';
 import { failureText } from '../lib/failureMessage.ts';
 import type { ProgressStep } from '../types';
 
 interface Props {
-    beginEdit: () => (() => boolean) | null;
+    beginEdit: () => Promise<(() => boolean) | null>;
     canvasRef: React.RefObject<CanvasPreviewHandle | null>;
-    onApplyResult: (blobUrl: string, op: HistoryOp) => void;
+    /** The image before adjustments, for the sample. */
+    image: HTMLCanvasElement | null;
+    /** Commits the result, which has the live adjustments baked in. */
+    onApplyResult: (image: Blob, op: HistoryOp) => void;
     /** The live adjustments the dedither reads the image with. */
     adjustments: Record<string, number>;
     onWorkingChange?: (working: boolean) => void;
@@ -31,6 +32,7 @@ interface Props {
 export const DeditherPanel: React.FC<Props> = ({
     beginEdit,
     canvasRef,
+    image,
     onApplyResult,
     adjustments,
     onWorkingChange,
@@ -42,20 +44,17 @@ export const DeditherPanel: React.FC<Props> = ({
     const [passes, setPasses] = useState<number>(1);
     const [working, setWorking] = useState(false);
     const { run: runDedither, cancel: cancelDedither } = useDeditherWorker();
+    // A slider let go in the same moment as the click can commit after it.
+    const latestAdjustments = useRef(adjustments);
+    latestAdjustments.current = adjustments;
     const DEFAULT_WEIGHT = 4;
     const DEFAULT_PASSES = 1;
 
     const handleApply = useCallback(async () => {
         if (!canvasRef.current) return;
-        const isCurrent = beginEdit();
+        const isCurrent = await beginEdit();
         if (!isCurrent) return;
         const totalPasses = Math.max(1, Math.min(10, Math.round(passes)));
-        const op: HistoryOp = {
-            type: 'dedither',
-            adjustments: { ...adjustments },
-            weight,
-            passes: totalPasses,
-        };
         setWorking(true);
         onWorkingChange?.(true);
         onStepChange?.({
@@ -65,26 +64,20 @@ export const DeditherPanel: React.FC<Props> = ({
             stepProgress: 0,
         });
         onProgress?.(0.01);
-        await nextAnimationFrame();
-        let sourceUrl: string | null = null;
+        await nextFrameOrTask();
         try {
             if (!isCurrent() || !canvasRef.current) return;
-            // prefer adjusted image if available
-            const blob = await canvasRef.current.exportAdjustedImageBlob?.();
-            if (!blob || !isCurrent()) return;
-            sourceUrl = URL.createObjectURL(blob);
-            const img = await decodeImage(sourceUrl);
-            if (!img || !isCurrent()) return;
+            const baked = { ...latestAdjustments.current };
+            const blob = await canvasRef.current.exportAdjustedImageBlob?.(baked);
+            if (!isCurrent()) return;
+            if (!blob) throw new Error('The image could not be encoded');
+            const c = await decodeBlobToCanvas(blob);
+            if (!isCurrent()) return;
             onProgress?.(0.06);
 
-            const w = img.naturalWidth;
-            const h = img.naturalHeight;
-            const c = document.createElement('canvas');
-            c.width = w;
-            c.height = h;
+            const { width: w, height: h } = c;
             const ctx = c.getContext('2d');
-            if (!ctx) return;
-            ctx.drawImage(img, 0, 0, w, h);
+            if (!ctx) throw new Error('Canvas 2D context unavailable');
             const data = ctx.getImageData(0, 0, w, h);
             onProgress?.(0.1);
 
@@ -119,17 +112,21 @@ export const DeditherPanel: React.FC<Props> = ({
             ctx.putImageData(outData, 0, 0);
             onProgress?.(0.95);
             const outBlob = await canvasToPngBlob(c);
-            if (!outBlob || !isCurrent()) return;
+            if (!isCurrent()) return;
+            if (!outBlob) throw new Error('The dedithered image could not be encoded');
             onProgress?.(1);
-            const url = createHistoryImageUrl(outBlob);
-            onApplyResult(url, op);
+            onApplyResult(outBlob, {
+                type: 'dedither',
+                adjustments: baked,
+                weight,
+                passes: totalPasses,
+            });
         } catch (err) {
             if (isCurrent()) {
                 console.warn('Dedither failed', err);
                 alert(failureText(t('deditherPanel.failed'), err, t));
             }
         } finally {
-            if (sourceUrl) URL.revokeObjectURL(sourceUrl);
             setWorking(false);
             onWorkingChange?.(false);
         }
@@ -138,7 +135,6 @@ export const DeditherPanel: React.FC<Props> = ({
         canvasRef,
         weight,
         passes,
-        adjustments,
         onApplyResult,
         onWorkingChange,
         onProgress,
@@ -180,69 +176,44 @@ export const DeditherPanel: React.FC<Props> = ({
             }
         >
             <div className="space-y-4">
-                {[
-                    {
-                        id: 'weight-slider',
-                        testId: 'dedither-weight-slider',
-                        label: t('deditherPanel.weight'),
-                        ariaLabel: t('deditherPanel.deditherWeight'),
-                        resetTitle: t('deditherPanel.resetWeightToDefault'),
-                        resetAriaLabel: t('deditherPanel.resetWeight'),
-                        value: weight,
-                        defaultValue: DEFAULT_WEIGHT,
-                        max: 9,
-                        onChange: setWeight,
-                    },
-                    {
-                        id: 'passes-slider',
-                        testId: 'dedither-passes-slider',
-                        label: t('deditherPanel.passes'),
-                        ariaLabel: t('deditherPanel.deditherPasses'),
-                        resetTitle: t('deditherPanel.resetPassesToDefault'),
-                        resetAriaLabel: t('deditherPanel.resetPasses'),
-                        value: passes,
-                        defaultValue: DEFAULT_PASSES,
-                        max: 10,
-                        onChange: setPasses,
-                    },
-                ].map((slider) => (
-                    <div key={slider.id} className="space-y-2">
-                        <div className="flex justify-between items-center text-sm gap-2">
-                            <Label htmlFor={slider.id} className="font-medium">
-                                {slider.label}
-                            </Label>
-                            <div className="flex items-center gap-2 [&>button:disabled]:invisible">
-                                <span
-                                    className={`py-1 text-xs tabular-nums ${slider.value === slider.defaultValue ? 'font-medium text-muted-foreground' : 'font-semibold text-primary'}`}
-                                >
-                                    {slider.value}
-                                </span>
-                                <ResetButton
-                                    size="sm"
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        slider.onChange(slider.defaultValue);
-                                    }}
-                                    disabled={slider.value === slider.defaultValue}
-                                    title={slider.resetTitle}
-                                    ariaLabel={slider.resetAriaLabel}
-                                />
-                            </div>
-                        </div>
-                        <Slider
-                            id={slider.id}
-                            data-testid={slider.testId}
-                            aria-label={slider.ariaLabel}
-                            min={1}
-                            max={slider.max}
-                            step={1}
-                            value={[slider.value]}
-                            onValueChange={(value) => slider.onChange(value[0])}
-                            className="w-full"
-                        />
-                    </div>
-                ))}
+                <SliderRows>
+                    <SliderRow
+                        label={t('deditherPanel.weight')}
+                        sliderLabel={t('deditherPanel.deditherWeight')}
+                        min={1}
+                        max={9}
+                        step={1}
+                        value={weight}
+                        defaultValue={DEFAULT_WEIGHT}
+                        sliderTestId="dedither-weight-slider"
+                        onSlide={setWeight}
+                        onType={setWeight}
+                        onReset={() => setWeight(DEFAULT_WEIGHT)}
+                        resetTitle={t('deditherPanel.resetWeightToDefault')}
+                        resetLabel={t('deditherPanel.resetWeight')}
+                    />
+                    <SliderRow
+                        label={t('deditherPanel.passes')}
+                        sliderLabel={t('deditherPanel.deditherPasses')}
+                        min={1}
+                        max={10}
+                        step={1}
+                        value={passes}
+                        defaultValue={DEFAULT_PASSES}
+                        sliderTestId="dedither-passes-slider"
+                        onSlide={setPasses}
+                        onType={setPasses}
+                        onReset={() => setPasses(DEFAULT_PASSES)}
+                        resetTitle={t('deditherPanel.resetPassesToDefault')}
+                        resetLabel={t('deditherPanel.resetPasses')}
+                    />
+                </SliderRows>
+
+                <DeditherSample
+                    image={image}
+                    adjustments={adjustments}
+                    settings={{ weight, passes }}
+                />
 
                 <div className="h-px bg-border/50" />
 

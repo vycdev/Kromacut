@@ -11,8 +11,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatHexRgb, parseHexRgb } from '../lib/colorSpace';
 import { hexLuminance } from '../lib/colorUtils';
+import { commonImageColors } from '../lib/imageSwatches';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
-import { recordHistoryOp } from '../lib/historySteps';
+import { recordGrownCanvas, recordHistoryOp } from '../lib/historySteps';
 import {
     clampBorderWidth,
     loadBorderPrefs,
@@ -36,7 +37,7 @@ import {
     useShapeEdgesWorker,
     type ShapeEdgeToolCommonParams,
 } from './useShapeEdgesWorker';
-import { nextAnimationFrame } from '../lib/yield';
+import { nextFrameOrTask } from '../lib/yield';
 
 interface Params extends ShapeEdgeToolCommonParams {
     swatches: readonly { hex: string; a: number; count: number }[];
@@ -52,7 +53,7 @@ interface PreviewResult {
     from: { width: number; height: number };
 }
 
-/** The most used image colors the panel shows as chips; the default color is one of them. */
+/** How many of the most used image colors the panel shows as chips; the default color is one of them. */
 export const BORDER_CHIP_COUNT = 8;
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -73,7 +74,6 @@ export function useBorderTool({
     imageCanvas,
     swatches,
     blocked,
-    hasPendingTouchUps,
     beginProcessingEdit,
     onWorkingChange,
     onProgress,
@@ -86,6 +86,7 @@ export function useBorderTool({
     const [color, setColorState] = useState<string | null>(null);
     const [picking, setPicking] = useState(false);
     const [applying, setApplying] = useState(false);
+    const [applyFailedKey, setApplyFailedKey] = useState<string | null>(null);
 
     const updatePrefs = useCallback((patch: Partial<BorderToolPrefs>) => {
         setPrefs((prev) => ({
@@ -96,14 +97,16 @@ export function useBorderTool({
     }, []);
     useEffect(() => saveBorderPrefs(prefs), [prefs]);
 
-    const imageColors = useMemo(() => {
-        const seen = new Set<string>();
-        return swatches
-            .filter((s) => s.a === 255)
-            .slice()
-            .sort((x, y) => y.count - x.count || (x.hex < y.hex ? -1 : 1))
-            .map((s) => s.hex.toLowerCase())
-            .filter((hex) => !seen.has(hex) && !!seen.add(hex));
+    const [imageColors, chipColors] = useMemo(() => {
+        const counts = new Map<string, number>();
+        for (const { hex, a, count } of swatches) {
+            const key = hex.toLowerCase();
+            if (a === 255) counts.set(key, (counts.get(key) ?? 0) + count);
+        }
+        const colors = [...counts]
+            .map(([hex, count]) => ({ hex, count }))
+            .sort((x, y) => y.count - x.count || (x.hex < y.hex ? -1 : 1));
+        return [colors.map(({ hex }) => hex), commonImageColors(colors, BORDER_CHIP_COUNT)];
     }, [swatches]);
     const isImageColor = color !== null && imageColors.includes(color);
 
@@ -111,13 +114,11 @@ export function useBorderTool({
     useEffect(() => {
         if (!active) return;
         if (color && (customRef.current || imageColors.includes(color))) return;
-        if (imageColors.length === 0) return;
-        const darkest = imageColors
-            .slice(0, BORDER_CHIP_COUNT)
-            .reduce((a, b) => (hexLuminance(b) < hexLuminance(a) ? b : a));
+        if (chipColors.length === 0) return;
+        const darkest = chipColors.reduce((a, b) => (hexLuminance(b) < hexLuminance(a) ? b : a));
         customRef.current = false;
         setColorState(darkest);
-    }, [active, color, imageColors]);
+    }, [active, color, imageColors, chipColors]);
 
     const setColor = useCallback(
         (hex: string) => {
@@ -134,9 +135,8 @@ export function useBorderTool({
     }, [blocked]);
 
     const snapshot = canvasSnapshotId(imageCanvas);
-    const key = color
-        ? [snapshot, prefs.width, prefs.position, prefs.corners, prefs.holes, color].join('|')
-        : '';
+    const settingsKey = [prefs.width, prefs.position, prefs.corners, prefs.holes, color].join('|');
+    const key = color ? `${snapshot}|${settingsKey}` : '';
 
     const runBorder = useCallback(
         async (
@@ -173,16 +173,20 @@ export function useBorderTool({
                 : Promise.resolve(null),
         [imageCanvas, color, prefs, key, runBorder]
     );
-    const stopPicking = useCallback(() => setPicking(false), []);
+    const onInactive = useCallback(() => {
+        setPicking(false);
+        setApplyFailedKey(null);
+    }, []);
     const { current, shown, failed, setPreview, clearFailed } = useShapeEdgePreview({
         active,
+        applying,
         wanted: active && !blocked && !applying && !!imageCanvas && !!color,
         key,
         snapshot,
         compute: computePreview,
         cancel,
         warnLabel: 'Border preview failed',
-        onInactive: stopPicking,
+        onInactive,
     });
 
     const grownSize =
@@ -207,23 +211,32 @@ export function useBorderTool({
         !tooLarge &&
         current?.changedPixels !== 0;
 
+    // An Apply that waited for a stroke starts from the image the stroke made.
+    const latest = useRef({ active, imageSrc, imageCanvas });
+    latest.current = { active, imageSrc, imageCanvas };
     const apply = useCallback(async () => {
-        if (!canApply || !imageCanvas || !color || hasPendingTouchUps()) return;
-        const isCurrent = beginProcessingEdit();
+        if (!canApply || !color) return;
+        const isCurrent = await beginProcessingEdit();
         if (!isCurrent) return;
+        const { imageSrc: sourceUrl, imageCanvas: source } = latest.current;
+        const sourceSnapshot = canvasSnapshotId(source);
+        const sourceKey = `${sourceSnapshot}|${settingsKey}`;
         const label = messageCode('messages:progress.addBorder');
         setApplying(true);
+        setApplyFailedKey(null);
         setPicking(false);
         onWorkingChange(true, label);
         onProgress(0.01);
         try {
-            await nextAnimationFrame();
-            if (!isCurrent()) return;
+            await nextFrameOrTask();
+            // Closing the tool while it waited takes the Apply back.
+            if (!isCurrent() || !source || !latest.current.active) return;
             const result =
-                current ??
-                (await runBorder(imageCanvas, prefs, color, key, (f) =>
-                    onProgress(0.01 + 0.89 * f)
-                ));
+                current?.snapshot === sourceSnapshot
+                    ? current
+                    : await runBorder(source, prefs, color, sourceKey, (f) =>
+                          onProgress(0.01 + 0.89 * f)
+                      );
             if (!result || !isCurrent()) return;
             if (result !== current) {
                 setPreview(result);
@@ -236,35 +249,42 @@ export function useBorderTool({
                 return;
             onProgress(0.92);
             const blob = await canvasToPngBlob(result.canvas);
-            if (!blob || !isCurrent()) return;
+            if (!blob) throw new Error('PNG encoding failed');
+            if (!isCurrent()) return;
             onProgress(1);
             const url = createHistoryImageUrl(blob);
-            recordHistoryOp(url, imageSrc, {
+            recordHistoryOp(url, sourceUrl, {
                 type: 'border',
                 ...prefs,
                 color: hexToRgb(color),
             });
+            recordGrownCanvas(url, {
+                from: result.from,
+                x: result.offsetX,
+                y: result.offsetY,
+                width: result.canvas.width,
+                height: result.canvas.height,
+            });
             commitImage(url, result.canvas);
             onClose();
         } catch (err) {
-            if (isCurrent()) console.warn('Adding border failed', err);
+            if (!isCurrent()) return;
+            console.warn('Adding border failed', err);
+            setApplyFailedKey(sourceKey);
         } finally {
             setApplying(false);
             onWorkingChange(false, label);
         }
     }, [
         canApply,
-        imageCanvas,
-        imageSrc,
         color,
-        hasPendingTouchUps,
         beginProcessingEdit,
         onWorkingChange,
         onProgress,
         current,
         runBorder,
         prefs,
-        key,
+        settingsKey,
         setPreview,
         clearFailed,
         maxSide,
@@ -296,10 +316,9 @@ export function useBorderTool({
                       canvas: shown.canvas,
                       offsetX: shown.offsetX,
                       offsetY: shown.offsetY,
-                      caption: t('borderTool.previewCaption'),
                   }
                 : null,
-        [active, shown, t]
+        [active, shown]
     );
 
     return {
@@ -312,6 +331,7 @@ export function useBorderTool({
         isImageColor,
         setColor,
         imageColors,
+        chipColors,
         picking,
         setPicking,
         canvasPick,
@@ -320,13 +340,15 @@ export function useBorderTool({
             ? ('noColor' as const)
             : failed
               ? ('failed' as const)
-              : !current
-                ? ('computing' as const)
-                : current.changedPixels === 0
-                  ? ('nothing' as const)
-                  : tooLarge
-                    ? ('tooLarge' as const)
-                    : ('ready' as const),
+              : applyFailedKey === key
+                ? ('applyFailed' as const)
+                : !current
+                  ? ('computing' as const)
+                  : current.changedPixels === 0
+                    ? ('nothing' as const)
+                    : tooLarge
+                      ? ('tooLarge' as const)
+                      : ('ready' as const),
         changedPixels: current?.changedPixels ?? 0,
         grownSize,
         maxSide,

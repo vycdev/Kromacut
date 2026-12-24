@@ -6,8 +6,9 @@ import {
     collectPageErrors,
     currentSize,
     initAppStorage,
-    resizeApply,
     undoButton,
+    setPrintSetting,
+    resizeToHalf,
 } from './helpers/workspace';
 import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 
@@ -22,18 +23,13 @@ async function openTwoColorImage(page: Page) {
     });
     await page.goto('/app');
     await uploadStripesPng(page, 'two-colors.png', 16, 16, ['#000000', '#ffffff']);
-    const mode3d = page.getByRole('button', { name: '3D', exact: true });
-    const mode2d = page.getByRole('button', { name: '2D', exact: true });
+    const mode3d = page.getByRole('button', { name: '3D model', exact: true });
+    const mode2d = page.getByRole('button', { name: '2D image', exact: true });
     await mode3d.click();
     const swatches = page.locator('[aria-label^="Color swatch"]');
     const firstHeight = swatches.nth(0).locator('..').getByRole('slider');
     const secondHeight = swatches.nth(1).locator('..').getByRole('slider');
     return { mode2d, mode3d, swatches, firstHeight, secondHeight };
-}
-
-async function setPrintSetting(page: Page, testId: string, value: string) {
-    await page.getByTestId(testId).fill(value);
-    await page.getByTestId(testId).press('Tab');
 }
 
 async function setSteps(slider: ReturnType<Page['locator']>, steps: number, expected: string) {
@@ -75,7 +71,7 @@ for (const setting of ['print-layer-height', 'print-first-layer-height'] as cons
         await setSteps(firstHeight, 4, '0.52');
         await setSteps(secondHeight, 2, '0.24');
         await mode2d.click();
-        await resizeApply(page).click();
+        await resizeToHalf(page);
         await expect(currentSize(page)).toContainText('8 × 8');
         await page.getByRole('button', { name: 'Remove image', exact: true }).click();
         await mode3d.click();
@@ -185,4 +181,21 @@ test('@smoke StrictMode replay keeps saved color heights on their colors (#182)'
     } finally {
         await server.close();
     }
+});
+
+test('@smoke a typed color height snaps to whole layers', async ({ page }) => {
+    const { firstHeight, secondHeight } = await openTwoColorImage(page);
+    const fields = page.getByRole('spinbutton', { name: /^Height of #/ });
+    // The first color counts from the 0.20 mm first layer, the others from zero.
+    await fields.nth(0).fill('0,46');
+    await fields.nth(0).press('Enter');
+    await expect(fields.nth(0)).toHaveValue('0.44');
+    await expect(firstHeight).toHaveAttribute('aria-valuenow', '0.44');
+    await fields.nth(1).fill('0.46');
+    await fields.nth(1).press('Tab');
+    await expect(fields.nth(1)).toHaveValue('0.48');
+    await expect(secondHeight).toHaveAttribute('aria-valuenow', '0.48');
+    await fields.nth(1).fill('9');
+    await fields.nth(1).press('Escape');
+    await expect(fields.nth(1)).toHaveValue('0.48');
 });

@@ -430,20 +430,20 @@
   },
   "36_dedither_neighbors": {
     "title": "Neighbor support, not a blur radius",
-    "description": "In the example the pink center has three same-color neighbors and five cyan alternatives. It remains pink at Weight 3 and becomes cyan at Weight 4. More passes repeat cleanup, potentially removing thin features.",
+    "description": "In the example the pink center has three same-color neighbors and five cyan alternatives. It remains pink at Strength 3 and becomes cyan at Strength 4. More passes repeat cleanup, potentially removing thin features.",
     "neighborSupportNotABlurRadius": "Neighbor support, not a blur radius",
     "aPixelChecksEightNeighborsIncludingDiagonalsExact": "A pixel checks eight neighbors, including diagonals. Exact RGB and alpha must match.",
     "threeMatchingNeighbors": "Three matching neighbors",
     "pinkCenter3Pink5Cyan": "Pink center: 3 pink, 5 cyan",
-    "weight3": "Weight 3",
+    "weight3": "Strength 3",
     "label33KeepTheCenter": "3 ≥ 3: keep the center",
     "sameColorSupportIsEnough": "Same-color support is enough",
-    "weight4": "Weight 4",
+    "weight4": "Strength 4",
     "label34ChooseCyan": "3 < 4: choose cyan",
     "mostCommonDifferent": "Most common different",
     "neighbor": "neighbor",
     "pass1NewImagePass2NewImage": "Pass 1 → new image → Pass 2 → new image. More passes can erase small features.",
-    "weight19Default4": "Weight 1–9 (default 4)",
+    "weight19Default4": "Strength 1–9 (default 4)",
     "passes110Default1": "Passes 1–10 (default 1)",
     "tiesFollowAFixedPattern": "Ties follow a fixed pattern."
   },
@@ -463,7 +463,7 @@
     "completeBuiltGeometry": "Complete built geometry",
     "confirmRealSpools": "Confirm real spools",
     "settingsChangedBuildAgain": "Settings changed? Build again.",
-    "cameraShadingAndSimulatedPhysicalColorsOnlyChange": "Camera, shading and Simulated / Physical colors only change the view.",
+    "cameraShadingAndSimulatedPhysicalColorsOnlyChange": "Camera, shading and Blended / Filament colors only change the view.",
     "schematicLayersNotACalibratedColorPrediction": "Schematic layers, not a calibrated color prediction."
   },
   "41_swap_layers": {

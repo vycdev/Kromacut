@@ -34,9 +34,11 @@ Print everything at **one** layer height and first-layer height, and write down:
 
 ### 2. Export
 
-In Auto-paint, select the profile and click the **download icon** (Export current filaments as
-.kfil file). Save one profile per file. Give it a name that says what it is, such as
-`Snapmaker U1 · SnapSpeed PLA`.
+In Auto-paint, select the profile and choose **⋯ → Export as .kfil file**. Save one profile per
+file. Give it a name that says what it is, such as `Snapmaker U1 · SnapSpeed PLA`.
+
+Slicer settings from the filament library are included. Everyone who downloads the profile gets
+them, so name only slicer profiles that come with the slicer, not your own.
 
 Don't edit the `.kfil` by hand. If something is wrong, fix it in Kromacut and export again.
 

@@ -8,11 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { BORDER_WIDTH_MAX, BORDER_WIDTH_MIN } from '../lib/shapeBorder';
-import {
-    BORDER_CHIP_COUNT,
-    normalizeBorderHex,
-    type BorderToolState,
-} from '../hooks/useBorderTool';
+import { normalizeBorderHex, type BorderToolState } from '../hooks/useBorderTool';
 import { ShapeEdgeOptionsShell } from './RoundEdgesToolOptions';
 
 interface Props {
@@ -71,7 +67,7 @@ export const BorderToolOptions: React.FC<Props> = ({ border, disabled, onCancel 
     const [popoverOpen, setPopoverOpen] = useState(false);
     const [draft, setDraft] = useState(border.color ?? '#000000');
     const { prefs } = border;
-    const chips = border.imageColors.slice(0, BORDER_CHIP_COUNT);
+    const chips = border.chipColors;
     const colorInChips = !!border.color && chips.includes(border.color);
     const number = new Intl.NumberFormat(i18n.resolvedLanguage);
 
@@ -85,17 +81,19 @@ export const BorderToolOptions: React.FC<Props> = ({ border, disabled, onCancel 
                 })
               : border.status === 'failed'
                 ? t('borderTool.previewFailed')
-                : border.status === 'computing'
-                  ? t('borderTool.computing')
-                  : border.status === 'nothing'
-                    ? t('borderTool.nothing')
-                    : border.grownSize
-                      ? t('borderTool.grows', {
-                            pixels: number.format(border.changedPixels),
-                            from: `${border.grownSize.from.width}×${border.grownSize.from.height}`,
-                            to: `${border.grownSize.to.width}×${border.grownSize.to.height}`,
-                        })
-                      : t('borderTool.changes', { pixels: number.format(border.changedPixels) });
+                : border.status === 'applyFailed'
+                  ? t('projects.actionFailed')
+                  : border.status === 'computing'
+                    ? t('borderTool.computing')
+                    : border.status === 'nothing'
+                      ? t('borderTool.nothing')
+                      : border.grownSize
+                        ? t('borderTool.grows', {
+                              pixels: number.format(border.changedPixels),
+                              from: `${border.grownSize.from.width}×${border.grownSize.from.height}`,
+                              to: `${border.grownSize.to.width}×${border.grownSize.to.height}`,
+                          })
+                        : t('borderTool.changes', { pixels: number.format(border.changedPixels) });
 
     return (
         <ShapeEdgeOptionsShell

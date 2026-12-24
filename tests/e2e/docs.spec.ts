@@ -79,7 +79,13 @@ for (const viewport of [
                         )
                     )
                     .toBe(true);
-                await expect(illustration.locator('..')).toHaveAttribute('target', '_blank');
+                // Illustrations open at full size; the Overview's picture steps open their guide.
+                const link = illustration.locator('..');
+                if (doc.slug === 'overview') {
+                    await expect(link).toHaveAttribute('href', /^\/docs\/[\w-]+$/);
+                } else {
+                    await expect(link).toHaveAttribute('target', '_blank');
+                }
                 const bounds = await illustration.boundingBox();
                 expect(bounds!.width).toBeLessThanOrEqual(viewport.width);
                 expect(bounds!.x).toBeGreaterThanOrEqual(0);
@@ -137,6 +143,21 @@ test('@docs direct anchor and keyboard navigation work', async ({ page }) => {
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/docs\/3d-mode$/);
     await expect(page.getByRole('article', { name: '3D mode', exact: true })).toBeVisible();
+});
+
+test('@docs a heading copies a link to its section', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/ro/docs/quick-start');
+    const heading = page.locator('#reduce-colors');
+    const link = heading.getByRole('link');
+    await expect(link).toHaveCSS('opacity', '0');
+    await heading.hover();
+    await expect(link).toHaveCSS('opacity', '1');
+    await link.click();
+    await expect(heading.getByRole('status')).toHaveText('Link copiat');
+    const address = new URL('/ro/docs/quick-start#reduce-colors', page.url()).href;
+    await expect(page).toHaveURL(address);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(address);
 });
 
 test('@docs mobile navigation leaves room to read and closes after selection', async ({ page }) => {
@@ -223,4 +244,54 @@ test('@docs static pages keep every guide and illustration without JavaScript', 
     } finally {
         await context.close();
     }
+});
+
+test('@docs search finds sections in the current language and opens them', async ({ page }) => {
+    await page.goto('/docs/overview');
+    const box = page.getByTestId('docs-search');
+    await box.fill('nozzle');
+    const results = page.getByTestId('docs-search-results').getByRole('link');
+    await expect(results.first()).toContainText(/nozzle/i);
+    // Results take the place of the contents until the search is cleared.
+    await expect(page.getByRole('heading', { name: 'Contents', exact: true })).toBeHidden();
+    const target = new URL((await results.first().getAttribute('href'))!, page.url());
+    await box.press('Enter');
+    await expect(page).toHaveURL(target.href);
+    await expect(page.locator(target.hash)).toBeInViewport();
+
+    await box.press('ArrowDown');
+    await expect(results.first()).toBeFocused();
+    await results.first().press('ArrowUp');
+    await expect(box).toBeFocused();
+
+    await box.fill('zzzz');
+    await expect(page.getByText('No results.')).toBeVisible();
+    await box.press('Escape');
+    await expect(box).toHaveValue('');
+    await expect(page.getByRole('heading', { name: 'Contents', exact: true })).toBeVisible();
+
+    // The / key opens the search from anywhere in the guide, but types in a field.
+    await page.goto('/docs/overview');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.keyboard.press('/');
+    await expect(box).toBeFocused();
+    await expect(box).toHaveValue('');
+    await page.keyboard.type('a/b');
+    await expect(box).toHaveValue('a/b');
+    // While a dialog is open the key is not the guide's.
+    await page.getByRole('button', { name: 'Open settings' }).click();
+    await page.keyboard.press('/');
+    await expect(box).not.toBeFocused();
+    await page.keyboard.press('Escape');
+
+    // On phones a button opens the search. Accents in the text need not be typed.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/de/docs/overview');
+    await page.getByTestId('docs-search-open').click();
+    await expect(box).toBeFocused();
+    await expect(box).toBeInViewport({ ratio: 1 });
+    await page.keyboard.type('duse');
+    await expect(results.first()).toContainText(/Düse/i);
+    await results.first().click();
+    await expect(box).toBeHidden();
 });

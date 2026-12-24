@@ -1,5 +1,8 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { downloadedPalette, routeCommunityCatalog } from './helpers/community';
+import { storedJson, STORAGE_KEYS } from './helpers/appStorage';
+import { renderRectsPng } from './helpers/testImages';
+import { choosePaletteAction, openProjectArchive } from './helpers/workspace';
 
 /**
  * Focused UI coverage for advanced palette management (issue #26):
@@ -35,6 +38,7 @@ test('@smoke supplier palettes, clone, and color toggles work end to end', async
     ).toBeVisible();
     const bambuOption = page.getByRole('option', { name: /Bambu Lab PLA Basic \(30\)/ });
     await expect(bambuOption).toHaveAttribute('aria-selected', 'true');
+    await expect(bambuOption).toBeInViewport({ ratio: 0.99 });
     await page.keyboard.press('Escape');
 
     // The dialog marks it as downloaded.
@@ -56,7 +60,7 @@ test('@smoke supplier palettes, clone, and color toggles work end to end', async
     await expect(paletteTrigger).toContainText('Bambu Lab PLA Basic (copy)');
 
     // Disable one color in the editor; supplier names came along with the clone
-    await page.getByRole('button', { name: 'Edit selected palette' }).click();
+    await choosePaletteAction(page, 'Edit palette');
     await expect(page.getByPlaceholder('Name (optional)').first()).toHaveValue('Jade White');
     await page.getByRole('button', { name: 'Disable color 1', exact: true }).click();
     await page.getByRole('button', { name: 'Save changes' }).click();
@@ -72,6 +76,19 @@ test('@smoke supplier palettes, clone, and color toggles work end to end', async
     // Toggle state survives a reload (persisted to localStorage)
     await page.reload();
     await expect(paletteTrigger).toContainText('(29/30)');
+
+    // At 320 px even a full row can be too short for the name and enabled count. Phones show
+    // the palette controls once there is an image.
+    await page.getByTestId('start-try-sample').click();
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.evaluate(() => document.fonts.ready);
+    await paletteTrigger.click();
+    const checked = page.getByRole('option', { selected: true });
+    await expect(checked).toBeInViewport({ ratio: 0.99 });
+    for (const row of [paletteTrigger, checked]) {
+        const name = row.getByText('Bambu Lab PLA Basic (copy)', { exact: true });
+        expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    }
 });
 
 test('@smoke several palettes can be checked at once and the saved single choice carries over', async ({
@@ -98,7 +115,7 @@ test('@smoke several palettes can be checked at once and the saved single choice
     await trigger.click();
     const bambu = page.getByRole('option', { name: /Bambu Lab PLA Basic \(30\)/ });
     await expect(bambu).toHaveAttribute('aria-selected', 'true');
-    const grays = page.getByRole('option', { name: /^4 colors/ }).nth(2);
+    const grays = page.getByRole('option', { name: /^Grays \(4\)/ });
     await grays.click();
     await expect(grays).toHaveAttribute('aria-selected', 'true');
     await expect(bambu).toHaveAttribute('aria-selected', 'true');
@@ -164,4 +181,79 @@ test('@smoke several palettes can be checked at once and the saved single choice
     await page.keyboard.press('Escape');
     await expect(trigger).toContainText('Auto');
     await expect(finalColors).toBeEnabled();
+});
+
+test('@smoke palettes saved in two tabs are all kept', async ({ context, page }) => {
+    const other = await context.newPage();
+    const importPalette = (tab: Page, name: string, colors: string[]) =>
+        tab.locator('input[accept=".kpal,.json"]').setInputFiles({
+            name: 'palette.kpal',
+            mimeType: 'application/json',
+            buffer: Buffer.from(JSON.stringify({ name, version: 2, colors })),
+        });
+    const paletteMenu = (tab: Page) => tab.locator('#palette-select');
+    // Both tabs are open before either saves, so neither starts from the other's palette.
+    for (const tab of [page, other]) {
+        await tab.goto('/app');
+        await expect(paletteMenu(tab)).toBeVisible();
+    }
+    await importPalette(page, 'From one', ['#ff0000', '#00ff00']);
+    await expect(paletteMenu(page)).toContainText('From one');
+    await importPalette(other, 'From two', ['#0000ff', '#ffff00']);
+    await expect(paletteMenu(other)).toContainText('From two');
+
+    const savedNames = async () =>
+        (await storedJson<{ name: string }[]>(page, STORAGE_KEYS.palettes))?.map(
+            (palette) => palette.name
+        );
+    expect(await savedNames()).toEqual(['From one', 'From two']);
+    // The first tab lists the second one's palette without a reload.
+    await paletteMenu(page).click();
+    await page.getByRole('option', { name: /From one/ }).click();
+    await page.getByRole('option', { name: /From two/ }).click();
+    await page.keyboard.press('Escape');
+    await expect(paletteMenu(page)).toContainText('From two');
+
+    // Deleting it there leaves it checked here, where the open project uses it.
+    await choosePaletteAction(page, 'Edit palette');
+    await page.getByLabel('Palette name').fill('Edited two');
+    await page.evaluate(() =>
+        window.addEventListener('storage', () => (document.body.dataset.heard = 'yes'))
+    );
+    await choosePaletteAction(other, 'Delete palette');
+    await expect(page.locator('body')).toHaveAttribute('data-heard', 'yes');
+    expect(await savedNames()).toEqual(['From one']);
+    await expect(paletteMenu(page)).toContainText('From two');
+    // Save writes it back with the edit.
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(paletteMenu(page)).toContainText('Edited two');
+    await expect.poll(savedNames).toEqual(['From one', 'Edited two']);
+});
+
+test('@smoke a project keeps its palette when another tab has just saved the same one', async ({
+    page,
+}) => {
+    await page.goto('/app');
+    await expect(page.locator('#palette-select')).toBeVisible();
+    const palette = { name: 'My spools', version: 2, colors: ['#103050', '#E0C080'] };
+    // Stored, but this page has not heard of it: a page gets no event for its own write.
+    await page.evaluate(
+        ({ key, palette }) =>
+            localStorage.setItem(
+                key,
+                JSON.stringify([{ ...palette, id: 'saved', createdAt: 1, updatedAt: 1 }])
+            ),
+        { key: STORAGE_KEYS.palettes, palette }
+    );
+    await openProjectArchive(
+        page,
+        'Spools.kproj',
+        {
+            name: 'Spools',
+            quantize: { paletteIds: ['mine'], palettes: [{ ...palette, id: 'mine' }] },
+        },
+        await renderRectsPng(page, 8, 8, [[0, 0, 8, 8, '#103050']])
+    );
+    await expect(page.locator('#palette-select')).toContainText('My spools');
+    expect(await storedJson<{ id: string }[]>(page, STORAGE_KEYS.palettes)).toHaveLength(1);
 });

@@ -10,17 +10,22 @@ import {
     cropPixels,
     discardPendingStep,
     historyStepFor,
+    importantAreaAt,
+    importantAreaOf,
+    isMarkStep,
     isPendingStep,
     knownChecksum,
     moveHistoryStepSource,
     pendingStep,
     pixelChecksum,
     recordHistoryStep,
+    recordImportantArea,
     rememberChecksum,
     textTouchUpFor,
     type StepDescriptor,
 } from '../lib/historySteps';
 import { loadImageCanvas } from '../lib/imageCanvas';
+import { isDamagedImage } from '../lib/imageFile';
 import {
     inspectProjectImage,
     MAX_PROJECT_HISTORY,
@@ -73,6 +78,7 @@ function toProjectStep(step: StepDescriptor, checksum: string): ProjectStep {
         image: step.image,
         checksum,
         ...(step.text ? { text: step.text } : {}),
+        ...(step.mark ? { mark: true } : {}),
     };
 }
 
@@ -84,6 +90,7 @@ function toDescriptor(step: Exclude<ProjectStep, { kind: 'image' }>): StepDescri
         y: step.y,
         image: step.image,
         ...(step.text ? { text: step.text } : {}),
+        ...(step.mark ? { mark: true } : {}),
     };
 }
 
@@ -172,15 +179,25 @@ export function useProjectHistory({
                     const entry = pendingStep(id);
                     try {
                         if (!entry || !previous) throw new Error('History step unavailable');
-                        const source = await loadCanvas(previous);
-                        if (!source) throw new Error('Cannot decode history image');
-                        let blob: Blob;
-                        try {
-                            blob = await replayHistoryStep(source, entry.step, session);
-                        } finally {
-                            release(source);
+                        // Marking changes no pixels, so its image is the one before it.
+                        let blob =
+                            entry.step.kind === 'patch' &&
+                            entry.step.mark &&
+                            (await checksumOf(previous)) === entry.checksum
+                                ? historyImageBlob(previous)
+                                : undefined;
+                        const unchanged = !!blob;
+                        if (!blob) {
+                            const source = await loadCanvas(previous);
+                            if (!source) throw new Error('Cannot decode history image');
+                            try {
+                                blob = await replayHistoryStep(source, entry.step, session);
+                            } finally {
+                                release(source);
+                            }
                         }
                         const url = createHistoryImageUrl(blob);
+                        if (unchanged) rememberChecksum(url, entry.checksum);
                         let actual: string;
                         try {
                             actual = await checksumOf(url);
@@ -190,6 +207,7 @@ export function useProjectHistory({
                             throw error;
                         }
                         recordHistoryStep(url, previous, entry.step);
+                        recordImportantArea(url, importantAreaOf(id));
                         if (actual !== entry.checksum) mismatch = true;
                         rebuilt.set(id, url);
                     } catch (error) {
@@ -258,17 +276,46 @@ export function useProjectHistory({
     }, [prepareStep, redo]);
 
     /**
-     * Call before Remove image. The redo steps rebuilt from the removed image lose their source,
-     * so they are dropped; redo steps saved whole, and the steps built from those, stay.
+     * Goes `offset` steps through history at once: negative undoes, positive redoes. Steps on the
+     * way that are still waiting are rebuilt first, as single Undo and Redo steps would do.
      */
-    const forgetRedoFromCurrent = useCallback(() => {
+    const jump = useCallback(
+        async (offset: number) => {
+            if (!offset || replayingRef.current) return;
+            const side = offset < 0 ? 'past' : 'future';
+            let target = latest.current[side].at(-Math.abs(offset));
+            while (target) {
+                const list = latest.current[side];
+                const index = list.lastIndexOf(target);
+                if (index < 0) return;
+                // The newest one first: rebuilding it rebuilds the waiting steps before it too.
+                const waiting = list.slice(index).filter(isPendingStep);
+                const next = offset < 0 ? waiting.at(-1) : waiting[0];
+                if (!next) {
+                    (offset < 0 ? undo : redo)(list.length - index);
+                    return;
+                }
+                const { rebuilt, removed } = await rebuild(next);
+                // A step that is gone can't be reached; the notice about it is already up.
+                if (removed.has(target) || rebuilt.size + removed.size === 0) return;
+                target = rebuilt.get(target) ?? target;
+            }
+        },
+        [rebuild, undo, redo]
+    );
+
+    /**
+     * The redo steps rebuilt from the current image, which lose their source with Remove image.
+     * Redo steps saved whole, and the steps built from those, do not need it.
+     */
+    const redoFromCurrent = useCallback(() => {
         const orphaned = new Set<string>();
         for (const src of [...latest.current.future].reverse()) {
             if (!isPendingStep(src)) break;
             orphaned.add(src);
         }
-        if (orphaned.size) removeHistoryEntries(orphaned);
-    }, [removeHistoryEntries]);
+        return orphaned;
+    }, []);
 
     /** The step's pixels as a PNG, for a step saved whole. */
     const pngOf = useCallback(
@@ -289,8 +336,11 @@ export function useProjectHistory({
         [loadCanvas]
     );
 
+    /** The last mark's 1 × 1 patch: marks in a row share their pixels, so they share it too. */
+    const markPatchRef = useRef<{ checksum: string; step: StepDescriptor } | null>(null);
+
     /** How `src` is saved, given the step before it (null: it starts the undo side). */
-    const describe = useCallback(
+    const describePixels = useCallback(
         async (src: string, previous: string | null): Promise<ProjectStep> => {
             if (previous === null) return { kind: 'image', image: await pngOf(src) };
             const waiting = pendingStep(src);
@@ -300,18 +350,37 @@ export function useProjectHistory({
             if (isPendingStep(previous)) return { kind: 'image', image: await pngOf(src) };
             // No recorded operation (a touch-up, or a step crash recovery brought back): save
             // the pixels that changed.
-            const [before, after] = await Promise.all([loadCanvas(previous), loadCanvas(src)]);
+            // Marking changes none.
+            const marked = isMarkStep(src, previous);
+            const sameChecksum = marked ? knownChecksum(previous) : undefined;
+            const saved = markPatchRef.current;
+            if (sameChecksum && saved?.checksum === sameChecksum) {
+                // The mark before this one lies over the same pixels.
+                rememberChecksum(src, sameChecksum);
+                recordHistoryStep(src, previous, saved.step);
+                return toProjectStep(saved.step, sameChecksum);
+            }
+            const [before, after] = await Promise.all([
+                marked ? null : loadCanvas(previous),
+                loadCanvas(src),
+            ]);
             try {
-                if (!before || !after) throw new Error('Cannot decode history image');
+                if ((!before && !marked) || !after) throw new Error('Cannot decode history image');
                 const afterPixels = {
                     data: readCanvasPixels(after),
                     width: after.width,
                     height: after.height,
                 };
-                const bounds = changedBounds(
-                    { data: readCanvasPixels(before), width: before.width, height: before.height },
-                    afterPixels
-                );
+                const bounds = before
+                    ? changedBounds(
+                          {
+                              data: readCanvasPixels(before),
+                              width: before.width,
+                              height: before.height,
+                          },
+                          afterPixels
+                      )
+                    : { x: 0, y: 0, width: 1, height: 1 };
                 if (!bounds) return { kind: 'image', image: await pngOf(src) };
                 const region = cropPixels(
                     afterPixels,
@@ -328,7 +397,8 @@ export function useProjectHistory({
                 const image = await canvasToPngBlob(canvas);
                 release(canvas);
                 if (!image) throw new Error('Cannot encode history image');
-                const checksum = knownChecksum(src) ?? (await pixelChecksum(afterPixels));
+                const checksum =
+                    knownChecksum(src) ?? sameChecksum ?? (await pixelChecksum(afterPixels));
                 rememberChecksum(src, checksum);
                 const text = textTouchUpFor(src);
                 const step: StepDescriptor = {
@@ -337,8 +407,10 @@ export function useProjectHistory({
                     y: bounds.y,
                     image,
                     ...(text ? { text } : {}),
+                    ...(marked ? { mark: true } : {}),
                 };
                 recordHistoryStep(src, previous, step);
+                if (marked) markPatchRef.current = { checksum, step };
                 return toProjectStep(step, checksum);
             } finally {
                 release(before);
@@ -346,6 +418,16 @@ export function useProjectHistory({
             }
         },
         [checksumOf, loadCanvas, pngOf]
+    );
+
+    /** How `src` is saved, with the important area over it. */
+    const describe = useCallback(
+        async (src: string, previous: string | null): Promise<ProjectStep> => {
+            const step = await describePixels(src, previous);
+            const area = importantAreaOf(src);
+            return area ? { ...step, area } : step;
+        },
+        [describePixels]
     );
 
     /**
@@ -357,7 +439,31 @@ export function useProjectHistory({
         async (imageBytes: number): Promise<ProjectHistory | undefined> => {
             const { imageSrc: current, future: redoSteps } = latest.current;
             if (!current) return undefined;
+            // Strokes that landed together leave steps whose area was not worked out yet.
+            const currentArea = importantAreaAt([...latest.current.past, current]);
             let kept = latest.current.past.slice(-MAX_PROJECT_HISTORY);
+            let lost = 0;
+            /**
+             * `describe`, or null for a step that needs a damaged image: it is left out with the
+             * steps beyond it, never the whole project. Any other failure can pass, so it stops
+             * the save instead of replacing a project with one that has fewer steps.
+             */
+            const describeReadable = async (src: string, previous: string | null) => {
+                try {
+                    return await describe(src, previous);
+                } catch (error) {
+                    for (const url of [src, previous]) {
+                        if (!url) continue;
+                        const file = importedFileFor(url);
+                        const image = file ?? historyImageBlob(url);
+                        if (image && (await isDamagedImage(image, !file))) {
+                            console.warn('An undo step could not be saved', error);
+                            return null;
+                        }
+                    }
+                    throw error;
+                }
+            };
             /**
              * The undo side as saved. Its oldest step is saved whole, so it needs pixels (a
              * placeholder is rebuilt first) that a project can hold; steps that fail either are
@@ -373,36 +479,60 @@ export function useProjectHistory({
                         if (kept.length && isPendingStep(kept[0])) kept = kept.slice(1);
                         continue;
                     }
-                    const base = await describe(kept[0], null);
+                    const base = await describeReadable(kept[0], null);
+                    if (!base) lost++;
                     const fits =
-                        base.kind === 'image' &&
+                        base?.kind === 'image' &&
                         (await inspectProjectImage(base.image).then(
                             () => true,
-                            () => false
+                            (error: Error) => {
+                                if (error instanceof DOMException) throw error;
+                                if (error.message !== 'tooLarge') lost++;
+                                return false;
+                            }
                         ));
                     if (!fits) {
                         kept = kept.slice(1);
                         continue;
                     }
                     const steps: ProjectStep[] = [base];
-                    for (let index = 1; index < kept.length; index++) {
-                        steps.push(await describe(kept[index], kept[index - 1]));
+                    while (steps.length < kept.length) {
+                        const index = steps.length;
+                        const step = await describeReadable(kept[index], kept[index - 1]);
+                        if (!step) break;
+                        steps.push(step);
                     }
-                    return steps;
+                    if (steps.length === kept.length) return steps;
+                    // Start again after the step that cannot be read.
+                    lost += steps.length;
+                    kept = kept.slice(steps.length);
                 }
                 return [];
             };
             let pastSteps = await describePast();
             let currentStep: Exclude<ProjectStep, { kind: 'image' }> | undefined;
             if (kept.length) {
-                const step = await describe(current, kept[kept.length - 1]);
-                if (step.kind !== 'image') currentStep = step;
+                const step = await describeReadable(current, kept[kept.length - 1]);
+                // The current image is on screen, so it is the step before it that is damaged.
+                if (!step) {
+                    lost += kept.length;
+                    kept = pastSteps = [];
+                } else if (step.kind !== 'image') currentStep = step;
             }
             const redoOrder = [...redoSteps].reverse().slice(0, MAX_PROJECT_HISTORY);
             let futureSteps: ProjectStep[] = [];
             for (const [index, src] of redoOrder.entries()) {
-                futureSteps.push(await describe(src, index === 0 ? current : redoOrder[index - 1]));
+                const step = await describeReadable(
+                    src,
+                    index === 0 ? current : redoOrder[index - 1]
+                );
+                if (!step) {
+                    lost += redoOrder.length - index;
+                    break;
+                }
+                futureSteps.push(step);
             }
+            if (lost) setNotice({ kind: 'unreadable', count: lost });
             const history = (): ProjectHistory => ({
                 appVersion,
                 past: pastSteps,
@@ -414,7 +544,7 @@ export function useProjectHistory({
             let trimPast = pastSteps.length >= futureSteps.length;
             while (
                 (pastSteps.length || futureSteps.length) &&
-                !projectHistoryFits(history(), imageBytes)
+                !projectHistoryFits(history(), imageBytes, currentArea)
             ) {
                 if ((trimPast && pastSteps.length) || !futureSteps.length) {
                     kept = kept.slice(1);
@@ -426,7 +556,7 @@ export function useProjectHistory({
             }
             return pastSteps.length || futureSteps.length ? history() : undefined;
         },
-        [appVersion, describe, rebuild]
+        [appVersion, describe, importedFileFor, rebuild]
     );
 
     /**
@@ -436,15 +566,18 @@ export function useProjectHistory({
     const adoptHistory = useCallback((history: ProjectHistory | undefined, currentSrc: string) => {
         const created: string[] = [];
         const entry = (step: ProjectStep) => {
+            const id = entryFor(step);
+            recordImportantArea(id, step.area ?? null);
+            created.push(id);
+            return id;
+        };
+        const entryFor = (step: ProjectStep) => {
             if (step.kind === 'image') {
                 const url = createHistoryImageUrl(step.image);
                 if (step.checksum) rememberChecksum(url, step.checksum);
-                created.push(url);
                 return url;
             }
-            const id = createPendingStep(toDescriptor(step), step.checksum);
-            created.push(id);
-            return id;
+            return createPendingStep(toDescriptor(step), step.checksum);
         };
         const pastEntries = history?.past.map(entry) ?? [];
         const futureEntries = (history?.future.map(entry) ?? []).reverse();
@@ -475,12 +608,13 @@ export function useProjectHistory({
     return {
         undo: undoStep,
         redo: redoStep,
+        jump,
         replayProgress: progress,
         replayingRef,
         notice,
         dismissNotice: () => setNotice(null),
         captureHistory,
         adoptHistory,
-        forgetRedoFromCurrent,
+        redoFromCurrent,
     };
 }
