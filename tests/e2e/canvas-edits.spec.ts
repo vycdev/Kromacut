@@ -415,13 +415,13 @@ test('@smoke tool settings stay inside a narrow preview', async ({ page }) => {
         await expect(page.getByTestId('touchup-options')).toBeVisible();
         expect(await sticksOut('touchup-options'), key).toBe(false);
     }
-    // The longest name of the crop button.
+    // The longest name of the crop button, next to Trim, which needs an empty margin.
     await page.evaluate(() => localStorage.setItem('kromacut.language.v1', 'uk'));
     await page.setViewportSize({ width: 375, height: 900 });
     await page.reload();
-    await uploadRectsPng(page, 'view.png', 60, 40, [[0, 0, 60, 40, '#202020']]);
+    await uploadRectsPng(page, 'view.png', 60, 40, [[10, 10, 30, 20, '#202020']]);
     await expect(canvasSize(page, /60 × 40/)).toBeVisible();
     await page.keyboard.press('c');
-    await expect(page.getByTestId('crop-options')).toBeVisible();
+    await expect(page.getByTestId('crop-trim')).toBeVisible();
     expect(await sticksOut('crop-options')).toBe(false);
 });
