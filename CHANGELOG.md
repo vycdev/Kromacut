@@ -147,6 +147,7 @@ All notable changes to Kromacut are documented in this file.
 - **Pinching with a tool on.** Zooming with two fingers while **Brush**, **Fill**, the eraser or another tool was active painted on the image. It now only zooms.
 - **Scrolling past a slider.** Swiping up or down over a slider in the settings changed its value, such as a color's height in Manual. It now scrolls the page. Slide sideways or tap to change the value.
 - **Sharp pixels in Firefox.** The preview of **Color thresholds** and picking an area of the image for a Palette Proof used blended colors the image doesn't have, so a picked spot could be refused. Stepping **Number of colors** in Color thresholds with the arrows now works there too.
+- **Quick slides on a color height.** After a fast slide in Manual, the list could show the new height while the model and the swap plan kept the old one. Both now use the height shown.
 - **Reload in Safari.** When a part of the app failed to load, **Reload** on the error screen showed the same error until the tab was closed.
 - **Small phones.** The view buttons over the 3D model no longer wrap, leave the screen or cover the layer preview in languages with longer names. Long labels in Auto-paint and the calibration dialogs no longer cover their field or leave the screen.
 - The Chinese guides use one word for dedithering, the same as in the app.

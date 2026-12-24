@@ -3,6 +3,8 @@ import { flushSync } from 'react-dom';
 
 /** How far a finger moves sideways, in CSS pixels, before it slides. */
 const SLIDE_SLOP = 6;
+/** How far a tap may drift up or down. Further, it was a swipe with nothing left to scroll. */
+const TAP_SLOP = 12;
 
 /**
  * Lets a finger that lands on a slider still scroll the page. The slider would jump to the finger
@@ -34,7 +36,9 @@ export function useScrollableTouch(slider: HTMLElement | null) {
             else event.stopPropagation();
         };
         const onPointerUp = (event: PointerEvent) => {
-            if (event.pointerId === waiting?.pointerId) start(waiting);
+            if (event.pointerId !== waiting?.pointerId) return;
+            if (Math.abs(event.clientY - waiting.clientY) <= TAP_SLOP) start(waiting);
+            waiting = null;
         };
         const onPointerCancel = (event: PointerEvent) => {
             // The slider ignores a cancel, and would keep a value it never reports as final.

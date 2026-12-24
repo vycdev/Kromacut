@@ -967,12 +967,12 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const onTouchGestureRef = useRef<(e: TouchEvent) => void>(() => {});
         onTouchGestureRef.current = (e) => {
             const container = previewContainerRef.current;
-            // Not a thumb that holds the tablet beside the image.
+            const usesTool = touchUpActive || swatchPickActive;
+            // A thumb that holds the tablet beside the image does not stop a tool.
             const touches = Array.from(e.touches).filter(
-                ({ target }) => target instanceof Node && container?.contains(target)
+                ({ target }) => !usesTool || (target instanceof Node && container?.contains(target))
             );
             const onControl = e.target instanceof Element && !!e.target.closest('button');
-            const usesTool = touchUpActive || swatchPickActive;
             const moves =
                 (touches.length === 2 && !(usesTool && isToolDragging())) ||
                 (touches.length === 1 && !view.fitted && !onControl && !usesTool);
@@ -1931,7 +1931,11 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const point = clientToImagePixel(clientX, clientY);
             if (touchUpTool === 'measure' || (point && isInsideImage(point.x, point.y)))
                 e.preventDefault();
-            if (e.pointerType !== 'touch') pressTool(press);
+            if (e.pointerType !== 'touch') {
+                // A palm often lands before the pen.
+                pressingFingerRef.current = null;
+                pressTool(press);
+            }
             // Without another finger on the screen, one still waiting was lifted unseen.
             else if (!isToolDragging() && (e.isPrimary || !pressingFingerRef.current))
                 pressingFingerRef.current = press;

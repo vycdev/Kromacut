@@ -449,32 +449,49 @@ test('@smoke pinching with a tool on zooms and leaves the image alone', async ({
     await touch.lift();
     expect(await painted()).toBeGreaterThan(short);
     await expect(zoom).toHaveText(before);
+
+    // Without a tool, a pinch may reach beside the image.
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('touchup-size')).toBeHidden();
+    const left = [sidebar.x + sidebar.width - 30, y] as const;
+    await touch.down([x, y]);
+    await touch.down([x, y], left);
+    for (const by of [20, 40, 60, 80]) await touch.move([x + by, y], left);
+    await touch.lift();
+    await expect(zoom).not.toHaveText(before);
 });
 
-test('@smoke a palm that lands during a pen stroke does not paint', async ({ page }) => {
+test('@smoke a palm that lands before or during a pen stroke does not paint', async ({ page }) => {
     await page.keyboard.press('b');
     const { x, y } = await middle(page);
     await page.getByTestId('canvas-preview').evaluate(
         (preview, { x, y }) => {
             // Made-up pointers cannot be captured.
             preview.setPointerCapture = () => {};
-            const send = (type: string, pointerType: 'pen' | 'touch', clientX: number) =>
+            const send = (
+                type: string,
+                pointerType: 'pen' | 'touch',
+                clientX: number,
+                pointerId = 12
+            ) =>
                 preview.dispatchEvent(
                     new PointerEvent(type, {
                         bubbles: true,
                         cancelable: true,
                         pointerType,
                         isPrimary: true,
-                        pointerId: pointerType === 'pen' ? 11 : 12,
+                        pointerId: pointerType === 'pen' ? 11 : pointerId,
                         clientX,
                         clientY: y,
                     })
                 );
+            send('pointerdown', 'touch', x + 120, 13);
             send('pointerdown', 'pen', x);
             send('pointermove', 'pen', x + 30);
             send('pointerdown', 'touch', x + 80);
             send('pointerup', 'pen', x + 30);
             send('pointerup', 'touch', x + 80);
+            send('pointerup', 'touch', x + 120, 13);
         },
         { x, y }
     );

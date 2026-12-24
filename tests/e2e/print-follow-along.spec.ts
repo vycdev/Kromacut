@@ -143,24 +143,30 @@ test('@smoke swaps of a Manual model are unticked when a rebuild changes only a 
     await expect(swaps.first()).not.toBeChecked();
 });
 
-test('@smoke a slide on a color height counts when the browser cuts it short', async ({ page }) => {
-    await buildStripes(page);
-    await page.getByRole('tab', { name: 'Manual', exact: true }).click();
-    await build3DModel(page);
-    const plan = page.getByText(/^at layer \d+/);
-    const before = await plan.allTextContents();
-    expect(before.length).toBeGreaterThan(0);
-    const slider = page.getByRole('slider', { name: /^Height of #/ }).first();
-    await slider.evaluate((thumb) => thumb.scrollIntoView({ block: 'center' }));
-    const thumb = (await slider.boundingBox())!;
-    const [x, y] = [thumb.x + thumb.width / 2, thumb.y + thumb.height / 2];
-    const touch = await fingers(page);
-    await touch.down([x, y]);
-    for (const by of [15, 30, 45]) await touch.move([x + by, y]);
-    await touch.cancel();
-    await build3DModel(page);
-    await expect.poll(() => plan.allTextContents()).not.toEqual(before);
-});
+for (const end of ['lift', 'cancel'] as const)
+    test(`@smoke a quick slide on a color height counts when it ends with a ${end}`, async ({
+        page,
+    }) => {
+        await buildStripes(page);
+        await page.getByRole('tab', { name: 'Manual', exact: true }).click();
+        await build3DModel(page);
+        const plan = page.getByText(/^at layer \d+/);
+        const before = await plan.allTextContents();
+        expect(before.length).toBeGreaterThan(0);
+        const slider = page.getByRole('slider', { name: /^Height of #/ }).first();
+        await slider.evaluate((thumb) => thumb.scrollIntoView({ block: 'center' }));
+        const thumb = (await slider.boundingBox())!;
+        const [x, y] = [thumb.x + thumb.width / 2, thumb.y + thumb.height / 2];
+        const touch = await fingers(page);
+        // Sent together, the page has no time to draw between them.
+        await Promise.all([
+            touch.down([x, y]),
+            ...[15, 30, 45].map((by) => touch.move([x + by, y])),
+            touch[end](),
+        ]);
+        await build3DModel(page);
+        await expect.poll(() => plan.allTextContents()).not.toEqual(before);
+    });
 
 /** Opens saved settings that dither without Enhanced color matching. */
 async function openDitheringAlone(page: Page) {

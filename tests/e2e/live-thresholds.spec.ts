@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Locator } from '@playwright/test';
 import type { ImageEditRequest, ImageEditResponse } from '../../src/types/imageEditing';
+import { fingers } from './helpers/touch';
 import { canvasSize } from './helpers/workspace';
 
 async function fixture(page: Page, width = 48) {
@@ -137,6 +138,35 @@ test('@smoke threshold handles move by dragging and with the arrow keys', async 
     const curve = (await dialog.getByTestId('threshold-curve').boundingBox())!;
     await page.mouse.click(curve.x + curve.width / 2, curve.y + curve.height / 2);
     await expect(field).toHaveValue('128');
+});
+
+test.describe('on a phone', () => {
+    test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+    test('@smoke a swipe over the threshold slider changes nothing at the end of the scroll', async ({
+        page,
+    }) => {
+        await fixture(page);
+        const dialog = await openEditor(page);
+        const handle = dialog.getByRole('slider').first();
+        // The dialog slides in, and its slider is in view without scrolling.
+        await dialog.evaluate((element) =>
+            Promise.all(element.getAnimations().map(({ finished }) => finished))
+        );
+        await expect(handle).toBeInViewport({ ratio: 1 });
+        const before = (await handle.getAttribute('aria-valuenow'))!;
+        const box = (await handle.boundingBox())!;
+        const [x, y] = [box.x - 20, box.y + box.height / 2];
+        const touch = await fingers(page);
+        await touch.down([x, y]);
+        for (const by of [20, 40, 60, 80]) await touch.move([x, y + by]);
+        await touch.lift();
+        // A tap at the same place moves it.
+        await expect(handle).toHaveAttribute('aria-valuenow', before);
+        await touch.down([x, y]);
+        await touch.lift();
+        await expect(handle).not.toHaveAttribute('aria-valuenow', before);
+    });
 });
 
 test('@smoke band colors keep their order, so inverted maps work, and added bands blend', async ({
