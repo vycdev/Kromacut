@@ -38,6 +38,7 @@ import { reconcileColorSliceHeight } from './colorSliceHeight.ts';
 import type { Export3MFOptions } from './export3mf.ts';
 import { applyFillerToBuild, createFillerModel } from './fillerFilament.ts';
 import { effectiveBaseFilamentId } from './baseLayer.ts';
+import { restoreSoftEdgeColors } from './imageSwatches.ts';
 import { importantAreaBuild } from './importantAreaBuild.ts';
 import {
     getMultiHeadRoutingPlan,
@@ -249,7 +250,7 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
     const simulation = simulatePrintableFeatures({
         width: image.width,
         height: image.height,
-        data: image.data,
+        data: restoreSoftEdgeColors(image.data),
         pixelSizeMm: print.pixelSize,
         lineWidthMm: autoPaint.ditherLineWidth,
         omitAtRiskPixels: autoPaint.omitAtRiskPixels,
