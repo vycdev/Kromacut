@@ -27,13 +27,18 @@ export function useScrollableTouch(slider: HTMLElement | null) {
         };
         const onPointerMove = (event: PointerEvent) => {
             if (event.pointerId !== waiting?.pointerId) return;
-            if (Math.abs(event.clientX - waiting.clientX) > SLIDE_SLOP) start(waiting);
+            const across = Math.abs(event.clientX - waiting.clientX);
+            // A slanted swipe is a scroll too.
+            if (across > SLIDE_SLOP && across > Math.abs(event.clientY - waiting.clientY))
+                start(waiting);
             else event.stopPropagation();
         };
         const onPointerUp = (event: PointerEvent) => {
             if (event.pointerId === waiting?.pointerId) start(waiting);
         };
-        const onPointerCancel = () => {
+        const onPointerCancel = (event: PointerEvent) => {
+            // The slider ignores a cancel, and would keep a value it never reports as final.
+            if (!waiting) event.target?.dispatchEvent(new PointerEvent('pointerup', event));
             waiting = null;
         };
         slider.addEventListener('pointerdown', onPointerDown, true);

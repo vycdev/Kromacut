@@ -967,17 +967,20 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const onTouchGestureRef = useRef<(e: TouchEvent) => void>(() => {});
         onTouchGestureRef.current = (e) => {
             const container = previewContainerRef.current;
-            const touches = Array.from(e.touches);
+            // Not a thumb that holds the tablet beside the image.
+            const touches = Array.from(e.touches).filter(
+                ({ target }) => target instanceof Node && container?.contains(target)
+            );
             const onControl = e.target instanceof Element && !!e.target.closest('button');
             const usesTool = touchUpActive || swatchPickActive;
             const moves =
                 (touches.length === 2 && !(usesTool && isToolDragging())) ||
                 (touches.length === 1 && !view.fitted && !onControl && !usesTool);
+            if (touches.length > 1) pressingFingerRef.current = null;
             if (!container || !moves || isCropMode) {
                 touchGestureRef.current = null;
                 return;
             }
-            if (touches.length === 2) pressingFingerRef.current = null;
             const rect = container.getBoundingClientRect();
             const [a, b = a] = touches;
             const next = {
@@ -1929,7 +1932,9 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             if (touchUpTool === 'measure' || (point && isInsideImage(point.x, point.y)))
                 e.preventDefault();
             if (e.pointerType !== 'touch') pressTool(press);
-            else if (e.isPrimary) pressingFingerRef.current = press;
+            // Without another finger on the screen, one still waiting was lifted unseen.
+            else if (!isToolDragging() && (e.isPrimary || !pressingFingerRef.current))
+                pressingFingerRef.current = press;
         };
         const onToolPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
             const press = pressingFingerRef.current;
@@ -1952,6 +1957,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             if (press?.pointerId === e.pointerId) {
                 pressingFingerRef.current = null;
                 pressTool(press);
+                // A stroke too short to have begun yet.
+                onTouchUpPointerMove(e);
             }
             onTouchUpPointerEnd(e);
         };

@@ -414,17 +414,75 @@ test('@smoke pinching with a tool on zooms and leaves the image alone', async ({
         await page.getByTestId('canvas-zoom-fit').click();
     }
 
-    // One finger still paints, and a tap leaves a dot.
+    // One finger still paints: a tap leaves a dot, and a slide a line, however short.
     await page.keyboard.press('b');
-    await touch.down([x, y]);
+    const painted = async () => {
+        await expect(undoButton(page)).toBeEnabled();
+        const black = /^#000000 .*count:(\d+)$/;
+        const find = async () => (await counts(page)).find((title) => title && black.test(title));
+        await expect.poll(find).toBeTruthy();
+        const pixels = Number(black.exec((await find())!)![1]);
+        await undoButton(page).click();
+        await expect(undoButton(page)).toBeDisabled();
+        await expect.poll(find).toBeFalsy();
+        return pixels;
+    };
+    // The middle of the image is the edge between two of its pixels.
+    await touch.down([x - 2, y]);
     await touch.lift();
-    await expect(undoButton(page)).toBeEnabled();
-    await undoButton(page).click();
-    await expect(undoButton(page)).toBeDisabled();
+    const dot = await painted();
+    await touch.down([x - 2, y]);
+    await touch.move([x + 5, y]);
+    await touch.lift();
+    const short = await painted();
+    expect(short).toBeGreaterThan(dot);
     await touch.down([x - 40, y]);
     for (const by of [-20, 0, 20, 40]) await touch.move([x + by, y]);
     await touch.lift();
+    expect(await painted()).toBeGreaterThan(short);
+
+    // A thumb that holds the tablet beside the image does not turn painting into a zoom.
+    const sidebar = (await page.getByTestId('workspace-sidebar').boundingBox())!;
+    const thumb = [sidebar.x + 4, sidebar.y + sidebar.height - 4] as const;
+    const before = await zoom.innerText();
+    await touch.down(thumb);
+    await touch.down(thumb, [x - 40, y]);
+    for (const by of [-20, 0, 20, 40]) await touch.move(thumb, [x + by, y]);
+    await touch.lift();
+    expect(await painted()).toBeGreaterThan(short);
+    await expect(zoom).toHaveText(before);
+});
+
+test('@smoke a palm that lands during a pen stroke does not paint', async ({ page }) => {
+    await page.keyboard.press('b');
+    const { x, y } = await middle(page);
+    await page.getByTestId('canvas-preview').evaluate(
+        (preview, { x, y }) => {
+            // Made-up pointers cannot be captured.
+            preview.setPointerCapture = () => {};
+            const send = (type: string, pointerType: 'pen' | 'touch', clientX: number) =>
+                preview.dispatchEvent(
+                    new PointerEvent(type, {
+                        bubbles: true,
+                        cancelable: true,
+                        pointerType,
+                        isPrimary: true,
+                        pointerId: pointerType === 'pen' ? 11 : 12,
+                        clientX,
+                        clientY: y,
+                    })
+                );
+            send('pointerdown', 'pen', x);
+            send('pointermove', 'pen', x + 30);
+            send('pointerdown', 'touch', x + 80);
+            send('pointerup', 'pen', x + 30);
+            send('pointerup', 'touch', x + 80);
+        },
+        { x, y }
+    );
     await expect(undoButton(page)).toBeEnabled();
+    await undoButton(page).click();
+    await expect(undoButton(page)).toBeDisabled();
 });
 
 test('@smoke pressing the image leaves a size field, so shortcuts work again', async ({ page }) => {

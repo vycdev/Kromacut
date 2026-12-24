@@ -10,19 +10,22 @@ const RETRY_TIMEOUT_MS = 5000;
  * for it again. Asking for it past the cache first does, so ask for every chunk that never arrived.
  */
 async function reloadWithMissingChunks() {
-    // A chunk that was refused is listed too, with no body.
-    const arrived = new Set(
-        performance
-            .getEntriesByType('resource')
-            .filter((entry) => (entry as PerformanceResourceTiming).decodedBodySize > 0)
-            .map(({ name }) => name)
-    );
-    const missing = [...document.querySelectorAll<HTMLLinkElement>('link[rel="modulepreload"]')]
-        .map(({ href }) => href)
-        .filter((href) => !arrived.has(href));
-    const signal = AbortSignal.timeout(RETRY_TIMEOUT_MS);
-    await Promise.allSettled(missing.map((href) => fetch(href, { cache: 'reload', signal })));
-    window.location.reload();
+    try {
+        // A chunk that was refused is listed too, with no body.
+        const arrived = new Set(
+            performance
+                .getEntriesByType('resource')
+                .filter((entry) => (entry as PerformanceResourceTiming).decodedBodySize > 0)
+                .map(({ name }) => name)
+        );
+        const missing = [...document.querySelectorAll<HTMLLinkElement>('link[rel="modulepreload"]')]
+            .map(({ href }) => href)
+            .filter((href) => !arrived.has(href));
+        const signal = AbortSignal.timeout(RETRY_TIMEOUT_MS);
+        await Promise.allSettled(missing.map((href) => fetch(href, { cache: 'reload', signal })));
+    } finally {
+        window.location.reload();
+    }
 }
 
 interface State {

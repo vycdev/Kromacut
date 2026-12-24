@@ -10,8 +10,13 @@ export async function fingers(page: Page) {
         down: (...points: Point[]) => send('touchStart', points),
         move: (...points: Point[]) => send('touchMove', points),
         lift: () => send('touchEnd', []),
+        /** The browser takes the fingers over, as when it starts to scroll. */
+        cancel: () => send('touchCancel', []),
     };
-    async function send(type: 'touchStart' | 'touchMove' | 'touchEnd', points: Point[]) {
+    async function send(
+        type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',
+        points: Point[]
+    ) {
         await session.send('Input.dispatchTouchEvent', {
             type,
             touchPoints: points.map(([x, y], id) => ({ x, y, id })),

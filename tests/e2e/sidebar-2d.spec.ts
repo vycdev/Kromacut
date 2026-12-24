@@ -185,41 +185,29 @@ test.describe('on a phone', () => {
         const sidebar = page.getByTestId('workspace-sidebar');
         const exposure = page.getByRole('slider', { name: 'Exposure', exact: true });
         const touch = await fingers(page);
-        const track = async () => {
-            await exposure.evaluate((thumb) => thumb.scrollIntoView({ block: 'center' }));
-            // A swipe glides on for a moment, and a touch then only stops it.
-            let still = '';
-            await expect
-                .poll(async () => {
-                    const last = still;
-                    still = JSON.stringify(await exposure.boundingBox());
-                    return still === last;
-                })
-                .toBe(true);
-            return (await exposure.locator('xpath=../..').boundingBox())!;
-        };
-        let box = await track();
+        const value = async () => Number(await exposure.getAttribute('aria-valuenow'));
+        await exposure.evaluate((thumb) => thumb.scrollIntoView({ block: 'center' }));
+        const box = (await exposure.locator('xpath=../..').boundingBox())!;
+        const y = box.y + box.height / 2;
+        const at = (part: number) => box.x + box.width * part;
+        await touch.down([at(0.5), y]);
+        for (const by of [10, 20, 40]) await touch.move([at(0.5) + by, y + by / 4]);
+        await touch.lift();
+        await expect.poll(value).toBeGreaterThan(0);
+        // A tap sets it too.
+        await touch.down([at(0.2), y]);
+        await touch.lift();
+        await expect.poll(value).toBeLessThan(0);
+
+        // A thumb rarely swipes straight up. This comes last, as the page glides on after it.
+        const set = await value();
         const scrolled = await sidebar.evaluate((element) => element.scrollTop);
-        let [x, y] = [box.x + box.width * 0.8, box.y + box.height / 2];
-        await touch.down([x, y]);
-        for (const by of [20, 40, 60, 80]) await touch.move([x + 2, y - by]);
+        await touch.down([at(0.5), y]);
+        for (const by of [20, 40, 60, 80]) await touch.move([at(0.5) + by * 0.6, y - by]);
         await touch.lift();
         await expect
             .poll(() => sidebar.evaluate((element) => element.scrollTop))
             .toBeGreaterThan(scrolled + 40);
-        await expect(exposure).toHaveAttribute('aria-valuenow', '0');
-
-        box = await track();
-        [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-        await touch.down([x, y]);
-        for (const by of [10, 20, 40]) await touch.move([x + by, y]);
-        await touch.lift();
-        const value = async () => Number(await exposure.getAttribute('aria-valuenow'));
-        await expect.poll(value).toBeGreaterThan(0);
-        // A tap sets it too.
-        box = await track();
-        await touch.down([box.x + box.width * 0.2, box.y + box.height / 2]);
-        await touch.lift();
-        await expect.poll(value).toBeLessThan(0);
+        expect(await value()).toBe(set);
     });
 });
