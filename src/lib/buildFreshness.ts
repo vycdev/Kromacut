@@ -35,6 +35,8 @@ const AUTO_PAINT_KEYS: readonly (keyof BuildSettings)[] = [
 
 /** Flat Paint keeps Multi-head from running; an opened project can have both on. */
 const routesHeads = ({ multiHeadMode, flatPaint }: BuildSettings) => multiHeadMode && !flatPaint;
+/** Whether each color gets its own route, planned with and without the important area. */
+const routesColors = (settings: BuildSettings) => settings.regionStacks || routesHeads(settings);
 
 /**
  * The settings with those that change nothing beside the others set to a fixed value, so changing
@@ -93,9 +95,26 @@ export function sameBuildRequest(
  * by it even when the shared stack, and so its fingerprint, is unchanged.
  */
 function sameRoutedWeight(built: BuildSettings, current: BuildSettings): boolean {
+    return !routesColors(current) || built.importantAreaStrength === current.importantAreaStrength;
+}
+
+/** Fingerprints of the stacks Auto-paint planned for a build. */
+export interface PlannedStacks {
+    stack: string | undefined;
+    /** The one planned without the important area; undefined when nothing is marked or it failed. */
+    plain: string | undefined;
+}
+
+/** Whether a build with these settings would choose from the stacks it was made from. */
+export function samePlannedStacks(
+    built: PlannedStacks,
+    current: PlannedStacks,
+    settings: BuildSettings
+): boolean {
     return (
-        !(current.regionStacks || routesHeads(current)) ||
-        built.importantAreaStrength === current.importantAreaStrength
+        built.stack !== undefined &&
+        built.stack === current.stack &&
+        (!routesColors(settings) || built.plain === current.plain)
     );
 }
 

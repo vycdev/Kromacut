@@ -23,6 +23,7 @@ import {
     buildChanges,
     sameBuildRequest,
     sameNumbers,
+    samePlannedStacks,
     type BuildChange,
 } from '../lib/buildFreshness';
 import { useBuildSettings } from '../hooks/useBuildSettings';
@@ -155,6 +156,8 @@ export interface AutoPaintPaneStatus {
     autoPaintActive: boolean;
     /** Auto-paint is active and has a result, or is computing one. */
     available: boolean;
+    /** Auto-paint has a result. */
+    hasResult: boolean;
     /** The built model predates the current Auto-paint result. */
     modelOutdated: boolean;
     /** What changed since that model was built, when the settings can tell. */
@@ -961,12 +964,14 @@ export default function ThreeDControls({
     const sameRequest = !!builtRequest && sameBuildRequest(builtRequest, settings, ownStacks);
     // Picking the foundation filament as the filler prints the same model as Auto.
     const builtFromCurrentPlan =
-        builtResultFingerprint !== undefined &&
-        builtResultFingerprint === currentResultFingerprint &&
-        (builtState?.requestedPlainFingerprint === undefined ||
-            builtState.requestedPlainFingerprint ===
-                plainAutoPaintResult?.finalStack?.fingerprint) &&
-        builtFillerId === resolvedFillerId;
+        samePlannedStacks(
+            { stack: builtResultFingerprint, plain: builtState?.requestedPlainFingerprint },
+            {
+                stack: currentResultFingerprint,
+                plain: plainAutoPaintResult?.finalStack?.fingerprint,
+            },
+            settings
+        ) && builtFillerId === resolvedFillerId;
     // Nothing changed since the build, so downloading it is the next step instead of building.
     const buildIsCurrent =
         !!builtState &&
@@ -1019,6 +1024,7 @@ export default function ThreeDControls({
     const paneStatus: Omit<AutoPaintPaneStatus, 'outdatedBy'> = {
         autoPaintActive: paintMode === 'autopaint',
         available: paintMode === 'autopaint' && (!!autoPaintResult || isAutoPaintComputing),
+        hasResult: !!autoPaintResult,
         modelOutdated,
         canRebuild: !buildDisabled && !(paintMode === 'autopaint' && isAwaitingStart),
     };
@@ -1026,6 +1032,7 @@ export default function ThreeDControls({
         onAutoPaintStatusChange?.({
             autoPaintActive: paneStatus.autoPaintActive,
             available: paneStatus.available,
+            hasResult: paneStatus.hasResult,
             modelOutdated: paneStatus.modelOutdated,
             outdatedBy,
             canRebuild: paneStatus.canRebuild,
@@ -1034,6 +1041,7 @@ export default function ThreeDControls({
         onAutoPaintStatusChange,
         paneStatus.autoPaintActive,
         paneStatus.available,
+        paneStatus.hasResult,
         paneStatus.modelOutdated,
         outdatedBy,
         paneStatus.canRebuild,

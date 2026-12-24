@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildChanges, sameBuildRequest, sameNumbers } from '../src/lib/buildFreshness.ts';
+import {
+    buildChanges,
+    sameBuildRequest,
+    sameNumbers,
+    samePlannedStacks,
+} from '../src/lib/buildFreshness.ts';
 import { createBuildSettings } from '../src/lib/buildSettings.ts';
 import type { BuildSettings } from '../src/types/index.ts';
 
@@ -137,6 +142,28 @@ test('the important area counts where colors are routed by it', () => {
     assert.equal(sameBuildRequest(built, { ...built, importantAreaStrength: 80 }), false);
     const shared = { ...built, regionStacks: false };
     assert.ok(sameBuildRequest(shared, { ...shared, importantAreaStrength: 80 }));
+});
+
+test('a build that routes colors also depends on the plan without the important area', () => {
+    const shared = createBuildSettings({ paintMode: 'autopaint' });
+    const regions = { ...shared, regionStacks: true };
+    const heads = { ...shared, multiHeadMode: true };
+    const built = { stack: 'a', plain: 'b' };
+    for (const settings of [regions, heads]) {
+        assert.ok(samePlannedStacks(built, { ...built }, settings));
+        assert.equal(samePlannedStacks(built, { stack: 'a', plain: 'c' }, settings), false);
+        // Color separation can fail without the marks, and work after another change.
+        const failed = { stack: 'a', plain: undefined };
+        assert.equal(samePlannedStacks(failed, built, settings), false);
+        assert.equal(samePlannedStacks(built, failed, settings), false);
+    }
+    // The shared stack prints as planned, whatever the other plan is.
+    for (const settings of [shared, { ...heads, flatPaint: true }]) {
+        assert.ok(samePlannedStacks({ stack: 'a', plain: undefined }, built, settings));
+        assert.equal(samePlannedStacks(built, { stack: 'c', plain: 'b' }, settings), false);
+    }
+    const none = { stack: undefined, plain: undefined };
+    assert.equal(samePlannedStacks(none, none, shared), false);
 });
 
 test('without enhanced matching the search settings change nothing', () => {

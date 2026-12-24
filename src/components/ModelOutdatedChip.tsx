@@ -6,8 +6,8 @@ import { SETTING_LABELS } from '../lib/settingLabels';
 interface ModelOutdatedChipProps {
     /** What changed since the build; empty when it is not known. */
     changes: readonly BuildChange[];
-    /** There is an Auto-paint result, or one is being made. */
-    hasPlan: boolean;
+    /** There is an Auto-paint result, which the model can be older than. */
+    hasResult: boolean;
     canRebuild: boolean;
     onRebuild: () => void;
 }
@@ -19,7 +19,7 @@ interface ModelOutdatedChipProps {
  */
 export default function ModelOutdatedChip({
     changes,
-    hasPlan,
+    hasResult,
     canRebuild,
     onRebuild,
 }: ModelOutdatedChipProps) {
@@ -64,13 +64,13 @@ export default function ModelOutdatedChip({
                 </>
             ) : (
                 <>
-                    <span className={hasPlan ? 'max-sm:sr-only' : 'sr-only'}>
-                        {hasPlan
+                    <span className={hasResult ? 'max-sm:sr-only' : 'sr-only'}>
+                        {hasResult
                             ? t('autoPaintResults.outdatedChip')
                             : t('autoPaintResults.outdatedTabHint')}
                     </span>
                     <span
-                        className={hasPlan ? 'sm:hidden' : undefined}
+                        className={hasResult ? 'sm:hidden' : undefined}
                         aria-hidden
                         title={t('autoPaintResults.outdatedTabHint')}
                     >

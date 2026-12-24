@@ -110,9 +110,12 @@ test('@smoke a model stays marked while there is no plan for the settings', asyn
     await build3DModel(page, TIMEOUT);
     await expect(chip(page)).toHaveCount(0);
     await page.getByRole('tab', { name: 'Auto-paint' }).click();
-    await cancel.click(TIMEOUT);
+    // There is no Auto-paint result it could be older than, during the search or after it.
+    await expect(cancel).toBeVisible(TIMEOUT);
+    await expect(chip(page)).toBeVisible();
+    await expect(chip(page)).not.toContainText('latest Auto-paint');
+    await cancel.click();
     await expect(page.getByTestId('build-3d-model')).toHaveText('Run Auto-paint');
-    // There is no Auto-paint result it could be older than.
     await expect(chip(page)).toBeVisible();
     await expect(chip(page)).not.toContainText('latest Auto-paint');
 });
