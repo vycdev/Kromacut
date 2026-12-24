@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MessageCode, ThreeDControlsStateShape } from '../types';
 import { messageCode } from '../lib/messageCode.ts';
+import { nextFrameOrTask } from '../lib/yield.ts';
 
 const LAYER_WARNING_THRESHOLD = 64;
 const PIXEL_WARNING_THRESHOLD = 2500000;
@@ -44,7 +45,8 @@ function clearLastBuiltMeshRef() {
 export function useBuildWarning({ imageSrc, imageCanvas }: UseBuildWarningOptions) {
     const [buildWarning, setBuildWarning] = useState<BuildWarning | null>(null);
     const [isBuildStarting, setIsBuildStarting] = useState(false);
-    const pendingBuildFrameRef = useRef<number | null>(null);
+    /** The build being prepared. Clearing or replacing it cancels the preparation. */
+    const pendingBuildRef = useRef<symbol | null>(null);
     /**
      * The last build request applied, kept after the built model is cleared: the manual color
      * heights it carries restore the 3D controls when they remount.
@@ -62,10 +64,7 @@ export function useBuildWarning({ imageSrc, imageCanvas }: UseBuildWarningOption
     // Reset the built model on history changes. Warning dimensions come from
     // the shared snapshot, without another image decode or a stale completion.
     useEffect(() => {
-        if (pendingBuildFrameRef.current !== null) {
-            window.cancelAnimationFrame(pendingBuildFrameRef.current);
-            pendingBuildFrameRef.current = null;
-        }
+        pendingBuildRef.current = null;
         setIsBuildStarting(false);
         setBuiltThreeDState(null);
         setShownState(null);
@@ -96,30 +95,29 @@ export function useBuildWarning({ imageSrc, imageCanvas }: UseBuildWarningOption
 
     const scheduleThreeDState = useCallback(
         (state: ThreeDControlsStateShape) => {
-            if (pendingBuildFrameRef.current !== null) {
-                window.cancelAnimationFrame(pendingBuildFrameRef.current);
-            }
+            const build = Symbol('pending build');
+            pendingBuildRef.current = build;
+            const isPending = () => pendingBuildRef.current === build;
 
             setBuildWarning(null);
             setIsBuildStarting(true);
             // Let React close the warning and paint the preparation overlay before
             // applying the complete build snapshot. A second frame prevents the
             // snapshot render from sharing the overlay's first paint.
-            pendingBuildFrameRef.current = window.requestAnimationFrame(() => {
-                pendingBuildFrameRef.current = window.requestAnimationFrame(() => {
-                    pendingBuildFrameRef.current = null;
-                    applyThreeDState(state);
-                });
-            });
+            void (async () => {
+                await nextFrameOrTask();
+                if (isPending()) await nextFrameOrTask();
+                if (!isPending()) return;
+                pendingBuildRef.current = null;
+                applyThreeDState(state);
+            })();
         },
         [applyThreeDState]
     );
 
     useEffect(
         () => () => {
-            if (pendingBuildFrameRef.current !== null) {
-                window.cancelAnimationFrame(pendingBuildFrameRef.current);
-            }
+            pendingBuildRef.current = null;
         },
         []
     );
@@ -187,7 +185,7 @@ export function useBuildWarning({ imageSrc, imageCanvas }: UseBuildWarningOption
 
     const markBuildStarted = useCallback(() => {
         // An older build can start while a newer request is still preparing.
-        if (pendingBuildFrameRef.current !== null) return;
+        if (pendingBuildRef.current !== null) return;
         setIsBuildStarting(false);
     }, []);
 
@@ -200,17 +198,14 @@ export function useBuildWarning({ imageSrc, imageCanvas }: UseBuildWarningOption
         (modelKept: boolean) => {
             setBuiltThreeDState(modelKept ? shownState : null);
             // A newer request can still be preparing.
-            if (pendingBuildFrameRef.current === null) setIsBuildStarting(false);
+            if (pendingBuildRef.current === null) setIsBuildStarting(false);
         },
         [shownState]
     );
 
     /** Forgets the built model and the last build request, as an opened project starts fresh. */
     const resetBuild = useCallback(() => {
-        if (pendingBuildFrameRef.current !== null) {
-            window.cancelAnimationFrame(pendingBuildFrameRef.current);
-            pendingBuildFrameRef.current = null;
-        }
+        pendingBuildRef.current = null;
         setLastBuildRequest(null);
         setBuildWarning(null);
         setIsBuildStarting(false);

@@ -7,6 +7,8 @@
  *   headless uses it.
  * - `nextAnimationFrame`: the next requestAnimationFrame callback, just before a paint. Main
  *   thread only; it does not resume while the tab is hidden.
+ * - `nextFrameOrTask`: like `nextAnimationFrame`, but goes on in the background while the tab is
+ *   hidden. Main thread only.
  * - `afterNextPaint`: a task after the next frame, so whatever was drawn before it is on screen.
  * - `delay`: a timer of a given length.
  */
@@ -19,6 +21,35 @@ export function yieldToEventLoop(): Promise<void> {
 /** Resolves in the next animation frame callback. Main thread only. */
 export function nextAnimationFrame(): Promise<void> {
     return new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+}
+
+/**
+ * Resolves in the next animation frame callback, or without one once the tab is hidden and gets no
+ * frames. Main thread only.
+ */
+export function nextFrameOrTask(): Promise<void> {
+    return new Promise<void>((resolve) => {
+        if (document.hidden) {
+            // Hidden tabs may run timers only once a second, or once a minute; messages keep going.
+            const { port1, port2 } = new MessageChannel();
+            port1.onmessage = () => {
+                port1.close();
+                resolve();
+            };
+            port2.postMessage(null);
+            return;
+        }
+        const finish = () => {
+            cancelAnimationFrame(frame);
+            document.removeEventListener('visibilitychange', onVisibilityChange);
+            resolve();
+        };
+        const onVisibilityChange = () => {
+            if (document.hidden) finish();
+        };
+        const frame = requestAnimationFrame(finish);
+        document.addEventListener('visibilitychange', onVisibilityChange);
+    });
 }
 
 /** Resolves in a task after the next animation frame, once the frame was painted. */
