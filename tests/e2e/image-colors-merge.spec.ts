@@ -261,6 +261,20 @@ test('@smoke The merge popover works in the list view and keeps Recolor', async 
             '#ffff00  alpha:128  count:20',
             '#000000 (transparent)  alpha:0  count:20',
         ]);
+
+    // A color typed without alpha fills the transparent pixels.
+    await page
+        .getByTestId('swatch-list')
+        .getByTitle(/transparent/)
+        .click();
+    await popover.getByRole('button', { name: 'Recolor…', exact: true }).click();
+    await picker.getByPlaceholder('#RRGGBBAA').fill('#123456');
+    await picker.getByRole('button', { name: 'Apply', exact: true }).click();
+    await expect
+        .poll(() => swatchTitles(page, 'swatch-list'))
+        .toContain('#123456  alpha:255  count:20');
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(colorCount(page)).toHaveText('5');
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(colorCount(page)).toHaveText('6');
     await expect.poll(() => swatchTitles(page, 'swatch-list')).toEqual(titles2);
