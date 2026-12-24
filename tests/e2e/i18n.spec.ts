@@ -434,6 +434,16 @@ test('Auto-paint and calibration controls keep inside their cards on phones in e
         });
         expect(outside, code).toEqual([]);
 
+        await page.getByTestId('print-profile-save').click();
+        const profile = page.getByTestId('print-profile-dialog');
+        await expect(profile).toBeVisible();
+        expect(
+            await profile.evaluate((element) => element.scrollWidth <= element.clientWidth),
+            `${code}: print profile`
+        ).toBe(true);
+        await page.keyboard.press('Escape');
+        await expect(profile).toHaveCount(0);
+
         const calibration = JSON.parse(
             await readFile(`src/locales/${code}/calibration.json`, 'utf8')
         );

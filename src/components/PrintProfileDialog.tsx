@@ -348,7 +348,7 @@ export function PrintProfileDialog({
                         <Button
                             type="button"
                             variant="outline"
-                            className="shrink-0"
+                            className="shrink-0 max-sm:h-auto max-sm:min-h-9 max-sm:whitespace-normal"
                             disabled={reading}
                             title={t('printProfile.readHint')}
                             data-testid="print-profile-read"
