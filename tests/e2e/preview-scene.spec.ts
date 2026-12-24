@@ -103,10 +103,13 @@ test('@smoke a lost graphics context explains itself, and the model comes back w
     await expect(notice).toContainText('3D preview unavailable');
     // The model's labels do not cover it, and no size lines float around a missing model.
     await expect(page.getByTestId('model-size')).toHaveCount(0);
+    // Browsers paint a lost canvas white, which glares in the dark theme.
+    await expect(sceneCanvas(page)).toBeHidden();
     await expect(sizeLines).toHaveCount(0);
 
     await extension.evaluate((context) => context.restoreContext());
     await expect(notice).toHaveCount(0);
     await expect(sizeLines).toBeVisible();
     await expect(page.getByTestId('model-size')).toBeVisible();
+    await expect(sceneCanvas(page)).toBeVisible();
 });

@@ -1305,7 +1305,11 @@ export default function ThreeDView({
             {/* The camera already leaves about 14% clear below a fitted model. On short
                 panes reserve the missing space for the layer control and a small gap. */}
             <div className="absolute inset-x-0 top-0 bottom-[clamp(0px,6rem_-_16%,50%)]">
-                <div ref={mountRef} className="absolute inset-0" />
+                {/* Browsers paint a lost canvas white, with a broken-image icon. */}
+                <div
+                    ref={mountRef}
+                    className={cn('absolute inset-0', previewFailure && 'invisible')}
+                />
                 {modelReady && modelDimensions && !previewFailure && (
                     <ModelSizeLabels
                         width={sizeLabel(modelDimensions.width)}

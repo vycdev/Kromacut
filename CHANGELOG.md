@@ -109,7 +109,7 @@ All notable changes to Kromacut are documented in this file.
 - An imported palette without any readable color is now reported instead of being skipped silently.
 - **Sharp 3D view on every screen.** The model no longer turns blurry when the window moves to a denser screen or the page zoom changes.
 - **Builds in a background tab.** With **Wireframe** on, or where the browser blocks background workers, a 3D build stopped as soon as you switched to another tab. It now finishes.
-- If the browser stops the 3D preview, the model's size no longer covers the message.
+- If the browser stops the 3D preview, the model's size no longer covers the message, and the empty view no longer turns white in the dark theme.
 
 ## v4.5.0 - 2026-12-19
 
