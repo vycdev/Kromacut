@@ -21,7 +21,7 @@ import type {
     ModelBuildImage,
     ModelBuildSettings,
     ModelBuildSwatch,
-} from './modelBuild.ts';
+} from '../types/modelBuild.ts';
 
 /** How an Auto-paint build picks heights: routed heads, matched colors or brightness. */
 export type PixelHeightMapping = 'heads' | 'colors' | 'luminance';

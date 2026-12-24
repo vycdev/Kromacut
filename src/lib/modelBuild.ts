@@ -7,14 +7,8 @@
  */
 import type * as THREE from 'three';
 import type { ExportLayerData, ExportMesh, ModelMeshPart } from '../types/modelMesh.ts';
-import type {
-    FillerSummary,
-    MessageCode,
-    MultiHeadRoutingPlan,
-    RegionStackPlan,
-    SmoothMeshingStrength,
-} from '../types/index.ts';
-import type { FinalPrintableStackSnapshot } from '../types/appearance.ts';
+import type { ModelBuildBounds, ModelBuildImage, ModelBuildSettings } from '../types/modelBuild.ts';
+import type { FillerSummary, MessageCode } from '../types/index.ts';
 import { buildRegionStackLayout, regionStackLabels } from './regionStacks.ts';
 import {
     generateGreedyMesh,
@@ -41,56 +35,16 @@ import { autoPaintPixelHeights, buildNearestSwatchFinder, stackLayerTops } from 
 import { clampProgress, layeredBuildScanProgress, progressInSpan } from './progress.ts';
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 import { normalizeHexColor } from './colorUtils.ts';
-import { summarizeLayoutFiller, type FillerModel } from './fillerFilament.ts';
+import { summarizeLayoutFiller } from './fillerFilament.ts';
 import { baseLayerCount } from './baseLayer.ts';
 import { yieldToEventLoop } from './yield.ts';
 
-export interface ModelBuildSwatch {
-    hex: string;
-    a: number;
-}
-
-/** Everything a build reads besides the pixels. Mirrors the 3D view's props. */
-export interface ModelBuildSettings {
-    layerHeight: number;
-    /** Requested first layer; the build uses the printable first layer (#195). */
-    slicerFirstLayerHeight: number;
-    colorSliceHeights: number[];
-    colorOrder: number[];
-    swatches: ModelBuildSwatch[];
-    filamentSwatches?: ModelBuildSwatch[];
-    pixelSize: number;
-    heightScale?: number;
-    smoothMeshingStrength?: SmoothMeshingStrength;
-    autoPaintEnabled?: boolean;
-    autoPaintTotalHeight?: number;
-    autoPaintFinalStack?: FinalPrintableStackSnapshot;
-    multiHeadPlan?: MultiHeadRoutingPlan;
-    enhancedColorMatch?: boolean;
-    preserveSeparation?: boolean;
-    separationMaxDeltaE?: number;
-    heightDithering?: boolean;
-    ditherLineWidth?: number;
-    flatPaint?: boolean;
-    flatPaintFaceUp?: boolean;
-    regionStackPlan?: RegionStackPlan;
-    /** Filler filament for hidden Auto-paint material (#275). */
-    filler?: FillerModel;
-}
-
-export interface ModelBuildImage {
-    data: Uint8ClampedArray;
-    width: number;
-    height: number;
-}
-
-/** The opaque pixels' bounding box; the model covers only this crop. */
-export interface ModelBuildBounds {
-    minX: number;
-    minY: number;
-    boxW: number;
-    boxH: number;
-}
+export type {
+    ModelBuildBounds,
+    ModelBuildImage,
+    ModelBuildSettings,
+    ModelBuildSwatch,
+} from '../types/modelBuild.ts';
 
 export interface ModelBuildStep {
     stepLabel: MessageCode;

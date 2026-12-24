@@ -13,21 +13,14 @@ import {
     useRef,
     useState,
 } from 'react';
-import type { KeyboardEvent, PointerEvent, ReactNode, Ref } from 'react';
+import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { createPortal } from 'react-dom';
 import * as THREE from 'three';
-import * as SliderPrimitive from '@radix-ui/react-slider';
 import { useThreeScene } from '../hooks/useThreeScene';
 import { normalizeHexColor as normalizeHexColorValue } from '../lib/colorUtils';
 import { filamentNameForColor } from '../lib/filamentNames';
-import {
-    exportObjectTo3MFBlob,
-    KROMACUT_BUILD_EXPORT_MESHES,
-    KROMACUT_SOURCE_IMAGE,
-} from '../lib/export3mf';
-import { exportObjectToStlBlob } from '../lib/exportStl';
+import { KROMACUT_BUILD_EXPORT_MESHES, KROMACUT_SOURCE_IMAGE } from '../lib/export3mf';
 import { getWasmEnabled } from '../lib/experimentalFeatures';
-import type { RgbaRowSource } from '../lib/png';
 import {
     buildModelMeshes,
     modelStlUnavailable,
@@ -36,19 +29,12 @@ import {
     type ModelBuildResult,
     type ModelBuildSettings,
     type ModelBuildStep,
-    type ModelLayerBuildMetrics,
 } from '../lib/modelBuild';
 import { modelPartMesh } from '../lib/modelPartMesh';
-import {
-    MeshWorkerUnavailableError,
-    type MeshBuildClient,
-    type MeshWorkerBuild,
-} from '../lib/meshBuildClient';
-import {
-    KROMACUT_MODEL_EXPORTER,
-    releaseModelExporter,
-    type ModelExporter,
-} from '../lib/modelExport';
+import { MeshWorkerUnavailableError } from '../lib/meshBuildClient';
+import { canvasSourceImage, workerModelExporter } from '../lib/workerModelExporter';
+import { collectMeshStats, updateE2EBuild, type E2EBuildMetrics } from '../lib/e2eBuildMetrics';
+import { KROMACUT_MODEL_EXPORTER, releaseModelExporter } from '../lib/modelExport';
 import type { ModelMeshPart } from '../types/modelMesh';
 import { useMeshBuildWorker } from '../hooks/useMeshBuildWorker';
 import { clampProgress } from '../lib/progress';
@@ -93,7 +79,7 @@ import { layerPlayTick, loadPlaySpeed, nextPlaySpeed, savePlaySpeed } from '../l
 import { useEscapeKey } from '../hooks/canvasTools';
 import { FIT_MODEL_KEY, useModelShortcuts, VIEW_KEYS } from '../hooks/useModelShortcuts';
 import { cn } from '../lib/utils';
-import LayerSwapNumbers from './LayerSwapNumbers';
+import LayerPreviewSlider, { type LayerPreviewSegment } from './LayerPreviewSlider';
 import ModelSizeLabels, { type ModelSizeLabelsHandle } from './ModelSizeLabels';
 import ModelSpotTip from './ModelSpotTip';
 import type { FillerModel } from '../lib/fillerFilament';
@@ -193,14 +179,6 @@ interface ThreeDViewProps {
     onFullScreenChange?: (fullScreen: boolean) => void;
 }
 
-interface LayerPreviewSegment {
-    color: string;
-    startHeight: number;
-    endHeight: number;
-    transitionLayer: number;
-    isBase: boolean;
-}
-
 const VIEW_BTN = 'h-8 w-8 border-border bg-card shadow-sm hover:border-border hover:bg-muted';
 const STEP_BTN =
     'h-8 w-7 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground';
@@ -210,36 +188,6 @@ const SingleLayerIcon = createLucideIcon('single-layer', [
     ['path', { d: 'm4 7.5 8-4 8 4', opacity: '0.45', key: 'above' }],
     ['path', { d: 'm4 16.5 8 4 8-4', opacity: '0.45', key: 'below' }],
 ]);
-const LAYER_PREVIEW_THUMB_SIZE_PX = 16;
-
-function heightToPercent(height: number, maxHeight: number) {
-    if (maxHeight <= 0) return 0;
-    return Math.max(0, Math.min(100, (height / maxHeight) * 100));
-}
-
-function signedPx(value: number) {
-    const rounded = Math.abs(Number(value.toFixed(4)));
-    return value < 0 ? ` - ${rounded}px` : ` + ${rounded}px`;
-}
-
-function sliderCenterPercentCss(percent: number) {
-    const clamped = Math.max(0, Math.min(100, percent));
-    const thumbOffset = (0.5 - clamped / 100) * LAYER_PREVIEW_THUMB_SIZE_PX;
-    return `calc(${Number(clamped.toFixed(4))}%${signedPx(thumbOffset)})`;
-}
-
-function sliderRightInsetPercentCss(percent: number) {
-    const clamped = Math.max(0, Math.min(100, percent));
-    const thumbOffset = (clamped / 100 - 0.5) * LAYER_PREVIEW_THUMB_SIZE_PX;
-    return `calc(${Number((100 - clamped).toFixed(4))}%${signedPx(thumbOffset)})`;
-}
-
-function sliderSpanPercentCss(startPercent: number, endPercent: number) {
-    const span = Math.max(0, endPercent - startPercent);
-    return `calc(${Number(span.toFixed(4))}% - ${Number(
-        ((span / 100) * LAYER_PREVIEW_THUMB_SIZE_PX).toFixed(4)
-    )}px)`;
-}
 
 function normalizeHexColor(hex: string | undefined) {
     return normalizeHexColorValue(hex, '#3b82f6');
@@ -290,134 +238,7 @@ function getBuildOverlayStep(
     };
 }
 
-interface E2EBuildMetrics {
-    status: 'building' | 'complete' | 'failed';
-    error?: string;
-    startedAt?: number;
-    completedAt?: number;
-    elapsedMs?: number;
-    imageWidth?: number;
-    imageHeight?: number;
-    cropWidth?: number;
-    cropHeight?: number;
-    meshCount?: number;
-    visibleMeshCount?: number;
-    vertexCount?: number;
-    triangleCount?: number;
-    layerMetrics?: E2ELayerBuildMetrics[];
-    dimensions?: {
-        width: number;
-        height: number;
-        depth: number;
-    };
-    settings?: {
-        pixelSize: number;
-        layerHeight: number;
-        slicerFirstLayerHeight: number;
-        smoothMeshingStrength: SmoothMeshingStrength;
-        autoPaintEnabled: boolean;
-        enhancedColorMatch: boolean;
-        heightDithering: boolean;
-        flatPaint?: boolean;
-        flatPaintFaceUp?: boolean;
-        regionStacks?: boolean;
-    };
-}
-
 type BuildOverlayStep = ModelBuildStep;
-
-type E2ELayerBuildMetrics = ModelLayerBuildMetrics;
-
-declare global {
-    interface Window {
-        __KROMACUT_E2E?: {
-            lastBuild?: E2EBuildMetrics;
-            buildHistory?: E2EBuildMetrics[];
-        };
-    }
-}
-
-function updateE2EBuild(metrics: E2EBuildMetrics) {
-    if (typeof window === 'undefined' || !window.__KROMACUT_E2E) return;
-    const next =
-        metrics.status === 'building'
-            ? metrics
-            : { ...(window.__KROMACUT_E2E.lastBuild ?? {}), ...metrics };
-    window.__KROMACUT_E2E.lastBuild = next;
-    if (metrics.status === 'complete') {
-        window.__KROMACUT_E2E.buildHistory = [...(window.__KROMACUT_E2E.buildHistory ?? []), next];
-    }
-}
-
-/**
- * The build's image for the 3MF export, which stores it as a lossless PNG and
- * makes its thumbnails from it. This is the processed 2D canvas the user sees
- * (after edits and quantization), not the `printableFeaturePixels` Auto-paint
- * may build the geometry from. Canvases keep premultiplied alpha, so fully
- * transparent pixels read back as transparent black and partly transparent
- * ones may have rounded colors. The canvas is an immutable snapshot, so every
- * read returns the pixels the model was built from. Rows are read a band at a
- * time, so the export never copies the whole canvas at once.
- */
-function canvasSourceImage(canvas: HTMLCanvasElement): RgbaRowSource {
-    const { width, height } = canvas;
-    return {
-        width,
-        height,
-        readRows(y, rows) {
-            const context = canvas.getContext('2d', { willReadFrequently: true });
-            if (!context) throw new Error('Unable to read the model image');
-            return context.getImageData(0, y, width, rows).data;
-        },
-    };
-}
-
-/**
- * Exports a model the mesh worker built, in the worker. If the worker is gone, a model with
- * preview parts only is written on the page from its meshes instead.
- */
-function workerModelExporter(
-    client: MeshBuildClient,
-    build: MeshWorkerBuild,
-    parts: ModelMeshPart[],
-    modelGroup: THREE.Object3D,
-    canvas: HTMLCanvasElement
-): ModelExporter {
-    const onPage = async (inWorker: () => Promise<Blob>, local: () => Promise<Blob>) => {
-        try {
-            return await inWorker();
-        } catch (error) {
-            if (!(error instanceof MeshWorkerUnavailableError) || build.exportsSolids) throw error;
-            console.warn('[ThreeDView] mesh worker export failed; exporting on the page', error);
-            return local();
-        }
-    };
-    return {
-        stl: (onProgress) =>
-            onPage(
-                () => client.export({ buildId: build.buildId, format: 'stl', parts, onProgress }),
-                () => exportObjectToStlBlob(modelGroup, onProgress)
-            ),
-        threeMf: (options = {}) =>
-            onPage(
-                () =>
-                    client.export({
-                        buildId: build.buildId,
-                        format: '3mf',
-                        // Slab layouts write the merged solids the worker keeps.
-                        parts: build.exportsSolids ? [] : parts,
-                        options,
-                        onProgress: options.onProgress,
-                        onZipProgress: options.onZipProgress,
-                        wasm: getWasmEnabled(),
-                        sourceImage:
-                            options.sourceImage === null ? null : canvasSourceImage(canvas),
-                    }),
-                () => exportObjectTo3MFBlob(modelGroup, options)
-            ),
-        release: () => client.release(build.buildId),
-    };
-}
 
 /** Models up to this size stay in memory while the next one builds, in case it is canceled. */
 const SET_ASIDE_MAX_BYTES = 256 * 1024 * 1024;
@@ -447,28 +268,6 @@ function clearLastMeshRef(modelGroup: THREE.Object3D) {
     if (typeof window === 'undefined') return;
     const target = window as unknown as { __KROMACUT_LAST_MESH?: THREE.Object3D };
     if (target.__KROMACUT_LAST_MESH === modelGroup) target.__KROMACUT_LAST_MESH = undefined;
-}
-
-function collectMeshStats(root: THREE.Object3D) {
-    let meshCount = 0;
-    let visibleMeshCount = 0;
-    let vertexCount = 0;
-    let triangleCount = 0;
-
-    root.traverse((child) => {
-        if (!(child instanceof THREE.Mesh)) return;
-
-        meshCount++;
-        if (child.visible) visibleMeshCount++;
-
-        const geometry = child.geometry;
-        const position = geometry.getAttribute('position');
-        const index = geometry.getIndex();
-        vertexCount += position?.count ?? 0;
-        triangleCount += index ? index.count / 3 : (position?.count ?? 0) / 3;
-    });
-
-    return { meshCount, visibleMeshCount, vertexCount, triangleCount };
 }
 
 export default function ThreeDView({
@@ -559,11 +358,6 @@ export default function ThreeDView({
     const [previewMinHeight, setPreviewMinHeight] = useState(0);
     const [previewHeight, setPreviewHeight] = useState<number | null>(null);
     const [maxModelHeight, setMaxModelHeight] = useState(0);
-    const [hoveredSegment, setHoveredSegment] = useState<{
-        segment: LayerPreviewSegment;
-        xPercent: number;
-    } | null>(null);
-    const previewTrackRef = useRef<HTMLDivElement | null>(null);
     const buildTokenRef = useRef(0);
     const debounceTimerRef = useRef<number | null>(null);
     const previewRenderModeRef = useRef(previewRenderMode);
@@ -1013,22 +807,6 @@ export default function ThreeDView({
         multiHeadPlan,
     ]);
 
-    const updateHoveredSegment = (
-        segment: LayerPreviewSegment,
-        event: PointerEvent<HTMLDivElement>
-    ) => {
-        const rect = previewTrackRef.current?.getBoundingClientRect();
-        if (!rect || rect.width <= 0) {
-            setHoveredSegment({ segment, xPercent: 50 });
-            return;
-        }
-        const xPercent = Math.max(
-            2,
-            Math.min(98, ((event.clientX - rect.left) / rect.width) * 100)
-        );
-        setHoveredSegment({ segment, xPercent });
-    };
-
     // The filament printing the top layer shown. Layouts with several filaments per layer have none.
     const topSegment = layerPreviewSegments.find(
         (segment) => (previewHeight ?? maxModelHeight) <= segment.endHeight + 1e-6
@@ -1362,7 +1140,6 @@ export default function ThreeDView({
                 setMaxModelHeight(flatModelHeight ?? box.max.z);
                 setPreviewMinHeight(0);
                 setPreviewHeight(flatModelHeight ?? box.max.z); // Start at full height
-                setHoveredSegment(null);
                 updateE2EBuild({
                     status: 'complete',
                     startedAt: buildStartedAt,
@@ -1505,21 +1282,6 @@ export default function ThreeDView({
         previewHeight !== null && previewMinHeight > 0.0001
             ? `${formatFixed(previewMinHeight, 2, i18n.resolvedLanguage)} - ${formatFixed(previewHeight, 2, i18n.resolvedLanguage)} mm`
             : `${formatFixed(previewHeight ?? 0, 2, i18n.resolvedLanguage)} mm`;
-    const previewMinPercent = slabLayout
-        ? heightToPercent(flatPreviewIndex(previewMinHeight), flatPreviewHeights.length - 1)
-        : heightToPercent(previewMinHeight, maxModelHeight);
-    const previewMaxPercent = slabLayout
-        ? heightToPercent(
-              flatPreviewIndex(previewHeight ?? maxModelHeight),
-              flatPreviewHeights.length - 1
-          )
-        : heightToPercent(previewHeight ?? maxModelHeight, maxModelHeight);
-    const previewSelectionLeft = Math.min(previewMinPercent, previewMaxPercent);
-    const previewSelectionRight = Math.max(previewMinPercent, previewMaxPercent);
-    const previewSelectionClip = `inset(0 ${sliderRightInsetPercentCss(
-        previewSelectionRight
-    )} 0 ${sliderCenterPercentCss(previewSelectionLeft)})`;
-
     const tooBigForBed =
         !!printerBed &&
         !!modelDimensions &&
@@ -1873,231 +1635,24 @@ export default function ThreeDView({
                                     {previewHeightLabel}
                                 </span>
                             </div>
-                            <div className="relative pt-0.5">
-                                {hoveredSegment && (
-                                    <div
-                                        className="pointer-events-none absolute -top-1.5 z-20 min-w-36 -translate-x-1/2 -translate-y-full rounded-md border border-border/70 bg-popover px-2.5 py-2 text-popover-foreground shadow-lg"
-                                        style={{ left: `${hoveredSegment.xPercent}%` }}
-                                    >
-                                        <div className="text-xs font-semibold leading-tight">
-                                            {hoveredSegment.segment.isBase
-                                                ? t('threeDView.startLayer1')
-                                                : t('threeDView.swapLayer', {
-                                                      layer: hoveredSegment.segment.transitionLayer,
-                                                  })}
-                                        </div>
-                                        <div className="mt-1 text-[10px] text-muted-foreground">
-                                            {t('threeDView.height', {
-                                                height: formatFixed(
-                                                    hoveredSegment.segment.startHeight,
-                                                    2,
-                                                    i18n.resolvedLanguage
-                                                ),
-                                            })}
-                                        </div>
-                                        <div className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold">
-                                            <span
-                                                className="h-2.5 w-2.5 shrink-0 rounded-full border border-border/70 shadow-sm"
-                                                style={{
-                                                    backgroundColor: hoveredSegment.segment.color,
-                                                }}
-                                            />
-                                            <span className="max-w-40 truncate">
-                                                {filamentNameForColor(
-                                                    hoveredSegment.segment.color,
-                                                    filaments
-                                                )}
-                                            </span>
-                                            <span className="font-mono font-normal text-muted-foreground">
-                                                {hoveredSegment.segment.color.toLowerCase()}
-                                            </span>
-                                        </div>
-                                        <div className="absolute left-1/2 top-full h-2 w-2 -translate-x-1/2 -translate-y-1/2 rotate-45 border-b border-r border-border/70 bg-popover" />
-                                    </div>
-                                )}
-                                <SliderPrimitive.Root
-                                    value={
-                                        slabLayout
-                                            ? [
-                                                  flatPreviewIndex(previewMinHeight),
-                                                  flatPreviewIndex(previewHeight),
-                                              ]
-                                            : [previewMinHeight, previewHeight]
-                                    }
-                                    onValueChange={handlePreviewRangeChange}
-                                    min={0}
-                                    max={
-                                        slabLayout ? flatPreviewHeights.length - 1 : maxModelHeight
-                                    }
-                                    step={slabLayout ? 1 : 0.01}
-                                    minStepsBetweenThumbs={0}
-                                    className="relative flex h-4 w-full touch-none select-none items-center"
-                                    data-testid="layer-preview-range"
-                                >
-                                    <SliderPrimitive.Track
-                                        ref={previewTrackRef}
-                                        className="relative h-2 w-full grow rounded-full bg-primary/15"
-                                    >
-                                        {(() => {
-                                            const renderSegments = (active: boolean) =>
-                                                layerPreviewSegments.map((segment, idx) => {
-                                                    const left = heightToPercent(
-                                                        segment.startHeight,
-                                                        maxModelHeight
-                                                    );
-                                                    const right = heightToPercent(
-                                                        segment.endHeight,
-                                                        maxModelHeight
-                                                    );
-                                                    return (
-                                                        <div
-                                                            key={`${active ? 'visible-' : ''}${segment.color}-${idx}-${segment.startHeight}`}
-                                                            data-testid={
-                                                                active
-                                                                    ? undefined
-                                                                    : 'layer-preview-filament-segment'
-                                                            }
-                                                            className={
-                                                                active
-                                                                    ? 'absolute inset-y-0'
-                                                                    : 'absolute inset-y-0 cursor-help transition-[filter] hover:brightness-110'
-                                                            }
-                                                            style={{
-                                                                left: sliderCenterPercentCss(left),
-                                                                width: sliderSpanPercentCss(
-                                                                    left,
-                                                                    right
-                                                                ),
-                                                                backgroundColor: segment.color,
-                                                                ...(active
-                                                                    ? undefined
-                                                                    : {
-                                                                          filter: 'grayscale(1)',
-                                                                          opacity: 0.45,
-                                                                      }),
-                                                            }}
-                                                            onPointerEnter={
-                                                                active
-                                                                    ? undefined
-                                                                    : (e) =>
-                                                                          updateHoveredSegment(
-                                                                              segment,
-                                                                              e
-                                                                          )
-                                                            }
-                                                            onPointerMove={
-                                                                active
-                                                                    ? undefined
-                                                                    : (e) =>
-                                                                          updateHoveredSegment(
-                                                                              segment,
-                                                                              e
-                                                                          )
-                                                            }
-                                                            onPointerLeave={
-                                                                active
-                                                                    ? undefined
-                                                                    : () => setHoveredSegment(null)
-                                                            }
-                                                        />
-                                                    );
-                                                });
-                                            const renderMarkers = (active: boolean) =>
-                                                layerPreviewSegments
-                                                    .slice(1)
-                                                    .map((segment, idx) => (
-                                                        <div
-                                                            key={`${active ? 'visible-' : ''}marker-${segment.color}-${idx}-${segment.startHeight}`}
-                                                            className={`pointer-events-none absolute top-1/2 h-3.5 w-px -translate-y-1/2 ${active ? 'bg-foreground/40' : 'bg-foreground/30'}`}
-                                                            style={{
-                                                                left: sliderCenterPercentCss(
-                                                                    heightToPercent(
-                                                                        segment.startHeight,
-                                                                        maxModelHeight
-                                                                    )
-                                                                ),
-                                                            }}
-                                                        >
-                                                            <span
-                                                                className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-background shadow-sm"
-                                                                style={{
-                                                                    backgroundColor: segment.color,
-                                                                    ...(active
-                                                                        ? undefined
-                                                                        : {
-                                                                              filter: 'grayscale(1)',
-                                                                              opacity: 0.55,
-                                                                          }),
-                                                                }}
-                                                            />
-                                                        </div>
-                                                    ));
-                                            return (
-                                                <>
-                                                    <div className="absolute inset-0 overflow-hidden rounded-full border border-border/40">
-                                                        {renderSegments(false)}
-                                                        <div
-                                                            className="pointer-events-none absolute inset-0"
-                                                            style={{
-                                                                clipPath: previewSelectionClip,
-                                                            }}
-                                                        >
-                                                            {renderSegments(true)}
-                                                        </div>
-                                                    </div>
-                                                    {renderMarkers(false)}
-                                                    <div
-                                                        className="pointer-events-none absolute inset-0"
-                                                        style={{ clipPath: previewSelectionClip }}
-                                                    >
-                                                        {renderMarkers(true)}
-                                                    </div>
-                                                </>
-                                            );
-                                        })()}
-                                        <SliderPrimitive.Range className="pointer-events-none absolute h-full rounded-full bg-transparent ring-1 ring-primary/70" />
-                                    </SliderPrimitive.Track>
-                                    <SliderPrimitive.Thumb
-                                        aria-label={t('threeDView.previewBottomLayerCutoff')}
-                                        onKeyDown={(event) =>
-                                            handleReliefPreviewKeyDown(event, false)
-                                        }
-                                        aria-valuetext={t('threeDView.height', {
-                                            height: formatFixed(
-                                                previewMinHeight,
-                                                2,
-                                                i18n.resolvedLanguage
-                                            ),
-                                        })}
-                                        className="block h-4 w-4 rounded-full border border-primary/70 bg-background shadow transition-colors hover:shadow-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-2"
-                                    />
-                                    <SliderPrimitive.Thumb
-                                        aria-label={t('threeDView.previewTopLayerCutoff')}
-                                        onKeyDown={(event) =>
-                                            handleReliefPreviewKeyDown(event, true)
-                                        }
-                                        aria-valuetext={t('threeDView.height', {
-                                            height: formatFixed(
-                                                previewHeight,
-                                                2,
-                                                i18n.resolvedLanguage
-                                            ),
-                                        })}
-                                        className="block h-4 w-4 rounded-full border border-primary/70 bg-background shadow transition-colors hover:shadow-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-2"
-                                    />
-                                </SliderPrimitive.Root>
-                            </div>
-                            <LayerSwapNumbers
-                                base={t('threeDView.base0')}
-                                top={t('threeDView.topHeight', {
-                                    height: formatFixed(maxModelHeight, 2, i18n.resolvedLanguage),
-                                })}
-                                swaps={layerPreviewSegments.slice(1).map((segment) => ({
-                                    layer: segment.transitionLayer,
-                                    left: sliderCenterPercentCss(
-                                        heightToPercent(segment.startHeight, maxModelHeight)
-                                    ),
-                                }))}
+                            <LayerPreviewSlider
+                                range={
+                                    slabLayout
+                                        ? [
+                                              flatPreviewIndex(previewMinHeight),
+                                              flatPreviewIndex(previewHeight),
+                                          ]
+                                        : [previewMinHeight, previewHeight]
+                                }
+                                max={slabLayout ? flatPreviewHeights.length - 1 : maxModelHeight}
+                                step={slabLayout ? 1 : 0.01}
+                                bottomHeight={previewMinHeight}
+                                topHeight={previewHeight}
+                                modelHeight={maxModelHeight}
+                                segments={layerPreviewSegments}
+                                filaments={filaments}
+                                onRangeChange={handlePreviewRangeChange}
+                                onThumbKeyDown={handleReliefPreviewKeyDown}
                             />
                         </div>
                         <Button
