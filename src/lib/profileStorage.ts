@@ -299,7 +299,8 @@ function mergeListEdits(
     mine: RawProfile[],
     stored: RawProfile[],
     before: RawProfile[],
-    normalize = normalizeProfile
+    normalize = normalizeProfile,
+    mergeRecords = mergeRecordEdits
 ): RawProfile[] | null {
     // Stored lists can be in an older form than the loaded ones this tab saves,
     // so profiles are compared in the form loading gives them.
@@ -330,7 +331,7 @@ function mergeListEdits(
             // Two tabs can both start the library, each with its own filaments.
             const before =
                 original ?? (id === FILAMENT_LIBRARY_ID ? { ...other, filaments: [] } : undefined);
-            const both = other && before && mergeRecordEdits(profile, other, before, normalize);
+            const both = other && before && mergeRecords(profile, other, before, normalize);
             if (both) changed = true;
             merged.push(both ?? profile);
             continue;
@@ -388,7 +389,49 @@ function mergeRecordEdits(
                 (filament) => filament
             ) ?? ours.filaments;
     }
+    if (changed('appearance') && isFields(ours.appearance) && isFields(theirs.appearance)) {
+        merged.appearance = mergeAppearanceEdits(
+            ours.appearance,
+            theirs.appearance,
+            isFields(base.appearance) ? base.appearance : {}
+        );
+    }
     return merged;
+}
+
+const isFields = (value: unknown): value is Fields =>
+    !!value && typeof value === 'object' && !Array.isArray(value);
+
+/** Palette Proof and Stack Matrix records two tabs added or changed in the same profile. */
+function mergeAppearanceEdits(ours: Fields, theirs: Fields, base: Fields): Fields {
+    const list = (fields: Fields, key: string) =>
+        (Array.isArray(fields[key]) ? fields[key] : []) as RawProfile[];
+    const merged = { ...ours };
+    for (const key of ['proofs', 'viewingSessions', 'targetJudgments', 'stackMatrices']) {
+        const mine = list(ours, key);
+        merged[key] =
+            mergeListEdits(
+                mine,
+                list(theirs, key),
+                list(base, key),
+                (record) => record,
+                laterCompletion
+            ) ?? mine;
+    }
+    return merged;
+}
+
+/**
+ * For a record both tabs changed, the one completed last: downloading a board again must not undo
+ * the photo another tab saved for it. Null, which keeps this tab's record, unless that is theirs.
+ */
+function laterCompletion(mine: RawProfile, stored: RawProfile): RawProfile | null {
+    const completed = (record: Fields) => Date.parse(String(record.completedAt ?? '')) || 0;
+    const [ours, theirs] = [mine as Fields, stored as Fields];
+    if (completed(theirs) <= completed(ours)) return null;
+    const merged: Fields = { ...theirs };
+    if ('exportedAt' in ours) merged.exportedAt = ours.exportedAt;
+    return merged as RawProfile;
 }
 
 const filamentsOf = (record: RawProfile): RawProfile[] => {
