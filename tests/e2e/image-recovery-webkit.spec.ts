@@ -1,0 +1,124 @@
+import { expect, test, type BrowserType, type Page } from '@playwright/test';
+import { readdirSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { requirePlaywrightConfig } from './helpers/playwrightConfig';
+import { currentSize } from './helpers/workspace';
+
+requirePlaywrightConfig('playwright.firefox.config.ts', 'test:e2e:firefox');
+
+// WebKit writes the Blobs in IndexedDB to files, and only a restart shows whether they are right:
+// until then it reads them from memory. Safari and the macOS and Linux desktop apps use it.
+test.skip(({ browserName }) => browserName !== 'webkit', 'WebKit only');
+
+const WIDTH = 123;
+const HEIGHT = 77;
+
+/** Runs `run` in a WebKit that keeps its data in `folder`, then quits it. */
+async function inWebKit<T>(
+    webkit: BrowserType,
+    folder: string,
+    baseURL: string | undefined,
+    run: (page: Page) => Promise<T>
+): Promise<T> {
+    const context = await webkit.launchPersistentContext(folder, {
+        baseURL,
+        viewport: { width: 1440, height: 1000 },
+    });
+    try {
+        const page = context.pages()[0] ?? (await context.newPage());
+        await page.goto('/app');
+        await expect(page.getByTestId('image-file-input')).toBeAttached();
+        return await run(page);
+    } finally {
+        await context.close();
+    }
+}
+
+/** A noisy PNG, so it is far larger than anything else stored. */
+async function importPicture(page: Page) {
+    const base64 = await page.evaluate(
+        ([width, height]) => {
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const context = canvas.getContext('2d')!;
+            const pixels = context.createImageData(width, height);
+            for (let i = 0; i < pixels.data.length; i++) {
+                pixels.data[i] = i % 4 === 3 ? 255 : (i * 7919) % 251;
+            }
+            context.putImageData(pixels, 0, 0);
+            return canvas.toDataURL('image/png').split(',')[1];
+        },
+        [WIDTH, HEIGHT]
+    );
+    const buffer = Buffer.from(base64, 'base64');
+    await page
+        .getByTestId('image-file-input')
+        .setInputFiles({ name: 'picture.png', mimeType: 'image/png', buffer });
+    await expect(currentSize(page)).toContainText(`${WIDTH} × ${HEIGHT}`);
+    return buffer.length;
+}
+
+/** The sizes of the Blob files WebKit keeps. */
+const blobFiles = (folder: string) =>
+    readdirSync(folder, { recursive: true, encoding: 'utf8' })
+        .filter((name) => name.endsWith('.blob'))
+        .map((name) => statSync(path.join(folder, name)).size);
+
+test('the first image comes back after the app was closed', async ({
+    playwright,
+    baseURL,
+}, testInfo) => {
+    const folder = testInfo.outputPath('data');
+    await inWebKit(playwright.webkit, folder, baseURL, async (page) => {
+        const bytes = await importPicture(page);
+        await expect.poll(() => blobFiles(folder)).toContain(bytes);
+    });
+    await inWebKit(playwright.webkit, folder, baseURL, async (page) => {
+        await expect(currentSize(page)).toContainText(`${WIDTH} × ${HEIGHT}`);
+    });
+});
+
+test('a file an earlier version left behind does not replace the first image', async ({
+    playwright,
+    baseURL,
+}, testInfo) => {
+    const folder = testInfo.outputPath('data');
+    // How versions up to 4.5.0 asked whether Blobs can be stored.
+    await inWebKit(playwright.webkit, folder, baseURL, (page) =>
+        page.evaluate(
+            () =>
+                new Promise<void>((resolve, reject) => {
+                    const request = indexedDB.open('kromacut');
+                    request.onerror = () => reject(request.error);
+                    request.onsuccess = () => {
+                        const transaction = request.result.transaction('imageBlobs', 'readwrite');
+                        const store = transaction.objectStore('imageBlobs');
+                        store.put(new Blob([new Uint8Array(1)]), '__blob-probe');
+                        store.delete('__blob-probe');
+                        transaction.oncomplete = () => resolve();
+                        transaction.onabort = () => reject(transaction.error);
+                    };
+                })
+        )
+    );
+    expect(blobFiles(folder)).toEqual([1]);
+    await inWebKit(playwright.webkit, folder, baseURL, async (page) => {
+        const bytes = await importPicture(page);
+        await expect.poll(() => blobFiles(folder)).toEqual([bytes]);
+    });
+    await inWebKit(playwright.webkit, folder, baseURL, async (page) => {
+        await expect(currentSize(page)).toContainText(`${WIDTH} × ${HEIGHT}`);
+    });
+});
+
+test('a removed image leaves no copy on the disk', async ({ playwright, baseURL }, testInfo) => {
+    const folder = testInfo.outputPath('data');
+    await inWebKit(playwright.webkit, folder, baseURL, async (page) => {
+        const bytes = await importPicture(page);
+        await expect.poll(() => blobFiles(folder)).toContain(bytes);
+        await page.getByRole('button', { name: 'Remove image' }).click();
+        await expect(page.getByTestId('image-start-screen')).toBeVisible();
+        await expect.poll(() => blobFiles(folder)).not.toContain(bytes);
+    });
+});

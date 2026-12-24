@@ -103,6 +103,15 @@ export function transactionDone(transaction: IDBTransaction): Promise<void> {
     });
 }
 
+/**
+ * Deletes every record. Not `clear()`: WebKit (Safari, the macOS and Linux apps) then keeps the
+ * files of the Blobs on the disk for good.
+ */
+export function emptyStore(store: IDBObjectStore): void {
+    // Numbers sort before every other kind of key.
+    store.delete(IDBKeyRange.lowerBound(-Infinity));
+}
+
 export function isQuotaExceeded(error: unknown): boolean {
     return (
         typeof error === 'object' &&
