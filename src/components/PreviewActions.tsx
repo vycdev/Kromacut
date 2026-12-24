@@ -1548,12 +1548,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                             >
                                 {touchUpHints[touchUpTool]}
                             </span>
-                            <span
-                                className={cn(
-                                    'flex',
-                                    !touchUpColorRelevant && hintClasses[1]
-                                )}
-                            >
+                            <span className={cn('flex', !touchUpColorRelevant && hintClasses[1])}>
                                 <InfoTip
                                     key={touchUpTool}
                                     label={touchUpHints[touchUpTool]}

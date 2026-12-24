@@ -405,7 +405,7 @@ test('@smoke tool settings stay inside a narrow preview', async ({ page }) => {
     const sticksOut = (testId: string) =>
         page.getByTestId(testId).evaluate((row) => {
             const { left, right } = row.getBoundingClientRect();
-            return [...row.querySelectorAll('button, input, [role="slider"]')]
+            return Array.from(row.querySelectorAll('button, input, [role="slider"]'))
                 .map((control) => control.getBoundingClientRect())
                 .some((box) => box.width > 0 && (box.left < left - 1 || box.right > right + 1));
         });
