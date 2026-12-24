@@ -1370,7 +1370,7 @@ export default function ThreeDView({
                     <p>{t('threeDView.emptyHint')}</p>
                 </div>
             )}
-            {(modelDimensions || topLeftAccessory) && (
+            {(modelDimensions || topLeftAccessory) && !previewFailure && (
                 <div
                     className={cn(
                         'pointer-events-none absolute top-2 left-2 right-2 z-10 flex items-start gap-2',

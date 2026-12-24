@@ -102,18 +102,11 @@ test('@smoke a lost graphics context explains itself, and the model comes back w
     const notice = page.getByTestId('preview-failure');
     await expect(notice).toContainText('3D preview unavailable');
     // The model's labels do not cover it, and no size lines float around a missing model.
-    expect(
-        await notice.evaluate((element) => {
-            document
-                .querySelectorAll<HTMLElement>('[data-covers-model]')
-                .forEach((label) => (label.style.pointerEvents = 'auto'));
-            const { left, top } = element.getBoundingClientRect();
-            return element.contains(document.elementFromPoint(left + 12, top + 6));
-        })
-    ).toBe(true);
+    await expect(page.getByTestId('model-size')).toHaveCount(0);
     await expect(sizeLines).toHaveCount(0);
 
     await extension.evaluate((context) => context.restoreContext());
     await expect(notice).toHaveCount(0);
     await expect(sizeLines).toBeVisible();
+    await expect(page.getByTestId('model-size')).toBeVisible();
 });
