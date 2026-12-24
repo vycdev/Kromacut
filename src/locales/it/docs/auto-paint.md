@@ -245,7 +245,7 @@ Fai clic su un colore nell’elenco **Colori** per vedere dove si trova nell’i
 
 Il ΔE confronta un colore obiettivo con la previsione di Kromacut per quel colore. Un ΔE basso significa solo che la previsione è vicina; una previsione simulata può comunque differire dalla stampa reale. Con **Corrispondenza colori avanzata** disattivata, un modello standard imposta le altezze in base alla luminanza anziché a queste corrispondenze, quindi il report indica che i colori elencati sono solo le corrispondenze stampabili più vicine. Con **Modalità multi-testa** o **Pile per regione**, la stampa può usare pile diverse dalla sequenza condivisa, quindi il report contrassegna i colori elencati e i ΔE come stime.
 
-Quando il modello creato è più vecchio dei risultati attuali, la scheda **Modello 3D** mostra un punto e la vista mostra una piccola etichetta **Obsoleto**. Il vecchio modello resta visibile e puoi ancora ruotarlo, ingrandirlo ed esportarlo. Fai clic su **Ricrea** nell’etichetta, o su **Crea modello 3D**, quando vuoi che il modello corrisponda ai risultati.
+Quando un’impostazione cambia dopo la creazione del modello e questo non corrisponde più, la scheda **Modello 3D** mostra un punto e la vista mostra una piccola etichetta **Obsoleto**. Il vecchio modello resta visibile e puoi ancora ruotarlo, ingrandirlo ed esportarlo. Fai clic su **Ricrea** nell’etichetta, o su **Crea modello 3D**, quando vuoi che il modello corrisponda ai risultati.
 
 **Copia**, accanto al titolo **Colori**, copia l’elenco negli appunti come tabella, pronta da incollare in un foglio di calcolo.
 

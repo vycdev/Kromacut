@@ -638,7 +638,7 @@
         "viewSwitchLabel": "3D preview",
         "viewModel": "3D model",
         "viewResults": "Results",
-        "outdatedTabHint": "The 3D model was built before the latest Auto-paint result.",
+        "outdatedTabHint": "The 3D model no longer matches the current settings.",
         "outdatedChip": "Outdated · built before the latest Auto-paint",
         "outdatedShort": "Outdated",
         "outdatedChanges": "Changed since the build: {{changes}}",

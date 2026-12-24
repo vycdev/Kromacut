@@ -634,7 +634,7 @@
         "viewSwitchLabel": "3Dプレビュー",
         "viewModel": "3Dモデル",
         "viewResults": "結果",
-        "outdatedTabHint": "この3Dモデルは最新の自動ペイント結果より前に作成されました。",
+        "outdatedTabHint": "この3Dモデルは現在の設定と一致しなくなりました。",
         "outdatedChip": "古い · 最新の自動ペイント前に作成",
         "outdatedShort": "古い",
         "outdatedChanges": "ビルド後の変更：{{changes}}",

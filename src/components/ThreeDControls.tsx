@@ -23,7 +23,7 @@ import {
     buildChanges,
     sameBuildRequest,
     sameNumbers,
-    sameRoutedWeight,
+    samePlannedStacks,
     type BuildChange,
 } from '../lib/buildFreshness';
 import { useBuildSettings } from '../hooks/useBuildSettings';
@@ -156,6 +156,8 @@ export interface AutoPaintPaneStatus {
     autoPaintActive: boolean;
     /** Auto-paint is active and has a result, or is computing one. */
     available: boolean;
+    /** Auto-paint has a result. */
+    hasResult: boolean;
     /** The built model predates the current Auto-paint result. */
     modelOutdated: boolean;
     /** What changed since that model was built, when the settings can tell. */
@@ -881,6 +883,7 @@ export default function ThreeDControls({
                 ...snapshot,
                 requestedSettings: settings,
                 requestedStackFingerprint: autoPaintResult.finalStack?.fingerprint,
+                requestedPlainFingerprint: candidates[1]?.stack.finalStack?.fingerprint,
                 requestedCalibration: calibration,
                 requestedProfileId: activeProfileId,
                 requestedLibrary,
@@ -956,53 +959,80 @@ export default function ThreeDControls({
               builtState.autoPaintResult?.finalStack?.fingerprint)
             : undefined;
     const currentResultFingerprint = autoPaintResult?.finalStack?.fingerprint;
+    const builtRequest = builtState?.requestedSettings;
+    const ownStacks = !!builtState?.regionStackPlan;
+    const sameRequest = !!builtRequest && sameBuildRequest(builtRequest, settings, ownStacks);
+    // Picking the foundation filament as the filler prints the same model as Auto.
+    const builtFromCurrentPlan =
+        samePlannedStacks(
+            { stack: builtResultFingerprint, plain: builtState?.requestedPlainFingerprint },
+            {
+                stack: currentResultFingerprint,
+                plain: plainAutoPaintResult?.finalStack?.fingerprint,
+            },
+            settings
+        ) && builtFillerId === resolvedFillerId;
     // Nothing changed since the build, so downloading it is the next step instead of building.
     const buildIsCurrent =
-        !!builtState?.requestedSettings &&
-        sameBuildRequest(builtState.requestedSettings, settings) &&
+        !!builtState &&
+        sameRequest &&
         (paintMode === 'autopaint'
-            ? !isAwaitingStart &&
-              builtResultFingerprint !== undefined &&
-              builtResultFingerprint === currentResultFingerprint &&
-              builtFillerId === resolvedFillerId
+            ? !isAwaitingStart && builtFromCurrentPlan
             : sameNumbers(builtState.colorSliceHeights, colorSliceHeights) &&
               sameNumbers(builtState.colorOrder, colorOrder));
     const downloadsModel = !!onDownload3mf && modelReady && !buildDisabled && buildIsCurrent;
+    // Without a plan, the filler is the one the built plan would get.
+    const nextFillerId = autoPaintResult
+        ? resolvedFillerId
+        : (resolveFillerChoice(
+              effectiveFillerId,
+              filaments,
+              builtState?.autoPaintResult?.finalStack
+          )?.filamentId ?? null);
+    const changedSinceBuild = useMemo(
+        () =>
+            builtRequest
+                ? buildChanges(
+                      {
+                          settings: builtRequest,
+                          calibration: builtState?.requestedCalibration,
+                          fillerId: builtFillerId,
+                      },
+                      { settings, calibration, fillerId: nextFillerId },
+                      { marked: !!importantArea, ownStacks }
+                  )
+                : NO_CHANGES,
+        [
+            builtRequest,
+            builtState?.requestedCalibration,
+            builtFillerId,
+            nextFillerId,
+            settings,
+            calibration,
+            importantArea,
+            ownStacks,
+        ]
+    );
+    const modelOutdated =
+        paintMode === 'autopaint' &&
+        !!builtState &&
+        // Without a plan, as while one is made or after it was canceled, the settings tell.
+        (autoPaintResult
+            ? !builtFromCurrentPlan || (!!builtRequest && !sameRequest)
+            : builtState.paintMode !== 'autopaint' || changedSinceBuild.length > 0);
+    const outdatedBy = modelOutdated ? changedSinceBuild : NO_CHANGES;
     const paneStatus: Omit<AutoPaintPaneStatus, 'outdatedBy'> = {
         autoPaintActive: paintMode === 'autopaint',
         available: paintMode === 'autopaint' && (!!autoPaintResult || isAutoPaintComputing),
-        // A new filler needs a rebuild, but not a new Auto-paint result. Picking
-        // the foundation filament prints the same model as Auto, so it does not.
-        modelOutdated:
-            paintMode === 'autopaint' &&
-            !!autoPaintResult &&
-            !!builtState &&
-            (builtResultFingerprint === undefined ||
-                builtResultFingerprint !== currentResultFingerprint ||
-                (!!builtState.requestedSettings &&
-                    !sameRoutedWeight(builtState.requestedSettings, settings)) ||
-                builtFillerId !== resolvedFillerId),
+        hasResult: !!autoPaintResult,
+        modelOutdated,
         canRebuild: !buildDisabled && !(paintMode === 'autopaint' && isAwaitingStart),
     };
-    const { modelOutdated } = paneStatus;
-    const outdatedBy = useMemo(
-        () =>
-            modelOutdated && builtState?.requestedSettings
-                ? buildChanges(
-                      {
-                          settings: builtState.requestedSettings,
-                          calibration: builtState.requestedCalibration,
-                      },
-                      { settings, calibration },
-                      !!importantArea
-                  )
-                : NO_CHANGES,
-        [modelOutdated, builtState, settings, calibration, importantArea]
-    );
     useEffect(() => {
         onAutoPaintStatusChange?.({
             autoPaintActive: paneStatus.autoPaintActive,
             available: paneStatus.available,
+            hasResult: paneStatus.hasResult,
             modelOutdated: paneStatus.modelOutdated,
             outdatedBy,
             canRebuild: paneStatus.canRebuild,
@@ -1011,6 +1041,7 @@ export default function ThreeDControls({
         onAutoPaintStatusChange,
         paneStatus.autoPaintActive,
         paneStatus.available,
+        paneStatus.hasResult,
         paneStatus.modelOutdated,
         outdatedBy,
         paneStatus.canRebuild,

@@ -614,6 +614,7 @@ function App(): React.ReactElement | null {
     const [autoPaintPaneStatus, setAutoPaintPaneStatus] = useState<AutoPaintPaneStatus>({
         autoPaintActive: false,
         available: false,
+        hasResult: false,
         modelOutdated: false,
         outdatedBy: [],
         canRebuild: false,
@@ -1821,6 +1822,7 @@ function App(): React.ReactElement | null {
                 {modelOutdated && (
                     <ModelOutdatedChip
                         changes={autoPaintPaneStatus.outdatedBy}
+                        hasResult={autoPaintPaneStatus.hasResult}
                         canRebuild={autoPaintPaneStatus.canRebuild}
                         onRebuild={requestRebuild}
                     />

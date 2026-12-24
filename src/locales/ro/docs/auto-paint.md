@@ -245,7 +245,7 @@ Apasă pe o culoare din lista **Culori** ca să vezi unde se află în imagine.
 
 ΔE compară o culoare țintă cu predicția Kromacut pentru ea. Un ΔE mic înseamnă doar că predicția este apropiată; o predicție simulată poate totuși să difere de imprimarea reală. Cu **Potrivire îmbunătățită a culorilor** dezactivată, un model standard stabilește înălțimile după luminanță, nu după aceste potriviri, așa că raportul arată că culorile listate sunt doar cele mai apropiate potriviri imprimabile. Cu **Mod cu mai multe capete** sau **Stive pe regiune**, imprimarea poate folosi alte stive decât secvența comună, așa că raportul marchează culorile listate și ΔE ca estimări.
 
-Când modelul generat este mai vechi decât rezultatele curente, fila **Model 3D** afișează un punct, iar vizualizarea 3D afișează o mică etichetă **Învechit**. Modelul vechi rămâne vizibil și îl poți în continuare roti, mări și exporta. Apasă **Regenerează** în etichetă sau **Generează modelul 3D** când vrei ca modelul să corespundă rezultatelor.
+Când o setare se schimbă după generarea modelului și acesta nu mai corespunde, fila **Model 3D** afișează un punct, iar vizualizarea 3D afișează o mică etichetă **Învechit**. Modelul vechi rămâne vizibil și îl poți în continuare roti, mări și exporta. Apasă **Regenerează** în etichetă sau **Generează modelul 3D** când vrei ca modelul să corespundă rezultatelor.
 
 **Copiază**, de lângă titlul **Culori**, pune lista în clipboard ca tabel, gata de lipit într-o foaie de calcul.
 
