@@ -88,7 +88,9 @@ All notable changes to Kromacut are documented in this file.
 
 ### Fixed
 
+- **Pictures with soft edges in Manual paint.** A logo or drawing with half-transparent edge pixels, opened without **Reduce colors**, counted every transparency level as its own color. The plan listed the same color many times, with swaps that don't exist and a taller model than the file had. Each color now counts once, in the app and the CLI. Pictures without half-transparent pixels are unchanged.
 - **Open in slicer works again in the desktop app.** In v4.5.0, and probably since v4.3.0, it failed with an error on every model. Large files also save faster in the desktop app.
+- **Links work in the desktop app.** On Macs, links to other websites did nothing: Discord, Reddit, GitHub and Patreon in **Settings**, and links in the guides and Community profiles. They now open in your browser.
 - **Zigzags of single pixels.** Where pixels touching only at their corners climbed more than eight rows in a zigzag, a 3MF or STL could keep one edge shared by four faces, which slicers report as non-manifold. The whole zigzag is now closed, like shorter ones. Other models are unchanged.
 - **Short color codes (#468).** A filament color such as `#f00` in an imported profile now works exactly like `#ff0000`. Swap pauses, PrusaSlicer color changes, per-region and calibration 3MF files no longer show it as gray, and multi-head files no longer show it as white. Auto-paint plans the same layers for both, such a filament can be calibrated and used as the filler, its calibrations and Stack Matrix boards are no longer lost on reload, and HueForge lists keep its row. Saved colors stay as written.
 - **Dedither applies adjustments once.** With sliders or a style still active, Dedither baked them into the image and left them on, so they showed twice. It now resets them, as **Apply** does.

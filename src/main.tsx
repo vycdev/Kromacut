@@ -12,6 +12,7 @@ import NotFoundPage from './components/NotFoundPage.tsx';
 import { AppErrorBoundary } from './components/AppErrorBoundary.tsx';
 import { finishRequestedDeletion } from './lib/storedData';
 import { applyThemeMode, getStoredThemeMode } from './lib/theme';
+import { openWebsiteLinksInBrowser } from './lib/desktopLinks';
 import { applyAppSeo, applyHomeSeo } from './lib/seo';
 import { handOverFile } from './lib/landingFile';
 import {
@@ -29,6 +30,7 @@ const deletion = finishRequestedDeletion();
 applyThemeMode(getStoredThemeMode());
 
 const desktopRuntime = isTauri();
+if (desktopRuntime) openWebsiteLinksInBrowser();
 if (
     shouldRedirectHomeToApp(
         window.location,

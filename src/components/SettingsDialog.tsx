@@ -46,7 +46,6 @@ export default function SettingsDialog({ titleId, updates, onClose, children, re
             aria-modal="true"
             aria-labelledby={titleId}
             className="phone-sheet max-h-[min(90vh,42rem)] w-[min(92vw,46rem)] overflow-y-auto scroll-pt-16 rounded-lg border border-border bg-popover text-popover-foreground shadow-2xl sm:flex sm:h-[min(90vh,39rem)] sm:flex-col sm:overflow-hidden"
-            onClick={(event) => event.stopPropagation()}
         >
             <div className="sticky top-0 z-10 flex shrink-0 items-center justify-between gap-4 border-b bg-popover px-5 py-3">
                 <h2 id={titleId} className="text-lg font-semibold text-foreground">
@@ -95,7 +94,10 @@ export default function SettingsDialog({ titleId, updates, onClose, children, re
                 </nav>
                 <div
                     ref={contentRef}
-                    className={cn('p-5 max-sm:pb-0 sm:min-w-0 sm:flex-1 sm:overflow-y-auto', ONLY[section])}
+                    className={cn(
+                        'p-5 max-sm:pb-0 sm:min-w-0 sm:flex-1 sm:overflow-y-auto',
+                        ONLY[section]
+                    )}
                 >
                     {children}
                 </div>

@@ -79,7 +79,7 @@ Describes a file. The type is detected from its content and extension, or set wi
 | `.stl`                            | binary or ASCII, triangle count, welded vertices, the same topology fields                                                                                                                                                                                          |
 
 A swatch `index` is the color's position in the Swatches panel order. Pass it to
-`export --order/--heights`.
+`export --order/--heights`. Swatches that differ only in alpha print as one color and share an index.
 
 ### `process <input> -o <out.png>`
 
