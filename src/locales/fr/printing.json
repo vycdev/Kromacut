@@ -295,7 +295,7 @@
   },
   "threeDView": {
     "buildFailed": "Impossible de créer le modèle 3D",
-    "buildFailedDetails": "Le modèle incomplet a été supprimé. Cliquez sur Construire le modèle 3D pour réessayer. Erreur : {{error}}",
+    "buildFailedDetails": "Le modèle incomplet a été supprimé. Cliquez sur Générer le modèle 3D pour réessayer. Erreur : {{error}}",
     "layerPreview": "Aperçu des couches",
     "previewBottomLayerCutoff": "Limite inférieure des couches de l’aperçu",
     "previewTopLayerCutoff": "Limite supérieure des couches de l’aperçu",
@@ -656,8 +656,7 @@
     "colorGroupingHelp": "Par couche réunit les couleurs d’une même couche imprimable. Par couleur sépare les teintes selon un budget de groupes, en conservant leurs couches. Cela peut prendre plus de temps et ne garantit ni moins d’erreur de couleur ni plus de couleurs imprimées. Enregistré immédiatement ; reconstruisez pour comparer.",
     "noLayoutFallback": "L’analyse multi-têtes n’a trouvé aucune disposition améliorant l’empilement normal avec {{heads}} têtes — un modèle normal à une seule tête a été créé.",
     "analysisFailedFallback": "L’analyse multi-têtes n’a pas abouti — un modèle normal à une seule tête a été créé. Essayez moins de têtes ou une autre profondeur de recherche.",
-    "largePrintWarning": "Cette impression comporte {{layers}} couches — au-delà de 64, les instructions de changement peuvent être lentes à générer.",
-    "buildSchedulePrompt": "Cliquez sur <action>Construire le modèle 3D</action> pour générer le modèle multi-têtes et le planning des têtes.",
+    "buildSchedulePrompt": "Cliquez sur <action>Générer le modèle 3D</action> pour générer le modèle multi-têtes et le planning des têtes.",
     "noAssignments": "Aucune affectation de tête calculée pour le moment.",
     "schedule": "Planning des têtes",
     "beforePrint": "Avant l’impression<detail> — charger toutes les têtes</detail>",

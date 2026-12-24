@@ -71,7 +71,7 @@ Un profil peut aussi contenir votre **Plateau**, lu dans le même fichier ou sai
 
 ## Mode Manuel
 
-**Épaisseurs des couleurs** répertorie les **Couleurs de l’image** non transparentes. Chaque ligne comporte une poignée de déplacement, un échantillon, un curseur d’épaisseur et l’épaisseur en couches et en millimètres. Cette valeur est l’épaisseur de la séquence de couleur, pas la hauteur absolue de son sommet. Une séquence peut couvrir plusieurs couches du logiciel de découpe.
+**Hauteurs des tranches de couleur** répertorie les **Couleurs de l’image** non transparentes. Chaque ligne comporte une poignée de déplacement, un échantillon, un curseur d’épaisseur et l’épaisseur en couches et en millimètres. Cette valeur est l’épaisseur de la séquence de couleur, pas la hauteur absolue de son sommet. Une séquence peut couvrir plusieurs couches du logiciel de découpe.
 
 ![Trois séquences manuelles créent des hauteurs cumulées ; augmenter une séquence inférieure relève toutes les surfaces suivantes.](11_manual_layers.svg)
 
@@ -89,7 +89,7 @@ L’aperçu et l’export manuels utilisent les couleurs de l’image, pas le mo
 
 Déplacez un curseur puis relâchez-le pour valider. Ou cliquez sur la hauteur et saisissez-la : elle s’aligne sur des couches entières. Les séquences suivantes avancent par pas de **Hauteur de couche**. La première part de son minimum et ajoute des pas normaux. Augmenter une séquence inférieure relève toutes les surfaces suivantes et déplace leurs changements, pas seulement les zones où la couleur inférieure reste visible. **Couches par couleur**, en haut, donne le même nombre de couches à toutes les couleurs.
 
-La réinitialisation des **Épaisseurs des couleurs** trie du sombre au clair selon la luminance et attribue les épaisseurs minimales. Elle diffère de celle des **Paramètres d’impression 3D**, qui modifie aussi les paramètres physiques mais conserve l’ordre.
+La réinitialisation des **Hauteurs des tranches de couleur** trie du sombre au clair selon la luminance et attribue les épaisseurs minimales. Elle diffère de celle des **Paramètres d’impression 3D**, qui modifie aussi les paramètres physiques mais conserve l’ordre.
 
 Les commandes manuelles et les instructions de changement prennent en charge **64 couleurs**. Réduisez les palettes plus grandes en 2D. Les pixels entièrement transparents ne créent aucune matière, pas un support blanc. Les îlots opaques déconnectés restent des pièces distinctes, sauf si l’image les relie.
 
@@ -152,7 +152,7 @@ Créez une plaque multimatériau plutôt qu’un relief en paliers, soit face ve
 
 ## Paramètres d’optimisation
 
-**Algorithme**, **Priorité régionale**, **Zone importante**, **Détail des transitions** et **Graine** règlent la correspondance, pas la vitesse de l’imprimante. Consultez [Paramètres d’optimisation](auto-paint#optimizer-settings).
+**Algorithme**, **Priorité des zones**, **Zone importante**, **Détail des transitions** et **Graine** règlent la correspondance, pas la vitesse de l’imprimante. Consultez [Paramètres d’optimisation](auto-paint#optimizer-settings).
 
 ## Zones de transition et confiance
 
@@ -187,7 +187,7 @@ La caméra reste juste à l’extérieur du modèle dans les deux projections. L
 | **Enregistrer une image** | Télécharger le modèle tel que vous le voyez en PNG à fond transparent, recadré à sa taille. Vous pouvez garder le fond, ajouter le plateau et les dimensions ou doubler la résolution. | Aucun. |
 | **Télécharger** | Exporter le STL ou 3MF généré. | Utilise le dernier modèle généré, pas les paramètres latéraux non appliqués. |
 
-Le mode de vue et le choix simulé/physique sont mémorisés. **Couleurs de l’aperçu** apparaît uniquement pour un modèle de peinture automatique déjà généré.
+Le mode de vue et le choix **Couleurs mélangées** / **Couleurs des filaments** sont mémorisés. **Couleurs de l’aperçu** apparaît uniquement pour un modèle de peinture automatique déjà généré.
 
 ## Aperçu des couches
 

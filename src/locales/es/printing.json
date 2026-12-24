@@ -295,7 +295,7 @@
   },
   "threeDView": {
     "buildFailed": "No se pudo crear el modelo 3D",
-    "buildFailedDetails": "Se ha eliminado el modelo incompleto. Pulsa Crear modelo 3D para volver a intentarlo. Error: {{error}}",
+    "buildFailedDetails": "Se ha eliminado el modelo incompleto. Pulsa Generar modelo 3D para volver a intentarlo. Error: {{error}}",
     "layerPreview": "Vista previa de capas",
     "previewBottomLayerCutoff": "Límite inferior de capas de la vista previa",
     "previewTopLayerCutoff": "Límite superior de capas de la vista previa",
@@ -656,8 +656,7 @@
     "colorGroupingHelp": "Por capa combina los colores de una misma capa de impresión. Por color separa los tonos dentro de un límite de grupos y conserva sus capas. Puede tardar más y no garantiza un menor error de color ni más colores impresos. Se guarda inmediatamente; reconstruye para comparar.",
     "noLayoutFallback": "El análisis multicabezal no encontró una disposición mejor que la pila normal con {{heads}} cabezales — se ha creado un modelo normal de un solo cabezal.",
     "analysisFailedFallback": "El análisis multicabezal no terminó — se ha creado un modelo normal de un solo cabezal. Prueba con menos cabezales u otra profundidad de búsqueda.",
-    "largePrintWarning": "Esta impresión tiene {{layers}} capas — por encima de 64, las instrucciones de cambio pueden tardar en generarse.",
-    "buildSchedulePrompt": "Pulsa <action>Crear modelo 3D</action> para generar el modelo multicabezal y el programa de cabezales.",
+    "buildSchedulePrompt": "Pulsa <action>Generar modelo 3D</action> para generar el modelo multicabezal y el programa de cabezales.",
     "noAssignments": "Aún no se han calculado asignaciones de cabezales.",
     "schedule": "Programa de cabezales",
     "beforePrint": "Antes de imprimir<detail> — carga todos los cabezales</detail>",

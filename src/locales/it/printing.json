@@ -656,7 +656,6 @@
     "colorGroupingHelp": "Per strato unisce i colori dello stesso strato di stampa. Per colore separa le tonalità entro un limite di gruppi, mantenendone gli strati. Può richiedere più tempo e non garantisce meno errore cromatico o più colori stampati. Salvato subito; ricostruisci per confrontare.",
     "noLayoutFallback": "L’analisi multi-testa non ha trovato una disposizione migliore della pila normale con {{heads}} teste — è stato creato un normale modello a testa singola.",
     "analysisFailedFallback": "L’analisi multi-testa non è terminata — è stato creato un normale modello a testa singola. Prova meno teste o una diversa profondità di ricerca.",
-    "largePrintWarning": "Questa stampa ha {{layers}} strati — oltre 64, la generazione delle istruzioni di cambio può essere lenta.",
     "buildSchedulePrompt": "Fai clic su <action>Crea modello 3D</action> per generare il modello multi-testa e il programma delle teste.",
     "noAssignments": "Nessuna assegnazione delle teste ancora calcolata.",
     "schedule": "Programma delle teste",

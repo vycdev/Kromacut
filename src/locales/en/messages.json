@@ -242,7 +242,7 @@
         "title": "3D print instructions",
         "layerHeight": "Layer height: {{height}} mm",
         "firstLayerHeight": "First layer height: {{height}} mm",
-        "recommended": "Recommended: Layer loops: {{walls}}; Infill: {{infill}}%",
+        "recommended": "Recommended: Wall loops: {{walls}}; Infill: {{infill}}%",
         "flatFaceUp": "Flat Paint mode (face-up, no clear layer):",
         "flatFaceDown": "Flat Paint mode (face-down with clear carrier):",
         "export3mf": "- Export as 3MF: the model contains one object per filament.",

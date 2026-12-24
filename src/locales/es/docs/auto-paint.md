@@ -17,7 +17,7 @@ Si aún no tienes filamentos, elige **Explorar perfiles de la comunidad** para d
 
 El tiempo de búsqueda depende de los colores de destino distintos, no solo de las dimensiones. A partir de 1024 colores, la coincidencia mejorada muestra consejos y espera a **Iniciar pintura automática**. Para fotos, prueba primero **2D → Reducir colores → Aplicar** con 16–32 colores. Desactivar el **Límite total de repeticiones** o elegir **Rápido** y **Compacto** también reduce el trabajo; estas opciones pueden cambiar el resultado. El acceso rápido configura las tres opciones y espera al inicio. No se reducen colores automáticamente. El umbral es un aviso basado en búsquedas Equilibrado con repeticiones medidas, no un límite de tiempo; las paletas más pequeñas también pueden ser lentas con búsquedas más profundas o más filamentos. Con **Conservar sombreado** en **Detalle**, el valor predeterminado de las configuraciones nuevas, los colores parecidos se agrupan para la búsqueda, así que empieza sola.
 
-Durante la búsqueda de filamentos, **Cancelar pintura automática** detiene el proceso en segundo plano. La búsqueda queda detenida hasta **Iniciar pintura automática** o un cambio de ajustes. Cambiar los ajustes o pasar a 2D también cancela el trabajo activo. El progreso es aproximado, no una estimación de tiempo. La cancelación no crea un modelo nuevo; la vista anterior puede seguir visible. Tras el cálculo, elige **Construir modelo 3D**.
+Durante la búsqueda de filamentos, **Cancelar pintura automática** detiene el proceso en segundo plano. La búsqueda queda detenida hasta **Iniciar pintura automática** o un cambio de ajustes. Cambiar los ajustes o pasar a 2D también cancela el trabajo activo. El progreso es aproximado, no una estimación de tiempo. La cancelación no crea un modelo nuevo; la vista anterior puede seguir visible. Tras el cálculo, elige **Generar modelo 3D**.
 
 ## Datos de filamentos
 
@@ -95,7 +95,7 @@ Consulta [Perfiles y paletas de la comunidad](community-profiles) para saber qu�
 
 ## Correspondencia estándar
 
-Con **Correspondencia de color mejorada desactivada**, Kromacut ordena los filamentos de oscuro a claro por luminancia y calcula transiciones. No sigue el orden de adición. El mapeo imagen-altura también usa luminancia: normaliza el brillo entre los píxeles no transparentes más oscuro y más claro, coloca ese intervalo entre la superficie de fundación y el tope y lo ajusta a capas imprimibles. Con una **Capa base**, los píxeles más oscuros van a la superficie prevista más oscura y no a la base al descubierto, que puede ser más clara. Dos matices distintos de igual brillo pueden recibir la misma altura, independientemente de su matiz. Repeticiones y optimizador están inactivos.
+Con **Correspondencia de colores mejorada desactivada**, Kromacut ordena los filamentos de oscuro a claro por luminancia y calcula transiciones. No sigue el orden de adición. El mapeo imagen-altura también usa luminancia: normaliza el brillo entre los píxeles no transparentes más oscuro y más claro, coloca ese intervalo entre la superficie de fundación y el tope y lo ajusta a capas imprimibles. Con una **Capa base**, los píxeles más oscuros van a la superficie prevista más oscura y no a la base al descubierto, que puede ser más clara. Dos matices distintos de igual brillo pueden recibir la misma altura, independientemente de su matiz. Repeticiones y optimizador están inactivos.
 
 Usa esta base sencilla para relieves guiados por brillo. La correspondencia mejorada considera el color al elegir secuencia de materiales y asignaciones imprimibles, por lo que es adecuada cuando importan las diferencias de matiz.
 
@@ -140,7 +140,7 @@ Al omitir colores aptos, la imagen limpia se usa para contar objetivos y planifi
 
 Tras cambiar la opción, deja terminar el cálculo y pulsa otra vez **Generar modelo 3D**. El análisis mide regiones conectadas de colores originales, no capas físicas, paredes, relleno ni extrusión de ancho variable. Revisa siempre las trayectorias. Si realmente pierden detalle, aumenta el tamaño XY, engrosa el detalle en 2D o elige un ancho menor compatible con impresora y laminador.
 
-## Correspondencia de color mejorada
+## Correspondencia de colores mejorada
 
 Busca secuencias de materiales para la paleta 2D actual. Puede omitir filamentos sin cobertura útil. Ocho bobinas disponibles no tienen por qué producir ocho secuencias. En las configuraciones nuevas viene activada. Los ajustes y proyectos guardados antes conservan su elección.
 
@@ -210,9 +210,9 @@ _Pesos y opciones esquemáticos, no colores medidos ni cantidades exactas de cap
 | Control | Opciones y efecto |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Algoritmo** | **Rápido:** búsqueda menor y más rápida. **Equilibrado:** predeterminado general. **Exhaustivo:** refinamiento más profundo con varios inicios. **Profundo:** búsqueda más amplia y costosa. **Orden base exacto:** enumera órdenes aplicables sin repetición. |
-| **Prioridad regional** | **Uniforme:** igual peso por píxel. **Centro:** favorece colores centrales. **Bordes:** favorece colores periféricos. Cambia prioridades, no recorte ni extrusión. |
+| **Prioridad de zonas** | **Uniforme:** igual peso por píxel. **Centro:** favorece colores centrales. **Bordes:** favorece colores periféricos. Cambia prioridades, no recorte ni extrusión. |
 | **Zona importante** | **Marcar en 2D** abre la herramienta para marcar lo que debe coincidir mejor. El control deslizante fija cuánto cuentan las marcas, un 50 % de forma predeterminada. Consulta [Zona importante](#important-area). |
-| **Detalle de transición** | **Compacto (80 %)**, **Detallado (90 %, defecto)** y **Máximo (95 %)** fijan opacidades finales. Valores mayores permiten transiciones más altas y más colores intermedios, sujetos a convergencia anticipada y límite de altura. |
+| **Detalle de las transiciones** | **Compacto (80 %)**, **Detallado (90 %, defecto)** y **Máximo (95 %)** fijan opacidades finales. Valores mayores permiten transiciones más altas y más colores intermedios, sujetos a convergencia anticipada y límite de altura. |
 | **Semilla (opcional)** | **Automática** usa una semilla estable derivada de las entradas. Introduce un entero para comparar otra búsqueda determinista; vacía para recuperar automática. No es un deslizador de calidad. |
 
 El detalle afecta a las transiciones superiores, no a la exigencia de fundación opaca. No aumenta resolución ni reduce ancho de línea. Los colores añadidos pueden no ayudar a esta imagen.
@@ -327,7 +327,7 @@ Cambiar el filamento oculto marca el modelo como desactualizado sin volver a eje
 
 ## Impresión multicabezal
 
-Activa el modo multicabezal en la pintura automática y elige 2–8 cabezales y una profundidad de búsqueda. Al crear el modelo se analiza el orden de los filamentos en segundo plano y se asigna a cada región de la imagen su propio filamento en cada capa. La vista previa muestra la mezcla simulada; los colores físicos muestran el filamento real. El modo multicabezal y la pintura plana se excluyen mutuamente.
+Activa el modo multicabezal en la pintura automática y elige 2–8 cabezales y una profundidad de búsqueda. Al crear el modelo se analiza el orden de los filamentos en segundo plano y se asigna a cada región de la imagen su propio filamento en cada capa. La vista previa muestra la mezcla simulada; **Colores de filamento** muestra el filamento real. El modo multicabezal y la pintura plana se excluyen mutuamente.
 
 Activar **Modo multicabezal** desactiva **Pintura plana** y **Pilas por región**, y activar cualquiera de estas dos opciones desactiva **Modo multicabezal**. Una nota breve junto al interruptor indica qué modo se desactivó.
 

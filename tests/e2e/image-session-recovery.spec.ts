@@ -1,9 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { storedImageSession } from './helpers/appStorage';
+import { PROFILES_KEY, storedImageSession, storedLibrary } from './helpers/appStorage';
 import { trySample } from './helpers/sampleImage';
 import {
     collectPageErrors,
     currentSize,
+    initAppStorage,
+    openAutoPaintTab,
     redoButton,
     undoButton,
     resizeToHalf,
@@ -383,4 +385,53 @@ test('@smoke snapshots left without a record are deleted at startup', async ({ p
     await page.reload();
     await expect(startScreen(page)).toBeVisible();
     await expect.poll(async () => (await storedImageSession(page))?.blobs.length).toBe(0);
+});
+
+test('@smoke opening 3D with storage full keeps the unsaved image', async ({ page }) => {
+    // Profiles from before the filament library, which the 3D controls fill from them.
+    await initAppStorage(page, {
+        clearStorage: false,
+        onceKey: 'seeded',
+        storage: {
+            [PROFILES_KEY]: [
+                {
+                    id: 'mine',
+                    name: 'Mine',
+                    version: 3,
+                    filaments: [{ id: 'red', color: '#cc2222', td: 0.5 }],
+                    createdAt: 1,
+                    updatedAt: 1,
+                },
+            ],
+        },
+    });
+    await page.addInitScript((key) => {
+        const put = IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put = function (value, id) {
+            const { dataset } = document.documentElement;
+            if (id === key && dataset.storageFull) {
+                dataset.refusedWrites = 'yes';
+                throw new DOMException('full', 'QuotaExceededError');
+            }
+            return put.call(this, value, id);
+        };
+    }, PROFILES_KEY);
+    await openApp(page);
+    await resizeToHalf(page);
+    await expect(undo(page)).toBeEnabled();
+    const size = (await currentSize(page).textContent())!;
+    await expect.poll(async () => (await storedImageSession(page))?.record?.past.length).toBe(1);
+    const before = await storedImageSession(page);
+
+    await page.evaluate(() => (document.documentElement.dataset.storageFull = 'yes'));
+    await openAutoPaintTab(page);
+    await expect(page.locator('html')).toHaveAttribute('data-refused-writes', 'yes');
+    // Long enough for the app to free space for the refused write, which it must not do.
+    await page.waitForTimeout(1000);
+    expect(await storedImageSession(page)).toEqual(before);
+    expect(await storedLibrary(page)).toEqual([]);
+
+    await page.reload();
+    await expect(currentSize(page)).toHaveText(size);
+    await expect(undo(page)).toBeEnabled();
 });

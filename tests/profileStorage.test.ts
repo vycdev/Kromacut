@@ -24,7 +24,9 @@ import {
 import {
     createProfile,
     loadProfiles,
+    loadFilamentLibrary,
     renameProfile,
+    saveFilamentLibrary,
     saveProfilesToStorage,
 } from '../src/lib/profileManager.ts';
 
@@ -603,6 +605,76 @@ test('a full store frees the image recovery copy before giving up on profiles', 
     });
 });
 
+test('filling the library by itself never costs the image recovery copy', async () => {
+    const stored = profileList({ id: 'mine' });
+    const storage = createMemoryStorage();
+    const store = createRecordStore(stored);
+    const write = store.write;
+    let relieved = 0;
+    let failures = 0;
+    store.write = async (raw) => {
+        if (relieved === 0) throw new DOMException('full', 'QuotaExceededError');
+        await write(raw);
+    };
+    await withStorage(storage, async () => {
+        await initWith(store, storage);
+        setProfileQuotaRelief(async () => {
+            relieved++;
+        });
+        const unsubscribe = subscribeToProfileSaveFailures(() => failures++);
+        const entry = { id: 'entry', color: '#112233', td: 0.5 };
+        assert.ok(saveFilamentLibrary([entry], true));
+        await flushStoredProfiles();
+        assert.equal(relieved, 0);
+        assert.equal(failures, 0);
+        assert.equal(store.value, stored);
+        assert.equal(profileStorageBackend(), 'indexedDB');
+        assert.equal(storage.getItem(PROFILES_STORAGE_KEY), null);
+        assert.deepEqual(loadFilamentLibrary(), [entry]);
+
+        // A profile saved by the user still gets the space, and takes the library along.
+        const [mine] = loadProfiles();
+        assert.ok(saveProfilesToStorage([mine, createProfile('New', mine.filaments)]));
+        // Filling the library again before that is written does not make the save optional.
+        assert.ok(saveFilamentLibrary([entry, { ...entry, id: 'two', name: 'Two' }], true));
+        await flushStoredProfiles();
+        unsubscribe();
+        assert.equal(relieved, 1);
+        assert.equal(parsedIds(store.value).length, 3);
+        assert.ok(store.value!.includes('"Two"'));
+    });
+});
+
+test('an automatic library save keeps a user save that is still waiting', async () => {
+    const storage = createMemoryStorage();
+    const store = createRecordStore(profileList({ id: 'mine' }));
+    const write = store.write;
+    let relieved = 0;
+    let release = () => {};
+    const first = new Promise<void>((resolve) => (release = resolve));
+    store.write = async (raw) => {
+        await first;
+        if (relieved === 0) throw new DOMException('full', 'QuotaExceededError');
+        await write(raw);
+    };
+    await withStorage(storage, async () => {
+        await initWith(store, storage);
+        setProfileQuotaRelief(async () => {
+            relieved++;
+        });
+        const entry = { id: 'entry', color: '#112233', td: 0.5 };
+        assert.ok(saveFilamentLibrary([entry], true));
+        const [mine] = loadProfiles();
+        assert.ok(saveProfilesToStorage([mine, createProfile('New', mine.filaments)]));
+        assert.ok(saveFilamentLibrary([{ ...entry, name: 'Red' }], true));
+        release();
+        await flushStoredProfiles();
+        assert.equal(relieved, 1);
+        assert.equal(parsedIds(store.value).length, 3);
+        assert.ok(store.value!.includes('"Red"'));
+    });
+});
+
 test('a fallback marker whose list was never written does not replace IndexedDB', async () => {
     // A leftover list from an older app version, then a fallback whose list write hit the quota.
     const storage = createMemoryStorage({ [PROFILES_STORAGE_KEY]: profileList({ id: 'old' }) });
@@ -724,10 +796,11 @@ test('a recovered copy whose id is taken by a different profile gets its own id'
         { id: 'p', name: 'P', updatedAt: 5 },
         { id: takenId, name: 'Unrelated', updatedAt: 1 }
     );
-    assert.deepEqual(
-        parsedIds(mergeStoredProfileLists(local, indexed, { source: 'degraded' })!),
-        ['p', takenId, `${takenId}-2`]
-    );
+    assert.deepEqual(parsedIds(mergeStoredProfileLists(local, indexed, { source: 'degraded' })!), [
+        'p',
+        takenId,
+        `${takenId}-2`,
+    ]);
 });
 
 test('a failed list write keeps an earlier fallback list complete', async () => {

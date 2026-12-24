@@ -49,7 +49,7 @@ Recorta márgenes innecesarios antes de reducir colores para que no compitan con
 
 **Girar o voltear**, junto a **Recortar**, gira la imagen un cuarto de vuelta a la izquierda o a la derecha, o la refleja. Ningún píxel se mezcla y cada giro es un paso de deshacer. El menú queda abierto, así que haz clic dos veces para media vuelta.
 
-### Redimensionar imagen
+### Cambiar tamaño de imagen
 
 La **Escala** va del **1 % al 100 %** y empieza en el **100 %**, que no cambia nada. Los botones de al lado pasan directamente al **25 %**, **50 %** o **75 %**. También puedes escribir un **Ancho** o un **Alto** en píxeles; el otro lado se ajusta solo. Las líneas sobre **Aplicar** muestran el tamaño antes y después, y lo grande que será la impresión con el **Tamaño de píxel** actual. Haz clic en **Aplicar** para reducir. La flecha vuelve al 100 %; no restaura la imagen.
 

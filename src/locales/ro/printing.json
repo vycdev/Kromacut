@@ -295,7 +295,7 @@
   },
   "threeDView": {
     "buildFailed": "Modelul 3D nu a putut fi construit",
-    "buildFailedDetails": "Modelul incomplet a fost eliminat. Apasă Construiește modelul 3D pentru a reîncerca. Eroare: {{error}}",
+    "buildFailedDetails": "Modelul incomplet a fost eliminat. Apasă Generează modelul 3D pentru a reîncerca. Eroare: {{error}}",
     "layerPreview": "Previzualizarea straturilor",
     "previewBottomLayerCutoff": "Limita inferioară a straturilor previzualizate",
     "previewTopLayerCutoff": "Limita superioară a straturilor previzualizate",
@@ -656,8 +656,7 @@
     "colorGroupingHelp": "După strat unește culorile de pe același strat de imprimare. După culoare separă nuanțele în limita unui buget de grupuri, păstrând straturile lor. Poate dura mai mult și nu garantează o eroare de culoare mai mică sau mai multe culori imprimate. Se salvează imediat; reconstruiește pentru comparație.",
     "noLayoutFallback": "Analiza cu {{heads}} capete nu a găsit o configurație mai bună decât stiva normală — s-a construit un model normal pentru un singur cap.",
     "analysisFailedFallback": "Analiza pentru mai multe capete nu s-a încheiat — s-a construit un model normal pentru un singur cap. Încearcă mai puține capete sau altă profunzime de căutare.",
-    "largePrintWarning": "Această imprimare are {{layers}} straturi — peste 64, generarea instrucțiunilor de schimbare poate fi lentă.",
-    "buildSchedulePrompt": "Apasă <action>Construiește modelul 3D</action> pentru a genera modelul cu mai multe capete și programul capetelor.",
+    "buildSchedulePrompt": "Apasă <action>Generează modelul 3D</action> pentru a genera modelul cu mai multe capete și programul capetelor.",
     "noAssignments": "Nu s-au calculat încă atribuiri pentru capete.",
     "schedule": "Programul capetelor",
     "beforePrint": "Înainte de imprimare<detail> — încarcă toate capetele</detail>",

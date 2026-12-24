@@ -2,7 +2,7 @@
 title: Ergebnisse erzeugen und exportieren
 slug: generating-exporting-output
 order: 70
-description: Modell erstellen, prüfen, Dateien exportieren und Druckanweisungen kopieren.
+description: Modell erstellen, prüfen, Dateien exportieren und Druckanleitung kopieren.
 ---
 
 # Ergebnisse erzeugen und exportieren
@@ -29,7 +29,7 @@ Klicke auf **3D-Modell erstellen**, wenn Vorschau und Exportgeometrie die aktuel
 
 Während der Erstellung zeigt Kromacut Fortschritte wie das Einlesen von Bildfarbschichten, Zuordnen von Bildfarben oder Erstellen von Farbschichten. Die Exportfunktionen sind wieder sinnvoll nutzbar, sobald die Fortschrittsanzeige verschwindet und das aktualisierte Modell geprüft werden kann. **Abbrechen** auf der Fortschrittskarte stoppt die Erstellung und holt das vorherige Modell zurück, sofern es nicht zu groß war, um im Speicher zu bleiben. Auch der Browser-Tab zeigt den Prozentwert und meldet **Fertig**, wenn du beim Abschluss in einem anderen Fenster warst.
 
-Ein neu berechneter Stapel der Autofärbung ist nicht dasselbe wie ein neu erstelltes Netz. Der Export verwendet das zuletzt erstellte Modell; die Druckanweisungen bleiben an diesen Modellstand gebunden. Warte nach Bildänderungen, Profilwechseln, gespeicherter Kalibrierung oder geänderten Druckeinstellungen auf die aktuelle Berechnung und erstelle das Modell vor dem Export erneut. Eine ältere Vorschau kann sichtbar bleiben, während neue Einstellungen berechnet oder verworfen werden. Ihre Anzeige beweist nicht, dass die neuen Einstellungen erfolgreich waren.
+Ein neu berechneter Stapel der Autofärbung ist nicht dasselbe wie ein neu erstelltes Netz. Der Export verwendet das zuletzt erstellte Modell; die Druckanleitung bleibt an diesen Modellstand gebunden. Warte nach Bildänderungen, Profilwechseln, gespeicherter Kalibrierung oder geänderten Druckeinstellungen auf die aktuelle Berechnung und erstelle das Modell vor dem Export erneut. Eine ältere Vorschau kann sichtbar bleiben, während neue Einstellungen berechnet oder verworfen werden. Ihre Anzeige beweist nicht, dass die neuen Einstellungen erfolgreich waren.
 
 ## STL oder 3MF wählen
 
@@ -46,7 +46,7 @@ Eine Vorschau der Autofärbung kann Dutzende Mischfarben aus nur wenigen tatsäc
 
 STL enthält keine Filamentfarben oder automatischen Spulenzuweisungen. Verwende den kopierten Wechselplan mit den Farbwechselfunktionen des Slicers. Auch eine 3MF-Datei ist weiterhin ein Modell und kein direkt ausführbarer G-Code: Wähle Drucker, Düse, Filamentprofile, Temperaturen und Geschwindigkeiten selbst und slice das Modell anschließend. Ein sehr detailreiches Modell, etwa ein großes Foto mit vielen Farben, kann für STL zu detailreich sein; lade stattdessen 3MF herunter.
 
-Beim **Flachdruck** bietet das Downloadmenü nur 3MF an: Das Modell enthält je ein Objekt pro tatsächlichem Filament sowie in der Standardanordnung mit Bildseite unten ein transparentes Trägerobjekt. Die optionale Anordnung mit Bildseite oben lässt diesen Träger weg. Eine farblose STL mit nur einer Geometrie wäre bei beiden flachen Platten nutzlos. Beide Ausrichtungen unterstützen alle Stärken der **Glatten Vernetzung**. Baue das Modell nach einer Änderung der Stärke neu, um sie auf die Vorschau und die exportierte Geometrie anzuwenden.
+Beim **Flachdruck** bietet das Downloadmenü nur 3MF an: Das Modell enthält je ein Objekt pro tatsächlichem Filament sowie in der Standardanordnung mit Bildseite unten ein transparentes Trägerobjekt. Die optionale Anordnung mit Bildseite oben lässt diesen Träger weg. Eine farblose STL mit nur einer Geometrie wäre bei beiden flachen Platten nutzlos. Beide Ausrichtungen unterstützen alle Stärken von **Geglättetes Netz**. Baue das Modell nach einer Änderung der Stärke neu, um sie auf die Vorschau und die exportierte Geometrie anzuwenden.
 
 Erfolgreiche **Mehrkopf**-Modelle bieten ebenfalls nur 3MF an, weil STL ihre Druckkopfzuweisungen nicht speichern kann. Fällt der Aufbau auf ein normales Einkopfmodell zurück, steht STL weiterhin zur Verfügung.
 
@@ -54,12 +54,12 @@ Reliefmodelle mit **Stapel pro Region** bieten ebenfalls nur 3MF an, weil jede F
 
 Beim Export eines Bildes als 3MF versucht Kromacut, das bearbeitete 2D-Bild mit reduzierten Farben in voller Größe als verlustfreie PNG-Datei unter `Metadata/kromacut-source.png` zu speichern. Lässt sich das Bild nicht lesen oder einbetten, kannst du das Modell trotzdem ohne die PNG-Datei exportieren. Eine 3MF-Datei ist ein ZIP-Archiv: Öffne sie mit einem Archivprogramm oder kopiere sie und benenne die Kopie so um, dass sie auf `.zip` endet, um das Bild herauszuholen. Eine verkleinerte Kopie des Bildes dient als Vorschau der Datei. Dateibrowser, die 3MF-Miniaturen anzeigen, und Slicer wie Bambu Studio und Orca-basierte Slicer können so das Motiv statt eines leeren Modells zeigen. Ein Slicer, der das Projekt erneut speichert, kann diese Vorschau durch sein eigenes Rendering ersetzen und das PNG weglassen. Behalte daher die von Kromacut exportierte 3MF-Datei, wenn du das Bild brauchst.
 
-## Druckanweisungen
+## Druckanleitung
 
-Der Bereich **Druckanweisungen** enthält:
+Der Bereich **Druckanleitung** enthält:
 
-- Empfohlene Wandschleifen, Füllung, Schichthöhe und Höhe der ersten Schicht.
-- **Mit Farbe beginnen**.
+- Empfohlene Wandlinien, Füllung, Schichthöhe und Höhe der ersten Schicht.
+- **Mit dieser Farbe beginnen**.
 - Einen **Farbwechselplan** mit Schichtnummern und ungefähren Höhen. Nach dem Erstellen kannst du jeden Wechsel beim Drucken abhaken; die Häkchen verschwinden, wenn sich der Plan ändert. Klicke auf einen Wechsel, um das Modell bis zu dieser Schicht zu sehen.
 - Eine Schaltfläche **Kopieren** für den vollständigen Plan als Klartext.
 - Einen Kasten **Basisschicht**, der das Basisfilament nennt, wenn die Autofärbung eine [Basisschicht](auto-paint#base-layer) verwendet.
@@ -95,10 +95,10 @@ Lade vor dem Druck das Startfilament und bei jedem Stopp das angegebene Filament
 
 Kromacut empfiehlt:
 
-- Wandschleifen: `1`
+- Wandlinien: `1`
 - Füllung: `100%`
-- Schichthöhe: der unter **Druckanweisungen** angegebene Wert
-- Höhe der ersten Schicht: der unter **Druckanweisungen** angegebene Wert
+- Schichthöhe: der unter **Druckanleitung** angegebene Wert
+- Höhe der ersten Schicht: der unter **Druckanleitung** angegebene Wert
 
 Ein [Druckprofil](3d-mode#print-profiles) schreibt deine eigenen Werte und die Profile deines Slicers in die 3MF.
 
