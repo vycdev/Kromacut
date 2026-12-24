@@ -16,6 +16,11 @@ export function filamentDisplayName(filament: Pick<Filament, 'name' | 'color'>):
     return filament.name?.trim() || suggestedFilamentName(filament.color);
 }
 
+/** The filament's name, its brand, or the suggested name. For display only. */
+export function filamentOrBrandName(filament: Pick<Filament, 'name' | 'brand' | 'color'>): string {
+    return filament.name || filament.brand || suggestedFilamentName(filament.color);
+}
+
 /**
  * The name of the filament printing `color`, for a build that knows only colors. Filaments that
  * share a color under different names get the plain color name, and so do Manual mode's colors.

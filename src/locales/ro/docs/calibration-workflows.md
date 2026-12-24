@@ -213,7 +213,7 @@ Selectează placa imprimată din lista matricelor salvate, apoi **Alege fotograf
 | Afișează grila șablonului | Arată limitele proiectate ale celulelor pentru a le compara cu imprimarea. Este o suprapunere de verificare, nu o corecție de culoare. |
 | Detectează din nou | Reestimează alinierea din fotografia curentă. |
 | Resetează | Restabilește estimarea inițială pentru fotografia curentă, anulând ajustările manuale ale reperelor. Nu șterge calibrarea salvată. |
-| Am verificat fiecare linie de grilă și centru de marcaj | Obligatoriu după ajustare manuală sau detecție cu încredere redusă. Confirmă doar după verificarea întregii grile și a tuturor celor patru centre. |
+| Am verificat fiecare linie de grilă și centru de marcaj | Obligatoriu după ajustare manuală, detecție cu încredere redusă sau dacă placa pare rotită ori tăiată în fotografie. Confirmă doar după verificarea întregii grile și a tuturor celor patru centre. |
 
 Nu plasa reperele pe ultimele celule de rețetă sau în colțurile fizice exterioare. Conturul albastru al plăcii trebuie să se extindă cu jumătate de celulă dincolo de fiecare centru de marcaj. Verifică **Previzualizarea cu perspectivă corectată**: celulele trebuie să pară pătrate și să corespundă aranjamentului imprimat. Aplicația eșantionează centre retrase de la margine pentru a evita limitele celulelor, dar o grilă deplasată atribuie în continuare culori greșite rețetelor.
 

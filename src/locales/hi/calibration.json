@@ -54,6 +54,7 @@
         "selectivity": "चयनात्मकता {{value1}} ({{value2}}–{{value3}})",
         "constrainedChannelSelectivityStrengthAndTheRangeThat": "सीमित चैनल चयनात्मकता की ताकत और परिमाणित वेज मापों से मेल खाने वाली सीमा",
         "enterAMatchRailPatchNumberOf1": "इस फ़िलामेंट के अंशांकन के लिए पट्टी मिलान नमूना संख्या 1 या अधिक दर्ज करें। केवल विलय चरण पर्याप्त नहीं है।",
+        "readOutOfRange": "इस वेज में नमूना संख्या 1 से {{max}} तक हैं। इनमें से कोई पूर्ण संख्या दर्ज करें।",
         "fitting": "फ़िट हो रहा है…",
         "saveCalibration": "अंशांकन सहेजें",
         "paletteProof": "रंग प्रूफ़",
