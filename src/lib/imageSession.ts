@@ -584,7 +584,8 @@ export const MAX_CLOSING_IMAGE_BYTES = 1_000_000;
 /**
  * Stores the session as the page closes, with its new snapshots in `entries`. A closing page gets
  * no more IndexedDB events, so all of it goes into one transaction that is committed at once. A save
- * still under way would hold that up and be lost with it, so it is canceled first. Snapshots the record no longer lists stay until the next save.
+ * still under way would hold that up and be lost with it, so it is canceled first. Snapshots the
+ * record no longer lists stay until the next save.
  */
 export async function writeClosingImageSession(
     snapshot: ImageHistorySnapshot,
