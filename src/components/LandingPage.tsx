@@ -1195,7 +1195,7 @@ export default function LandingPage({ onOpenFile }: { onOpenFile: (file: File) =
                                         style={{ backgroundColor: color }}
                                     />
                                     <span>{t(name)}</span>
-                                    <span className="text-right whitespace-nowrap text-muted-foreground">
+                                    <span className="text-right whitespace-nowrap text-muted-foreground max-[24rem]:col-start-3 max-[24rem]:text-left">
                                         {t('landing.multiHeadLayers', { from, to })}
                                     </span>
                                 </li>

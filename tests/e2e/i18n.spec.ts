@@ -460,6 +460,17 @@ test('Auto-paint and calibration controls keep inside their cards on phones in e
     }
 });
 
+test('the German multi-head section fits a narrow phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/de/');
+    const section = page.getByTestId('landing-multi-head');
+    await expect(section.getByText('Druckkopf 4')).toBeVisible();
+    const right = await section
+        .locator('figure')
+        .evaluate((figure) => figure.getBoundingClientRect().right);
+    expect(right).toBeLessThanOrEqual(301);
+});
+
 test('a failed language download keeps the current language and preference', async ({ page }) => {
     await page.route('**/src/locales/fr/common.json*', (route) => route.abort());
     await page.goto('/app');
