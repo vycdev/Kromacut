@@ -1094,6 +1094,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         // Processing refuses every touch-up that is not in history yet, so drop
         // them before it reads the canvas (and stop a stroke still in progress).
         const pendingTouchUpCommitsRef = useRef(0);
+        const lastTouchUpFailedRef = useRef(false);
         const rollbackUnsavedTouchUpsRef = useRef<() => void>(() => {});
         useLayoutEffect(() => {
             if (touchUpDisabled) rollbackUnsavedTouchUpsRef.current();
@@ -1572,6 +1573,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             snapshot.height = original.height;
             const snapshotContext = snapshot.getContext('2d');
             if (!snapshotContext) {
+                lastTouchUpFailedRef.current = true;
                 rollbackUnsavedTouchUps();
                 alert(t('projects.actionFailed'));
                 return;
@@ -1605,6 +1607,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     // The owner may refuse the edit (processing started meanwhile);
                     // a refused edit must not stay on the canvas outside history.
                     const url = blob ? commitCallback(blob, tool, text) : undefined;
+                    lastTouchUpFailedRef.current = typeof url !== 'string';
                     if (typeof url === 'string') {
                         selfCommitSrcsRef.current.add(url);
                         releaseTouchUpSnapshot();
@@ -1662,6 +1665,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 } finally {
                     pendingTouchUpCommitsRef.current -= 1;
                     pendingMarksRef.current -= 1;
+                    lastTouchUpFailedRef.current = url === undefined;
                     // Refused, or the image changed meanwhile: show the area history has.
                     if (url === undefined && mountedRef.current) {
                         markLayerRef.current = null;
@@ -1741,7 +1745,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     }
                 };
                 // Placed as soon as the font is there, also while older strokes are being saved:
-                // later strokes must land on top of it.
+                // strokes drawn after that belong on top of it.
                 touchUpCommitChainRef.current = Promise.allSettled([
                     touchUpCommitChainRef.current,
                     document.fonts.load(font, draft.text).then(place, place),
@@ -1912,6 +1916,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             // press again after a release that went unseen.
             if (strokePointer() === e.pointerId) finishStroke();
             else if (strokePointer() !== null) return;
+            lastTouchUpFailedRef.current = false;
             const original = originalCanvasRef.current;
             if (tool === 'measure') {
                 // A press beside the image starts at its edge.
@@ -2392,6 +2397,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 !!activeTouchStrokeRef.current ||
                 !!markStrokeRef.current,
             settleTouchUps: () => touchUpCommitChainRef.current,
+            lastTouchUpFailed: () => lastTouchUpFailedRef.current,
             finishTouchUps: () => {
                 finishStroke();
                 if (textDraftRef.current) commitTextDraft();

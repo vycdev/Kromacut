@@ -391,7 +391,12 @@ export function useImageEditingActions({
     /** Closes Crop. One that is still being saved lands first; null when there is none. */
     const leaveCrop = () => {
         const saving = savingCrop.current;
-        if (saving) return saving.then(cancelCrop, cancelCrop);
+        const session = cropSession.current;
+        // Crop can be closed and opened again before the save is done.
+        const close = () => {
+            if (session === cropSession.current) cancelCrop();
+        };
+        if (saving) return saving.then(close, close);
         cancelCrop();
         return null;
     };
@@ -416,13 +421,20 @@ export function useImageEditingActions({
     const latestTurn = useRef(runTurn);
     latestTurn.current = runTurn;
     const turnQueue = useRef(Promise.resolve());
+    const turnsWaiting = useRef(0);
+    /** Resolves once the turns asked for so far are done; null when there are none. */
+    const waitingTurns = () => (turnsWaiting.current ? turnQueue.current : null);
     /** Rotates or mirrors the image. Quick clicks wait for each other, so two make a half turn. */
     const turnImage = (turn: ImageTurn) => {
+        turnsWaiting.current++;
         turnQueue.current = turnQueue.current
             .then(() => latestTurn.current(turn))
             .catch((error: unknown) => {
                 console.warn('Image could not be turned', error);
                 alert(t('workspace:projects.actionFailed'));
+            })
+            .finally(() => {
+                turnsWaiting.current--;
             });
     };
     // CanvasPreview already binds asynchronous strokes to their source and tool session.
@@ -557,6 +569,7 @@ export function useImageEditingActions({
         pushUnrendered,
         editPauses,
         waitingEditRead,
+        waitingTurns,
         captureThresholdSnapshot,
         commitAdjustedImage,
         saveCrop,

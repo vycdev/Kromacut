@@ -1086,11 +1086,11 @@ function App(): React.ReactElement | null {
     leave2D.current = () => {
         const crop = isCropMode ? imageActions.leaveCrop() : null;
         const preview = canvasPreviewRef.current;
-        // The new image would drop the text and the text the edit, so the edit wins, as in 2D.
-        if (!imageActions.isEditRunning()) preview?.finishTouchUps?.();
+        // Placed text would cancel an edit or import on its way, whose image drops the text anyway.
+        if (!imageActions.isEditRunning() && !importPending()) preview?.finishTouchUps?.();
         const strokes = preview?.hasPendingTouchUps?.() ? settleTouchUps() : null;
-        const read = imageActions.waitingEditRead();
-        return crop || strokes || read ? Promise.all([crop, strokes, read]) : null;
+        const waits = [crop, strokes, imageActions.waitingEditRead(), imageActions.waitingTurns()];
+        return waits.some(Boolean) ? Promise.all(waits) : null;
     };
     const decideNewImage = (next: NewImage) => {
         if (unsavedProject.hasUnsavedChanges()) setPendingNewImage(next);
@@ -1320,7 +1320,10 @@ function App(): React.ReactElement | null {
                 !!imageActions.beginEdit() &&
                 projectHistory[step](),
             clearImage: () => {
-                if (imageSrc) imageActions.clearImage();
+                if (!imageSrc) return;
+                // Opened while the strokes landed.
+                if (isCropMode) imageActions.cancelCrop();
+                imageActions.clearImage();
             },
         };
     });
@@ -1345,8 +1348,9 @@ function App(): React.ReactElement | null {
             const now = settledRef.current;
             // Another image was opened, or this one removed.
             if (!now?.imageSrc || now.workspace !== before?.workspace) return;
-            // The stroke could not be saved, so it is already gone.
-            if (step === 'undo' && waited && now.imageSrc === before.imageSrc) return;
+            // The newest stroke could not be saved, so it is already gone.
+            if (step === 'undo' && waited && canvasPreviewRef.current?.lastTouchUpFailed?.())
+                return;
             // An edit started meanwhile works on the image the strokes left, so it goes first.
             if (pauses !== imageActions.editPauses() || (await now.step(step)) === false) return;
             // The next step starts from the image this one brings back, once it has rendered.
@@ -1378,11 +1382,15 @@ function App(): React.ReactElement | null {
         // An edit started meanwhile works on the image the strokes left, so it goes first.
         if (pauses === imageActions.editPauses()) settledRef.current?.jumpTo(target);
     };
-    /** Saves the project with every brush stroke made so far. */
-    const saveProject = async (options?: { elsewhere?: boolean }) =>
-        (await settleTouchUps()) && settledRef.current
+    /** Saves the project with every brush stroke, Undo and Redo made so far. */
+    const saveProject = async (options?: { elsewhere?: boolean }) => {
+        const steps = strokeSteps.current;
+        const stepping = steps.waiting > 0;
+        while (steps.waiting) await steps.chain;
+        return ((await settleTouchUps()) || stepping) && settledRef.current
             ? settledRef.current.save(options)
             : project.save(options);
+    };
     const closeShapeEdgeTool = useCallback(() => setShapeEdgeTool(null), []);
     const commonImageToolParams = {
         imageSrc,

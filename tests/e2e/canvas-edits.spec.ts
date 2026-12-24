@@ -53,10 +53,13 @@ const failEncodes = (page: Page, how?: 'null' | 'throw') =>
     page.evaluate((how) => {
         (window as unknown as EncodeControl).failEncodes = how;
     }, how);
-async function releaseEncodes(page: Page) {
-    await expect
+/** Waits until an encode is held. */
+const heldEncode = (page: Page) =>
+    expect
         .poll(() => page.evaluate(() => (window as unknown as EncodeControl).heldEncodes.length))
         .toBeGreaterThan(0);
+async function releaseEncodes(page: Page) {
+    await heldEncode(page);
     await page.evaluate(() => {
         const control = window as unknown as EncodeControl;
         control.holdEncodes = false;
@@ -144,6 +147,18 @@ test('@smoke switching to 3D places typed text, and closes Crop', async ({ page 
     await show(page, '2D image');
     await expect(page.getByTestId('canvas-preview')).toBeVisible();
     await expect(cropBox(page)).toHaveCount(0);
+});
+
+test('@smoke switching to 3D finishes every turn asked for', async ({ page }) => {
+    await holdEncodes(page);
+    await page.getByRole('button', { name: 'Rotate or flip' }).click();
+    await page.getByRole('button', { name: 'Rotate left' }).click();
+    await page.getByRole('button', { name: 'Flip horizontally' }).click();
+    await show(page, '3D model');
+    await releaseEncodes(page);
+    await expect(page.getByTestId('canvas-preview')).toBeHidden();
+    await show(page, '2D image');
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Flip horizontally');
 });
 
 test('@smoke a tool opened while 3D waits for a stroke closes too', async ({ page }) => {
@@ -239,6 +254,9 @@ test('@smoke taking back Remove image brings a stroke that was being saved', asy
         };
     });
     await remove.click();
+    // Crop goes with the image, or it would block Undo.
+    await page.keyboard.press('c');
+    await expect(cropBox(page)).toBeVisible();
     await releaseEncodes(page);
     await page
         .getByTestId('removed-image-note')
@@ -336,7 +354,9 @@ test('@smoke Escape behind the guides leaves typed text and Crop alone', async (
     await expect(cropBox(page)).toHaveCount(0);
 });
 
-test('@smoke strokes drawn while the font of placed text loads land after it', async ({ page }) => {
+test('@smoke text placed late, once its font has loaded, still lands before the next stroke', async ({
+    page,
+}) => {
     await page.evaluate(() => {
         document.fonts.check = () => false;
         document.fonts.load = () =>
@@ -486,11 +506,11 @@ test('@smoke an edit that cannot be saved says so', async ({ page }) => {
 
     await page.keyboard.press('b');
     await failEncodes(page);
-    await paint(page, -200);
-    await expect(undoButton(page)).toBeEnabled();
-    // The failed stroke is gone already, so Undo leaves the one before it alone.
-    await failEncodes(page, 'null');
     await holdEncodes(page);
+    await paint(page, -200);
+    await heldEncode(page);
+    // Only the second one fails. It is gone already, so Undo leaves the first one alone.
+    await failEncodes(page, 'null');
     await paint(page);
     await page.keyboard.press('Control+z');
     await releaseEncodes(page);
