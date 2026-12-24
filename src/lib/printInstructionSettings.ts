@@ -17,7 +17,7 @@ import type {
     ThreeDControlsStateShape,
 } from '../types/index.ts';
 import type { AutoPaintResult, TransitionZone } from './autoPaint.ts';
-import { describeBaseLayer, standardMappingCeiling, standardMappingFloor } from './baseLayer.ts';
+import { describeBaseLayer, standardMappingFloor } from './baseLayer.ts';
 import { getLuminance } from './colorHeight.ts';
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 import { parseHexRgb } from './colorSpace.ts';
@@ -204,6 +204,7 @@ export function printedTopHeight(
         | 'preserveSeparation'
         | 'layerHeight'
         | 'flatPaint'
+        | 'multiHeadMode'
         | 'regionStackPlan'
     >,
     imageColors: readonly { hex: string }[]
@@ -214,15 +215,14 @@ export function printedTopHeight(
     if (state.flatPaint || state.regionStackPlan) return undefined;
     let top = stack.palette.find((entry) => entry.surfaceEligible !== false)?.height ?? 0;
     if (!state.enhancedColorMatch) {
-        // Brightness sets the heights, from the darkest color at the floor to the lightest at the
-        // ceiling (`autoPaintPixelHeights`). Colors that are all as bright stay at the floor.
-        const floor = standardMappingFloor(stack);
+        // Brightness sets the heights (`autoPaintPixelHeights`), unless Multi-head routes the
+        // colors. The lightest color reaches the top, but colors that are all as bright stay at
+        // the bottom of the range.
         const brightness = new Set(
             imageColors.map(({ hex }) => getLuminance(...(parseHexRgb(hex) ?? [0, 0, 0])))
         );
-        const ceiling =
-            brightness.size > 1 ? standardMappingCeiling(stack, floor, stack.totalHeight) : 0;
-        top = Math.max(top, floor, ceiling);
+        if (state.multiHeadMode || brightness.size > 1) return undefined;
+        top = Math.max(top, standardMappingFloor(stack));
         return top < stack.totalHeight ? top : undefined;
     }
     const heights = new Map(

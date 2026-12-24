@@ -35,20 +35,21 @@ const FILAMENTS = [
 /** Builds the bars, and checks which planned swaps are listed against the heights they print. */
 async function checkSwaps(
     colors: [string, number][],
-    request: Partial<Pick<AutoPaintPlanRequest, 'filaments' | 'autoPaint'>>
+    autoPaint: Partial<AutoPaintPlanRequest['autoPaint']>,
+    filaments = FILAMENTS
 ) {
     const image = bars(colors);
     const { state } = planAutoPaintBuild({
         image,
         filtered: colors.map(([hex, share]) => ({ hex, a: 255, count: share * 96 })),
-        filaments: request.filaments ?? FILAMENTS,
+        filaments,
         print: DEFAULT_HEADLESS_PRINT_SETTINGS,
         autoPaint: {
             ...DEFAULT_HEADLESS_AUTO_PAINT,
             keepShading: false,
             heightDithering: false,
             preserveSeparation: false,
-            ...request.autoPaint,
+            ...autoPaint,
         },
     });
     const settings = modelBuildSettingsFromState(state);
@@ -77,30 +78,19 @@ test('no swap is listed above the top of the print', async () => {
             ['#3ca24a', 2],
             ['#7da027', 1],
         ],
-        {
-            autoPaint: {
-                ...DEFAULT_HEADLESS_AUTO_PAINT,
-                optimizerAlgorithm: 'thorough',
-                maxRepeatedSwaps: 2,
-                maxHeight: 1.1,
-                keepShading: false,
-            },
-        }
+        { optimizerAlgorithm: 'thorough', maxRepeatedSwaps: 2, maxHeight: 1.1 }
     );
     // The plan has a filament no color of this image reaches.
     assert.ok(swaps.printed < swaps.planned);
 });
 
 test('without Enhanced color matching, no swap is listed above the top of the print', async () => {
-    const autoPaint = { ...DEFAULT_HEADLESS_AUTO_PAINT, enhancedColorMatch: false };
+    const off = { enhancedColorMatch: false };
     // One color has no brightness range, so the print ends where the darkest colors go: the first
     // filament, or the darkest one over a base layer.
-    const single: [string, number][] = [['#3ca24a', 6]];
-    const plain = await checkSwaps(single, { autoPaint });
+    const plain = await checkSwaps([['#3ca24a', 6]], off);
     assert.ok(plain.printed === 0 && plain.planned > 0);
-    const based = await checkSwaps(single, {
-        autoPaint: { ...autoPaint, baseFilamentId: 'pink' },
-    });
+    const based = await checkSwaps([['#3ca24a', 6]], { ...off, baseFilamentId: 'pink' });
     assert.ok(based.printed > 0 && based.printed < based.planned);
 
     // The lightest of several colors reaches the top of the stack.
@@ -109,7 +99,20 @@ test('without Enhanced color matching, no swap is listed above the top of the pr
             ['#071c6c', 4],
             ['#bce852', 10],
         ],
-        { autoPaint }
+        off
     );
     assert.equal(several.printed, several.planned);
+
+    // Multi-head takes the height each color was matched to, also with matching off.
+    const routed = await checkSwaps(
+        [['#a8d4fb', 6]],
+        { ...off, multiHeadMode: true, multiHeadCount: 2 },
+        [
+            { id: 'teal', color: '#17bbbd', td: 0.4336 },
+            { id: 'purple', color: '#380762', td: 0.2091 },
+            { id: 'red', color: '#f73d35', td: 0.2519 },
+            { id: 'blue', color: '#6439e8', td: 0.4834 },
+        ]
+    );
+    assert.ok(routed.printed > 0);
 });
