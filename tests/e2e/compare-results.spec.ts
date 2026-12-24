@@ -68,12 +68,21 @@ const holdNextBuild = (page: Page) =>
         Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
             Worker.prototype.postMessage = send;
             const message = args[0] as { type?: string; settings?: unknown } | null;
-            if (message?.type === 'build') return;
+            if (message?.type === 'build') {
+                document.documentElement.dataset.buildHeld = 'true';
+                return;
+            }
             (send as (...args: unknown[]) => void).apply(this, args);
             Worker.prototype.postMessage = held;
         } as typeof send;
         const held = Worker.prototype.postMessage;
     });
+
+/** Canceling before the build is held would leave the hold for the build after it. */
+async function cancelHeldBuild(page: Page) {
+    await expect(page.locator('html')).toHaveAttribute('data-build-held', 'true', TIMEOUT);
+    await page.getByTestId('progress-cancel').click(TIMEOUT);
+}
 
 /** The stored picture's pixels, so two cards can be compared. */
 const cardPicture = (page: Page, side: 'kept' | 'now') =>
@@ -186,7 +195,7 @@ test('@smoke canceling the build of a kept result still leads back, and so does 
     await holdNextBuild(page);
     await compareTab(page).click();
     await page.getByTestId('compare-use').click();
-    await page.getByTestId('progress-cancel').click(TIMEOUT);
+    await cancelHeldBuild(page);
     await expect(page.getByTestId('model-size')).toHaveText(size!);
     await expect(page.getByTestId(ENHANCED)).toHaveAttribute('data-state', 'checked');
     const builds = await buildHistoryCount(page);
@@ -229,7 +238,7 @@ test('@smoke library edits outlast a build canceled in Compare and a removed ima
     await expect(rebuild).toBeEnabled(TIMEOUT);
     await holdNextBuild(page);
     await rebuild.click();
-    await page.getByTestId('progress-cancel').click(TIMEOUT);
+    await cancelHeldBuild(page);
     await expect(compareTab(page)).toHaveAttribute('data-state', 'active');
     await expect(compareTab(page)).toBeFocused();
     await expect(rebuild).toBeEnabled(TIMEOUT);

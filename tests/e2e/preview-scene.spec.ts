@@ -75,9 +75,14 @@ for (const worker of [true, false]) {
         page,
     }) => {
         await page.addInitScript((worker) => {
-            // The tab hides, and so gets no more animation frames, once the build starts.
-            const hooks = window as unknown as { __KROMACUT_E2E?: { lastBuild?: unknown } };
-            const hidden = () => !!hooks.__KROMACUT_E2E?.lastBuild;
+            // The tab hides, and so gets no more animation frames, right after Build is clicked.
+            let isHidden = false;
+            const hidden = () => isHidden;
+            window.addEventListener('click', (event) => {
+                if (!(event.target as Element).closest('[data-testid="build-3d-model"]')) return;
+                isHidden = true;
+                document.dispatchEvent(new Event('visibilitychange'));
+            });
             const requestFrame = window.requestAnimationFrame.bind(window);
             window.requestAnimationFrame = (callback) =>
                 requestFrame((time) => {
@@ -142,4 +147,8 @@ test('@smoke a lost graphics context explains itself, and the model comes back w
     await expect(failure).toContainText('3D model could not be built');
     expect(await uncovered(failure)).toBe(true);
     expect(await uncovered(notice)).toBe(true);
+    // On a small phone both still fit in the pane, scrolling if they must.
+    await page.setViewportSize({ width: 320, height: 568 });
+    await failure.getByText('Not enough memory').scrollIntoViewIfNeeded();
+    await expect(failure.getByText('Not enough memory')).toBeInViewport({ ratio: 0.9 });
 });

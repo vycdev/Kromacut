@@ -56,7 +56,7 @@ test('nextFrameOrTask waits for a frame, and goes on without one in a hidden tab
     const globals = globalThis as unknown as Record<string, unknown>;
     const names = ['document', 'requestAnimationFrame', 'cancelAnimationFrame'] as const;
     const saved = names.map((name) => globals[name]);
-    const tab = { hidden: false };
+    const tab = Object.assign(new EventTarget(), { hidden: false });
     const frames: (() => void)[] = [];
     let cancelled = 0;
     globals.document = tab;
@@ -71,10 +71,13 @@ test('nextFrameOrTask waits for a frame, and goes on without one in a hidden tab
         await frame;
 
         // Hidden while it waits: the frame never comes.
-        await nextFrameOrTask();
+        cancelled = 0;
+        const hiding = nextFrameOrTask();
+        tab.hidden = true;
+        tab.dispatchEvent(new Event('visibilitychange'));
+        await hiding;
         assert.equal(cancelled, 1);
 
-        tab.hidden = true;
         frames.length = 0;
         await nextFrameOrTask();
         assert.equal(frames.length, 0, 'a hidden tab asks for no frame');

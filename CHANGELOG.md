@@ -108,8 +108,8 @@ All notable changes to Kromacut are documented in this file.
 - **Community profiles and palettes.** A list that never answers now offers **Try again** after 30 seconds instead of loading forever. Downloading works when Kromacut is opened over plain http, and so do new and imported palettes.
 - An imported palette without any readable color is now reported instead of being skipped silently.
 - **Sharp 3D view on every screen.** The model no longer turns blurry when the window moves to a denser screen or the page zoom changes.
-- **Builds in a background tab.** With **Wireframe** on, or where the browser blocks background workers, a 3D build stopped as soon as you switched to another tab. It now finishes.
-- If the browser stops the 3D preview or a 3D build fails, the toolbar and the model's size no longer cover the message, and the empty view no longer turns white in the dark theme.
+- **Builds in a background tab.** A 3D build could stop when you switched to another tab: right after you started it, with **Wireframe** on, or where the browser blocks background workers. It now finishes.
+- If the browser stops the 3D preview or a 3D build fails, nothing covers the message anymore, and the empty view no longer turns white in the dark theme.
 
 ## v4.5.0 - 2026-12-19
 

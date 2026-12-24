@@ -1334,8 +1334,10 @@ export default function ThreeDView({
             {(previewFailure || buildError) && (
                 <div
                     className={cn(
-                        'absolute left-4 right-4 z-20 flex flex-col items-start gap-2',
-                        floatingToolbar ? 'top-[4.25rem]' : 'top-4'
+                        'absolute left-4 right-4 z-20 flex flex-col items-start gap-2 overflow-y-auto *:shrink-0',
+                        floatingToolbar
+                            ? 'top-[4.25rem] max-h-[calc(100%-5.25rem)]'
+                            : 'top-4 max-h-[calc(100%-2rem)]'
                     )}
                 >
                     {previewFailure && (

@@ -23,12 +23,9 @@ export function nextAnimationFrame(): Promise<void> {
     return new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 }
 
-/** A frame this late means that the tab was hidden while waiting for it. */
-const LATE_FRAME_MS = 200;
-
 /**
- * Resolves in the next animation frame callback, or in a new task while the tab is hidden and gets
- * no frames. Main thread only.
+ * Resolves in the next animation frame callback, or without one once the tab is hidden and gets no
+ * frames. Main thread only.
  */
 export function nextFrameOrTask(): Promise<void> {
     return new Promise<void>((resolve) => {
@@ -42,14 +39,16 @@ export function nextFrameOrTask(): Promise<void> {
             port2.postMessage(null);
             return;
         }
-        const timer = setTimeout(() => {
+        const finish = () => {
             cancelAnimationFrame(frame);
+            document.removeEventListener('visibilitychange', onVisibilityChange);
             resolve();
-        }, LATE_FRAME_MS);
-        const frame = requestAnimationFrame(() => {
-            clearTimeout(timer);
-            resolve();
-        });
+        };
+        const onVisibilityChange = () => {
+            if (document.hidden) finish();
+        };
+        const frame = requestAnimationFrame(finish);
+        document.addEventListener('visibilitychange', onVisibilityChange);
     });
 }
 
