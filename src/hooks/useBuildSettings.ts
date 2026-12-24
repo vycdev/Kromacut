@@ -11,6 +11,7 @@ import {
 import type { BuildSettings, Filament } from '../types';
 import {
     BUILD_SETTING_KEYS,
+    STORED_BUILD_SETTING_KEYS,
     buildSettingsReducer,
     createBuildSettings,
     detailModeOf,
@@ -27,7 +28,6 @@ import {
 import {
     loadPrintSettingsFromStorage,
     savePrintSettingsToStorage,
-    type PrintSettings,
 } from '../lib/printSettingsStorage';
 
 type Setters = {
@@ -50,6 +50,16 @@ export interface BuildSettingsActions extends Setters {
     /** Every setting at once, from an opened project. */
     replace: (settings: BuildSettings) => void;
 }
+
+/** The settings kept with the print settings instead of the Auto-paint ones. */
+const PRINT_KEYS = [
+    'layerHeight',
+    'slicerFirstLayerHeight',
+    'pixelSize',
+    'smoothMeshingStrength',
+    'filamentSwaps',
+    'printProfile',
+] as const;
 
 export interface BuildSettingsStore {
     settings: BuildSettings;
@@ -159,19 +169,23 @@ export function useBuildSettingsStore({
 
     const [autoPaintSaveFailed, setAutoPaintSaveFailed] = useState(false);
     const [printSaveFailed, setPrintSaveFailed] = useState(false);
-    // The settings the page started with are saved again on load. Failing that loses nothing, and
-    // neither do filaments that are also kept in a profile or the library.
-    const isChanged = useCallback(() => {
-        const current = settingsRef.current;
-        return BUILD_SETTING_KEYS.some(
-            (key) =>
-                current[key] !== initial.settings[key] &&
-                !(
-                    key === 'filaments' &&
-                    [startupFilamentsRef.current, followedRef.current].includes(current.filaments)
-                )
-        );
-    }, [initial]);
+    /**
+     * Whether any of `keys` changed since the page loaded. The settings it started with are saved
+     * again on load, and failing that loses nothing. Neither do filaments that a profile or the
+     * library also keeps.
+     */
+    const changedSinceLoad = useCallback(
+        (keys: readonly (keyof BuildSettings)[]) => {
+            const current = settingsRef.current;
+            const kept = [startupFilamentsRef.current, followedRef.current];
+            return keys.some(
+                (key) =>
+                    current[key] !== initial.settings[key] &&
+                    !(key === 'filaments' && kept.includes(current.filaments))
+            );
+        },
+        [initial]
+    );
 
     // Avoid serializing filament profiles when nothing saved has changed. After a failed save the
     // two differ, and the next change tries again.
@@ -198,6 +212,7 @@ export function useBuildSettingsStore({
         if (
             previous &&
             filaments === followedRef.current &&
+            filaments !== previous.filaments &&
             sameAutoPaintPersisted({ ...previous, filaments }, settings)
         ) {
             if (stored === previous) storedAutoPaintRef.current = saved;
@@ -205,50 +220,44 @@ export function useBuildSettingsStore({
         }
         const succeeded = saveAutoPaintPersisted(saved);
         if (succeeded) storedAutoPaintRef.current = saved;
-        setAutoPaintSaveFailed(!succeeded && isChanged());
-    }, [persistAutoPaint, settings, isChanged]);
+        const lost = stored
+            ? filaments !== startupFilamentsRef.current ||
+              !sameAutoPaintPersisted({ ...stored, filaments }, settings)
+            : changedSinceLoad(STORED_BUILD_SETTING_KEYS);
+        setAutoPaintSaveFailed(!succeeded && lost);
+    }, [persistAutoPaint, settings, changedSinceLoad]);
 
-    const {
-        layerHeight,
-        slicerFirstLayerHeight,
-        pixelSize,
-        smoothMeshingStrength,
-        filamentSwaps,
-        printProfile,
-    } = settings;
-    const storedPrintRef = useRef<PrintSettings | null>(null);
+    const storedPrintRef = useRef<BuildSettings | null>(null);
     useEffect(() => {
         if (!persistPrintSettings) {
             storedPrintRef.current = null;
             setPrintSaveFailed(false);
             return;
         }
-        const print = {
+        const stored = storedPrintRef.current;
+        if (stored && PRINT_KEYS.every((key) => stored[key] === settings[key])) {
+            setPrintSaveFailed(false);
+            return;
+        }
+        const {
             layerHeight,
             slicerFirstLayerHeight,
             pixelSize,
             smoothMeshingStrength,
             filamentSwaps,
             printProfile,
-        };
-        if (savePrintSettingsToStorage(print)) storedPrintRef.current = print;
-        const stored = storedPrintRef.current;
-        const unsaved =
-            !stored ||
-            (Object.keys(print) as (keyof typeof print)[]).some(
-                (key) => print[key] !== stored[key]
-            );
-        setPrintSaveFailed(unsaved && isChanged());
-    }, [
-        persistPrintSettings,
-        isChanged,
-        layerHeight,
-        slicerFirstLayerHeight,
-        pixelSize,
-        smoothMeshingStrength,
-        filamentSwaps,
-        printProfile,
-    ]);
+        } = settings;
+        const succeeded = savePrintSettingsToStorage({
+            layerHeight,
+            slicerFirstLayerHeight,
+            pixelSize,
+            smoothMeshingStrength,
+            filamentSwaps,
+            printProfile,
+        });
+        if (succeeded) storedPrintRef.current = settings;
+        setPrintSaveFailed(!succeeded && (stored !== null || changedSinceLoad(PRINT_KEYS)));
+    }, [persistPrintSettings, settings, changedSinceLoad]);
 
     const saveFailed = autoPaintSaveFailed || printSaveFailed;
     return useMemo(

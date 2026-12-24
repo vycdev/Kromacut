@@ -282,6 +282,9 @@ test('@smoke settings that browser storage cannot keep say so once, and save aga
     await setPrintSetting(page, 'print-layer-height', '0.2');
     await expect(note).toBeVisible();
     expect(await storedLayerHeight()).toBe(0.16);
+    // Back to what the page loaded with, which is not stored either.
+    await setPrintSetting(page, 'print-layer-height', '0.12');
+    await expect(note).toBeVisible();
     // Back to what is stored: nothing is unsaved.
     await setPrintSetting(page, 'print-layer-height', '0.16');
     await expect(note).toBeHidden();
