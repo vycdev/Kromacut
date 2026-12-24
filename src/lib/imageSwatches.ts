@@ -135,17 +135,129 @@ export function createImageSwatchScanner(
 }
 
 /**
+ * Find soft-edge colors that are really another color of the image. A browser canvas stores
+ * colors multiplied by alpha, so a half-transparent pixel reads back a slightly different color
+ * than was drawn: at half opacity #e03543 becomes #e13543, and the fainter the pixel, the further
+ * off. Each such color maps to the nearest less transparent color it can't be told apart from,
+ * at most one stored step per channel away. Takes and returns 0xRRGGBBAA keys, mapped to 0xRRGGBB.
+ * An image with as many colors as a swatch list holds is not reduced and is left alone, which also
+ * bounds the work.
+ */
+function softEdgeColors(colors: readonly number[]): Map<number, number> {
+    const folded = new Map<number, number>();
+    if (colors.length >= IMAGE_SWATCH_CAP) return folded;
+    // Least transparent first, so a shape without opaque pixels keeps its most exact color.
+    const byAlpha = [...colors].sort((x, y) => (y & 0xff) - (x & 0xff) || x - y);
+    const kept: { r: number; g: number; b: number; a: number }[] = [];
+    for (const key of byAlpha) {
+        const r = key >>> 24;
+        const g = (key >>> 16) & 0xff;
+        const b = (key >>> 8) & 0xff;
+        const a = key & 0xff;
+        let nearest = -1;
+        let nearestDistance = Infinity;
+        if (a < 255) {
+            const reach = 255 / a;
+            for (const color of kept) {
+                // Sorted by alpha: the rest are as transparent as this one.
+                if (color.a === a) break;
+                const dr = color.r - r;
+                if (dr > reach || dr < -reach) continue;
+                const dg = color.g - g;
+                const db = color.b - b;
+                if (dg > reach || dg < -reach || db > reach || db < -reach) continue;
+                const distance = dr * dr + dg * dg + db * db;
+                if (distance < nearestDistance) {
+                    nearest = (color.r << 16) | (color.g << 8) | color.b;
+                    nearestDistance = distance;
+                }
+            }
+        }
+        if (nearest < 0) kept.push({ r, g, b, a });
+        else if (nearestDistance > 0) folded.set(key, nearest);
+    }
+    return folded;
+}
+
+/**
+ * The image with its soft edges in the colors they were drawn in, see `softEdgeColors`. Returns
+ * `data` itself when nothing changes. Alpha is kept.
+ */
+export function restoreSoftEdgeColors(data: Uint8ClampedArray): Uint8ClampedArray {
+    let first = 3;
+    while (first < data.length && (data[first] === 0 || data[first] === 255)) first += 4;
+    if (first >= data.length) return data;
+
+    const seenOpaque = new Uint8Array(1 << 21);
+    const colors = new Set<number>();
+    let previous = 0;
+    for (let i = 0; i < data.length; i += 4) {
+        const key = rgbaKey(data, i);
+        if (key === previous) continue;
+        previous = key;
+        const a = key & 0xff;
+        if (a === 0) continue;
+        if (a === 255) {
+            const bit = 1 << ((key >>> 8) & 7);
+            if (seenOpaque[key >>> 11] & bit) continue;
+            seenOpaque[key >>> 11] |= bit;
+        }
+        colors.add(key);
+        if (colors.size >= IMAGE_SWATCH_CAP) return data;
+    }
+    const folded = softEdgeColors([...colors]);
+    if (folded.size === 0) return data;
+
+    const restored = new Uint8ClampedArray(data);
+    let rgb: number | undefined;
+    previous = 0;
+    for (let i = first - 3; i < data.length; i += 4) {
+        if (data[i + 3] === 0 || data[i + 3] === 255) continue;
+        const key = rgbaKey(data, i);
+        if (key !== previous) {
+            previous = key;
+            rgb = folded.get(key);
+        }
+        if (rgb === undefined) continue;
+        restored[i] = rgb >> 16;
+        restored[i + 1] = (rgb >> 8) & 0xff;
+        restored[i + 2] = rgb & 0xff;
+    }
+    return restored;
+}
+
+function rgbaKey(data: ArrayLike<number>, i: number): number {
+    return ((data[i] << 24) | (data[i + 1] << 16) | (data[i + 2] << 8) | data[i + 3]) >>> 0;
+}
+
+/** The color each swatch prints in, in the same order; none for fully transparent ones. */
+export function printedColors(swatches: readonly Swatch[]): (string | undefined)[] {
+    const keys = swatches.map((swatch) => {
+        const [r, g, b] = parseHexRgb(swatch.hex) ?? [0, 0, 0];
+        return ((r << 24) | (g << 16) | (b << 8) | swatch.a) >>> 0;
+    });
+    const folded = softEdgeColors(keys.filter((key) => (key & 0xff) !== 0));
+    return swatches.map((swatch, index) => {
+        if (swatch.a === 0) return undefined;
+        const rgb = folded.get(keys[index]);
+        return rgb === undefined
+            ? swatch.hex
+            : formatHexRgb(rgb >> 16, (rgb >> 8) & 0xff, rgb & 0xff);
+    });
+}
+
+/**
  * The colors a print is made of. Pixels print solid or not at all, so fully transparent ones are
  * left out and swatches that differ only in alpha, such as a logo's soft edges, count as one opaque
  * color.
  */
 export function printedSwatches(swatches: readonly Swatch[]): Swatch[] {
+    const printed = printedColors(swatches);
     const byHex = new Map<string, Swatch>();
-    for (const swatch of swatches) {
-        if (swatch.a === 0) continue;
-        const same = byHex.get(swatch.hex);
+    const add = (hex: string, swatch: Swatch) => {
+        const same = byHex.get(hex);
         byHex.set(
-            swatch.hex,
+            hex,
             same
                 ? {
                       ...same,
@@ -155,7 +267,15 @@ export function printedSwatches(swatches: readonly Swatch[]): Swatch[] {
                   }
                 : { ...swatch, a: 255 }
         );
-    }
+    };
+    // Soft edges last, so every color keeps its own place in the list.
+    swatches.forEach((swatch, index) => {
+        if (printed[index] === swatch.hex) add(swatch.hex, swatch);
+    });
+    swatches.forEach((swatch, index) => {
+        const hex = printed[index];
+        if (hex !== undefined && hex !== swatch.hex) add(hex, swatch);
+    });
     return [...byHex.values()];
 }
 

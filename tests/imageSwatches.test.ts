@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { commonImageColors, printedSwatches, scanImageSwatches } from '../src/lib/imageSwatches.ts';
+import {
+    commonImageColors,
+    printedSwatches,
+    restoreSoftEdgeColors,
+    scanImageSwatches,
+} from '../src/lib/imageSwatches.ts';
 
 test('common image colors rank by pixels and keep every color of a small palette', () => {
     const colors = [
@@ -78,4 +83,60 @@ test('printed colors ignore how transparent a pixel is', () => {
             swatch('#ffffff', 255, 2),
         ]
     );
+});
+
+/** One pixel as a browser canvas hands it back: stored multiplied by alpha, in whole steps. */
+function canvasPixel(r: number, g: number, b: number, a: number): number[] {
+    const stored = (channel: number) =>
+        a === 0 ? 0 : Math.round((Math.round((channel * a) / 255) * 255) / a);
+    return [stored(r), stored(g), stored(b), a];
+}
+
+test('soft edges print in the color they were drawn in', () => {
+    const drawn = [
+        [0xe0, 0x35, 0x43],
+        [0x23, 0x5f, 0xa8],
+        [0xf2, 0xc1, 0x3d],
+    ];
+    const pixels = drawn.flatMap(([r, g, b]) =>
+        [255, 255, 255, 250, 200, 128, 90, 40, 20, 12, 0].flatMap((a) => canvasPixel(r, g, b, a))
+    );
+    const data = new Uint8ClampedArray(pixels);
+    const before = data.slice();
+    const scan = scanImageSwatches(data, data.length / 4, 1);
+    assert.ok(new Set(scan.swatches.map(({ hex }) => hex)).size > 10);
+
+    const printed = printedSwatches(scan.swatches);
+    assert.deepEqual(printed.map(({ hex }) => hex).sort(), ['#235fa8', '#e03543', '#f2c13d']);
+    assert.deepEqual(
+        printed.map(({ count }) => count),
+        [10, 10, 10]
+    );
+
+    const restored = restoreSoftEdgeColors(data);
+    assert.deepEqual(data, before);
+    for (let i = 0; i < data.length; i += 4) {
+        assert.equal(restored[i + 3], data[i + 3]);
+        if (data[i + 3] === 0) continue;
+        assert.deepEqual([...restored.slice(i, i + 3)], drawn[Math.floor(i / 44)]);
+    }
+});
+
+test('soft edges keep colors that differ from every other one', () => {
+    const swatch = (hex: string, a: number) => ({ hex, a, count: 1, isTransparent: false });
+    const colors = [swatch('#808080', 255), swatch('#838080', 100), swatch('#828080', 100)];
+    // At this opacity a stored step is 2.55 levels: three levels apart is another color.
+    assert.deepEqual(
+        printedSwatches(colors).map(({ hex }) => hex),
+        ['#808080', '#838080']
+    );
+    // Without a more solid color to go by, equally transparent ones stay as they are.
+    assert.equal(printedSwatches(colors.slice(1)).length, 2);
+});
+
+test('restoring soft edges leaves other pictures untouched', () => {
+    const solid = new Uint8ClampedArray([10, 20, 30, 255, 11, 20, 30, 255, 0, 0, 0, 0]);
+    assert.equal(restoreSoftEdgeColors(solid), solid);
+    const exact = new Uint8ClampedArray([255, 0, 0, 255, 255, 0, 0, 90]);
+    assert.equal(restoreSoftEdgeColors(exact), exact);
 });
