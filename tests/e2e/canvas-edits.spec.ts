@@ -761,6 +761,25 @@ test('@smoke an edit goes on in a tab hidden right after it starts', async ({ pa
     await expect(undoButton(page)).toHaveAttribute('title', /Border/);
 });
 
+test('@smoke closing Border while it waits for a stroke takes it back', async ({ page }) => {
+    await page.keyboard.press('b');
+    await holdEncodes(page);
+    await paint(page);
+    await heldEncode(page);
+    await page.getByTestId('shape-edge-tool-border').click();
+    await page.getByTestId('border-tool-apply').click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('border-tool-apply')).toHaveCount(0);
+    await releaseEncodes(page);
+    await expect.poll(() => historySteps(page)).toEqual(['Opened view.png', '1 brush strokenow']);
+    // The next edit is free to start, and follows the stroke.
+    await page.getByTestId('shape-edge-tool-round-edges').click();
+    await page.getByTestId('round-edges-apply').click();
+    await expect
+        .poll(() => historySteps(page))
+        .toEqual(['Opened view.png', '1 brush stroke', 'Rounded edgesnow']);
+});
+
 test('@smoke a project file picked while another is being saved opens after it', async ({
     page,
 }) => {

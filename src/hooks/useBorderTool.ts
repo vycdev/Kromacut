@@ -211,8 +211,8 @@ export function useBorderTool({
         current?.changedPixels !== 0;
 
     // An Apply that waited for a stroke starts from the image the stroke made.
-    const latest = useRef({ imageSrc, imageCanvas });
-    latest.current = { imageSrc, imageCanvas };
+    const latest = useRef({ active, imageSrc, imageCanvas });
+    latest.current = { active, imageSrc, imageCanvas };
     const apply = useCallback(async () => {
         if (!canApply || !color) return;
         const isCurrent = await beginProcessingEdit();
@@ -228,7 +228,8 @@ export function useBorderTool({
         onProgress(0.01);
         try {
             await nextFrameOrTask();
-            if (!isCurrent() || !source) return;
+            // Closing the tool while it waited takes the Apply back.
+            if (!isCurrent() || !source || !latest.current.active) return;
             const result =
                 current?.snapshot === sourceSnapshot
                     ? current

@@ -120,8 +120,8 @@ export function useRoundEdgesTool({
         active && !blocked && !applying && !!imageSrc && changed !== null && changed > 0;
 
     // An Apply that waited for a stroke starts from the image the stroke made.
-    const latest = useRef({ imageSrc, imageCanvas });
-    latest.current = { imageSrc, imageCanvas };
+    const latest = useRef({ active, imageSrc, imageCanvas });
+    latest.current = { active, imageSrc, imageCanvas };
     const apply = useCallback(async () => {
         if (!canApply || !current) return;
         const isCurrent = await beginProcessingEdit();
@@ -135,7 +135,8 @@ export function useRoundEdgesTool({
         onProgress(0.01);
         try {
             await nextFrameOrTask();
-            if (!isCurrent() || !source) return;
+            // Closing the tool while it waited takes the Apply back.
+            if (!isCurrent() || !source || !latest.current.active) return;
             const result = current.snapshot === sourceSnapshot ? current : await round(source);
             if (!result || !isCurrent() || result.removed + result.added === 0) return;
             onProgress(0.5);
