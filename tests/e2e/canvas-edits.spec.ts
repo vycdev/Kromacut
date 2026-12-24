@@ -217,7 +217,13 @@ test('@smoke edits wait for an Undo that waits for a stroke', async ({ page }) =
     // An edit now would keep the stroke that Undo is about to take back.
     await expect(reduce).toBeDisabled();
     await expect(page.getByTestId('adjustments-auto-light')).toBeDisabled();
+    await page.keyboard.press('c');
+    const applyCrop = page.getByRole('button', { name: 'Apply crop', exact: true });
+    await expect(cropBox(page)).toBeVisible();
+    await expect(applyCrop).toBeDisabled();
     await releaseEncodes(page);
+    await expect(applyCrop).toBeEnabled();
+    await page.keyboard.press('Escape');
     await expect.poll(() => historySteps(page)).toEqual(['Opened view.pngnow', '1 brush stroke']);
     await expect(reduce).toBeEnabled();
 });

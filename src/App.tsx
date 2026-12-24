@@ -1820,7 +1820,7 @@ function App(): React.ReactElement | null {
             isCropMode={isCropMode}
             imageAvailable={!!imageSrc && !imageEditBusy}
             hasImage={!!imageSrc || recoveringImage}
-            hasValidCropSelection={hasValidCropSelection}
+            hasValidCropSelection={hasValidCropSelection && !strokesPaused}
             exportingSTL={exportingSTL}
             exportProgress={exportProgress}
             onUndo={() => stepInHistory('undo')}
