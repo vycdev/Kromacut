@@ -136,7 +136,8 @@ export function createImageSwatchScanner(
 
 /**
  * The colors a print is made of. Pixels print solid or not at all, so fully transparent ones are
- * left out and swatches that differ only in alpha, such as a logo's soft edges, count as one color.
+ * left out and swatches that differ only in alpha, such as a logo's soft edges, count as one opaque
+ * color.
  */
 export function printedSwatches(swatches: readonly Swatch[]): Swatch[] {
     const byHex = new Map<string, Swatch>();
@@ -148,12 +149,11 @@ export function printedSwatches(swatches: readonly Swatch[]): Swatch[] {
             same
                 ? {
                       ...same,
-                      a: Math.max(same.a, swatch.a),
                       count: (same.count ?? 0) + (swatch.count ?? 0),
                       centerWeight: (same.centerWeight ?? 0) + (swatch.centerWeight ?? 0),
                       edgeWeight: (same.edgeWeight ?? 0) + (swatch.edgeWeight ?? 0),
                   }
-                : swatch
+                : { ...swatch, a: 255 }
         );
     }
     return [...byHex.values()];

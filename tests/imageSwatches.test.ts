@@ -70,10 +70,12 @@ test('printed colors ignore how transparent a pixel is', () => {
             swatch('#c83c32', 255, 20),
             swatch('#000000', 255, 40),
             swatch('#000000', 0, 90),
+            swatch('#ffffff', 128, 2),
         ]),
         [
             { ...swatch('#000000', 255, 44), centerWeight: 22, edgeWeight: 11 },
             swatch('#c83c32', 255, 20),
+            swatch('#ffffff', 255, 2),
         ]
     );
 });
