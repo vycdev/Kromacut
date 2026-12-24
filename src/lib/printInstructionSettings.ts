@@ -250,6 +250,7 @@ export function instructionText(
             baseLayer: settings.baseLayer,
             pausesInFile: settings.filamentSwaps === 'by-hand',
             strength: recommendedStrength(settings.printProfile?.settings),
+            filaments: settings.filaments,
         },
         translator
     );

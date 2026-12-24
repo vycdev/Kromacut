@@ -203,12 +203,6 @@ export async function prepareBuild(
     const source = await loadSource(context, sourcePath);
     const printProfile = await loadPrintProfile(context, options);
     const print = resolvePrintSettings(options, source.project, printProfile);
-    if (
-        print.layerHeight >
-        printableFirstLayerHeight(print.layerHeight, print.slicerFirstLayerHeight) + 1e-9
-    ) {
-        throw usage('Layer height must not exceed the first layer height');
-    }
     const filtered = opaqueSwatches(source.image);
     if (filtered.length === 0) {
         throw new CliError('INVALID_INPUT', `${sourcePath}: the image has no opaque pixels`);
@@ -407,10 +401,7 @@ export function describeBuild(build: PreparedBuild) {
                 startHeight,
                 endHeight: top,
                 thickness,
-                startLayer:
-                    position === 0
-                        ? 1
-                        : printLayerStartingAt(startHeight, print.layerHeight, firstLayer),
+                startLayer: swapPlan[position].layer,
             };
         });
         return { ...base, paintMode: 'manual' as const, totalHeight: top, layers };
