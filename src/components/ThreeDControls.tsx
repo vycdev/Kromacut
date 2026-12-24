@@ -74,7 +74,7 @@ import {
 import type { DesktopFileRequest } from '../lib/desktopFileInbox';
 import { needsRebuild, type RestorePoint, type RestoreRequest } from '../lib/keptResults';
 import { lastFilamentLibrary } from '../lib/profileManager';
-import { printInstructionSettings } from '../lib/printInstructionSettings';
+import { printedTopHeight, printInstructionSettings } from '../lib/printInstructionSettings';
 import { effectiveFilamentSwaps } from '../lib/swapPauses';
 import { recommendedStrength } from '../lib/printProfile';
 import { DesktopProfileImport } from './DesktopProfileImport';
@@ -881,6 +881,7 @@ export default function ThreeDControls({
             }
             onChange({
                 ...snapshot,
+                printedTop: printedTopHeight(snapshot, autoPaintImageSwatches),
                 requestedSettings: settings,
                 requestedStackFingerprint: autoPaintResult.finalStack?.fingerprint,
                 requestedPlainFingerprint: candidates[1]?.stack.finalStack?.fingerprint,

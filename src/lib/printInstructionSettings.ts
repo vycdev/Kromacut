@@ -44,6 +44,8 @@ export interface PrintInstructionSettings {
     nozzleAssignments?: number[][];
     windowRunFilaments?: string[][];
     nonWindowedRanges?: MultiHeadRangeAssignment[];
+    /** See `printedTopHeight`. */
+    printedTop?: number;
     filaments?: Filament[];
     /** Multi-head is the instruction mode; without a schedule the plan is still pending. */
     multiHeadMode?: boolean;
@@ -123,6 +125,7 @@ export function printInstructionSettingsFromState(
         nozzleAssignments: multiHead ? state.nozzleAssignments : undefined,
         windowRunFilaments: multiHead ? state.windowRunFilaments : undefined,
         nonWindowedRanges: multiHead ? state.nonWindowedRanges : undefined,
+        printedTop: autoPaint ? state.printedTop : undefined,
         filaments: state.filaments,
         multiHeadMode: multiHead && autoPaint,
         flatPaint: autoPaint && !!state.flatPaint,
@@ -185,6 +188,45 @@ export function printInstructionSettings(
     };
 }
 
+/**
+ * The top of an Auto-paint print whose colors take the closest match, which can leave the highest
+ * planned layers without a color. Undefined when it is the whole stack or cannot be told: another
+ * way of printing, or an image color the plan did not map.
+ */
+export function printedTopHeight(
+    state: Pick<
+        ThreeDControlsStateShape,
+        | 'autoPaintResult'
+        | 'enhancedColorMatch'
+        | 'heightDithering'
+        | 'preserveSeparation'
+        | 'layerHeight'
+        | 'flatPaint'
+        | 'regionStackPlan'
+    >,
+    imageColors: readonly { hex: string }[]
+): number | undefined {
+    const stack = state.autoPaintResult?.finalStack;
+    if (!stack || !state.enhancedColorMatch || imageColors.length === 0) return undefined;
+    // Those prints lay out their own layers.
+    if (state.flatPaint || state.regionStackPlan) return undefined;
+    const heights = new Map(
+        stack.targetMappings.map((mapping) => [
+            mapping.targetColor.hex.toLowerCase(),
+            mapping.projectedHeight,
+        ])
+    );
+    let top = stack.palette.find((entry) => entry.surfaceEligible !== false)?.height ?? 0;
+    for (const { hex } of imageColors) {
+        const height = heights.get(hex.slice(0, 7).toLowerCase());
+        if (height === undefined) return undefined;
+        top = Math.max(top, height);
+    }
+    // Dithering mixes a color's layer with the one above or below it.
+    if (state.heightDithering && !state.preserveSeparation) top += state.layerHeight;
+    return top < stack.totalHeight ? top : undefined;
+}
+
 /** The single-nozzle swap sequence the instructions list. */
 export function instructionSwapPlan(settings: PrintInstructionSettings): SwapEntry[] {
     return buildSwapPlan({
@@ -197,6 +239,7 @@ export function instructionSwapPlan(settings: PrintInstructionSettings): SwapEnt
         autoPaintLayers: settings.autoPaintResult?.layers,
         patchedTransitionZones: settings.patchedTransitionZones,
         finalStackLayers: settings.autoPaintResult?.finalStack?.layers,
+        printedTop: settings.printedTop,
         filler: settings.filler,
         multiFilamentLayers: !!settings.flatPaint || !!settings.regionStacks,
     });
