@@ -54,6 +54,7 @@
         "selectivity": "নির্বাচনী শক্তি {{value1}} ({{value2}}–{{value3}})",
         "constrainedChannelSelectivityStrengthAndTheRangeThat": "সীমাবদ্ধ চ্যানেল নির্বাচনশক্তি এবং পরিমাপযোগ্য ধাপের ওয়েজের মাপের সঙ্গে মেলা পরিসর",
         "enterAMatchRailPatchNumberOf1": "এই ফিলামেন্ট ক্যালিব্রেট করতে ফালার সঙ্গে মিলের নমুনাসংখ্যা 1 বা বেশি দিন। শুধু মিশে যাওয়ার ধাপ যথেষ্ট নয়।",
+        "readOutOfRange": "এই ওয়েজে নমুনাসংখ্যা 1 থেকে {{max}} পর্যন্ত। এর মধ্যে একটি পূর্ণসংখ্যা দিন।",
         "fitting": "ফিট হচ্ছে…",
         "saveCalibration": "ক্যালিব্রেশন সংরক্ষণ",
         "paletteProof": "রঙের প্রুফ",

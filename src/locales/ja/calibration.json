@@ -54,6 +54,7 @@
         "selectivity": "選択性{{value1}}（{{value2}}～{{value3}}）",
         "constrainedChannelSelectivityStrengthAndTheRangeThat": "制約付きのチャンネル選択性の強さと、量子化されたくさびの測定に適合する範囲",
         "enterAMatchRailPatchNumberOf1": "校正するには、レール一致の試料番号を1以上で入力してください。同化の値だけでは校正できません。",
+        "readOutOfRange": "このくさびの試料番号は1～{{max}}です。この範囲の整数を入力してください。",
         "fitting": "フィット中…",
         "saveCalibration": "校正を保存",
         "paletteProof": "配色見本",
