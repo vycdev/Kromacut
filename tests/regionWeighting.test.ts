@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { createCenterEdgeWeight } from '../src/lib/regionWeighting.ts';
-import { clusterImageColors, deltaELab, hexToRgb, rgbToLab } from '../src/lib/autoPaint.ts';
+import { buildOptimizerImageTargets, deltaELab, hexToRgb, rgbToLab } from '../src/lib/autoPaint.ts';
 
 function referenceCenterEdgeWeight(
     x: number,
@@ -106,34 +106,29 @@ test('spatial color totals prioritize a center disc or an edge border as selecte
 
     const redLab = rgbToLab(hexToRgb('#ff0000'));
     const blueLab = rgbToLab(hexToRgb('#0000ff'));
-    const weightFor = (clusters: ReturnType<typeof clusterImageColors>, lab: typeof redLab) =>
-        clusters.reduce((best, cluster) =>
-            deltaELab(cluster, lab) < deltaELab(best, lab) ? cluster : best
+    const weightFor = (
+        targets: ReturnType<typeof buildOptimizerImageTargets>,
+        lab: typeof redLab
+    ) =>
+        targets.reduce((best, target) =>
+            deltaELab(target, lab) < deltaELab(best, lab) ? target : best
         ).weight;
 
-    const centerClusters = clusterImageColors(
-        [
-            { hex: '#ff0000', count: redCenter },
-            { hex: '#0000ff', count: blueCenter },
-        ],
-        2,
-        0.1
-    );
-    const edgeClusters = clusterImageColors(
-        [
-            { hex: '#ff0000', count: redEdge },
-            { hex: '#0000ff', count: blueEdge },
-        ],
-        2,
-        0.1
-    );
+    const centerTargets = buildOptimizerImageTargets([
+        { hex: '#ff0000', count: redCenter },
+        { hex: '#0000ff', count: blueCenter },
+    ]);
+    const edgeTargets = buildOptimizerImageTargets([
+        { hex: '#ff0000', count: redEdge },
+        { hex: '#0000ff', count: blueEdge },
+    ]);
 
     assert.ok(
-        weightFor(centerClusters, redLab) > weightFor(centerClusters, blueLab),
+        weightFor(centerTargets, redLab) > weightFor(centerTargets, blueLab),
         'center mode should rank the red center disc above the blue border'
     );
     assert.ok(
-        weightFor(edgeClusters, blueLab) > weightFor(edgeClusters, redLab),
+        weightFor(edgeTargets, blueLab) > weightFor(edgeTargets, redLab),
         'edge mode should rank the blue border above the red center disc'
     );
 });
