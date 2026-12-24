@@ -1317,8 +1317,7 @@ function App(): React.ReactElement | null {
         imageSrc,
         imageCanvas,
         blocked: mode !== '2d' || isCropMode || newEditsBlocked || imageCanvasLoading,
-        hasPendingTouchUps: () => !!canvasPreviewRef.current?.hasPendingTouchUps?.(),
-        beginProcessingEdit: imageActions.beginProcessingEdit,
+        beginProcessingEdit: imageActions.beginSettledProcessingEdit,
         onWorkingChange: imageActions.onColorCleanupWorkingChange,
         onProgress: (value: number) => {
             const clamped = clampProgress(value);
@@ -1604,6 +1603,7 @@ function App(): React.ReactElement | null {
         onApplyColorReplacements,
     } = useAppHandlers({
         beginExclusiveEdit: imageActions.beginProcessingEdit,
+        beginSettledEdit: imageActions.beginSettledProcessingEdit,
         endExclusiveEdit: imageActions.endProcessingEdit,
         canvasPreviewRef,
         capturePicture,

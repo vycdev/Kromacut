@@ -7,7 +7,7 @@
  * change nothing can't be applied.
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import { recordHistoryOp } from '../lib/historySteps';
 import {
@@ -30,7 +30,7 @@ import {
     useShapeEdgesWorker,
     type ShapeEdgeToolCommonParams,
 } from './useShapeEdgesWorker';
-import { nextAnimationFrame } from '../lib/yield';
+import { nextFrameOrTask } from '../lib/yield';
 
 interface PreviewResult {
     key: string;
@@ -45,7 +45,6 @@ export function useRoundEdgesTool({
     imageSrc,
     imageCanvas,
     blocked,
-    hasPendingTouchUps,
     beginProcessingEdit,
     onWorkingChange,
     onProgress,
@@ -73,24 +72,36 @@ export function useRoundEdgesTool({
     useEffect(() => saveRoundEdgesPrefs(prefs), [prefs]);
 
     const snapshot = canvasSnapshotId(imageCanvas);
-    const key = [snapshot, prefs.radius, prefs.fillInner, prefs.holes, prefs.protectThin].join('|');
+    const keyFor = useCallback(
+        (image: number) =>
+            [image, prefs.radius, prefs.fillInner, prefs.holes, prefs.protectThin].join('|'),
+        [prefs]
+    );
+    const key = keyFor(snapshot);
 
-    const computePreview = useCallback(async (): Promise<PreviewResult | null> => {
-        if (!imageCanvas) return null;
-        const { width, height } = imageCanvas;
-        const result = await run(
-            { kind: 'roundEdges', width, height, options: prefs },
-            readCanvasPixels(imageCanvas)
-        );
-        if (!result) return null;
-        return {
-            key,
-            snapshot,
-            canvas: pixelsToCanvas(result.pixels, result.width, result.height),
-            removed: result.removed,
-            added: result.added,
-        };
-    }, [imageCanvas, prefs, key, snapshot, run]);
+    const round = useCallback(
+        async (canvas: HTMLCanvasElement): Promise<PreviewResult | null> => {
+            const { width, height } = canvas;
+            const result = await run(
+                { kind: 'roundEdges', width, height, options: prefs },
+                readCanvasPixels(canvas)
+            );
+            if (!result) return null;
+            const image = canvasSnapshotId(canvas);
+            return {
+                key: keyFor(image),
+                snapshot: image,
+                canvas: pixelsToCanvas(result.pixels, result.width, result.height),
+                removed: result.removed,
+                added: result.added,
+            };
+        },
+        [prefs, keyFor, run]
+    );
+    const computePreview = useCallback(
+        () => (imageCanvas ? round(imageCanvas) : Promise.resolve(null)),
+        [imageCanvas, round]
+    );
 
     const clearApplyFailed = useCallback(() => setApplyFailedKey(null), []);
     const { current, shown, failed, clearFailed } = useShapeEdgePreview({
@@ -108,31 +119,38 @@ export function useRoundEdgesTool({
     const canApply =
         active && !blocked && !applying && !!imageSrc && changed !== null && changed > 0;
 
+    // An Apply that waited for a stroke starts from the image the stroke made.
+    const latest = useRef({ imageSrc, imageCanvas });
+    latest.current = { imageSrc, imageCanvas };
     const apply = useCallback(async () => {
-        if (!canApply || !current || !imageCanvas || hasPendingTouchUps()) return;
-        const isCurrent = beginProcessingEdit();
+        if (!canApply || !current) return;
+        const isCurrent = await beginProcessingEdit();
         if (!isCurrent) return;
+        const { imageSrc: sourceUrl, imageCanvas: source } = latest.current;
+        const sourceSnapshot = canvasSnapshotId(source);
         const label = messageCode('messages:progress.roundEdges');
         setApplying(true);
         setApplyFailedKey(null);
         onWorkingChange(true, label);
         onProgress(0.01);
         try {
-            await nextAnimationFrame();
-            if (!isCurrent()) return;
+            await nextFrameOrTask();
+            if (!isCurrent() || !source) return;
+            const result = current.snapshot === sourceSnapshot ? current : await round(source);
+            if (!result || !isCurrent() || result.removed + result.added === 0) return;
             onProgress(0.5);
-            const blob = await canvasToPngBlob(current.canvas);
+            const blob = await canvasToPngBlob(result.canvas);
             if (!blob) throw new Error('PNG encoding failed');
             if (!isCurrent()) return;
             onProgress(1);
             const url = createHistoryImageUrl(blob);
-            recordHistoryOp(url, imageSrc, { type: 'roundEdges', ...prefs });
-            commitImage(url, current.canvas);
+            recordHistoryOp(url, sourceUrl, { type: 'roundEdges', ...prefs });
+            commitImage(url, result.canvas);
             onClose();
         } catch (err) {
             if (!isCurrent()) return;
             console.warn('Rounding edges failed', err);
-            setApplyFailedKey(current.key);
+            setApplyFailedKey(keyFor(sourceSnapshot));
         } finally {
             setApplying(false);
             onWorkingChange(false, label);
@@ -140,10 +158,9 @@ export function useRoundEdgesTool({
     }, [
         canApply,
         current,
-        imageSrc,
         prefs,
-        imageCanvas,
-        hasPendingTouchUps,
+        round,
+        keyFor,
         beginProcessingEdit,
         onWorkingChange,
         onProgress,

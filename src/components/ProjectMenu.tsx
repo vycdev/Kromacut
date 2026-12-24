@@ -85,6 +85,8 @@ export default function ProjectMenu({
     const [busy, setBusy] = useState(false);
     const running = useRef(false);
     const [status, setStatus] = useState<Status | null>(null);
+    /** A project file picked while something else runs, opened once that is done. */
+    const [waitingFile, setWaitingFile] = useState<File | null>(null);
     const [pending, setPending] = useState<{ project: ProjectFile; source: File } | null>(null);
     const [menuOpen, setMenuOpen] = useState(false);
     /** The name being typed; null while it shows as a title. */
@@ -120,7 +122,11 @@ export default function ProjectMenu({
         }
     }
     async function open(file: File) {
-        if (running.current || disabled) return;
+        if (running.current || disabled) {
+            setWaitingFile(file);
+            return;
+        }
+        setWaitingFile(null);
         running.current = true;
         setBusy(true);
         setStatus(null);
@@ -186,6 +192,11 @@ export default function ProjectMenu({
         // `save` is this render's, with the name just set.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [saveRequested]);
+    useEffect(() => {
+        if (waitingFile && !openDisabled) void open(waitingFile);
+        // `open` is this render's.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [waitingFile, openDisabled]);
     const finishRename = (next: string | null) => {
         if (next !== null) onNameChange(next.trim());
         setDraft(null);
@@ -366,7 +377,7 @@ export default function ProjectMenu({
                 onChange={(e) => {
                     const file = e.target.files?.[0];
                     e.target.value = '';
-                    if (file && !busy && !disabled) void open(file);
+                    if (file) void open(file);
                 }}
             />
             {failure !== null ? (

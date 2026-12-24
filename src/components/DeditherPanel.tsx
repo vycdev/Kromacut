@@ -10,7 +10,7 @@ import { deditherRowProgress } from '../lib/progress';
 import type { HistoryOp } from '../lib/historySteps';
 import { canvasToPngBlob, decodeBlobToCanvas } from '../hooks/canvasTools';
 import { useDeditherWorker } from '../hooks/useDeditherWorker';
-import { nextAnimationFrame } from '@/lib/yield';
+import { nextFrameOrTask } from '@/lib/yield';
 import { messageCode } from '../lib/messageCode.ts';
 import { failureText } from '../lib/failureMessage.ts';
 import type { ProgressStep } from '../types';
@@ -64,7 +64,7 @@ export const DeditherPanel: React.FC<Props> = ({
             stepProgress: 0,
         });
         onProgress?.(0.01);
-        await nextAnimationFrame();
+        await nextFrameOrTask();
         try {
             if (!isCurrent() || !canvasRef.current) return;
             const baked = { ...latestAdjustments.current };

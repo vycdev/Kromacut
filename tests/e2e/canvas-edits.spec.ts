@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { uploadRectsPng } from './helpers/testImages';
 import {
@@ -640,4 +641,147 @@ test('@smoke tool settings stay inside a narrow preview', async ({ page }) => {
     await page.keyboard.press('c');
     await expect(page.getByTestId('crop-trim')).toBeVisible();
     expect(await sticksOut('crop-options')).toBe(false);
+});
+
+const pickSwatch = (page: Page, hex: string) =>
+    page.locator(`button[title*="${hex}"][title*="count:"]`).click();
+
+// Each starts while a brush stroke is still being saved, and lands on top of it.
+const editsAfterStroke: {
+    name: string;
+    /** The history step's name; null when it changes nothing. */
+    step: string | null;
+    start: (page: Page) => Promise<void>;
+    done?: (page: Page) => Promise<void>;
+}[] = [
+    {
+        name: 'Clean edges',
+        // Nothing to clean here, which its note says.
+        step: null,
+        start: (page) => page.getByTestId('color-cleanup-clean-edges').click(),
+        done: (page) =>
+            expect(
+                page.getByTestId('color-cleanup').getByText('Clean edges: nothing to change')
+            ).toBeVisible(),
+    },
+    {
+        name: 'Border',
+        step: 'Border',
+        start: async (page) => {
+            await page.getByTestId('shape-edge-tool-border').click();
+            await page.getByTestId('border-tool-apply').click();
+        },
+    },
+    {
+        name: 'Round edges',
+        step: 'Round edges',
+        start: async (page) => {
+            await page.getByTestId('shape-edge-tool-round-edges').click();
+            await page.getByTestId('round-edges-apply').click();
+        },
+    },
+    {
+        name: 'Recolor',
+        step: 'Color change',
+        start: async (page) => {
+            await pickSwatch(page, '#d8d8d8');
+            await page.getByRole('button', { name: 'Recolor…', exact: true }).click();
+            const dialog = page.getByRole('dialog', { name: 'Edit swatch color' });
+            await dialog.getByRole('textbox').fill('#ff0000');
+            await dialog.getByRole('button', { name: 'Apply', exact: true }).click();
+        },
+    },
+    {
+        name: 'Merge',
+        step: 'Color change',
+        start: async (page) => {
+            await pickSwatch(page, '#d8d8d8');
+            await page.getByTestId('merge-target').first().click();
+            await page.getByTestId('merge-apply').click();
+        },
+    },
+];
+for (const { name, step, start, done } of editsAfterStroke) {
+    test(`@smoke ${name} waits for a stroke that is still being saved`, async ({ page }) => {
+        await page.keyboard.press('b');
+        await holdEncodes(page);
+        await paint(page);
+        await heldEncode(page);
+        await start(page);
+        await releaseEncodes(page);
+        await done?.(page);
+        const undo = undoButton(page);
+        if (step) {
+            await expect(undo).toHaveAttribute('title', `Undo ${step}`);
+            await undo.click();
+            // The tooltip takes the title while the pointer is there.
+            await page.mouse.move(1, 1);
+        }
+        // The stroke is a step of its own, in the image the edit changed.
+        await expect(undo).toHaveAttribute('title', 'Undo Brush stroke');
+        await expect.poll(() => counts(page)).toContain('#000000 alpha:255 count:12');
+    });
+}
+
+test('@smoke a recolor that fails says so and keeps the image', async ({ page }) => {
+    const before = await counts(page);
+    for (const how of ['null', 'throw'] as const) {
+        await failEncodes(page, how);
+        await pickSwatch(page, '#d8d8d8');
+        await page.getByTestId('merge-target').first().click();
+        const message = page.waitForEvent('dialog').then(async (dialog) => {
+            await dialog.accept();
+            return dialog.message();
+        });
+        await page.getByTestId('merge-apply').click();
+        expect(await message).toContain('Could not process the image');
+        expect(await counts(page)).toEqual(before);
+        await expect(undoButton(page)).toBeDisabled();
+    }
+});
+
+test('@smoke an edit goes on in a tab hidden right after it starts', async ({ page }) => {
+    await page.evaluate(() => {
+        // Hidden tabs get no more animation frames.
+        let hidden = false;
+        Object.defineProperty(document, 'hidden', { get: () => hidden });
+        const requestFrame = window.requestAnimationFrame.bind(window);
+        window.requestAnimationFrame = (callback) =>
+            requestFrame((time) => {
+                if (!hidden) callback(time);
+            });
+        window.addEventListener('click', (event) => {
+            if (!(event.target as Element).closest('[data-testid="border-tool-apply"]')) return;
+            hidden = true;
+            document.dispatchEvent(new Event('visibilitychange'));
+        });
+    });
+    await page.getByTestId('shape-edge-tool-border').click();
+    await page.getByTestId('border-tool-apply').click();
+    await expect(undoButton(page)).toHaveAttribute('title', /Border/);
+});
+
+test('@smoke a project file picked while another is being saved opens after it', async ({
+    page,
+}) => {
+    const save = async () => {
+        const download = page.waitForEvent('download');
+        await page.keyboard.press('ControlOrMeta+s');
+        return download;
+    };
+    const buffer = await readFile((await (await save()).path())!);
+    await expect(page.getByText('Project saved.')).toBeVisible();
+
+    await page.keyboard.press('b');
+    await holdEncodes(page);
+    await paint(page);
+    await heldEncode(page);
+    const saved = save();
+    await expect(page.getByText('Working…')).toBeVisible();
+    await page
+        .getByTestId('project-file-input')
+        .setInputFiles({ name: 'view.kproj', mimeType: 'application/zip', buffer });
+    await releaseEncodes(page);
+    await saved;
+    await expect(page.getByRole('dialog', { name: 'Open project' })).toBeVisible();
 });

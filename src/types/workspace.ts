@@ -29,9 +29,6 @@ export interface CanvasPreviewHandle {
     zoomTo: (scale: number) => void;
     /** Closes the divider over the original; false when it was not open. */
     closeCompareDivider: () => boolean;
-    // promise-based helpers so callers can await the next draw cycle
-    redrawAsync?: () => Promise<void>;
-    waitForNextDraw?: () => Promise<void>;
     /** The selection as whole image pixels, and those pixels as a PNG. */
     exportCroppedImage: () => Promise<{
         blob: Blob;

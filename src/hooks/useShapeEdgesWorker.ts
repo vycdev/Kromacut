@@ -63,9 +63,8 @@ export interface ShapeEdgeToolCommonParams {
     imageCanvas: HTMLCanvasElement | null;
     /** 3D mode, a load, or another edit in progress. */
     blocked: boolean;
-    /** A touch-up stroke is still being saved; its Undo step must land first. */
-    hasPendingTouchUps: () => boolean;
-    beginProcessingEdit: () => (() => boolean) | null;
+    /** Lets touch-up strokes still being saved land first, as steps of their own. */
+    beginProcessingEdit: () => Promise<(() => boolean) | null>;
     onWorkingChange: (working: boolean, label: MessageCode) => void;
     onProgress: (fraction: number) => void;
     /** Commits the result; `canvas` already holds its pixels. */
