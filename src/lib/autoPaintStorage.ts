@@ -14,6 +14,7 @@ import {
 } from './buildSettings.ts';
 import { normalizeMaxFilamentsPerLayer } from './regionStacks.ts';
 import { STORAGE_KEYS } from './storageKeys.ts';
+import { writeStorage } from './storedPreference.ts';
 
 export const AUTOPAINT_STORAGE_KEY = STORAGE_KEYS.autoPaint;
 
@@ -113,12 +114,9 @@ export function loadAutoPaintPersisted(): AutoPaintPersisted | null {
     }
 }
 
-export function saveAutoPaintPersisted(value: AutoPaintPersisted): void {
-    try {
-        localStorage.setItem(AUTOPAINT_STORAGE_KEY, serializeAutoPaintPersisted(value));
-    } catch {
-        // Storage can be full or unavailable (private mode); the settings stay in memory.
-    }
+/** Saves the settings; false when storage is full or unavailable, and they stay in memory only. */
+export function saveAutoPaintPersisted(value: AutoPaintPersisted): boolean {
+    return writeStorage(AUTOPAINT_STORAGE_KEY, serializeAutoPaintPersisted(value));
 }
 
 /** Changes the saved working filaments, also while an open project keeps its settings unsaved. */

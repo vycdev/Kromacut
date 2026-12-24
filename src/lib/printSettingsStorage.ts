@@ -147,8 +147,9 @@ export function printSettingsRecord(
     return record;
 }
 
-export const savePrintSettingsToStorage = (settings: PrintSettings) => {
-    if (typeof window === 'undefined') return;
+/** Saves the settings; false when storage is full or unavailable, and they stay in memory only. */
+export const savePrintSettingsToStorage = (settings: PrintSettings): boolean => {
+    if (typeof window === 'undefined') return false;
     try {
         const storage = window.localStorage;
         storage.setItem(
@@ -157,7 +158,8 @@ export const savePrintSettingsToStorage = (settings: PrintSettings) => {
                 printSettingsRecord(settings, storage.getItem(PRINT_SETTINGS_STORAGE_KEY))
             )
         );
+        return true;
     } catch {
-        // Ignore storage failures (e.g., private mode, quota exceeded).
+        return false;
     }
 };

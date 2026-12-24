@@ -122,6 +122,7 @@
     "dismiss": "Chiudi la richiesta di stella su GitHub"
   },
   "app": {
+    "settingsNotSaved": "Impostazioni non salvate. Lo spazio del browser è pieno o bloccato.",
     "checkingImage": "Verifica dell’immagine…",
     "restoringImage": "Ripristino dell’ultima immagine…",
     "uploadImage": "Carica un file immagine",

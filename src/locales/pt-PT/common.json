@@ -122,6 +122,7 @@
     "dismiss": "Fechar o pedido de estrela no GitHub"
   },
   "app": {
+    "settingsNotSaved": "Definições não guardadas. O armazenamento do navegador está cheio ou bloqueado.",
     "checkingImage": "A verificar a imagem…",
     "restoringImage": "A restaurar a sua última imagem…",
     "uploadImage": "Importe um ficheiro de imagem",

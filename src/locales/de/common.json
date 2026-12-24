@@ -122,6 +122,7 @@
     "dismiss": "GitHub-Sternanfrage schließen"
   },
   "app": {
+    "settingsNotSaved": "Einstellungen nicht gespeichert. Der Browserspeicher ist voll oder blockiert.",
     "checkingImage": "Bild wird geprüft…",
     "restoringImage": "Dein letztes Bild wird wiederhergestellt…",
     "uploadImage": "Bitte lade eine Bilddatei hoch",

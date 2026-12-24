@@ -122,6 +122,7 @@
     "dismiss": "Închide cererea de stea pe GitHub"
   },
   "app": {
+    "settingsNotSaved": "Setările nu au fost salvate. Spațiul din browser este plin sau blocat.",
     "checkingImage": "Se verifică imaginea…",
     "restoringImage": "Se restaurează ultima imagine…",
     "uploadImage": "Încarcă un fișier imagine",

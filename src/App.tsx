@@ -149,6 +149,7 @@ import {
     type CancelDeferredWork,
 } from './lib/threeDWorkLifecycle';
 import PhonePreviewHandle from './components/PhonePreviewHandle';
+import { SettingsNotSavedNote } from './components/SettingsNotSavedNote';
 import { RemovedImageNote } from './components/RemovedImageNote';
 import { ResizableSplitter } from './components/ResizableSplitter';
 import { ControlsPanel } from './components/ControlsPanel';
@@ -2658,7 +2659,13 @@ function App(): React.ReactElement | null {
                                                     <div
                                                         role="alert"
                                                         data-testid="no-visible-pixels"
-                                                        className="absolute left-4 right-4 top-4 z-10 rounded-md border border-destructive/50 bg-background/95 p-4 text-sm break-words"
+                                                        className={cn(
+                                                            'absolute left-4 right-4 z-10 rounded-md border border-destructive/50 bg-background/95 p-4 text-sm break-words',
+                                                            // Below the floating 2D/3D toolbar.
+                                                            previewSwitchShown
+                                                                ? 'top-4'
+                                                                : 'top-[4.25rem]'
+                                                        )}
                                                     >
                                                         <p className="font-semibold text-destructive">
                                                             {t('app.nothingToPrint')}
@@ -2807,6 +2814,7 @@ function App(): React.ReactElement | null {
                         onClose={() => setDownloadNote(null)}
                         onShowInstructions={showInstructions}
                     />
+                    <SettingsNotSavedNote failed={buildSettingsStore.saveFailed} />
                     <RemovedImageNote
                         shown={canRestoreRemoved && !docsOpen}
                         onUndo={() => {

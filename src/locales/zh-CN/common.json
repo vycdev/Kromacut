@@ -122,6 +122,7 @@
         "dismiss": "关闭 GitHub 星标请求"
     },
     "app": {
+        "settingsNotSaved": "设置未保存。浏览器存储空间已满或被阻止。",
         "checkingImage": "正在检查图像…",
         "restoringImage": "正在恢复上次的图像…",
         "uploadImage": "请上传图片文件",
