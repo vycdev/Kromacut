@@ -86,7 +86,7 @@ Fiecare selector de culoare arată și ultimele opt culori folosite, la **Recent
 
 Selectează Text, apasă pe imagine și scrie. Enter adaugă un rând. Trage mânerul de deplasare de deasupra casetei pentru repoziționare sau mânerul din dreapta pentru ajustarea încadrării cuvintelor. Dimensiunea și culoarea actualizează ciorna.
 
-Apasă butonul de confirmare sau **Ctrl+Enter** (**Command+Enter** pe macOS) pentru aplicare. Apăsarea în alt loc al imaginii sau schimbarea instrumentului confirmă de asemenea textul. X sau **Escape** renunță la ciorna deschisă; încă un Escape iese din instrument. Textul aplicat devine pixeli, nu un obiect text editabil.
+Apasă butonul de confirmare sau **Ctrl+Enter** (**Command+Enter** pe macOS) pentru aplicare. Apăsarea în alt loc al imaginii, schimbarea instrumentului sau deschiderea **Model 3D** confirmă de asemenea textul. X sau **Escape** renunță la ciorna deschisă; încă un Escape iese din instrument. Textul aplicat devine pixeli, nu un obiect text editabil.
 
 Fiecare trasare, umplere sau plasare de text care schimbă imaginea este un pas în istoricul imaginii. O linie de 1 pixel la 0,1 mm/pixel are doar 0,1 mm lățime, oricât de mare pare la zoom. Inspectează literele înguste în slicer.
 

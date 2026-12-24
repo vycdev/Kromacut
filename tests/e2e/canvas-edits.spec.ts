@@ -4,7 +4,6 @@ import {
     canvasSize,
     fittedImage,
     initAppStorage,
-    resizeToHalf,
     swatchTitles,
     undoButton,
 } from './helpers/workspace';

@@ -86,7 +86,7 @@ Cada seletor de cor mostra também, em **Recentes**, as últimas oito cores que 
 
 Selecione Texto, clique na imagem e escreva. Enter acrescenta uma linha. Arraste a pega acima da caixa para mover ou a da direita para ajustar a mudança de linha. Tamanho e cor atualizam o rascunho.
 
-Clique na confirmação ou prima **Ctrl+Enter** (**Command+Enter** no macOS) para aplicar. Clicar noutro ponto ou mudar de ferramenta também confirma. X ou **Escape** descarta o rascunho; outro Escape sai da ferramenta. O texto aplicado torna-se píxeis, não um objeto editável.
+Clique na confirmação ou prima **Ctrl+Enter** (**Command+Enter** no macOS) para aplicar. Clicar noutro ponto, mudar de ferramenta ou abrir **Modelo 3D** também confirma. X ou **Escape** descarta o rascunho; outro Escape sai da ferramenta. O texto aplicado torna-se píxeis, não um objeto editável.
 
 Cada traço alterado, preenchimento ou colocação de texto é um passo do histórico. Um traço de um píxel a 0,1 mm/píxel tem apenas 0,1 mm de largura, por grande que pareça ampliado. Examine letras estreitas no laminador.
 
