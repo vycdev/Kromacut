@@ -16,7 +16,7 @@ L’esportazione inizia quando immagine 2D e controlli 3D sono pronti.
 Verifica questi punti:
 
 1. In 2D, riduci a un numero pratico di colori.
-2. Nelle **Impostazioni di stampa 3D**, scegli dimensioni con **Dimensione pixel**. Allinea **Altezza strato** e **Primo strato** allo slicer e **Larghezza linea** all’estrusione prevista per controlli di dettaglio e dithering dell’altezza.
+2. Nelle **Impostazioni di stampa 3D**, scegli dimensioni con **Dimensione pixel**. Allinea **Altezza dello strato** e **Primo strato** allo slicer e **Larghezza linea** all’estrusione prevista per controlli di dettaglio e dithering dell’altezza.
 3. Scegli **Manuale** o **Pittura automatica**.
 4. Fai clic su **Crea modello 3D**.
 5. Esamina modello e **Anteprima degli strati**.
@@ -58,7 +58,7 @@ Quando esporti un’immagine in formato 3MF, Kromacut prova a salvare l’immagi
 
 Il pannello fornisce:
 
-- Pareti, riempimento, altezza strato e primo strato consigliati.
+- Perimetri, riempimento, altezza dello strato e primo strato consigliati.
 - **Inizia con il colore**.
 - **Piano dei cambi colore** con numeri di strato e altezze approssimative. Dopo la generazione, spunta ogni cambio mentre stampi; le spunte si cancellano quando il piano cambia. Fai clic su un cambio per vedere il modello fino a quello strato.
 - **Copia** per tutto il piano in testo semplice.
@@ -66,7 +66,7 @@ Il pannello fornisce:
 - Un riquadro **Filamento nascosto** che indica il filamento nascosto, quando la pittura automatica usa un [filamento nascosto](auto-paint#filler-for-hidden-material). Nella pittura piatta e con le pile per regione il suo oggetto 3MF si chiama Filler, oppure condivide un oggetto con un filamento visibile dello stesso tipo. Con la sequenza di cambi condivisa non c’è nessun riquadro: il piano dei cambi include il filamento nascosto.
 - Una **Stima del filamento** dopo la creazione: grammi e metri per filamento con riempimento al 100%, per PLA da 1,75 mm. Spurgo, cambi di filamento e supporti non sono inclusi.
 
-Usa il piano accanto all’anteprima dello slicer. I numeri dipendono da **Altezza strato** e **Primo strato**: mantieni coerenza. Dopo il download di un 3MF, una breve nota elenca i primi passi e **Vedi istruzioni** apre questo pannello.
+Usa il piano accanto all’anteprima dello slicer. I numeri dipendono da **Altezza dello strato** e **Primo strato**: mantieni coerenza. Dopo il download di un 3MF, una breve nota elenca i primi passi e **Vedi istruzioni** apre questo pannello.
 
 ![Primo strato di 0,10 mm seguito da 0,04 mm. Un cambio prima dello strato 4 è al confine di 0,18 mm, mentre lo strato nuovo termina a 0,22 mm.](41_swap_layers.svg)
 
@@ -97,7 +97,7 @@ Kromacut consiglia:
 
 - Perimetri: `1`
 - Riempimento: `100%`
-- Altezza strato: valore delle **Istruzioni di stampa**
+- Altezza dello strato: valore delle **Istruzioni di stampa**
 - Primo strato: valore delle **Istruzioni di stampa**
 
 Un [profilo di stampa](3d-mode#print-profiles) scrive nel 3MF i tuoi valori e i preset del tuo slicer.

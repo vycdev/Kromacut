@@ -58,7 +58,7 @@ Când exporți o imagine în format 3MF, Kromacut încearcă să salveze imagine
 
 Panoul **Instrucțiuni de imprimare** oferă:
 
-- Recomandări pentru numărul de pereți, umplere, înălțimea stratului și a primului strat.
+- Recomandări pentru contururile de perete, umplere, înălțimea stratului și a primului strat.
 - **Începe cu această culoare**.
 - **Plan de schimbare a culorilor**, cu numere de strat și înălțimi aproximative. După generare, bifează fiecare schimbare în timp ce imprimi; bifele dispar când se schimbă planul. Dă clic pe o schimbare ca să vezi modelul până la acel strat.
 - Un buton **Copiază** pentru întregul plan în text simplu.

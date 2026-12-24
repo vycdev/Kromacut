@@ -227,7 +227,7 @@
     "title": "Ispezionare un intervallo non ritaglia la stampa",
     "description": "Gli strati inferiori e superiori sono nascosti nell’anteprima, ma tutti e quattro restano nell’esportazione.",
     "inspectingARangeDoesNotCropThePrint": "Ispezionare un intervallo non ritaglia la stampa",
-    "layerPreviewSelectedRange": "Anteprima strati: intervallo selezionato",
+    "layerPreviewSelectedRange": "Anteprima degli strati: intervallo selezionato",
     "exportCompleteModel": "Esportazione: modello completo",
     "outsideTheRangeHidden": "Fuori dall’intervallo: nascosto.",
     "allLayersAndMaterialsRemain": "Tutti gli strati e i materiali restano.",

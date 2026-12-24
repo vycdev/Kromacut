@@ -64,7 +64,7 @@ L’interruttore **Accelerazione WebAssembly** nelle Impostazioni esegue la **Ri
 
 ## Impostazioni di stampa salvate
 
-Kromacut ricorda nel browser **Dimensione pixel**, **Altezza strato**, **Primo strato**, **Larghezza linea** e **Mesh levigata**.
+Kromacut ricorda nel browser **Dimensione pixel**, **Altezza dello strato**, **Primo strato**, **Larghezza linea** e **Mesh levigata**.
 
 Usa ripristino nelle **Impostazioni di stampa 3D** per i valori predefiniti, inclusi 0,42 mm di larghezza effettiva.
 
@@ -84,7 +84,7 @@ Tra le impostazioni conservate:
 - Corrispondenza colori avanzata e la sua scelta di **Dettaglio**.
 - Il limite ΔE unico della separazione dei colori e il requisito di unicità per tutti.
 - Limite totale di ripetizioni condiviso per apparizioni extra.
-- Dettaglio transizioni.
+- Dettaglio delle transizioni.
 - Larghezza linea dalle **Impostazioni di stampa 3D**, per avvisi, pulizia e dithering, più **Escludi puntini di colore isolati**. La pulizia non rimuove tutti gli avvisi né controlla dithering.
 - Pittura piatta e preferenza a faccia in su senza trasparente.
 - Modalità multi-testa, numero di teste, profondità di ricerca e raggruppamento dei colori.

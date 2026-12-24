@@ -71,7 +71,7 @@ Un profil poate avea și **Pat**, citit din același fișier sau introdus manual
 
 ## Modul Manual
 
-**Înălțimile secțiunilor de culoare** listează **Culorile imaginii** netransparente. Fiecare rând are un mâner de tragere, o mostră de culoare, un glisor de grosime și grosimea în straturi și milimetri. Valoarea reprezintă grosimea secvenței de culoare, nu înălțimea sa superioară absolută. O secvență poate acoperi mai multe straturi de slicer.
+**Înălțimile straturilor de culoare** listează **Culorile imaginii** netransparente. Fiecare rând are un mâner de tragere, o mostră de culoare, un glisor de grosime și grosimea în straturi și milimetri. Valoarea reprezintă grosimea secvenței de culoare, nu înălțimea sa superioară absolută. O secvență poate acoperi mai multe straturi de slicer.
 
 ![Trei secvențe manuale formează înălțimi cumulative; mărirea unei secvențe inferioare ridică fiecare suprafață ulterioară.](11_manual_layers.svg)
 
@@ -89,7 +89,7 @@ Previzualizarea și exportul Manual folosesc culorile imaginii, nu modelul HD al
 
 Trage un glisor și eliberează-l pentru confirmare. Sau apasă pe înălțime și scrie-o: se aliniază la straturi întregi. Secvențele ulterioare avansează în pași de **Înălțimea stratului**. Prima începe de la minim și adaugă pași normali. Mărirea unei secvențe inferioare ridică toate suprafețele ulterioare și mută schimbările lor, nu doar regiunile unde culoarea inferioară rămâne vizibilă. **Straturi per culoare**, sus, dă fiecărei culori același număr de straturi.
 
-Resetarea **Înălțimilor secțiunilor de culoare** sortează de la întunecat la luminos după luminanță și atribuie grosimi minime. Diferă de resetarea **Setărilor de imprimare 3D**, care schimbă și parametrii fizici, dar păstrează ordinea.
+Resetarea **Înălțimilor straturilor de culoare** sortează de la întunecat la luminos după luminanță și atribuie grosimi minime. Diferă de resetarea **Setărilor de imprimare 3D**, care schimbă și parametrii fizici, dar păstrează ordinea.
 
 Comenzile Manual și instrucțiunile de schimbare acceptă **64 de culori**. Redu paletele mai mari în 2D. Pixelii complet transparenți nu creează material, nici suport alb. Insulele opace deconectate rămân piese separate dacă imaginea nu le conectează.
 
@@ -187,7 +187,7 @@ Camera rămâne imediat în afara modelului în ambele proiecții. Zoomul ortogr
 | **Salvează o imagine** | Descarcă modelul așa cum îl vezi, ca PNG cu fundal transparent, decupat la mărimea lui. Poți păstra fundalul, adăuga patul și dimensiunile sau dubla rezoluția. | Niciunul. |
 | **Descarcă** | Exportă STL sau 3MF generat. | Folosește ultimul model generat, nu setări laterale neaplicate. |
 
-Modul de vizualizare și alegerile simulate/fizice sunt memorate. **Culori de previzualizare** apare doar pentru un model de colorare automată generat.
+Modul de vizualizare și alegerea **Culori amestecate** / **Culorile filamentelor** sunt memorate. **Culori de previzualizare** apare doar pentru un model de colorare automată generat.
 
 ## Previzualizarea straturilor
 

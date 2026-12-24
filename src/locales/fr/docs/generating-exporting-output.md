@@ -58,7 +58,7 @@ Lors de l’exportation d’une image au format 3MF, Kromacut tente d’enregist
 
 Le panneau **Instructions d’impression** fournit :
 
-- Les nombres de parois, le remplissage, la hauteur de couche et celle de première couche recommandés.
+- Les périmètres, le remplissage, la hauteur de couche et celle de première couche recommandés.
 - **Commencer avec la couleur**.
 - Le **Plan de changements de couleur**, avec numéros de couche et hauteurs approximatives. Après une génération, cochez chaque changement pendant l’impression ; les coches s’effacent quand le plan change. Cliquez sur un changement pour voir le modèle jusqu’à cette couche.
 - Un bouton **Copier** pour le plan complet en texte brut.

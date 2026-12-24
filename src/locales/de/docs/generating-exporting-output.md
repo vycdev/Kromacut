@@ -58,7 +58,7 @@ Beim Export eines Bildes als 3MF versucht Kromacut, das bearbeitete 2D-Bild mit 
 
 Der Bereich **Druckanleitung** enthält:
 
-- Empfohlene Wandschleifen, Füllung, Schichthöhe und Höhe der ersten Schicht.
+- Empfohlene Wandlinien, Füllung, Schichthöhe und Höhe der ersten Schicht.
 - **Mit dieser Farbe beginnen**.
 - Einen **Farbwechselplan** mit Schichtnummern und ungefähren Höhen. Nach dem Erstellen kannst du jeden Wechsel beim Drucken abhaken; die Häkchen verschwinden, wenn sich der Plan ändert. Klicke auf einen Wechsel, um das Modell bis zu dieser Schicht zu sehen.
 - Eine Schaltfläche **Kopieren** für den vollständigen Plan als Klartext.

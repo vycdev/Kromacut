@@ -71,7 +71,7 @@ Ein Profil kann auch dein **Druckbett** enthalten, aus derselben Datei gelesen o
 
 ## Manueller Modus
 
-**Farbschichthöhen** listet die nichttransparenten **Bildfarben** auf. Jede Zeile hat einen Ziehgriff, ein Farbfeld, einen Dickenregler und die Dicke in Schichten und Millimetern. Der Wert ist die Dicke des Farbabschnitts, nicht dessen absolute Oberhöhe. Ein Abschnitt kann mehrere Slicer-Schichten umfassen.
+**Schichthöhen je Farbe** listet die nichttransparenten **Bildfarben** auf. Jede Zeile hat einen Ziehgriff, ein Farbfeld, einen Dickenregler und die Dicke in Schichten und Millimetern. Der Wert ist die Dicke des Farbabschnitts, nicht dessen absolute Oberhöhe. Ein Abschnitt kann mehrere Slicer-Schichten umfassen.
 
 ![Drei manuelle Farbabschnitte ergeben aufsummierte Höhen; ein dickerer unterer Abschnitt hebt jede spätere Oberfläche an.](11_manual_layers.svg)
 
@@ -89,7 +89,7 @@ Manuelle Vorschau und Export verwenden Bildfarben, nicht das HD-Modell der Autof
 
 Ziehe einen Regler und lasse ihn zum Übernehmen los. Oder klicke auf die Höhe und gib sie ein: Sie rastet auf ganze Schichten ein. Spätere Abschnitte werden in Schritten der **Schichthöhe** verändert. Der erste beginnt bei seinem Mindestwert und addiert reguläre Schritte. Ein dickerer unterer Abschnitt hebt alle späteren Oberflächen an und verschiebt ihre Wechsel, nicht nur Bereiche, in denen die untere Farbe sichtbar bleibt. **Schichten je Farbe** ganz oben gibt jeder Farbe dieselbe Anzahl Schichten.
 
-Das Zurücksetzen von **Farbschichthöhen** sortiert nach Helligkeit von dunkel nach hell und weist Mindestdicken zu. Das unterscheidet sich vom Zurücksetzen der **3D-Druckeinstellungen**, das auch physische Druckparameter ändert, aber die Reihenfolge erhält.
+Das Zurücksetzen von **Schichthöhen je Farbe** sortiert nach Helligkeit von dunkel nach hell und weist Mindestdicken zu. Das unterscheidet sich vom Zurücksetzen der **3D-Druckeinstellungen**, das auch physische Druckparameter ändert, aber die Reihenfolge erhält.
 
 Manuelle Steuerung und Wechselanweisungen unterstützen **64 Farben**. Reduziere größere Paletten in 2D. Vollständig transparente Pixel erzeugen kein Material, auch keinen weißen Untergrund. Unverbundene undurchsichtige Inseln bleiben separate Teile, sofern das Bild sie nicht verbindet.
 
@@ -187,7 +187,7 @@ Die Kamera bleibt in beiden Projektionen knapp außerhalb des Modells. Der ortho
 | **Bild speichern** | Das Modell so, wie du es siehst, als PNG mit transparentem Hintergrund herunterladen, auf seine Größe zugeschnitten. Du kannst den Hintergrund behalten, Druckbett und Maße hinzufügen oder die Auflösung verdoppeln. | Keine. |
 | **Herunterladen** | Die erstellte STL oder 3MF exportieren. | Verwendet das zuletzt erstellte Modell, nicht noch nicht übernommene Seitenleisteneinstellungen. |
 
-Ansichtsmodus und Auswahl simuliert/physisch werden gespeichert. **Vorschaufarben** erscheint nur für ein erstelltes Autofärbungsmodell.
+Ansichtsmodus und die Auswahl **Mischfarben** / **Filamentfarben** werden gespeichert. **Vorschaufarben** erscheint nur für ein erstelltes Autofärbungsmodell.
 
 ## Schichtvorschau
 

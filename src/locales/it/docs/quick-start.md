@@ -49,7 +49,7 @@ Per verificare se linee sottili e piccole zone sono abbastanza larghe da stampar
 Fai clic su **Modello 3D**. Imposta prima i parametri essenziali:
 
 - **Dimensione pixel** controlla larghezza e profondità fisiche di ogni pixel.
-- **Altezza strato** deve corrispondere allo slicer.
+- **Altezza dello strato** deve corrispondere allo slicer.
 - **Primo strato** deve corrispondere alla relativa impostazione dello slicer.
 - **Mesh levigata** può ammorbidire confini collegati tra colori.
 
