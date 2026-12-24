@@ -5,7 +5,7 @@ import { createBuildSettings } from '../src/lib/buildSettings.ts';
 import type { BuildSettings } from '../src/types/index.ts';
 
 test('settings that change the built model make the build outdated', () => {
-    const built = createBuildSettings({ paintMode: 'autopaint' });
+    const built = createBuildSettings({ paintMode: 'autopaint', enhancedColorMatch: true });
     assert.ok(sameBuildRequest(built, { ...built }));
     for (const change of [
         { pixelSize: 0.2 },
@@ -38,16 +38,22 @@ test('an option of a mode that is off in both leaves the build as it is', () => 
     }
     const flat = { ...built, flatPaint: true };
     assert.equal(sameBuildRequest(flat, { ...flat, flatPaintFaceUp: true }), false);
-    for (const mode of [{ heightDithering: true }, { omitAtRiskPixels: true }]) {
+    const dithered = { enhancedColorMatch: true, heightDithering: true };
+    for (const mode of [dithered, { omitAtRiskPixels: true }]) {
         const sized = { ...built, ...mode };
         assert.equal(sameBuildRequest(sized, { ...sized, ditherLineWidth: 0.6 }), false);
     }
     // A region's own stack is never dithered, but the shared stack it can fall back to is.
-    const regions = { ...built, regionStacks: true, heightDithering: true };
+    const regions = { ...built, ...dithered, regionStacks: true };
     for (const change of [{ heightDithering: false }, { ditherLineWidth: 0.6 }]) {
         assert.ok(sameBuildRequest(regions, { ...regions, ...change }, true));
         assert.equal(sameBuildRequest(regions, { ...regions, ...change }, false), false);
     }
+    // An opened project can have Dithering without enhanced matching, where only Multi-head uses it.
+    const bright = { ...built, heightDithering: true };
+    assert.ok(sameBuildRequest(bright, { ...bright, ditherLineWidth: 0.6 }));
+    const brightHeads = { ...bright, multiHeadMode: true };
+    assert.equal(sameBuildRequest(brightHeads, { ...brightHeads, ditherLineWidth: 0.6 }), false);
     const heads = { ...built, multiHeadMode: true };
     assert.equal(sameBuildRequest(heads, { ...heads, multiHeadCount: 6 }), false);
 });
@@ -62,7 +68,11 @@ test('settings covered by the Auto-paint result, and Auto-paint ones in Manual, 
 
 test('an outdated Auto-paint model names what changed', () => {
     const filament = { id: 'a', color: '#101010', td: 0.4, name: 'Black' };
-    const settings = createBuildSettings({ paintMode: 'autopaint', filaments: [filament] });
+    const settings = createBuildSettings({
+        paintMode: 'autopaint',
+        enhancedColorMatch: true,
+        filaments: [filament],
+    });
     const built = { settings, calibration: 'a', fillerId: null };
     const changed = (
         changes: Partial<BuildSettings>,
@@ -126,9 +136,25 @@ test('without enhanced matching the search settings change nothing', () => {
         calibration: '',
         fillerId: null,
     });
-    const search = { optimizerSeed: 7, optimizerAlgorithm: 'deep', maxRepeatedSwaps: 2 } as const;
-    assert.deepEqual(buildChanges(build({}, false), build(search, false)), []);
-    assert.equal(buildChanges(build({}, true), build(search, true)).length, 3);
+    const search = {
+        optimizerSeed: 7,
+        optimizerAlgorithm: 'deep',
+        maxRepeatedSwaps: 2,
+        failOnSeparationError: false,
+        importantAreaStrength: 80,
+    } as const;
+    const marked = { marked: true };
+    assert.deepEqual(buildChanges(build({}, false), build(search, false), marked), []);
+    assert.equal(buildChanges(build({}, true), build(search, true), marked).length, 5);
+    const regions = { regionStacks: true };
+    assert.deepEqual(
+        buildChanges(build(regions, false), build({ ...regions, ...search }, false), marked),
+        ['importantAreaStrength']
+    );
+    // They come into effect with enhanced matching, but only that was changed.
+    assert.deepEqual(buildChanges(build(search, false), build(search, true), marked), [
+        'enhancedColorMatch',
+    ]);
 });
 
 test('number lists compare by value and length', () => {

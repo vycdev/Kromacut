@@ -38,11 +38,13 @@ const AUTO_PAINT_KEYS: readonly (keyof BuildSettings)[] = [
  * them alone leaves a build as it is.
  */
 function inEffect(settings: BuildSettings, ownStacks: boolean): BuildSettings {
-    // Color separation and a region's own stack leave no heights to dither.
+    const headsRoute = settings.multiHeadMode && !settings.flatPaint;
+    // Color separation, a region's own stack and matching by brightness leave no heights to dither.
     const dithers =
         settings.heightDithering &&
         !settings.preserveSeparation &&
-        !(ownStacks && settings.regionStacks);
+        !(ownStacks && settings.regionStacks) &&
+        (settings.enhancedColorMatch || headsRoute);
     return {
         ...settings,
         // A base that left the profile is None.
@@ -55,6 +57,9 @@ function inEffect(settings: BuildSettings, ownStacks: boolean): BuildSettings {
             optimizerAlgorithm: DEFAULT_BUILD_SETTINGS.optimizerAlgorithm,
             optimizerSeed: undefined,
             maxRepeatedSwaps: 0,
+            ...(!settings.preserveSeparation && { failOnSeparationError: true }),
+            // Colors that are routed still weigh the important area.
+            ...(!settings.regionStacks && !headsRoute && { importantAreaStrength: 0 }),
         }),
     };
 }
@@ -126,9 +131,12 @@ export function buildChanges(
     const detailFollows =
         before.enhancedColorMatch !== after.enhancedColorMatch &&
         detailModeOf(unmatched) === 'closest';
+    // A setting that only takes effect because of another change is not one itself.
+    const edited = rebuildSettings(before, after);
     const changes: BuildChange[] = changedSettings(before, after, ownStacks).filter(
         (key): key is SettingLabelKey =>
             key in SETTING_LABELS &&
+            edited.includes(key) &&
             (key !== 'importantAreaStrength' || marked) &&
             (key !== 'fillerFilamentId' || built.fillerId !== current.fillerId) &&
             !(detailFollows && DETAIL_KEYS.has(key))

@@ -58,7 +58,7 @@ test('@smoke a setting the plan does not depend on marks the model until it is p
     await expect(page.getByTestId('model-outdated-dot')).toHaveCount(0);
     await upToDate();
     await setSwitchState(page, 'autopaint-omit-at-risk-pixels', true);
-    await expect(changes(page)).toContainText('Line width', TIMEOUT);
+    await expect(changes(page)).toHaveText('Line width, Omit isolated color specks', TIMEOUT);
     await setSwitchState(page, 'autopaint-omit-at-risk-pixels', false);
     await upToDate();
 

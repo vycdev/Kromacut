@@ -87,6 +87,8 @@ test('@smoke estimated and calibrated filaments stay on one row at 320px', async
 });
 
 test('@smoke an HD above the limit keeps a calibration measured at the limit', async ({ page }) => {
+    // Confidence falls as the calibration ages.
+    await page.clock.setFixedTime(new Date('2026-11-15T12:00:00Z'));
     await openWithFilaments(page);
     const profile = JSON.parse(
         await readFile('tests/assets/filament-profiles/8_Colors_Calibrated_Frontlit.kfil', 'utf8')
