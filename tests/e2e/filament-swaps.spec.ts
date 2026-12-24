@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import JSZip from 'jszip';
 import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 import { build3DModel, downloadModelFile } from './helpers/model3d';
-import { uploadStripesPng } from './helpers/testImages';
+import { uploadRectsPng, uploadStripesPng } from './helpers/testImages';
 import {
     collectPageErrors,
     FOUR_COLOR_PROFILE_PATH,
@@ -75,5 +75,29 @@ test('@smoke swapping filament by hand puts the planned pauses in the 3MF withou
     await page.reload();
     await openAutoPaintTab(page);
     await expect(swapsSelect(page)).toHaveText('By hand');
+    expect(errors).toEqual([]);
+});
+
+test('@smoke a logo with soft transparent edges prints each color once', async ({ page }) => {
+    const errors = collectPageErrors(page);
+    await initAppStorage(page, { storage: { 'kromacut.language.v1': 'en' }, e2eHook: true });
+    await page.goto('/app');
+    await uploadRectsPng(page, 'logo.png', 40, 20, [
+        [1, 1, 18, 18, '#000000'],
+        [0, 1, 1, 18, 'rgba(0, 0, 0, 0.25)'],
+        [1, 0, 18, 1, 'rgba(0, 0, 0, 0.75)'],
+        [20, 1, 18, 18, '#ff0000'],
+        [38, 1, 1, 18, 'rgba(255, 0, 0, 0.5)'],
+    ]);
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
+    await page.getByRole('tab', { name: 'Manual', exact: true }).click();
+    await expect(page.getByText('2 colors', { exact: true })).toBeVisible();
+    await build3DModel(page);
+    await expect(page.getByText(/at layer \d+/)).toHaveText([/^at layer 2/]);
+
+    const zip = await JSZip.loadAsync((await downloadModelFile(page, '3mf')).bytes);
+    const model = await zip.file('3D/3dmodel.model')!.async('string');
+    expect([...model.matchAll(/ z="([\d.]+)"/g)].map((match) => Number(match[1]))).toContain(0.32);
+    expect(model.match(/name="Layer \d+/g)).toEqual(['name="Layer 1', 'name="Layer 2']);
     expect(errors).toEqual([]);
 });

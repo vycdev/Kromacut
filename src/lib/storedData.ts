@@ -8,6 +8,7 @@
  */
 import { PROJECT_COPIES_DB, PROJECT_COPY_ENTRIES } from './browserShelf.ts';
 import {
+    emptyStore,
     IMAGE_BLOB_STORE,
     IMAGE_SESSION_STORE,
     KV_STORE,
@@ -155,7 +156,7 @@ async function clearStores(db: IDBDatabase, names: string[]): Promise<void> {
     if (!names.length) return;
     const transaction = db.transaction(names, 'readwrite');
     const done = transactionDone(transaction);
-    for (const name of names) transaction.objectStore(name).clear();
+    for (const name of names) emptyStore(transaction.objectStore(name));
     await done;
 }
 
