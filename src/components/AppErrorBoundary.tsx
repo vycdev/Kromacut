@@ -3,6 +3,31 @@ import { AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { i18n } from '@/lib/i18n';
 
+const RETRY_TIMEOUT_MS = 5000;
+
+/**
+ * Safari keeps a chunk that failed to load for as long as the tab is open: a reload does not ask
+ * for it again. Asking for it past the cache first does, so ask for every chunk that never arrived.
+ */
+async function reloadWithMissingChunks() {
+    try {
+        // A chunk that was refused is listed too, with no body.
+        const arrived = new Set(
+            performance
+                .getEntriesByType('resource')
+                .filter((entry) => (entry as PerformanceResourceTiming).decodedBodySize > 0)
+                .map(({ name }) => name)
+        );
+        const missing = [...document.querySelectorAll<HTMLLinkElement>('link[rel="modulepreload"]')]
+            .map(({ href }) => href)
+            .filter((href) => !arrived.has(href));
+        const signal = AbortSignal.timeout(RETRY_TIMEOUT_MS);
+        await Promise.allSettled(missing.map((href) => fetch(href, { cache: 'reload', signal })));
+    } finally {
+        window.location.reload();
+    }
+}
+
 interface State {
     failed: boolean;
 }
@@ -37,7 +62,7 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, State> 
                     <p className="text-sm text-muted-foreground">
                         {i18n.t('common:app.crashBody')}
                     </p>
-                    <Button onClick={() => window.location.reload()}>
+                    <Button onClick={() => void reloadWithMissingChunks()}>
                         {i18n.t('common:app.reload')}
                     </Button>
                 </div>

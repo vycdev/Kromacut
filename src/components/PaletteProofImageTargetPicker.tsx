@@ -4,6 +4,7 @@ import { translateMessage } from '@/lib/runtimeMessages';
 import { messageCode } from '@/lib/messageCode';
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { Check, X } from 'lucide-react';
+import { drawUnblended } from '../hooks/canvasTools';
 import { swatchTextColor } from '../lib/colorUtils';
 
 import {
@@ -111,9 +112,8 @@ export default function PaletteProofImageTargetPicker({
                 setLoadError(messageCode('calibration:runtime.imagePreparationFailed'));
                 return;
             }
-            context.imageSmoothingEnabled = false;
             context.clearRect(0, 0, size.width, size.height);
-            context.drawImage(imageCanvas, 0, 0, size.width, size.height);
+            drawUnblended(context, imageCanvas);
             sourcePixelsRef.current = context.getImageData(0, 0, size.width, size.height);
             setImageSize(size);
         } catch {

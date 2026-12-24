@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { storedImageSession } from './helpers/appStorage';
-import { uploadRectsPng } from './helpers/testImages';
+import { uploadRectsPng, type CanvasRect } from './helpers/testImages';
 
 test('@smoke the histogram opens from the toolbar, follows the sliders and stays on', async ({
     page,
@@ -48,4 +48,37 @@ test('@smoke the histogram opens from the toolbar, follows the sliders and stays
     await expect(histogram).toBeVisible();
     await toggle.click();
     await expect(histogram).toHaveCount(0);
+});
+
+test('@smoke the histogram shows no colors the image lacks where the browser blends them', async ({
+    page,
+}) => {
+    // Firefox smooths an image it shrinks, even when told not to.
+    await page.addInitScript(() => {
+        const { drawImage } = CanvasRenderingContext2D.prototype;
+        CanvasRenderingContext2D.prototype.drawImage = function (
+            this: CanvasRenderingContext2D,
+            ...args: unknown[]
+        ) {
+            const [image, , , width, height] = args as [HTMLCanvasElement, ...number[]];
+            const smooth = this.imageSmoothingEnabled;
+            if (args.length === 5 && (width < image.width || height < image.height))
+                this.imageSmoothingEnabled = true;
+            (drawImage as (...args: unknown[]) => void).apply(this, args);
+            this.imageSmoothingEnabled = smooth;
+        } as typeof drawImage;
+    });
+    await page.goto('/app');
+    await uploadRectsPng(page, 'stripes.png', 1000, 600, [
+        [0, 0, 1000, 600, '#000000'],
+        ...Array.from({ length: 200 }, (_, i): CanvasRect => [i * 5, 0, 2, 600, '#ffffff']),
+    ]);
+    await page.getByRole('button', { name: 'Histogram', exact: true }).click();
+    const red = page.getByTestId('canvas-histogram').locator('path').first();
+    await expect(red).toBeAttached();
+    const between = (await red.getAttribute('d'))!
+        .match(/[\d.]+ [\d.]+/g)!
+        .map((point) => point.split(' ').map(Number))
+        .filter(([level, height]) => level > 20 && level < 235 && height < 100);
+    expect(between).toEqual([]);
 });

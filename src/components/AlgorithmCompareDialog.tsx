@@ -73,8 +73,12 @@ function Comparison({ image, options, algorithm, settings, onUse }: Omit<Props, 
         if (!source) return;
         const abort = new AbortController();
         const runner = createQuantizeRunner(quantizeRunnerDeps);
+        // None can take minutes on a photo with many colors, so it doesn't hold up the others.
+        const order = [...options].sort(
+            (a, b) => Number(a.value === 'none') - Number(b.value === 'none')
+        );
         void (async () => {
-            for (const { value } of options) {
+            for (const { value } of order) {
                 let result: ImageData | 'failed' = 'failed';
                 try {
                     const run = await runner.run({

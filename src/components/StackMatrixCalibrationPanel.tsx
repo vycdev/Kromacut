@@ -1312,7 +1312,12 @@ export default function StackMatrixCalibrationPanel({
         label: string,
         variant?: 'outline'
     ) => (
-        <Button variant={variant} onClick={onClick} disabled={disabled}>
+        <Button
+            variant={variant}
+            onClick={onClick}
+            disabled={disabled}
+            className="h-auto min-h-9 max-w-full whitespace-normal"
+        >
             {busy ? (
                 <LoaderCircle className="mr-1.5 h-4 w-4 animate-spin" />
             ) : (

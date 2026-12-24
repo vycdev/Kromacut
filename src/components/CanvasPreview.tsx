@@ -238,6 +238,17 @@ interface ActiveTouchStroke {
     dirty: { x0: number; y0: number; x1: number; y1: number } | null;
 }
 
+/** Where a tool is pressed on the image. */
+interface ToolPress {
+    pointerId: number;
+    clientX: number;
+    clientY: number;
+    shiftKey: boolean;
+}
+
+/** How far a finger moves, in CSS pixels, before it draws. */
+const FINGER_SLOP = 8;
+
 /** In-progress text placement, in image-pixel coordinates. */
 interface TextDraft {
     /** Monotonic id so a freshly placed box grabs keyboard focus once. */
@@ -950,16 +961,23 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
 
         // Touch: two fingers zoom and move the image, and one finger moves it while zoomed in.
         // Otherwise one finger scrolls the page, as phones place the canvas above the controls.
-        // While a tool or crop is active, its own handling gets every touch.
+        // While a tool is active, one finger uses it and two still zoom, unless the first has
+        // begun a stroke. Crop handles every touch itself.
         const touchGestureRef = useRef<{ x: number; y: number; distance: number } | null>(null);
         const onTouchGestureRef = useRef<(e: TouchEvent) => void>(() => {});
         onTouchGestureRef.current = (e) => {
             const container = previewContainerRef.current;
-            const touches = Array.from(e.touches);
+            const usesTool = touchUpActive || swatchPickActive;
+            // A thumb that holds the tablet beside the image does not stop a tool.
+            const touches = Array.from(e.touches).filter(
+                ({ target }) => !usesTool || (target instanceof Node && container?.contains(target))
+            );
             const onControl = e.target instanceof Element && !!e.target.closest('button');
             const moves =
-                touches.length === 2 || (touches.length === 1 && !view.fitted && !onControl);
-            if (!container || !moves || touchUpActive || swatchPickActive || isCropMode) {
+                (touches.length === 2 && !(usesTool && isToolDragging())) ||
+                (touches.length === 1 && !view.fitted && !onControl && !usesTool);
+            if (touches.length > 1) pressingFingerRef.current = null;
+            if (!container || !moves || isCropMode) {
                 touchGestureRef.current = null;
                 return;
             }
@@ -1404,12 +1422,9 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 px[i + 3] === 0 ? [0, 0, 0, 0] : [px[i], px[i + 1], px[i + 2], px[i + 3]];
             return color;
         };
-        const onSwatchPickPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-            if (!swatchPickActive || panKey || e.button !== 0) return;
-            const color = readPixelAt(e.clientX, e.clientY);
-            if (!color) return;
-            e.preventDefault();
-            swatchPick?.onPick(color);
+        const pickSwatchAt = ({ clientX, clientY }: ToolPress) => {
+            const color = swatchPickActive ? readPixelAt(clientX, clientY) : null;
+            if (color) swatchPick?.onPick(color);
         };
         const updatePickLabel = (clientX: number, clientY: number) => {
             const el = pickLabelRef.current;
@@ -1879,7 +1894,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         } | null>(null);
         const measurePointerRef = useRef<number | null>(null);
         if (measured && !measuring) setMeasured(null);
-        const measurePoint = (e: React.PointerEvent): MeasurePoint | null => {
+        const measurePoint = (e: ToolPress): MeasurePoint | null => {
             const original = originalCanvasRef.current;
             const point = clientToImagePixel(e.clientX, e.clientY, Math.round);
             return original && point
@@ -1889,7 +1904,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                   }
                 : null;
         };
-        const measureTo = (e: React.PointerEvent) => {
+        const measureTo = (e: ToolPress) => {
             const point = measurePoint(e);
             if (!point) return;
             setMeasured((shown) => {
@@ -1899,9 +1914,68 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             });
         };
 
-        const onTouchUpPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+        /**
+         * A finger on the image that has not used the tool yet. It draws once it moves, and fills,
+         * picks or places text when lifted, so that a second finger can still make it a zoom.
+         */
+        const pressingFingerRef = useRef<ToolPress | null>(null);
+        const isToolDragging = () => strokePointer() !== null || measurePointerRef.current !== null;
+        const pressTool = (press: ToolPress) => {
+            applyTouchUpTool(press);
+            pickSwatchAt(press);
+        };
+        const onToolPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+            if (e.button !== 0 || panKey || !(touchUpActive || swatchPickActive)) return;
+            const { pointerId, clientX, clientY, shiftKey } = e;
+            const press = { pointerId, clientX, clientY, shiftKey };
+            const point = clientToImagePixel(clientX, clientY);
+            if (touchUpTool === 'measure' || (point && isInsideImage(point.x, point.y)))
+                e.preventDefault();
+            if (e.pointerType !== 'touch') {
+                // A palm often lands before the pen.
+                pressingFingerRef.current = null;
+                pressTool(press);
+            }
+            // Without another finger on the screen, one still waiting was lifted unseen.
+            else if (!isToolDragging() && (e.isPrimary || !pressingFingerRef.current))
+                pressingFingerRef.current = press;
+        };
+        const onToolPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+            const press = pressingFingerRef.current;
+            if (press?.pointerId === e.pointerId) {
+                const draws =
+                    touchUpActive && !['fill', 'picker', 'text'].includes(touchUpTool ?? '');
+                const { clientX, clientY } = e;
+                if (!draws) pressingFingerRef.current = { ...press, clientX, clientY };
+                else if (
+                    Math.hypot(clientX - press.clientX, clientY - press.clientY) > FINGER_SLOP
+                ) {
+                    pressingFingerRef.current = null;
+                    pressTool(press);
+                }
+            }
+            onTouchUpPointerMove(e);
+        };
+        const onToolPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+            const press = pressingFingerRef.current;
+            if (press?.pointerId === e.pointerId) {
+                pressingFingerRef.current = null;
+                pressTool(press);
+                // A stroke too short to have begun yet.
+                onTouchUpPointerMove(e);
+            }
+            onTouchUpPointerEnd(e);
+        };
+        const onToolPointerCancel = (e: React.PointerEvent<HTMLDivElement>) => {
+            if (pressingFingerRef.current?.pointerId === e.pointerId)
+                pressingFingerRef.current = null;
+            onTouchUpPointerEnd(e);
+        };
+
+        const applyTouchUpTool = (e: ToolPress) => {
             const tool = touchUpTool;
-            if (!tool || !touchUpActive || isTouchUpLocked?.() || panKey || e.button !== 0) return;
+            const container = previewContainerRef.current;
+            if (!tool || !touchUpActive || !container || isTouchUpLocked?.()) return;
             // A second finger waits for the first one's stroke to end. The same pointer can only
             // press again after a release that went unseen.
             if (strokePointer() === e.pointerId) finishStroke();
@@ -1912,8 +1986,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 // A press beside the image starts at its edge.
                 const start = measurePoint(e);
                 if (!start || !original || measurePointerRef.current !== null) return;
-                e.preventDefault();
-                e.currentTarget.setPointerCapture(e.pointerId);
+                container.setPointerCapture(e.pointerId);
                 measurePointerRef.current = e.pointerId;
                 setMeasured({ start, end: start, width: original.width, height: original.height });
                 return;
@@ -1922,8 +1995,6 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             if (!original || !octx) return;
             const pt = clientToImagePixel(e.clientX, e.clientY);
             if (!pt || !isInsideImage(pt.x, pt.y)) return;
-
-            e.preventDefault();
 
             if (tool === 'mark') {
                 if (!markLayerRef.current) return;
@@ -1936,7 +2007,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 };
                 markStrokeRef.current = stroke;
                 stampMarks(stroke, [[pt.x, pt.y]]);
-                e.currentTarget.setPointerCapture(e.pointerId);
+                container.setPointerCapture(e.pointerId);
                 return;
             }
 
@@ -1961,7 +2032,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 blitStrokeDirty(stroke);
                 activeTouchStrokeRef.current = stroke;
                 updateLineGuide(null);
-                e.currentTarget.setPointerCapture(e.pointerId);
+                container.setPointerCapture(e.pointerId);
                 return;
             }
 
@@ -2501,11 +2572,10 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 data-swatch-pick={swatchPickActive ? 'on' : undefined}
                 onPointerDown={(e) => {
                     leaveField(e);
-                    onTouchUpPointerDown(e);
-                    onSwatchPickPointerDown(e);
+                    onToolPointerDown(e);
                 }}
                 onPointerMove={(e) => {
-                    onTouchUpPointerMove(e);
+                    onToolPointerMove(e);
                     if (showBrushOutline) {
                         updateBrushOutline(e.clientX, e.clientY);
                         linePointerRef.current = { clientX: e.clientX, clientY: e.clientY };
@@ -2516,8 +2586,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     pointerRef.current = { x: e.clientX, y: e.clientY };
                     updatePixelInfo();
                 }}
-                onPointerUp={onTouchUpPointerEnd}
-                onPointerCancel={onTouchUpPointerEnd}
+                onPointerUp={onToolPointerUp}
+                onPointerCancel={onToolPointerCancel}
                 onPointerLeave={leaveImage}
                 onMouseDown={startPan}
                 onDragStart={(e) => e.preventDefault()}

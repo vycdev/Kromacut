@@ -239,7 +239,12 @@ test('@smoke an app chunk that fails to load shows Reload instead of a blank pag
     await expect(crash).toContainText('Something went wrong');
     await expect(crash).toContainText('Reload to continue.');
     await page.unroute(/\/assets\/App-[^/]+\.js$/);
+    // Safari remembers the failure until something else asks for the chunk again.
+    const again = page.waitForRequest(
+        (request) => request.resourceType() === 'fetch' && /\/App-[^/]+\.js$/.test(request.url())
+    );
     await crash.getByRole('button', { name: 'Reload' }).click();
+    await again;
     await expect(page.getByTestId('start-try-sample')).toBeVisible();
 });
 

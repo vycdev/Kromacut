@@ -643,9 +643,12 @@ export default function ThreeDView({
         if (focusBeforeBuildRef.current instanceof HTMLElement) focusBeforeBuildRef.current.focus();
     };
     const modelReady = !!modelDimensions && maxModelHeight > 0 && !isBuilding && !buildError;
+    // Told again after every build: a small model can finish before React draws that its build
+    // began, and then nothing here has changed.
+    const [finishedBuilds, setFinishedBuilds] = useState(0);
     useLayoutEffect(() => {
         onModelReadyChange?.(modelReady, modelDimensions?.depth ?? 0);
-    }, [onModelReadyChange, modelReady, modelDimensions?.depth]);
+    }, [onModelReadyChange, modelReady, modelDimensions?.depth, finishedBuilds]);
 
     // Update mesh visibility based on preview height slider
     useEffect(() => {
@@ -1164,6 +1167,7 @@ export default function ThreeDView({
             const finishCurrentBuild = () => {
                 if (token !== buildTokenRef.current) return;
                 setIsBuilding(false);
+                setFinishedBuilds((count) => count + 1);
             };
 
             void (async () => {

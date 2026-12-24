@@ -205,7 +205,7 @@ function SelectRow({
             htmlFor={id}
             className={
                 compact
-                    ? 'w-28 shrink-0 text-xs text-muted-foreground whitespace-nowrap'
+                    ? 'w-28 shrink-0 text-xs text-muted-foreground'
                     : `${LABEL} whitespace-nowrap`
             }
         >
@@ -219,7 +219,9 @@ function SelectRow({
                 <SelectTrigger
                     id={id}
                     className={
-                        tip && !fill ? 'ml-auto h-7 w-36 shrink-0 text-xs' : 'h-7 text-xs flex-1'
+                        tip && !fill
+                            ? 'ml-auto h-7 w-36 shrink-0 text-xs'
+                            : 'h-7 min-w-0 text-xs flex-1'
                     }
                 >
                     <SelectValue>{selectedLabel}</SelectValue>
@@ -1686,7 +1688,7 @@ export default function AutoPaintTab({
                                     <div className="flex items-center gap-2">
                                         <Label
                                             htmlFor="optimizer-seed"
-                                            className="w-28 shrink-0 text-xs text-muted-foreground whitespace-nowrap"
+                                            className="w-28 shrink-0 text-xs text-muted-foreground"
                                         >
                                             {t('autoPaintTab.seedOptional')}
                                         </Label>

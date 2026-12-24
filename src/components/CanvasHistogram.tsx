@@ -1,5 +1,6 @@
 import React, { useDeferredValue, useImperativeHandle, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { drawUnblended } from '@/hooks/canvasTools';
 import { cn } from '@/lib/utils';
 import type { Adjustments } from '@/lib/applyAdjustments';
 import { HISTOGRAM_LEVELS, imageHistogram, sampleCount } from '@/lib/imageHistogram';
@@ -26,8 +27,7 @@ function samplePixels(image: HTMLCanvasElement): Uint8ClampedArray | null {
     const ctx = sample.getContext('2d', { willReadFrequently: true });
     if (!ctx || !sample.width || !sample.height) return null;
     // Real pixels: blended ones would invent colors a reduced image doesn't have.
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(image, 0, 0, sample.width, sample.height);
+    drawUnblended(ctx, image);
     return ctx.getImageData(0, 0, sample.width, sample.height).data;
 }
 

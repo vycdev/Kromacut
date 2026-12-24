@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { uploadRectsPng } from './helpers/testImages';
+import { fingers } from './helpers/touch';
 import { currentSize, resizeApply, undoButton } from './helpers/workspace';
 
 test('@smoke adjustment values can be typed, and Auto sets exposure and contrast', async ({
@@ -171,4 +172,42 @@ test('@smoke palette colors can be put in another order', async ({ page }) => {
     await expect(status).toContainText('position 2 of 3');
     await page.keyboard.press('Space');
     await expect.poll(order).toEqual(['#2040c0', '#e01010', '#10c020']);
+});
+
+test.describe('on a phone', () => {
+    test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+    test('@smoke swiping over a slider scrolls the settings, and sliding it still works', async ({
+        page,
+    }) => {
+        await page.goto('/app');
+        await uploadRectsPng(page, 'red.png', 48, 24, [[0, 0, 48, 24, '#ff0000']]);
+        const sidebar = page.getByTestId('workspace-sidebar');
+        const exposure = page.getByRole('slider', { name: 'Exposure', exact: true });
+        const touch = await fingers(page);
+        const value = async () => Number(await exposure.getAttribute('aria-valuenow'));
+        await exposure.evaluate((thumb) => thumb.scrollIntoView({ block: 'center' }));
+        const box = (await exposure.locator('xpath=../..').boundingBox())!;
+        const y = box.y + box.height / 2;
+        const at = (part: number) => box.x + box.width * part;
+        await touch.down([at(0.5), y]);
+        for (const by of [10, 20, 40]) await touch.move([at(0.5) + by, y + by / 4]);
+        await touch.lift();
+        await expect.poll(value).toBeGreaterThan(0);
+        // A tap sets it too.
+        await touch.down([at(0.2), y]);
+        await touch.lift();
+        await expect.poll(value).toBeLessThan(0);
+
+        // A thumb rarely swipes straight up. This comes last, as the page glides on after it.
+        const set = await value();
+        const scrolled = await sidebar.evaluate((element) => element.scrollTop);
+        await touch.down([at(0.5), y]);
+        for (const by of [20, 40, 60, 80]) await touch.move([at(0.5) + by * 0.6, y - by]);
+        await touch.lift();
+        await expect
+            .poll(() => sidebar.evaluate((element) => element.scrollTop))
+            .toBeGreaterThan(scrolled + 40);
+        expect(await value()).toBe(set);
+    });
 });
