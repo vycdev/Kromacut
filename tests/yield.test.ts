@@ -6,6 +6,7 @@ import {
     createYielder,
     delay,
     nextAnimationFrame,
+    nextFrameOrTask,
     setTimeSlicing,
     yieldToEventLoop,
 } from '../src/lib/yield.ts';
@@ -48,6 +49,39 @@ test('nextAnimationFrame and afterNextPaint wait for a frame', async () => {
         assert.equal(paintDone, true);
     } finally {
         globals.requestAnimationFrame = saved;
+    }
+});
+
+test('nextFrameOrTask waits for a frame, and goes on without one in a hidden tab', async () => {
+    const globals = globalThis as unknown as Record<string, unknown>;
+    const names = ['document', 'requestAnimationFrame', 'cancelAnimationFrame'] as const;
+    const saved = names.map((name) => globals[name]);
+    const tab = { hidden: false };
+    const frames: (() => void)[] = [];
+    let cancelled = 0;
+    globals.document = tab;
+    globals.requestAnimationFrame = (cb: () => void) => frames.push(cb);
+    globals.cancelAnimationFrame = () => cancelled++;
+    try {
+        let done = false;
+        const frame = nextFrameOrTask().then(() => (done = true));
+        await yieldToEventLoop();
+        assert.equal(done, false, 'a visible tab waits for its frame');
+        for (const run of frames.splice(0)) run();
+        await frame;
+
+        // Hidden while it waits: the frame never comes.
+        await nextFrameOrTask();
+        assert.equal(cancelled, 1);
+
+        tab.hidden = true;
+        frames.length = 0;
+        await nextFrameOrTask();
+        assert.equal(frames.length, 0, 'a hidden tab asks for no frame');
+    } finally {
+        names.forEach((name, index) => {
+            globals[name] = saved[index];
+        });
     }
 });
 

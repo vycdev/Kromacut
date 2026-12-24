@@ -27,6 +27,9 @@ const APPROACH = { scale: 0.4, ms: 300 };
 /** The app's `--canvas` colour behind the model. */
 const canvasColor = (dark: boolean) => (dark ? 0x0b0c0d : 0xeceff3);
 
+/** Drawing buffer pixels per CSS pixel; more than double costs a lot and shows little. */
+const screenPixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
+
 /** Double resolution stops here: larger drawing buffers can run a graphics card out of memory. */
 const MAX_PICTURE_SIDE = 8192;
 
@@ -70,7 +73,6 @@ export function useThreeScene(
     const perspCameraRef = useRef<THREE.PerspectiveCamera | null>(null);
     const controlsRef = useRef<OrbitControls | null>(null);
     const modelGroupRef = useRef<THREE.Group | null>(null);
-    const materialRef = useRef<THREE.MeshStandardMaterial | null>(null);
     // Original model bounds, set when framed; the constraint adds its keep-out margin.
     const cameraBoundsRef = useRef<THREE.Box3 | null>(null);
     /** The built model's true bounds; the camera's are stretched by the relief scale. */
@@ -212,7 +214,7 @@ export function useThreeScene(
                 };
                 renderer.domElement.addEventListener('webglcontextlost', onContextLost);
                 renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
-                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.setPixelRatio(screenPixelRatio());
                 renderer.setSize(el.clientWidth, el.clientHeight);
                 renderer.toneMapping = THREE.ACESFilmicToneMapping;
                 renderer.toneMappingExposure = 1.28;
@@ -278,17 +280,6 @@ export function useThreeScene(
                 const picker = createModelPicker(renderer, scene, modelGroup);
                 pickerRef.current = picker;
 
-                const material = new THREE.MeshStandardMaterial({
-                    color: 0xffffff,
-                    side: THREE.FrontSide,
-                    metalness: 0,
-                    roughness: 0.7,
-                    flatShading: true,
-                });
-                materialRef.current = material;
-
-                // (Optional) Add a placeholder if needed, or just leave empty group until build.
-                // For backwards compat with "last mesh" hack:
                 try {
                     (
                         window as unknown as { __KROMACUT_LAST_MESH?: THREE.Object3D }
@@ -480,6 +471,8 @@ export function useThreeScene(
                     const h = el.clientHeight;
                     // Hidden behind 2D or the guides: keep the view for when the pane is back.
                     if (w <= 0 || h <= 0) return;
+                    if (rendererRef.current.getPixelRatio() !== screenPixelRatio())
+                        rendererRef.current.setPixelRatio(screenPixelRatio());
                     rendererRef.current.setSize(w, h);
                     stepMove(true);
                     refitCameraToAspect(
@@ -496,6 +489,18 @@ export function useThreeScene(
                 };
                 const ro = new ResizeObserver(resize);
                 ro.observe(el);
+                // Moving the window to a screen with another density changes no size.
+                let density: MediaQueryList | null = null;
+                const watchDensity = () => {
+                    density?.removeEventListener('change', onDensityChange);
+                    density = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+                    density.addEventListener('change', onDensityChange);
+                };
+                const onDensityChange = () => {
+                    watchDensity();
+                    resize();
+                };
+                watchDensity();
 
                 // Watch for theme changes
                 const updateBackgroundForTheme = () => {
@@ -525,10 +530,10 @@ export function useThreeScene(
                 disposeScene = () => {
                     if (rafRef.current) cancelAnimationFrame(rafRef.current);
                     ro.disconnect();
+                    density?.removeEventListener('change', onDensityChange);
                     themeObserver.disconnect();
                     discardModel(modelGroup);
                     controls.dispose();
-                    material.dispose();
                     bed.dispose();
                     dropMove();
                     picker.dispose();
@@ -549,7 +554,6 @@ export function useThreeScene(
                     perspCameraRef.current = null;
                     controlsRef.current = null;
                     modelGroupRef.current = null;
-                    materialRef.current = null;
                     switchCameraRef.current = null;
                     frameModelRef.current = null;
                     glideToRef.current = null;
@@ -570,12 +574,10 @@ export function useThreeScene(
     }, [mountRef, setIsBuilding, discardModel]);
 
     return {
-        rendererRef,
         sceneRef,
         cameraRef,
         controlsRef,
         modelGroupRef,
-        materialRef,
         requestRender,
         switchCamera,
         frameModel,

@@ -104,7 +104,7 @@ import { modelFilamentVolumes, type FilamentVolume } from '../lib/filamentUse';
 import ProgressOverlay from './ProgressOverlay';
 import { placeOnBed, type PrinterBed } from '../lib/printerBed';
 import { printableFirstLayerHeight, printLayerStartingAt } from '../lib/colorSliceHeight';
-import { nextAnimationFrame } from '@/lib/yield';
+import { nextFrameOrTask } from '@/lib/yield';
 import { Button } from '@/components/ui/button';
 import { segmentClass } from '@/components/ui/segmented';
 
@@ -675,7 +675,7 @@ export default function ThreeDView({
             isCurrent: () =>
                 wireframeBuildGenerationRef.current === generation &&
                 previewRenderModeRef.current === 'wireframe',
-            onYield: nextAnimationFrame,
+            onYield: nextFrameOrTask,
             onLayerBuilt: () => {
                 syncPreviewWireframeVisibility(overlay);
                 requestRender();
@@ -1107,16 +1107,14 @@ export default function ThreeDView({
         const imageChanged = imageSrc !== lastImageSrcRef.current;
         lastImageSrcRef.current = imageSrc;
 
-        const resetModelScene = (clearError: boolean, resetDimensions = true) => {
+        const resetModelScene = (clearError: boolean) => {
             if (clearError) setBuildError(null);
             discardModel(modelGroup);
             setIsBuilding(false);
-            if (resetDimensions) {
-                setModelDimensions(null);
-                setMaxModelHeight(0);
-                setPreviewMinHeight(0);
-                setPreviewHeight(null);
-            }
+            setModelDimensions(null);
+            setMaxModelHeight(0);
+            setPreviewMinHeight(0);
+            setPreviewHeight(null);
             requestRender();
         };
 
@@ -1134,7 +1132,7 @@ export default function ThreeDView({
 
         // Don't build if there are no layers configured
         if (!colorOrder || colorOrder.length === 0 || !swatches || swatches.length === 0) {
-            resetModelScene(false, false);
+            resetModelScene(false);
             onBuildStarted?.();
             return;
         }
@@ -1274,7 +1272,8 @@ export default function ThreeDView({
                 if (!built) {
                     const local = await buildModelMeshes(image, bbox, settings, {
                         isCurrent,
-                        yieldFrame: nextAnimationFrame,
+                        yieldFrame: nextFrameOrTask,
+                        meshYield: { onYield: nextFrameOrTask },
                         onStep: pushBuildOverlayStep,
                         onProgress: pushProgress,
                         // Slab and multi-head parts appear as they finish.
@@ -1545,7 +1544,7 @@ export default function ThreeDView({
                 panes reserve the missing space for the layer control and a small gap. */}
             <div className="absolute inset-x-0 top-0 bottom-[clamp(0px,6rem_-_16%,50%)]">
                 <div ref={mountRef} className="absolute inset-0" />
-                {modelReady && modelDimensions && (
+                {modelReady && modelDimensions && !previewFailure && (
                     <ModelSizeLabels
                         width={sizeLabel(modelDimensions.width)}
                         depth={sizeLabel(modelDimensions.height)}
@@ -1555,7 +1554,7 @@ export default function ThreeDView({
                         handleRef={sizeLabelsRef}
                     />
                 )}
-                {modelReady && (
+                {modelReady && !previewFailure && (
                     <ModelSpotTip
                         // What was under the pointer is gone once other layers show.
                         key={`${previewMinHeight} ${previewHeight}`}
@@ -1570,7 +1569,7 @@ export default function ThreeDView({
                 <div
                     role="alert"
                     data-testid="preview-failure"
-                    className="absolute top-4 left-4 right-4 z-10 rounded-md border border-destructive/50 bg-background/95 p-4 text-sm break-words"
+                    className="absolute top-4 left-4 right-4 z-20 rounded-md border border-destructive/50 bg-background p-4 text-sm break-words"
                 >
                     <p className="font-semibold text-destructive">
                         {t('threeDView.previewUnavailable')}
