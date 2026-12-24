@@ -422,13 +422,18 @@ function mergeAppearanceEdits(ours: Fields, theirs: Fields, base: Fields): Field
 }
 
 /**
- * For a record both tabs changed, the one completed last: downloading a board again must not undo
- * the photo another tab saved for it. Null, which keeps this tab's record, unless that is theirs.
+ * For a record this tab changed, the other tab's if it was completed there since `before`:
+ * downloading a board again must not undo the photo another tab saved for it. Null, which keeps
+ * this tab's record, also when it was completed later here or only reopened.
  */
-function laterCompletion(mine: RawProfile, stored: RawProfile): RawProfile | null {
+function laterCompletion(
+    mine: RawProfile,
+    stored: RawProfile,
+    before: RawProfile
+): RawProfile | null {
     const completed = (record: Fields) => Date.parse(String(record.completedAt ?? '')) || 0;
     const [ours, theirs] = [mine as Fields, stored as Fields];
-    if (completed(theirs) <= completed(ours)) return null;
+    if (completed(theirs) <= Math.max(completed(ours), completed(before as Fields))) return null;
     const merged: Fields = { ...theirs };
     if ('exportedAt' in ours) merged.exportedAt = ours.exportedAt;
     return merged as RawProfile;

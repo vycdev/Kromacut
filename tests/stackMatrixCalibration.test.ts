@@ -1643,11 +1643,11 @@ test('downloading a board again keeps measurements saved while it was exporting'
 });
 
 test('two tabs changing the calibration of the same profile keep both changes', () => {
-    const stored = (records: readonly StackMatrixRecord[]) =>
+    const stored = (records: readonly StackMatrixRecord[], name = 'P') =>
         JSON.stringify([
             {
                 id: 'p',
-                name: 'P',
+                name,
                 version: CURRENT_PROFILE_VERSION,
                 filaments,
                 appearance: { ...profile.createEmptyAppearanceProfile(), stackMatrices: records },
@@ -1655,13 +1655,14 @@ test('two tabs changing the calibration of the same profile keep both changes', 
                 updatedAt: 1,
             },
         ]);
-    /** What is stored when this tab saves `ours` before it hears that another saved `theirs`. */
+    /** What is stored when this tab saves `ours` before it hears that another, which also renamed the
+     *  profile, saved `theirs`. */
     const boards = (
         ours: StackMatrixRecord[],
         theirs: StackMatrixRecord[],
         base: StackMatrixRecord[]
     ): StackMatrixRecord[] =>
-        JSON.parse(keepProfilesAddedElsewhere(stored(ours), stored(theirs), stored(base)))[0]
+        JSON.parse(keepProfilesAddedElsewhere(stored(ours), stored(theirs, 'Renamed'), stored(base)))[0]
             .appearance.stackMatrices;
     const plain = (records: StackMatrixRecord[]) => JSON.parse(JSON.stringify(records));
 
@@ -1679,6 +1680,8 @@ test('two tabs changing the calibration of the same profile keep both changes', 
     // The newer of two photos wins, whichever tab saves last.
     assert.deepEqual(boards([photo], [newerPhoto], [planned]), plain([newerPhoto]));
     assert.deepEqual(boards([newerPhoto], [photo], [planned]), plain([newerPhoto]));
+    // A record taken back to its state before completion, as reopening an evaluation does, stays so.
+    assert.deepEqual(boards([planned], [photo], [photo]), plain([planned]));
 
     // Boards added in both tabs stay, and one deleted here stays deleted.
     const other = planMatrix(6);
