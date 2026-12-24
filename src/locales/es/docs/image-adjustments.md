@@ -70,7 +70,7 @@ La vista previa y Aplicar se ejecutan en segundo plano cuando es posible. Mientr
 
 La distinción importa:
 
-- **Cuantización, Redimensionar imagen, Descargar imagen y generación 3D usan la imagen de trabajo subyacente**, no los ajustes de vista previa sin aplicar.
+- **Cuantización, Cambiar tamaño de imagen, Descargar imagen y generación 3D usan la imagen de trabajo subyacente**, no los ajustes de vista previa sin aplicar.
 - **Colores de la imagen** describe los píxeles subyacentes, así que sus muestras no siguen los ajustes en directo.
 - Los retoques editan la imagen subyacente; los ajustes activos se reaplican encima.
 - **Eliminar tramado**, **Aplicar umbrales** y **Fusionar zonas estrechas** leen la imagen ajustada, y después incorporan los ajustes y restablecen los deslizadores, como hace **Aplicar**.

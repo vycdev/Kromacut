@@ -327,7 +327,7 @@ Changing the filler marks the model outdated without running Auto-paint again, s
 
 ## Multi-head printing
 
-Enable Multi-head mode in Auto-paint and choose 2–8 heads and a search depth. Building analyzes filament orders in the background and assigns each image region its own filament on each layer. The preview shows the simulated blend; Physical colors shows the actual filament. Multi-head and Flat Paint are mutually exclusive.
+Enable Multi-head mode in Auto-paint and choose 2–8 heads and a search depth. Building analyzes filament orders in the background and assigns each image region its own filament on each layer. The preview shows the simulated blend; **Filament colors** shows the actual filament. Multi-head and Flat Paint are mutually exclusive.
 
 Turning on **Multi-head mode** turns **Flat Paint** and **Per-region stacks** off, and turning either of those on turns **Multi-head mode** off. A short note next to the switch says which mode was turned off.
 

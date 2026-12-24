@@ -142,9 +142,9 @@ El límite acorta las transiciones en fronteras válidas, pero no puede quitar l
 
 Define **Ancho de línea** en **Ajustes de impresión 3D** y usa **Vista previa** para inspeccionar regiones finas. **Omitir motas de color aisladas** sustituye opcionalmente colores usados solo en motas diminutas encerradas, manteniendo líneas y conexiones. Los avisos y píxeles realmente omitidos aparecen por separado. Consulta [Detalles imprimibles](auto-paint#printable-detail).
 
-## Correspondencia de color mejorada
+## Correspondencia de colores mejorada
 
-Busca órdenes de material con repeticiones y elige en **Detalle** cómo se trata el sombreado: **Conservar sombreado**, **Colores más cercanos**, **Tramado** o **Separación de colores**. Consulta [Correspondencia de color mejorada](auto-paint#enhanced-color-matching).
+Busca órdenes de material con repeticiones y elige en **Detalle** cómo se trata el sombreado: **Conservar sombreado**, **Colores más cercanos**, **Tramado** o **Separación de colores**. Consulta [Correspondencia de colores mejorada](auto-paint#enhanced-color-matching).
 
 ## Pintura plana
 
@@ -152,7 +152,7 @@ Crea una placa multimaterial en lugar de relieve, boca abajo con soporte transpa
 
 ## Ajustes del optimizador
 
-**Algoritmo**, **Prioridad regional**, **Zona importante**, **Detalle de transición** y **Semilla** ajustan la correspondencia, no la velocidad de impresión. Consulta [Ajustes del optimizador](auto-paint#optimizer-settings).
+**Algoritmo**, **Prioridad de zonas**, **Zona importante**, **Detalle de las transiciones** y **Semilla** ajustan la correspondencia, no la velocidad de impresión. Consulta [Ajustes del optimizador](auto-paint#optimizer-settings).
 
 ## Zonas de transición y confianza
 

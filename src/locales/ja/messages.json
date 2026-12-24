@@ -267,7 +267,7 @@
         "notes": "注意：高さは概算です。印刷前にスライサーで確認してください。",
         "credit": "vycdev の Kromacut で作成しました！",
         "title": "3D 印刷手順",
-        "layerHeight": "積層ピッチ：{{height}} mm",
+        "layerHeight": "レイヤー高さ：{{height}} mm",
         "firstLayerHeight": "初層高さ：{{height}} mm",
         "recommended": "推奨：外周数 {{walls}}、インフィル {{infill}}%",
         "flatFaceUp": "フラット印刷モード（表向き、透明層なし）：",

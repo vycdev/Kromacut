@@ -38,9 +38,9 @@ Esamina **Colori dell’immagine**. Passa sopra un campione per vedere dove è u
 
 ## Rimuovere dithering o pulire
 
-Se rimangono puntini isolati, usa **Rimuovi dithering** come passaggio di pulizia. È utile perché singoli pixel dispersi possono diventare singoli pezzetti di geometria 3D.
+Se rimangono puntini isolati, usa **Rimozione dithering** come passaggio di pulizia. È utile perché singoli pixel dispersi possono diventare singoli pezzetti di geometria 3D.
 
-Parti dai valori predefiniti di **Intensità** e **Passaggi**, poi **Applica**. Aumenta i passaggi solo se dopo uno restano troppi pixel isolati.
+Parti dai valori predefiniti di **Intensità** e **Passate**, poi **Applica**. Aumenta le passate solo se dopo uno restano troppi pixel isolati.
 
 Per verificare se linee sottili e piccole zone sono abbastanza larghe da stampare, apri l’**Anteprima per dimensione dell'ugello**. Lì **Unisci zone strette** assegna un colore vicino alle zone troppo strette per la larghezza di linea. Vedi [Anteprima per dimensione dell'ugello](dedithering-cleanup#nozzle-size-preview).
 
@@ -73,7 +73,7 @@ Dopo il calcolo, verifica transizioni e affidabilità prima di esportare. Una ba
 
 ## Generare ed esportare
 
-Fai clic su **Crea modello 3D**. Quando appare, usa **Anteprima strati** per vedere la costruzione dal basso verso l’alto.
+Fai clic su **Crea modello 3D**. Quando appare, usa **Anteprima degli strati** per vedere la costruzione dal basso verso l’alto.
 
 Dopo la creazione, **Scarica 3MF** prende il posto di **Crea modello 3D** finché non cambi un’impostazione. Per un STL, apri il menu di download nella barra dell’anteprima e scegli **Scarica STL**. Copia le **Istruzioni di stampa** per conservare colore iniziale, strati di cambio e impostazioni consigliate.
 

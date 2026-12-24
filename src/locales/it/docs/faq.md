@@ -39,7 +39,7 @@ I colori dei filamenti sono materiali fisici usati dalla pittura automatica. Pu�
 
 ## Perché l’anteprima 3D richiede un pulsante di generazione?
 
-La generazione può essere onerosa. Kromacut aspetta **Genera modello 3D** per evitare avvii e annullamenti ripetuti di lavoro pesante quando cambi impostazioni.
+La generazione può essere onerosa. Kromacut aspetta **Crea modello 3D** per evitare avvii e annullamenti ripetuti di lavoro pesante quando cambi impostazioni.
 
 ## Posso esportare senza modalità 3D?
 
@@ -47,7 +47,7 @@ Usa 2D per scaricare l’immagine sorgente corrente, comprese modifiche applicat
 
 ## L’anteprima strati cambia l’esportazione?
 
-No. L’intervallo **Anteprima strati** cambia solo la visibilità. STL e 3MF contengono il modello completo.
+No. L’intervallo **Anteprima degli strati** cambia solo la visibilità. STL e 3MF contengono il modello completo.
 
 ## Quale file stampare?
 
@@ -67,7 +67,7 @@ Sì. Esporta tavolozze 2D in `.kpal` e profili della pittura automatica in `.kfi
 
 ## Pixel più piccoli sostituiscono un ugello più piccolo?
 
-No. Dimensione pixel determina la dimensione fisica. Può creare tratti più stretti dell’estrusione. Imposta **Larghezza linea** nelle **Impostazioni stampa 3D**, usa il controllo dei dettagli e verifica lo slicing. In 2D, l’[Anteprima per dimensione dell'ugello](dedithering-cleanup#nozzle-size-preview) confronta due larghezze di linea e può unire a un colore vicino le zone troppo strette. Vedi [Modalità 3D](3d-mode).
+No. Dimensione pixel determina la dimensione fisica. Può creare tratti più stretti dell’estrusione. Imposta **Larghezza linea** nelle **Impostazioni di stampa 3D**, usa il controllo dei dettagli e verifica lo slicing. In 2D, l’[Anteprima per dimensione dell'ugello](dedithering-cleanup#nozzle-size-preview) confronta due larghezze di linea e può unire a un colore vicino le zone troppo strette. Vedi [Modalità 3D](3d-mode).
 
 ## La calibrazione vale con un’altra altezza strato?
 

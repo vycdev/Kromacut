@@ -58,8 +58,8 @@ Causas comuns:
 - HD estimadas em vez de calibradas.
 - O conjunto de filamentos cobre mal as cores.
 - **Altura máxima** comprime demasiado as transições.
-- O otimizador precisa de **Correspondência de cor melhorada**.
-- O motivo importante está no centro ou margens, mas **Prioridade regional** está em **Uniforme**.
+- O otimizador precisa de **Correspondência de cores melhorada**.
+- O motivo importante está no centro ou margens, mas **Prioridade das regiões** está em **Uniforme**.
 - O motivo importante ocupa pouco espaço na imagem. [Marque-o](loading-images#mark-the-important-area) para as suas cores contarem mais.
 
 Calibre os filamentos e abra **Resultados** para obter pistas: a lista **Cores** mostra que cores falham e **Próximo passo** indica o que imprimir ou adicionar.

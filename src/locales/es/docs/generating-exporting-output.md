@@ -21,7 +21,7 @@ Comprueba lo siguiente:
 4. Haz clic en **Generar modelo 3D**.
 5. Inspecciona el modelo y la **Vista previa de capas**.
 
-Si aparece una **Advertencia de rendimiento**, la generación puede ser lenta por tamaño de imagen, número de píxeles, capas u otra carga similar. Puedes **Generar de todos modos** o cancelar y simplificar el trabajo.
+Si aparece un **Aviso de rendimiento**, la generación puede ser lenta por tamaño de imagen, número de píxeles, capas u otra carga similar. Puedes **Crear de todos modos** o cancelar y simplificar el trabajo.
 
 ## Generar modelo 3D
 

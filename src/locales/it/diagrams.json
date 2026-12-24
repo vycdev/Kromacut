@@ -455,7 +455,7 @@
     "imagePrintSettings": "Immagine + impostazioni di stampa",
     "filamentsCalibration": "Filamenti + calibrazione",
     "manualOrAutoPaint": "Manuale o Pittura automatica",
-    "build3DModel": "Genera modello 3D",
+    "build3DModel": "Crea modello 3D",
     "label2InspectTheBuild": "2. Controlla il modello",
     "trimTheViewToInspect": "Limita la vista per ispezionare",
     "notAnExportCrop": "Non ritaglia l’esportazione",
@@ -463,7 +463,7 @@
     "completeBuiltGeometry": "Geometria generata completa",
     "confirmRealSpools": "Conferma le bobine reali",
     "settingsChangedBuildAgain": "Impostazioni cambiate? Genera di nuovo.",
-    "cameraShadingAndSimulatedPhysicalColorsOnlyChange": "Camera, ombreggiatura e colori Simulati / Fisici cambiano solo la vista.",
+    "cameraShadingAndSimulatedPhysicalColorsOnlyChange": "Camera, ombreggiatura e Colori fusi / Colori dei filamenti cambiano solo la vista.",
     "schematicLayersNotACalibratedColorPrediction": "Strati schematici, non una previsione cromatica calibrata."
   },
   "41_swap_layers": {

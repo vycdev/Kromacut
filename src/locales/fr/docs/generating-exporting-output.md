@@ -21,7 +21,7 @@ Vérifiez les éléments suivants :
 4. Cliquez sur **Générer le modèle 3D**.
 5. Examinez le modèle et l’**Aperçu des couches**.
 
-Si Kromacut affiche un **Avertissement de performances**, la génération peut être lente en raison des dimensions de l’image, du nombre de pixels, du nombre de couches ou d’une charge similaire. Vous pouvez choisir **Générer quand même**, ou annuler et simplifier le projet.
+Si Kromacut affiche un **Avertissement de performances**, la génération peut être lente en raison des dimensions de l’image, du nombre de pixels, du nombre de couches ou d’une charge similaire. Vous pouvez choisir **Créer quand même**, ou annuler et simplifier le projet.
 
 ## Générer le modèle 3D
 

@@ -64,7 +64,7 @@ Der Schalter **WebAssembly-Beschleunigung** in den Einstellungen führt **Raster
 
 ## Gespeicherte Druckeinstellungen
 
-Kromacut merkt sich im Browser Druckeinstellungen wie **Pixelgröße**, **Schichthöhe**, **Erste Schicht**, **Linienbreite** und **Glatte Vernetzung**.
+Kromacut merkt sich im Browser Druckeinstellungen wie **Pixelgröße**, **Schichthöhe**, **Erste Schicht**, **Linienbreite** und **Geglättetes Netz**.
 
 Verwende die Rücksetz-Schaltfläche unter **3D-Druckeinstellungen**, um zu den Standardwerten dieses Bereichs zurückzukehren, einschließlich 0,42 mm effektiver Linienbreite.
 

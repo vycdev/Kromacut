@@ -58,8 +58,8 @@ Causas habituales:
 - Las distancias de ocultación son estimadas, no calibradas.
 - El conjunto de filamentos no cubre bien los colores de la imagen.
 - **Altura máxima** comprime demasiado las transiciones.
-- El optimizador necesita **Correspondencia de color mejorada**.
-- El sujeto importante está en el centro o los bordes, pero **Prioridad regional** está en **Uniforme**.
+- El optimizador necesita **Correspondencia de colores mejorada**.
+- El sujeto importante está en el centro o los bordes, pero **Prioridad de zonas** está en **Uniforme**.
 - El motivo importante ocupa poco espacio en la imagen. [Márcalo](loading-images#mark-the-important-area) para que sus colores cuenten más.
 
 Calibra los filamentos y abre **Resultados** para obtener pistas: la lista **Colores** muestra qué colores fallan y **Siguiente paso** indica qué imprimir o añadir.
@@ -93,7 +93,7 @@ Imágenes grandes, muchos colores, muchas capas y malla suavizada aumentan el ti
 - Recortar la imagen.
 - Reducir el número de colores.
 - Desactivar **Malla suavizada**.
-- Reducir la resolución con **Redimensionar imagen**. Bajar solo Tamaño de píxel hace la misma malla más pequeña, no más sencilla.
+- Reducir la resolución con **Cambiar tamaño de imagen**. Bajar solo Tamaño de píxel hace la misma malla más pequeña, no más sencilla.
 - Simplificar las opciones de pintura automática.
 
 ## El archivo exportado se abre con colores inesperados

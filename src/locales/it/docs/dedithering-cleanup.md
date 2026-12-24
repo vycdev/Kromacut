@@ -7,7 +7,7 @@ description: Rimozione dithering, pulizia dei colori e anteprima per dimensione 
 
 # Rimozione dithering e pulizia
 
-**Rimuovi dithering** sostituisce pixel poco sostenuti localmente con colori vicini. È un passaggio separato di pulizia, non quantizzazione né simulazione di ciò che l’ugello può stampare.
+**Rimozione dithering** sostituisce pixel poco sostenuti localmente con colori vicini. È un passaggio separato di pulizia, non quantizzazione né simulazione di ciò che l’ugello può stampare.
 
 Usalo su retinature con colori ripetuti o immagini ridotte con puntini isolati. Funziona prima della quantizzazione se tali motivi esistono già, oppure dopo sulle regioni ridotte. Non è un filtro fotografico antirumore: pixel fotografici vicini hanno spesso colori esatti leggermente diversi.
 
@@ -33,13 +33,13 @@ Valori bassi tendono a preservare dettagli; alti rendono sostituibili più pixel
 
 ## Passaggi
 
-**Passaggi** ripete la pulizia **1–10** volte, predefinito **1**. Ogni passaggio legge tutto il risultato precedente. Altri passaggi possono togliere puntini ostinati, ma anche spostare bordi, spezzare connessioni o cancellare testo piccolo.
+**Passate** ripete la pulizia **1–10** volte, predefinito **1**. Ogni passaggio legge tutto il risultato precedente. Altri passaggi possono togliere puntini ostinati, ma anche spostare bordi, spezzare connessioni o cancellare testo piccolo.
 
 Le frecce individuali ripristinano intensità 4 o passaggi 1. Il ripristino del pannello ripristina entrambi. Nessuno recupera l’immagine precedente: usa Annulla.
 
 ## Applicare e controllare
 
-Rimuovi dithering legge l’immagine regolata, poi incorpora le regolazioni attive e ne azzera i cursori, come fa **Applica** in Regolazioni.
+Rimozione dithering legge l’immagine regolata, poi incorpora le regolazioni attive e ne azzera i cursori, come fa **Applica** in Regolazioni.
 
 1. Parti da un passaggio. L’intensità predefinita è 4; prova meno per conservare dettagli fini. Le due miniature sotto i cursori mostrano un pezzo ingrandito della tua immagine, prima e dopo, e seguono i cursori.
 2. **Applica** e controlla contorni, lettere e bordi trasparenti ad alto ingrandimento.
@@ -96,7 +96,7 @@ Lavora in **pixel dell’immagine**, non millimetri. Tre pixel a 0,1 mm/pixel oc
 
 | Strumento | Dove | Cosa cambia |
 | ---------------- | ---------------- | -------------------------------------------------------------------------------- |
-| Rimuovi dithering | 2D | Regioni di colore esatto e potenzialmente contorno trasparente della sorgente. |
+| Rimozione dithering | 2D | Regioni di colore esatto e potenzialmente contorno trasparente della sorgente. |
 | Dithering dell’altezza | Pittura automatica in 3D | Schema di altezze superficiali generato per approssimare i colori. |
 
 Uno non attiva l’altro. Non applicare la pulizia se vuoi preservare pixel art o puntinismo intenzionale.

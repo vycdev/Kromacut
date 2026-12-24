@@ -25,9 +25,9 @@ Ridimensiona il file in un editor di immagini prima di importarlo di nuovo. L’
 
 L’indirizzo può contenere un errore o riferirsi a pagina rimossa. Usa **Apri Kromacut**, **Vai alla pagina iniziale** o **Esplora documentazione** per raggiungere strumento, home o guida corrente. Un indirizzo sconosciuto non viene sostituito automaticamente con un’altra guida.
 
-## Genera modello 3D non aggiorna la vista
+## Crea modello 3D non aggiorna la vista
 
-Le impostazioni vengono applicate solo facendo clic su **Genera modello 3D**. Modificale e genera di nuovo.
+Le impostazioni vengono applicate solo facendo clic su **Crea modello 3D**. Modificale e genera di nuovo.
 
 ## Istruzioni cambi disattivate
 
@@ -49,7 +49,7 @@ Riduci **Dimensione pixel**. Ritaglia prima bordi o sfondo inutilizzati.
 
 ## L’immagine ha puntini o isole minuscole
 
-Usa **Rimuovi dithering** dopo la riduzione. Se restano troppi pixel isolati, prova meno colori o un altro algoritmo.
+Usa **Rimozione dithering** dopo la riduzione. Se restano troppi pixel isolati, prova meno colori o un altro algoritmo.
 
 ## La pittura automatica sembra imprecisa
 
@@ -59,7 +59,7 @@ Cause comuni:
 - Filamenti che non coprono bene i colori.
 - **Altezza massima** comprime troppo.
 - Serve **Corrispondenza colori avanzata**.
-- Il soggetto importante è al centro o ai bordi, ma **Priorità regione** è **Uniforme**.
+- Il soggetto importante è al centro o ai bordi, ma **Priorità delle regioni** è **Uniforme**.
 - Il soggetto importante occupa poco spazio nell’immagine. [Segnalo](loading-images#mark-the-important-area) perché i suoi colori contino di più.
 
 Calibra e apri **Risultati** per trovare indizi: l’elenco **Colori** mostra quali colori non corrispondono e **Passo successivo** indica cosa stampare o aggiungere.

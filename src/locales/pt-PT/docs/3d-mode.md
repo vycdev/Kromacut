@@ -142,9 +142,9 @@ O limite encurta transições em fronteiras válidas, mas não remove a fundaç�
 
 Defina **Largura de linha** nas **Definições de impressão 3D** e use **Pré-visualizar** para regiões finas. **Omitir pontos isolados de cor** substitui opcionalmente cores usadas só em pontos pequenos fechados, mantendo linhas e detalhes ligados. Avisos e contagens reais de omissão aparecem separados. Consulte [Detalhe imprimível](auto-paint#printable-detail).
 
-## Correspondência de cor melhorada
+## Correspondência de cores melhorada
 
-Procure ordens de materiais com repetições e escolha em **Detalhe** como o sombreado é tratado: **Manter sombreado**, **Cores mais próximas**, **Pontilhamento** ou **Separação de cores**. Consulte [Correspondência de cor melhorada](auto-paint#enhanced-color-matching).
+Procure ordens de materiais com repetições e escolha em **Detalhe** como o sombreado é tratado: **Manter sombreado**, **Cores mais próximas**, **Pontilhamento** ou **Separação de cores**. Consulte [Correspondência de cores melhorada](auto-paint#enhanced-color-matching).
 
 ## Pintura plana
 
@@ -152,7 +152,7 @@ Crie placa multimaterial em vez de relevo, de face para baixo com suporte ou par
 
 ## Definições do otimizador
 
-**Algoritmo**, **Prioridade regional**, **Zona importante**, **Detalhe de transição** e **Semente** ajustam correspondência, não velocidade de impressão. Consulte [Definições do otimizador](auto-paint#optimizer-settings).
+**Algoritmo**, **Prioridade das regiões**, **Zona importante**, **Detalhe das transições** e **Semente** ajustam correspondência, não velocidade de impressão. Consulte [Definições do otimizador](auto-paint#optimizer-settings).
 
 ## Zonas de transição e confiança
 

@@ -13,7 +13,7 @@ Der 3D-Modus macht Bildfarben zu physischen Schichten. Bereite das Bild in 2D vo
 
 ## 3D-Druckeinstellungen
 
-Die Karte zeigt **Pixelgröße** und **Linienbreite**, darunter **Schichthöhe** und **Erste Schicht**, in einem Raster aus zwei mal zwei Feldern; die Einheit steht jeweils im Feld. In einer schmalen Seitenleiste stehen die Felder in einer Spalte untereinander. Fahre mit dem Mauszeiger über das ⓘ neben **Glatte Vernetzung** oder tippe darauf, um eine kurze Erklärung der Glättung zu sehen.
+Die Karte zeigt **Pixelgröße** und **Linienbreite**, darunter **Schichthöhe** und **Erste Schicht**, in einem Raster aus zwei mal zwei Feldern; die Einheit steht jeweils im Feld. In einer schmalen Seitenleiste stehen die Felder in einer Spalte untereinander. Fahre mit dem Mauszeiger über das ⓘ neben **Geglättetes Netz** oder tippe darauf, um eine kurze Erklärung der Glättung zu sehen.
 
 | Steuerelement | Auswirkung auf das Modell | Was zu prüfen ist |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -21,7 +21,7 @@ Die Karte zeigt **Pixelgröße** und **Linienbreite**, darunter **Schichthöhe**
 | **Schichthöhe** | Der reguläre vertikale Schritt für Höhen und Wechsel. | Mit dem Slicer abgleichen. Kleinere Schichten ermöglichen feinere Höhenabstufungen, keine schmaleren Extrusionslinien. |
 | **Erste Schicht** | Der erste Schritt über der Druckplatte. | Getrennt abgleichen. Die erste Farbe muss mindestens so dick sein wie der größere Wert aus regulärer und erster Schichthöhe. |
 | **Linienbreite** | Extrusionsbreite für die Prüfung druckbarer Details der Autofärbung und Höhen-Dithering. | Die geplante Slicer-Linienbreite verwenden, nicht Düsendurchmesser oder Pixelgröße. Ändert das Druckerprofil nicht. |
-| **Glatte Vernetzung** | Ersetzt pixelgestufte Grenzen durch geglättete, verbundene Konturen. | Ändert die Exportgeometrie, nicht nur die Beleuchtung. Fügt keine Bilddetails hinzu und bügelt die Oberfläche nicht. |
+| **Geglättetes Netz** | Ersetzt pixelgestufte Grenzen durch geglättete, verbundene Konturen. | Ändert die Exportgeometrie, nicht nur die Beleuchtung. Fügt keine Bilddetails hinzu und bügelt die Oberfläche nicht. |
 | **Filamentwechsel** | Legt fest, wie der Drucker das Filament wechselt. Mit **Von Hand** pausiert die 3MF-Datei bei jedem Wechsel. | Ändert die 3MF-Datei, nicht das Modell; ein Neuaufbau ist nicht nötig. Siehe [Pausen für Wechsel von Hand](generating-exporting-output#pauses-for-swaps-by-hand). |
 | **Zurücksetzen** | Stellt 0,1 mm/Pixel, 0,12 mm reguläre Schichthöhe, 0,2 mm erste Schichthöhe und 0,42 mm Linienbreite wieder her und deaktiviert die Glättung. | Setzt auch manuelle Dicken auf Mindestwerte zurück, erhält aber die aktuelle Farbreihenfolge. Filamentwechsel steht danach wieder auf **Automatisch**. |
 
@@ -47,7 +47,7 @@ Die Autofärbung verwendet die Breite für die Vorschau der Breitenwarnungen, di
 
 Bei einer **ersten Schicht von 0,20 mm** und **regulären Schichten von 0,08 mm** liegen die Schichtoberseiten bei 0,20, 0,28, 0,36 und 0,44 mm. Sie liegen nicht bei 0,08, 0,16, 0,24 und 0,32 mm. Kromacut gleicht die Farbdicken an dieses Raster an.
 
-Ist **Erste Schicht** dünner als die **Schichthöhe**, verwendet Kromacut stattdessen eine reguläre Schicht als erste Schicht, und ein Hinweis unter den Feldern sagt das. Bei einer ersten Schicht von 0,10 mm und regulären Schichten von 0,30 mm liegen die Schichtoberseiten bei 0,30, 0,60 und 0,90 mm. Modell, Druckanweisungen und die Slicer-Einstellungen im 3MF verwenden alle diese erste Schicht, sodass jeder Farbwechsel auf einer Slicer-Schicht beginnt. Stelle bei einer STL die erste Schicht im Slicer auf denselben Wert.
+Ist **Erste Schicht** dünner als die **Schichthöhe**, verwendet Kromacut stattdessen eine reguläre Schicht als erste Schicht, und ein Hinweis unter den Feldern sagt das. Bei einer ersten Schicht von 0,10 mm und regulären Schichten von 0,30 mm liegen die Schichtoberseiten bei 0,30, 0,60 und 0,90 mm. Modell, Druckanleitung und die Slicer-Einstellungen im 3MF verwenden alle diese erste Schicht, sodass jeder Farbwechsel auf einer Slicer-Schicht beginnt. Stelle bei einer STL die erste Schicht im Slicer auf denselben Wert.
 
 Eine Änderung der **Schichthöhe** setzt manuelle Dicken auf den neuen regulären Schritt zurück und wendet dann den Mindestwert der ersten Farbe an. Eine Änderung von **Erste Schicht** setzt die erste Farbe auf ihren neuen Mindestwert. Lege diese Werte vor der Feinabstimmung der Regler fest und prüfe den Plan bei späteren Änderungen erneut.
 
@@ -93,7 +93,7 @@ Das Zurücksetzen von **Farbschichthöhen** sortiert nach Helligkeit von dunkel 
 
 Manuelle Steuerung und Wechselanweisungen unterstützen **64 Farben**. Reduziere größere Paletten in 2D. Vollständig transparente Pixel erzeugen kein Material, auch keinen weißen Untergrund. Unverbundene undurchsichtige Inseln bleiben separate Teile, sofern das Bild sie nicht verbindet.
 
-## Glatte Vernetzung
+## Geglättetes Netz
 
 Ohne Glättung folgen die Konturen dem quadratischen Pixelraster. Mit Glättung werden verbundene Grenzen zu geglätteter, verschweißter Geometrie. Dieser Unterschied wird exportiert; es ist kein Vorschaufilter.
 
@@ -114,7 +114,7 @@ _Schematischer Konturvergleich, keine Slicer-Simulation._
 
 Nutze die Funktion für gekrümmte oder diagonale Konturen, die zu treppenförmig wirken. Lass sie bei absichtlicher Pixelkunst oder exakten Rasterkanten ausgeschaltet. Keine der beiden Optionen repariert unbedruckbar kleine Details oder erfindet fehlende Quellauflösung.
 
-Glatte Vernetzung funktioniert auch mit [Flachdruck](flat-paint). Beide Ausrichtungen behalten eine flache Platte und gemeinsame Farbgrenzen; wähle eine Stärke und baue das Modell neu.
+Geglättetes Netz funktioniert auch mit [Flachdruck](flat-paint). Beide Ausrichtungen behalten eine flache Platte und gemeinsame Farbgrenzen; wähle eine Stärke und baue das Modell neu.
 
 ## Autofärbung
 
@@ -201,6 +201,6 @@ _Schematische Darstellung. Das Ausblenden einer Schicht am Bildschirm löscht si
 
 Der Flachdruck hat eine einfarbige Reglerbahn, weil mehrere Materialien in derselben Druckschicht liegen können. Drehe die Standardanordnung mit Bildseite unten von unten in die Ansicht, um ihr Motiv zu sehen.
 
-Eine fehlgeschlagene Berechnung der Autofärbung kann das vorherige erfolgreich erstellte Modell sichtbar lassen. Betrachte es nicht als Beleg, dass die neuen Einstellungen funktioniert haben. Falls ein erstellter Modellstand existiert, verwenden die Druckanweisungen diesen. Behebe den Fehler, erstelle das Modell erneut, prüfe es und exportiere anschließend.
+Eine fehlgeschlagene Berechnung der Autofärbung kann das vorherige erfolgreich erstellte Modell sichtbar lassen. Betrachte es nicht als Beleg, dass die neuen Einstellungen funktioniert haben. Falls ein erstellter Modellstand existiert, verwendet die Druckanleitung diesen. Behebe den Fehler, erstelle das Modell erneut, prüfe es und exportiere anschließend.
 
 Weiter: [Steuerung der Autofärbung](auto-paint), [Flachdruck](flat-paint) oder [Ergebnisse erzeugen und exportieren](generating-exporting-output).

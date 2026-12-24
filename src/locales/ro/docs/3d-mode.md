@@ -152,7 +152,7 @@ Creează o placă multimaterial în locul reliefului în trepte, fie cu fața î
 
 ## Setările optimizatorului
 
-**Algoritm**, **Prioritatea regiunii**, **Zonă importantă**, **Detalierea tranzițiilor** și **Sămânța aleatorie** reglează potrivirea, nu viteza imprimantei. Consultă [Setările optimizatorului](auto-paint#optimizer-settings).
+**Algoritm**, **Prioritatea regiunilor**, **Zonă importantă**, **Detalierea tranzițiilor** și **Sămânța aleatorie** reglează potrivirea, nu viteza imprimantei. Consultă [Setările optimizatorului](auto-paint#optimizer-settings).
 
 ## Zonele de tranziție și încrederea
 
