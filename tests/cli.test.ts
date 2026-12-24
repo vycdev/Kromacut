@@ -1308,18 +1308,22 @@ describe('cli: writing files', () => {
         assert.deepEqual(readdirSync(folder), ['print.3mf']);
     });
 
-    test('/dev/stdout can be redirected to a file', posix, () => {
-        const folder = mkdtempSync(join(dir, 'stdout-'));
-        const run = spawnSync(
-            'sh',
-            ['-c', 'exec "$@" > "$0"', join(folder, 'print.txt'), process.execPath]
-                .concat(['--no-warnings', '--experimental-strip-types'])
-                .concat([join(repoRoot, 'cli/run.ts'), 'export', join(dir, 'stripes.png'), '-q'])
-                .concat(['-o', join(folder, 'print.stl'), '--instructions', '/dev/stdout']),
-            { encoding: 'utf8' }
-        );
-        assert.equal(run.status, 0, run.stderr);
-        assert.match(readFileSync(join(folder, 'print.txt'), 'utf8'), /Color swap plan/);
+    test('/dev/stdout can be a pipe or redirected to a file', posix, () => {
+        for (const script of ['"$@" > "$0"', '"$@" | cat > "$0"']) {
+            const folder = mkdtempSync(join(dir, 'stdout-'));
+            const run = spawnSync(
+                'sh',
+                ['-c', script, join(folder, 'print.txt'), process.execPath]
+                    .concat(['--no-warnings', '--experimental-strip-types'])
+                    .concat([join(repoRoot, 'cli/run.ts'), 'export', join(dir, 'stripes.png')])
+                    .concat(['-q', '-o', join(folder, 'print.stl')])
+                    .concat(['--instructions', '/dev/stdout']),
+                { encoding: 'utf8' }
+            );
+            assert.equal(run.stderr, '', script);
+            const text = readFileSync(join(folder, 'print.txt'), 'utf8');
+            assert.match(text, /Color swap plan/, script);
+        }
     });
 
     test(

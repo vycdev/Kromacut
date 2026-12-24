@@ -113,13 +113,19 @@ export function createContext(options: {
 const STREAM_PATH = /^\/(dev\/(std(out|err)$|fd\/)|proc\/)/;
 
 /**
+ * Some files can be written but not replaced: in a folder that takes no new files, with another
+ * owner, mounted on their own, or where an owner cannot be set at all.
+ */
+const IN_PLACE_ERRORS = new Set(['EACCES', 'EPERM', 'EBUSY', 'EINVAL', 'ENOSYS', 'ENOTSUP']);
+
+/**
  * Write a file as the app does: into a temporary file beside it that then takes its place, so a
  * full disk or an interruption leaves an existing file as it was.
  */
 async function replaceFile(path: string, bytes: Uint8Array | string): Promise<void> {
     const existing = await stat(path).catch(() => null);
-    // Links are followed.
-    const target = existing ? await realpath(path) : path;
+    // Links are followed. On Linux a pipe leads to a name that is no path.
+    const target = existing?.isFile() ? await realpath(path) : path;
     // Devices, pipes and streams have nothing to replace. A link without a target creates it.
     const inPlace = existing
         ? !existing.isFile() || STREAM_PATH.test(path) || STREAM_PATH.test(target)
@@ -141,10 +147,8 @@ async function replaceFile(path: string, bytes: Uint8Array | string): Promise<vo
         await rename(temporary, target);
     } catch (error) {
         await rm(temporary, { force: true });
-        // Some files can be written but not replaced: in a folder that takes no new files, with
-        // another owner, or mounted on their own.
         const code = (error as NodeJS.ErrnoException).code ?? '';
-        if (existing && ['EACCES', 'EPERM', 'EBUSY'].includes(code)) {
+        if (existing && IN_PLACE_ERRORS.has(code)) {
             return writeFile(target, bytes);
         }
         throw error;
