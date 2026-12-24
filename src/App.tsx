@@ -1093,7 +1093,13 @@ function App(): React.ReactElement | null {
         // Placed text would cancel an edit or import on its way, whose image drops the text anyway.
         if (!imageActions.isEditRunning() && !importPending()) preview?.finishTouchUps?.();
         const strokes = preview?.hasPendingTouchUps?.() ? settleTouchUps() : null;
-        const waits = [crop, strokes, imageActions.waitingEditRead(), imageActions.waitingTurns()];
+        const waits = [
+            crop,
+            strokes,
+            strokeSteps.current.waiting ? strokeSteps.current.chain : null,
+            imageActions.waitingEditRead(),
+            imageActions.waitingTurns(),
+        ];
         return waits.some(Boolean) ? Promise.all(waits) : null;
     };
     const decideNewImage = (next: NewImage) => {
@@ -1331,23 +1337,32 @@ function App(): React.ReactElement | null {
             },
         };
     });
+    // Undo, Redo and turns that wait for strokes, or for each other, in the order asked for.
     const strokeSteps = useRef({ waiting: 0, chain: Promise.resolve() });
     const [strokesPaused, setStrokesPaused] = useState(false);
+    const queueStep = (run: () => Promise<void>) => {
+        const steps = strokeSteps.current;
+        steps.waiting++;
+        setStrokesPaused(true);
+        steps.chain = steps.chain
+            .then(run)
+            .catch((error: unknown) => console.warn('History step failed', error))
+            .finally(() => {
+                if (--steps.waiting === 0) setStrokesPaused(false);
+            });
+    };
     /**
      * Undo or Redo. A stroke still being saved lands first, so Undo takes back that stroke and not
      * the step before it; new strokes wait meanwhile.
      */
     const stepInHistory = (step: 'undo' | 'redo') => {
-        const steps = strokeSteps.current;
-        if (!steps.waiting && !strokesLanding()) {
+        if (!strokeSteps.current.waiting && !strokesLanding()) {
             if (imageActions.beginEdit()) void projectHistory[step]();
             return;
         }
         const pauses = imageActions.editPauses();
         const before = settledRef.current;
-        steps.waiting++;
-        setStrokesPaused(true);
-        const run = async () => {
+        queueStep(async () => {
             const stroke = canvasPreviewRef.current?.hasPendingTouchUps?.();
             await settleTouchUps();
             const now = settledRef.current;
@@ -1364,13 +1379,7 @@ function App(): React.ReactElement | null {
                 const shown = settledRef.current;
                 if (shown?.imageSrc !== now.imageSrc && shown?.imageReady) return;
             }
-        };
-        steps.chain = steps.chain
-            .then(run)
-            .catch((error: unknown) => console.warn('History step failed', error))
-            .finally(() => {
-                if (--steps.waiting === 0) setStrokesPaused(false);
-            });
+        });
     };
     /** Like `settleTouchUps`, and also lets Undo and Redo steps that wait for strokes go first. */
     const settleSteps = async () => {
@@ -1480,11 +1489,18 @@ function App(): React.ReactElement | null {
             setTouchUpTool(null);
             await afterNextPaint();
         }
+        const turnNow = () => {
+            canvasPreviewRef.current?.forgetLastStroke();
+            imageActions.turnImage(turn);
+        };
         // An Undo that still waits for a stroke must take back that stroke, not this turn.
-        const steps = strokeSteps.current;
-        while (steps.waiting) await steps.chain;
-        canvasPreviewRef.current?.forgetLastStroke();
-        imageActions.turnImage(turn);
+        if (!strokeSteps.current.waiting) return turnNow();
+        const workspace = settledRef.current?.workspace;
+        queueStep(async () => {
+            if (settledRef.current?.workspace !== workspace) return;
+            turnNow();
+            await settleTouchUps();
+        });
     };
     const enterCrop = () => {
         if (!imageSrc || !imageActions.beginEdit()) return;
