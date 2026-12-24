@@ -3,6 +3,7 @@ import React, {
     Suspense,
     useCallback,
     useEffect,
+    useLayoutEffect,
     useMemo,
     useRef,
     useState,
@@ -356,7 +357,6 @@ function App(): React.ReactElement | null {
         redo: redoImage,
         appVersion: __APP_VERSION__,
     });
-    const { undo, redo } = projectHistory;
     const replayingHistory = projectHistory.replayProgress !== null;
     const recoverableProject = useRef<RecoverableProject>(null);
     const { recovering: recoveringImage, projectChanged } = useImageSessionRecovery({
@@ -509,15 +509,16 @@ function App(): React.ReactElement | null {
     const [, startThreeDControlsTransition] = useTransition();
     const cancelThreeDMountRef = useRef<CancelDeferredWork | null>(null);
     // Set below, once the image actions exist.
-    const waitingEditRead = useRef<() => Promise<void> | null>(() => null);
+    const leave2D = useRef<() => Promise<unknown> | null>(() => null);
     const modeRequest = useRef(0);
     const handleModeChange = useCallback(
         async (nextMode: '2d' | '3d') => {
             const request = ++modeRequest.current;
-            // Leaving 2D unmounts the preview, so an edit waiting for a brush stroke reads it first.
-            const waiting = nextMode === '3d' && waitingEditRead.current();
-            if (waiting) await waiting;
-            if (request !== modeRequest.current) return;
+            // Asked again after each wait, as a tool can be opened meanwhile.
+            for (let waiting; nextMode === '3d' && (waiting = leave2D.current()); ) {
+                await waiting;
+                if (request !== modeRequest.current) return;
+            }
             setMode(nextMode);
             setModelFullScreen(false);
             setCanvasFullScreen(false);
@@ -953,7 +954,6 @@ function App(): React.ReactElement | null {
         },
     });
     const [resizing, setResizing] = useState(false);
-    waitingEditRead.current = imageActions.waitingEditRead;
     const resizeImage: typeof imageActions.resizeCurrentImage = async (target, method) => {
         setResizing(true);
         try {
@@ -1049,12 +1049,21 @@ function App(): React.ReactElement | null {
     // What the latest render offers, for work that resumes after brush strokes land.
     const settledRef = useRef<{
         imageReady: boolean;
+        imageSrc: string | null;
+        workspace: number;
         save: typeof project.save;
         requestNewImage: (next: NewImage) => void;
         jumpTo: (src: string) => void;
+        step: (step: 'undo' | 'redo') => Promise<void> | false;
+        clearImage: () => void;
     } | null>(null);
+    /** Strokes or turns are still being made, or the image they made has yet to render. */
+    const strokesLanding = () =>
+        !!canvasPreviewRef.current?.hasPendingTouchUps?.() ||
+        !!imageActions.waitingTurns() ||
+        imageActions.pushUnrendered();
     /**
-     * Lets brush strokes still being saved land as steps first, also ones drawn meanwhile, and
+     * Lets brush strokes and turns still being saved land as steps first, also new ones, and
      * waits for the image they made; true when there were any, so the caller resumes from `settledRef`.
      */
     const settleTouchUps = async () => {
@@ -1062,16 +1071,37 @@ function App(): React.ReactElement | null {
             const preview = canvasPreviewRef.current;
             return preview?.hasPendingTouchUps?.() ? preview : null;
         };
-        if (!pendingPreview()) return false;
+        if (!strokesLanding()) return false;
         // A stroke still being drawn is waited for as long as it takes; the image is not.
         for (let wait = 0; wait < 300; ) {
             const preview = pendingPreview();
+            const turns = imageActions.waitingTurns();
             if (preview) await settleTouchUpsBeforeCapture(preview);
-            else if (settledRef.current?.imageReady) break;
+            else if (turns) await turns;
+            else if (!imageActions.pushUnrendered() && settledRef.current?.imageReady) break;
             else wait++;
             await delay(16);
         }
         return true;
+    };
+    /**
+     * Leaving 2D ends Crop and unmounts the preview, so strokes, typed text and a crop still being
+     * saved land first, and an edit that waits for them reads the image. Null when nothing does.
+     */
+    leave2D.current = () => {
+        const crop = isCropMode ? imageActions.leaveCrop() : null;
+        const preview = canvasPreviewRef.current;
+        // Placed text would cancel an edit or import on its way, whose image drops the text anyway.
+        if (!imageActions.isEditRunning() && !importPending()) preview?.finishTouchUps?.();
+        const strokes = preview?.hasPendingTouchUps?.() ? settleTouchUps() : null;
+        const waits = [
+            crop,
+            strokes,
+            strokeSteps.current.waiting ? strokeSteps.current.chain : null,
+            imageActions.waitingEditRead(),
+            imageActions.waitingTurns(),
+        ];
+        return waits.some(Boolean) ? Promise.all(waits) : null;
     };
     const decideNewImage = (next: NewImage) => {
         if (unsavedProject.hasUnsavedChanges()) setPendingNewImage(next);
@@ -1099,13 +1129,17 @@ function App(): React.ReactElement | null {
             imageDimensions.opaqueHeight < imageDimensions.height);
     // Apply renders in the background; image edits wait until it lands.
     const imageEditBusy = processingActive || swatchRemapping || imageActions.editsPaused;
+    // Undo, Redo or a turn waits for a brush stroke. New strokes and edits wait for it, or they
+    // would build on the image it takes back.
+    const [strokesPaused, setStrokesPaused] = useState(false);
+    const newEditsBlocked = imageEditBusy || strokesPaused;
     // A fully transparent image has nothing to build; say so instead of a silent empty model.
     const noVisiblePixels =
         !!imageSrc &&
         !swatchesLoading &&
         swatches.length > 0 &&
         swatches.every((swatch) => swatch.a === 0);
-    const imageToolDisabled = !imageSrc || isCropMode || imageEditBusy || imageCanvasLoading;
+    const imageToolDisabled = !imageSrc || isCropMode || newEditsBlocked || imageCanvasLoading;
     const projectFolder = useProjectFolder();
     const { dismissProblem: dismissFolderProblem } = projectFolder;
     // Problems of an earlier visit do not come back with the page, also by the Back button.
@@ -1278,9 +1312,11 @@ function App(): React.ReactElement | null {
         building: threeDBuildBusy,
         modelReady,
     });
-    useEffect(() => {
+    useLayoutEffect(() => {
         settledRef.current = {
-            imageReady: !!imageCanvas,
+            imageReady: !imageSrc || !!imageCanvas,
+            imageSrc,
+            workspace: workspaceEpoch,
             save: project.save,
             requestNewImage: decideNewImage,
             jumpTo: (src) => {
@@ -1294,27 +1330,98 @@ function App(): React.ReactElement | null {
                           : 0;
                 if (offset && imageActions.beginEdit()) void projectHistory.jump(offset);
             },
+            step: (step) =>
+                (step === 'undo' ? canUndo : canRedo) &&
+                !!imageActions.beginEdit() &&
+                projectHistory[step](),
+            clearImage: () => {
+                if (!imageSrc) return;
+                // Opened while the strokes landed.
+                if (isCropMode) imageActions.cancelCrop();
+                imageActions.clearImage();
+            },
         };
     });
+    // Undo, Redo and turns that wait for strokes, or for each other, in the order asked for.
+    const strokeSteps = useRef({ waiting: 0, chain: Promise.resolve() });
+    const queueStep = (run: () => Promise<void>) => {
+        const steps = strokeSteps.current;
+        steps.waiting++;
+        setStrokesPaused(true);
+        steps.chain = steps.chain
+            .then(run)
+            .catch((error: unknown) => console.warn('History step failed', error))
+            .finally(() => {
+                if (--steps.waiting === 0) setStrokesPaused(false);
+            });
+    };
+    /**
+     * Undo or Redo. A stroke still being saved lands first, so Undo takes back that stroke and not
+     * the step before it; new strokes wait meanwhile.
+     */
+    const stepInHistory = (step: 'undo' | 'redo') => {
+        if (!strokeSteps.current.waiting && !strokesLanding()) {
+            if (imageActions.beginEdit()) void projectHistory[step]();
+            return;
+        }
+        const pauses = imageActions.editPauses();
+        const before = settledRef.current;
+        queueStep(async () => {
+            const stroke = canvasPreviewRef.current?.hasPendingTouchUps?.();
+            await settleTouchUps();
+            const now = settledRef.current;
+            // Another image was opened, or this one removed.
+            if (!now?.imageSrc || now.workspace !== before?.workspace) return;
+            // The newest stroke could not be saved, so it is already gone.
+            if (step === 'undo' && stroke && canvasPreviewRef.current?.lastTouchUpFailed?.())
+                return;
+            // An edit started meanwhile works on the image the strokes left, so it goes first.
+            if (pauses !== imageActions.editPauses() || (await now.step(step)) === false) return;
+            // The next step, or a save, starts from the image this one brings back.
+            for (let wait = 0; wait < 300; wait++) {
+                await afterNextPaint();
+                const shown = settledRef.current;
+                if (shown?.imageSrc !== now.imageSrc && shown?.imageReady) return;
+            }
+        });
+    };
+    /** Like `settleTouchUps`, and also lets Undo and Redo steps that wait for strokes go first. */
+    const settleSteps = async () => {
+        const steps = strokeSteps.current;
+        let waited = false;
+        do {
+            if (steps.waiting) waited = true;
+            while (steps.waiting) await steps.chain;
+            if (await settleTouchUps()) waited = true;
+        } while (steps.waiting);
+        return waited;
+    };
+    /** Removes the image, with every brush stroke made so far kept for taking that back. */
+    const clearImage = async () => {
+        canvasPreviewRef.current?.finishTouchUps?.();
+        const workspace = settledRef.current?.workspace;
+        if (!(await settleSteps())) imageActions.clearImage();
+        else if (settledRef.current?.workspace === workspace) settledRef.current?.clearImage();
+    };
     /** Goes to another step. Brush strokes still being saved land as steps of their own first. */
     const jumpInHistory = async (offset: number) => {
         const target = offset < 0 ? past.at(offset) : future.at(-offset);
         if (!offset || !target || imageActions.areEditsPaused()) return;
         const pauses = imageActions.editPauses();
-        await settleTouchUps();
+        await settleSteps();
         // An edit started meanwhile works on the image the strokes left, so it goes first.
         if (pauses === imageActions.editPauses()) settledRef.current?.jumpTo(target);
     };
-    /** Saves the project with every brush stroke made so far. */
+    /** Saves the project with every brush stroke, Undo and Redo made so far. */
     const saveProject = async (options?: { elsewhere?: boolean }) =>
-        (await settleTouchUps()) && settledRef.current
+        (await settleSteps()) && settledRef.current
             ? settledRef.current.save(options)
             : project.save(options);
     const closeShapeEdgeTool = useCallback(() => setShapeEdgeTool(null), []);
     const commonImageToolParams = {
         imageSrc,
         imageCanvas,
-        blocked: mode !== '2d' || isCropMode || imageEditBusy || imageCanvasLoading,
+        blocked: mode !== '2d' || isCropMode || newEditsBlocked || imageCanvasLoading,
         hasPendingTouchUps: () => !!canvasPreviewRef.current?.hasPendingTouchUps?.(),
         beginProcessingEdit: imageActions.beginProcessingEdit,
         onWorkingChange: imageActions.onColorCleanupWorkingChange,
@@ -1367,12 +1474,12 @@ function App(): React.ReactElement | null {
         onClose: closeShapeEdgeTool,
     });
     useImageHistoryShortcuts({
-        undo,
-        redo,
-        canUndo,
-        canRedo,
+        undo: () => stepInHistory('undo'),
+        redo: () => stepInHistory('redo'),
+        // The steps check again once the strokes they wait for have landed.
+        canUndo: () => canUndo || strokeSteps.current.waiting > 0 || strokesLanding(),
+        canRedo: () => canRedo || strokeSteps.current.waiting > 0,
         disabled: mode !== '2d' || workspaceCovered || isCropMode || imageEditBusy,
-        beginEdit: imageActions.beginEdit,
     });
 
     // Every stroke counts the colors again; the last picks stay until that is done.
@@ -1386,8 +1493,18 @@ function App(): React.ReactElement | null {
             setTouchUpTool(null);
             await afterNextPaint();
         }
-        canvasPreviewRef.current?.forgetLastStroke();
-        imageActions.turnImage(turn);
+        const turnNow = () => {
+            canvasPreviewRef.current?.forgetLastStroke();
+            imageActions.turnImage(turn);
+        };
+        // An Undo that still waits for a stroke must take back that stroke, not this turn.
+        if (!strokeSteps.current.waiting) return turnNow();
+        const workspace = settledRef.current?.workspace;
+        queueStep(async () => {
+            if (settledRef.current?.workspace !== workspace) return;
+            turnNow();
+            await settleTouchUps();
+        });
     };
     const enterCrop = () => {
         if (!imageSrc || !imageActions.beginEdit()) return;
@@ -1509,6 +1626,7 @@ function App(): React.ReactElement | null {
         !workspaceCovered &&
         !processingActive &&
         !imageActions.editsPaused &&
+        !strokesPaused &&
         !isCropMode &&
         !!imageSrc;
     const swatchInspector = useSwatchInspector({
@@ -1702,15 +1820,11 @@ function App(): React.ReactElement | null {
             isCropMode={isCropMode}
             imageAvailable={!!imageSrc && !imageEditBusy}
             hasImage={!!imageSrc || recoveringImage}
-            hasValidCropSelection={hasValidCropSelection}
+            hasValidCropSelection={hasValidCropSelection && !strokesPaused}
             exportingSTL={exportingSTL}
             exportProgress={exportProgress}
-            onUndo={() => {
-                if (imageActions.beginEdit()) undo();
-            }}
-            onRedo={() => {
-                if (imageActions.beginEdit()) redo();
-            }}
+            onUndo={() => stepInHistory('undo')}
+            onRedo={() => stepInHistory('redo')}
             undoName={editName(imageSrc, past.at(-1))}
             redoName={editName(future.at(-1), imageSrc)}
             historyRows={historyRows}
@@ -1738,7 +1852,7 @@ function App(): React.ReactElement | null {
             pickFileDisabled={imageEditBusy}
             onClear={() => {
                 setFocusStartScreen(true);
-                imageActions.clearImage();
+                void clearImage();
             }}
             onExportImage={onExportImage}
             onCopyImage={onCopyImage}
@@ -1789,7 +1903,7 @@ function App(): React.ReactElement | null {
             onMarkSizeChange={setMarkSize}
             markErase={markErase}
             onMarkEraseChange={setMarkErase}
-            hasMarks={!!importantArea}
+            hasMarks={!!importantArea && !newEditsBlocked}
             onClearMarks={() => canvasPreviewRef.current?.clearImportantArea?.()}
             paletteColors={touchUpPaletteColors}
             mostUsedColors={toolColors}
@@ -1799,13 +1913,13 @@ function App(): React.ReactElement | null {
                 shapeEdgeTool === 'border' ? (
                     <BorderToolOptions
                         border={borderTool}
-                        disabled={imageEditBusy || imageCanvasLoading}
+                        disabled={newEditsBlocked || imageCanvasLoading}
                         onCancel={closeShapeEdgeTool}
                     />
                 ) : shapeEdgeTool === 'round-edges' ? (
                     <RoundEdgesToolOptions
                         round={roundEdgesTool}
-                        disabled={imageEditBusy || imageCanvasLoading}
+                        disabled={newEditsBlocked || imageCanvasLoading}
                         onCancel={closeShapeEdgeTool}
                     />
                 ) : null
@@ -1929,6 +2043,7 @@ function App(): React.ReactElement | null {
                 )}
                 <div
                     className={`${workspaceCovered ? 'hidden' : 'flex'} flex-1 min-h-0 w-full`}
+                    data-workspace-covered={workspaceCovered || undefined}
                     ref={layoutRef}
                 >
                     <ResizableSplitter
@@ -1994,11 +2109,11 @@ function App(): React.ReactElement | null {
                                         <fieldset
                                             // Phones show only the start card until then.
                                             className={`space-y-4 min-w-0 ${awaitingImage ? 'max-sm:hidden' : ''}`}
-                                            disabled={imageEditBusy}
+                                            disabled={newEditsBlocked}
                                         >
                                             <div className={needsImage} inert={awaitingImage}>
                                                 <AdjustmentsPanel
-                                                    disabled={imageEditBusy}
+                                                    disabled={newEditsBlocked}
                                                     // The panels here count separately, so equal numbers must not
                                                     // share a key: React would keep a stale copy.
                                                     key={`adjustments-${adjustmentsEpoch}`}
@@ -2128,7 +2243,7 @@ function App(): React.ReactElement | null {
                                                         onOpenChange={setThresholdEditorOpen}
                                                         disabled={
                                                             isCropMode ||
-                                                            imageEditBusy ||
+                                                            newEditsBlocked ||
                                                             isImporting
                                                         }
                                                         imageSrc={imageSrc}
@@ -2266,6 +2381,7 @@ function App(): React.ReactElement | null {
                                             imageSrc={imageSrc}
                                             imageCanvas={imageCanvas}
                                             imageLoading={imageCanvasLoading}
+                                            workspaceEpoch={workspaceEpoch}
                                             isCropMode={isCropMode}
                                             background={canvasBackground}
                                             adjustments={adjustments}
@@ -2280,7 +2396,9 @@ function App(): React.ReactElement | null {
                                             onFullScreenChange={setCanvasFullScreen}
                                             touchUpTool={touchUpTool}
                                             touchUpDisabled={processingActive || swatchRemapping}
-                                            touchUpPaused={imageActions.editsPaused}
+                                            touchUpPaused={
+                                                imageActions.editsPaused || strokesPaused
+                                            }
                                             isTouchUpLocked={imageActions.isProcessingLocked}
                                             touchUpColor={touchUpColor}
                                             touchUpBrushSize={

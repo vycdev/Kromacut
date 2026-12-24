@@ -26,14 +26,14 @@ export function TextStyleOptions({
         oxanium: 'Oxanium',
     };
     return (
-        <div className="flex min-w-30 gap-2">
+        <div className="flex min-w-30 gap-2 @max-[17rem]:min-w-25 @max-[17rem]:gap-1">
             <Select
                 value={value.font}
                 onValueChange={(font) => onChange({ ...value, font: font as TextFont })}
             >
                 <SelectTrigger
                     aria-label={t('previewActions.textFont')}
-                    className="h-8 w-28 min-w-20 px-2"
+                    className="h-8 w-28 min-w-20 px-2 @max-[17rem]:min-w-16"
                     data-testid="touchup-text-font"
                 >
                     <SelectValue />

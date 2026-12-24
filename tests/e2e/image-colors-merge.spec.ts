@@ -292,7 +292,8 @@ test('@smoke Several colors merge into the one that is kept, as one Undo step', 
     await expect.poll(() => shownPixel(page, 25, 5)).toEqual([255, 0, 0, 255]);
     await page.keyboard.press('Escape');
     await expect(group).toHaveCount(0);
-    expect(await swatchTitles(page)).toEqual(before);
+    // A tooltip takes the title of its swatch while it shows.
+    await expect.poll(() => swatchTitles(page)).toEqual(before);
 
     // From a color's open popover, Ctrl-click adds to it; Shift-click takes the range.
     await grid.getByTitle(/^#0000ff /).click();
@@ -314,6 +315,39 @@ test('@smoke Several colors merge into the one that is kept, as one Undo step', 
         ]);
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect.poll(() => swatchTitles(page)).toEqual(before);
+});
+
+test('@smoke the colors to keep stay under the pointer at the end of the sidebar', async ({
+    page,
+}) => {
+    await openWithSample(page);
+    await uploadMergeFixture(page);
+    await expect(colorCount(page)).toHaveText('6');
+    const grid = page.getByTestId('swatch-grid');
+    await page.getByTestId('swatch-merge-several').click();
+    await grid.getByTitle(/^#0000ff /).click();
+    await grid.getByTitle(/^#00ff00 /).click();
+    await expect(page.getByTestId('swatch-readout')).toBeVisible();
+    // Scrolled to the end with the readout open, so closing it moves everything above it.
+    await page.mouse.wheel(0, 5000);
+    const keep = page.getByTestId('merge-keep').last();
+    let box = (await keep.boundingBox())!;
+    await expect
+        .poll(async () => {
+            const last = box.y;
+            box = (await keep.boundingBox())!;
+            return box.y - last;
+        })
+        .toBe(0);
+    await grid.getByTitle(/^#00ff00 /).hover();
+    await expect(page.getByTestId('swatch-readout')).toBeVisible();
+    box = (await keep.boundingBox())!;
+    await page.mouse.move(box.x + 14, box.y + 14, { steps: 4 });
+    await expect(grid.locator(':hover')).toHaveCount(0);
+    expect((await keep.boundingBox())!.y).toBe(box.y);
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(page.getByTestId('merge-several-apply')).toHaveText('Merge into #00ff00');
 });
 
 /**

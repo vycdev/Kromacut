@@ -86,7 +86,7 @@ Chaque sélecteur de couleur affiche aussi, sous **Récentes**, les huit derniè
 
 Sélectionnez Texte, cliquez sur l’image et saisissez votre texte. Entrée ajoute une ligne. Faites glisser la poignée au-dessus du cadre pour le déplacer, ou celle du bord droit pour régler le retour à la ligne. La taille et la couleur mettent à jour le brouillon.
 
-Cliquez sur la coche ou appuyez sur **Ctrl+Entrée** (**Commande+Entrée** sur macOS) pour appliquer. Cliquer ailleurs sur l’image ou changer d’outil valide également le texte. X ou **Échap** supprime un brouillon ouvert ; un second Échap quitte l’outil. Le texte appliqué devient des pixels, pas un objet texte modifiable.
+Cliquez sur la coche ou appuyez sur **Ctrl+Entrée** (**Commande+Entrée** sur macOS) pour appliquer. Cliquer ailleurs sur l’image, changer d’outil ou ouvrir **Modèle 3D** valide également le texte. X ou **Échap** supprime un brouillon ouvert ; un second Échap quitte l’outil. Le texte appliqué devient des pixels, pas un objet texte modifiable.
 
 Chaque trait modifié, remplissage ou placement de texte constitue une étape de l’historique. Un trait d’un pixel à 0,1 mm/pixel ne mesure que 0,1 mm de large, même s’il paraît grand à fort zoom. Examinez les lettres fines dans le logiciel de découpe.
 

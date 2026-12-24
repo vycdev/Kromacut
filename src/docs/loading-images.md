@@ -86,7 +86,7 @@ Every color picker also lists the last eight colors you used, under **Recent**.
 
 Select Text, click the image, and type. Enter adds a line. Drag the move handle above the box to reposition it, or its right-edge handle to adjust word wrapping. Size and color update the draft.
 
-Click the check button or press **Ctrl+Enter** (**Command+Enter** on macOS) to apply. Clicking another image location or switching tools also commits it. X or **Escape** discards an open draft; another Escape exits the tool. Applied text becomes pixels, not an editable text object.
+Click the check button or press **Ctrl+Enter** (**Command+Enter** on macOS) to apply. Clicking another image location, switching tools or opening the **3D model** also commits it. X or **Escape** discards an open draft; another Escape exits the tool. Applied text becomes pixels, not an editable text object.
 
 Each changed stroke, fill, or text placement is one image-history step. A 1-pixel stroke at 0.1 mm/pixel is only 0.1 mm wide, however large it looks when zoomed in. Inspect narrow lettering in the slicer.
 

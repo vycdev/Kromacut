@@ -141,7 +141,7 @@ export function useImageEditingActions({
     };
     const settlePendingTouchUps = async () => {
         const preview = canvasPreviewRef.current;
-        if (preview?.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
+        while (preview?.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
     };
     // While an edit waits for strokes, or Apply adjustments renders, the edit controls, history
     // and touch-up input are paused and slider commits are ignored, so nothing changes the image
@@ -160,6 +160,9 @@ export function useImageEditingActions({
         }
     };
     const areEditsPaused = () => pauses.current > 0;
+    const resizing = useRef(false);
+    /** An edit is on its way that a new image, such as placed text, would cancel. */
+    const isEditRunning = () => areEditsPaused() || resizing.current;
     /** How many times edits have been paused, to tell whether one started since. */
     const editPauses = () => pausesStarted.current;
     /** Keeps the 2D view until the edit that `started` resolves for has read the image. */
@@ -286,6 +289,7 @@ export function useImageEditingActions({
         // image its history step is recorded from.
         const current = await beginSettled(beginEdit);
         if (!current || !canvasPreviewRef.current || !latestImageSrc.current) return;
+        resizing.current = true;
         try {
             const sourceBlob = await canvasPreviewRef.current.exportImageBlob();
             if (!current()) return;
@@ -320,6 +324,8 @@ export function useImageEditingActions({
                 console.warn('Image resize failed', error);
                 alert(failureText(t('app.resizeFailed'), error, t));
             }
+        } finally {
+            resizing.current = false;
         }
     };
     const commitAdjustedImage = (blob: Blob, op?: HistoryOp) => {
@@ -363,20 +369,47 @@ export function useImageEditingActions({
         if (!current()) return { error: 'busy' };
         return image ? { image, adjustments: captured } : { error: 'empty' };
     };
-    const saveCrop = async () => {
+    const encodeCrop = async () => {
         const session = cropSession.current;
         await settlePendingTouchUps();
         if (session !== cropSession.current) return;
         const current = beginEdit();
         if (!current || !canvasPreviewRef.current) return;
-        const crop = await canvasPreviewRef.current.exportCroppedImage();
-        if (!crop || !current() || session !== cropSession.current) return;
+        const crop = await canvasPreviewRef.current.exportCroppedImage().catch((error) => {
+            console.warn('Crop failed', error);
+            return null;
+        });
+        if (!current() || session !== cropSession.current) return;
+        if (!crop) {
+            alert(t('workspace:projects.actionFailed'));
+            return;
+        }
         commit(crop.blob, { type: 'crop', ...crop.rect });
         exitCrop();
+    };
+    const savingCrop = useRef<Promise<void> | null>(null);
+    const saveCrop = () => {
+        const saving = encodeCrop().finally(() => {
+            if (savingCrop.current === saving) savingCrop.current = null;
+        });
+        savingCrop.current = saving;
+        return saving;
     };
     const cancelCrop = () => {
         cropSession.current++;
         exitCrop();
+    };
+    /** Closes Crop. One that is still being saved lands first; null when there is none. */
+    const leaveCrop = () => {
+        const saving = savingCrop.current;
+        const session = cropSession.current;
+        // Crop can be closed and opened again before the save is done.
+        const close = () => {
+            if (session === cropSession.current) cancelCrop();
+        };
+        if (saving) return saving.then(close, close);
+        cancelCrop();
+        return null;
     };
     const runTurn = async (turn: ImageTurn) => {
         await settlePendingTouchUps();
@@ -386,7 +419,8 @@ export function useImageEditingActions({
         const { data, width, height } = turnPixels(pixels, turn);
         const canvas = pixelsToCanvas(data.buffer as ArrayBuffer, width, height);
         const blob = await canvasToPngBlob(canvas);
-        if (!blob || !current()) return;
+        if (!current()) return;
+        if (!blob) throw new Error('The turned image could not be encoded');
         const url = createHistoryImageUrl(blob);
         recordHistoryOp(url, latestImageSrc.current, { type: turn });
         invalidate();
@@ -398,11 +432,21 @@ export function useImageEditingActions({
     const latestTurn = useRef(runTurn);
     latestTurn.current = runTurn;
     const turnQueue = useRef(Promise.resolve());
+    const turnsWaiting = useRef(0);
+    /** Resolves once the turns asked for so far are done; null when there are none. */
+    const waitingTurns = () => (turnsWaiting.current ? turnQueue.current : null);
     /** Rotates or mirrors the image. Quick clicks wait for each other, so two make a half turn. */
     const turnImage = (turn: ImageTurn) => {
+        turnsWaiting.current++;
         turnQueue.current = turnQueue.current
             .then(() => latestTurn.current(turn))
-            .catch((error: unknown) => console.warn('Image could not be turned', error));
+            .catch((error: unknown) => {
+                console.warn('Image could not be turned', error);
+                alert(t('workspace:projects.actionFailed'));
+            })
+            .finally(() => {
+                turnsWaiting.current--;
+            });
     };
     // CanvasPreview already binds asynchronous strokes to their source and tool session.
     const touchUpGeneration = operation.current.generation;
@@ -532,12 +576,16 @@ export function useImageEditingActions({
         bakeAdjustments,
         editsPaused,
         areEditsPaused,
+        isEditRunning,
+        pushUnrendered,
         editPauses,
         waitingEditRead,
+        waitingTurns,
         captureThresholdSnapshot,
         commitAdjustedImage,
         saveCrop,
         cancelCrop,
+        leaveCrop,
         turnImage,
         commitTouchUp,
         applyQuantize,

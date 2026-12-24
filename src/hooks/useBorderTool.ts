@@ -87,6 +87,7 @@ export function useBorderTool({
     const [color, setColorState] = useState<string | null>(null);
     const [picking, setPicking] = useState(false);
     const [applying, setApplying] = useState(false);
+    const [applyFailedKey, setApplyFailedKey] = useState<string | null>(null);
 
     const updatePrefs = useCallback((patch: Partial<BorderToolPrefs>) => {
         setPrefs((prev) => ({
@@ -174,7 +175,10 @@ export function useBorderTool({
                 : Promise.resolve(null),
         [imageCanvas, color, prefs, key, runBorder]
     );
-    const stopPicking = useCallback(() => setPicking(false), []);
+    const onInactive = useCallback(() => {
+        setPicking(false);
+        setApplyFailedKey(null);
+    }, []);
     const { current, shown, failed, setPreview, clearFailed } = useShapeEdgePreview({
         active,
         wanted: active && !blocked && !applying && !!imageCanvas && !!color,
@@ -183,7 +187,7 @@ export function useBorderTool({
         compute: computePreview,
         cancel,
         warnLabel: 'Border preview failed',
-        onInactive: stopPicking,
+        onInactive,
     });
 
     const grownSize =
@@ -214,6 +218,7 @@ export function useBorderTool({
         if (!isCurrent) return;
         const label = messageCode('messages:progress.addBorder');
         setApplying(true);
+        setApplyFailedKey(null);
         setPicking(false);
         onWorkingChange(true, label);
         onProgress(0.01);
@@ -237,7 +242,8 @@ export function useBorderTool({
                 return;
             onProgress(0.92);
             const blob = await canvasToPngBlob(result.canvas);
-            if (!blob || !isCurrent()) return;
+            if (!blob) throw new Error('PNG encoding failed');
+            if (!isCurrent()) return;
             onProgress(1);
             const url = createHistoryImageUrl(blob);
             recordHistoryOp(url, imageSrc, {
@@ -255,7 +261,9 @@ export function useBorderTool({
             commitImage(url, result.canvas);
             onClose();
         } catch (err) {
-            if (isCurrent()) console.warn('Adding border failed', err);
+            if (!isCurrent()) return;
+            console.warn('Adding border failed', err);
+            setApplyFailedKey(key);
         } finally {
             setApplying(false);
             onWorkingChange(false, label);
@@ -328,13 +336,15 @@ export function useBorderTool({
             ? ('noColor' as const)
             : failed
               ? ('failed' as const)
-              : !current
-                ? ('computing' as const)
-                : current.changedPixels === 0
-                  ? ('nothing' as const)
-                  : tooLarge
-                    ? ('tooLarge' as const)
-                    : ('ready' as const),
+              : applyFailedKey === key
+                ? ('applyFailed' as const)
+                : !current
+                  ? ('computing' as const)
+                  : current.changedPixels === 0
+                    ? ('nothing' as const)
+                    : tooLarge
+                      ? ('tooLarge' as const)
+                      : ('ready' as const),
         changedPixels: current?.changedPixels ?? 0,
         grownSize,
         maxSide,

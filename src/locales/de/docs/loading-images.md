@@ -86,7 +86,7 @@ Jede Farbauswahl zeigt unter **Zuletzt verwendet** auch die letzten acht Farben,
 
 Wähle Text, klicke ins Bild und schreibe. Enter fügt eine Zeile ein. Ziehe den Verschiebegriff über dem Textfeld zum Umpositionieren oder den Griff am rechten Rand zum Anpassen des Zeilenumbruchs. Größe und Farbe aktualisieren den Entwurf.
 
-Klicke zum Übernehmen auf den Haken oder drücke **Strg+Enter** (**Command+Enter** unter macOS). Auch das Klicken an eine andere Bildstelle oder ein Werkzeugwechsel übernimmt den Text. X oder **Escape** verwirft einen offenen Entwurf; ein weiteres Escape verlässt das Werkzeug. Übernommener Text wird zu Pixeln, nicht zu einem bearbeitbaren Textobjekt.
+Klicke zum Übernehmen auf den Haken oder drücke **Strg+Enter** (**Command+Enter** unter macOS). Auch das Klicken an eine andere Bildstelle, ein Werkzeugwechsel oder das Öffnen von **3D-Modell** übernimmt den Text. X oder **Escape** verwirft einen offenen Entwurf; ein weiteres Escape verlässt das Werkzeug. Übernommener Text wird zu Pixeln, nicht zu einem bearbeitbaren Textobjekt.
 
 Jeder verändernde Pinselstrich, jede Füllung und jede Textplatzierung ist ein Schritt im Bildverlauf. Ein ein Pixel breiter Strich bei 0,1 mm/Pixel ist nur 0,1 mm breit, unabhängig davon, wie groß er beim Hineinzoomen wirkt. Prüfe schmale Schrift im Slicer.
 

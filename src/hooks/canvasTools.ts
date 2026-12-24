@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { decodeImage } from '../lib/decodeImage';
+import { isWorkspaceCovered } from './shortcutContext';
 
 // A small id per canvas snapshot, so cached results never hold on to a full-size canvas.
 const canvasSnapshotIds = new WeakMap<HTMLCanvasElement, number>();
@@ -90,12 +91,12 @@ export async function decodeBlobPixels(blob: Blob): Promise<ImageData> {
     }
 }
 
-/** Run `onEscape` when Escape is pressed outside dialogs, menus, and listboxes. */
+/** Run `onEscape` when Escape is pressed in the workspace, outside dialogs, menus, and listboxes. */
 export function useEscapeKey(enabled: boolean, onEscape: () => void) {
     useEffect(() => {
         if (!enabled) return;
         const onKey = (e: KeyboardEvent) => {
-            if (e.key !== 'Escape' || e.defaultPrevented) return;
+            if (e.key !== 'Escape' || e.defaultPrevented || isWorkspaceCovered()) return;
             const target = e.target instanceof Element ? e.target : null;
             if (target?.closest('[role="dialog"], [role="listbox"], [role="menu"]')) return;
             onEscape();

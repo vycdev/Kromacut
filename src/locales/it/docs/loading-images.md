@@ -86,7 +86,7 @@ Ogni selettore di colore mostra anche, in **Recenti**, gli ultimi otto colori us
 
 Seleziona Testo, fai clic e scrivi. Invio aggiunge una riga. Trascina la maniglia superiore per spostare o quella destra per cambiare il ritorno a capo. Dimensione e colore aggiornano la bozza.
 
-Fai clic sulla spunta o **Ctrl+Invio** (**Command+Invio** su macOS) per applicare. Cliccare altrove o cambiare strumento conferma. X o **Esc** scarta una bozza aperta; un altro Esc esce. Il testo applicato diventa pixel, non un oggetto modificabile.
+Fai clic sulla spunta o **Ctrl+Invio** (**Command+Invio** su macOS) per applicare. Cliccare altrove, cambiare strumento o aprire **Modello 3D** conferma. X o **Esc** scarta una bozza aperta; un altro Esc esce. Il testo applicato diventa pixel, non un oggetto modificabile.
 
 Ogni tratto modificato, riempimento o testo è un passo nello storico. Un tratto di un pixel a 0,1 mm/pixel è largo solo 0,1 mm, anche se ingrandito sembra enorme. Controlla lettere strette nello slicer.
 

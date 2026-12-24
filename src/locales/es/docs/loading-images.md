@@ -86,7 +86,7 @@ Cada selector de color muestra también, en **Recientes**, los últimos ocho col
 
 Selecciona Texto, haz clic en la imagen y escribe. Intro añade una línea. Arrastra el control superior del cuadro para moverlo o el del borde derecho para ajustar el salto de línea. El tamaño y color actualizan el borrador.
 
-Pulsa la marca de verificación o **Ctrl+Intro** (**Comando+Intro** en macOS) para aplicar. Hacer clic en otro punto o cambiar de herramienta también lo confirma. X o **Escape** descarta el borrador abierto; otro Escape sale de la herramienta. El texto aplicado se convierte en píxeles, no en un objeto de texto editable.
+Pulsa la marca de verificación o **Ctrl+Intro** (**Comando+Intro** en macOS) para aplicar. Hacer clic en otro punto, cambiar de herramienta o abrir **Modelo 3D** también lo confirma. X o **Escape** descarta el borrador abierto; otro Escape sale de la herramienta. El texto aplicado se convierte en píxeles, no en un objeto de texto editable.
 
 Cada trazo modificado, relleno o colocación de texto constituye un paso del historial. Un trazo de un píxel a 0,1 mm/píxel solo tiene 0,1 mm de ancho, por grande que parezca ampliado. Inspecciona las letras finas en el laminador.
 

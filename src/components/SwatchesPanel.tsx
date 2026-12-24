@@ -365,25 +365,52 @@ export const SwatchesPanel: React.FC<Props> = ({
                             }}
                             modal={false}
                         >
-                            <PopoverAnchor asChild>
-                                <div
-                                    data-swatch-anchor
-                                    ref={anchorRef}
-                                    tabIndex={-1}
-                                    className="outline-none"
-                                    onMouseEnter={() => setOverSwatches(true)}
-                                    onMouseLeave={() => {
-                                        setOverSwatches(false);
-                                        lastShownRef.current = null;
-                                    }}
-                                >
-                                    {view.layout === 'grid' ? (
-                                        <SwatchGrid entries={ordered} {...handlers} />
-                                    ) : (
-                                        <SwatchList entries={ordered} {...handlers} />
-                                    )}
-                                </div>
-                            </PopoverAnchor>
+                            {/* The merge controls count as part of the swatches: closing the readout on
+                                the way to them could move them from under the pointer. */}
+                            <div
+                                className="space-y-2"
+                                onMouseEnter={() => setOverSwatches(true)}
+                                onMouseLeave={() => {
+                                    setOverSwatches(false);
+                                    lastShownRef.current = null;
+                                }}
+                            >
+                                <PopoverAnchor asChild>
+                                    <div
+                                        data-swatch-anchor
+                                        ref={anchorRef}
+                                        tabIndex={-1}
+                                        className="outline-none"
+                                    >
+                                        {view.layout === 'grid' ? (
+                                            <SwatchGrid entries={ordered} {...handlers} />
+                                        ) : (
+                                            <SwatchList entries={ordered} {...handlers} />
+                                        )}
+                                    </div>
+                                </PopoverAnchor>
+                                {group && (
+                                    <SwatchMergeGroup
+                                        group={group}
+                                        onTarget={(s) =>
+                                            setGroup(group.swatches.map(swatchKey), swatchKey(s))
+                                        }
+                                        onMerge={() => {
+                                            const { swatches: chosen, target } = group;
+                                            if (!target) return;
+                                            const from = chosen.filter((s) => s !== target);
+                                            // Not started (a touch-up is still being saved): stay open.
+                                            if (!onSwatchMerge?.(from, target)) return;
+                                            panelRef.current?.focus();
+                                            setGroup(null);
+                                        }}
+                                        onClose={() => {
+                                            panelRef.current?.focus();
+                                            setGroup(null);
+                                        }}
+                                    />
+                                )}
+                            </div>
                             {inspector.selected ? (
                                 <SwatchMergePopover
                                     swatch={inspector.selected}
@@ -432,27 +459,6 @@ export const SwatchesPanel: React.FC<Props> = ({
                                 />
                             ) : null}
                         </Popover>
-                        {group && (
-                            <SwatchMergeGroup
-                                group={group}
-                                onTarget={(s) =>
-                                    setGroup(group.swatches.map(swatchKey), swatchKey(s))
-                                }
-                                onMerge={() => {
-                                    const { swatches: chosen, target } = group;
-                                    if (!target) return;
-                                    const from = chosen.filter((s) => s !== target);
-                                    // Not started (a touch-up is still being saved): stay open.
-                                    if (!onSwatchMerge?.(from, target)) return;
-                                    panelRef.current?.focus();
-                                    setGroup(null);
-                                }}
-                                onClose={() => {
-                                    panelRef.current?.focus();
-                                    setGroup(null);
-                                }}
-                            />
-                        )}
                         {readout && <SwatchReadout shown={readout} locale={locale} />}
                         {filamentMatch ? (
                             <FilamentMatchPanel
@@ -550,11 +556,7 @@ export const SwatchesPanel: React.FC<Props> = ({
                                                     ...p,
                                                     ...rgb,
                                                     ...(hex.length === 8
-                                                        ? {
-                                                              a:
-                                                                  (parseInt(hex.slice(6, 8), 16) ||
-                                                                      255) / 255,
-                                                          }
+                                                        ? { a: parseInt(hex.slice(6, 8), 16) / 255 }
                                                         : null),
                                                 }));
                                             }
