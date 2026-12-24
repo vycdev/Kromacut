@@ -1056,11 +1056,13 @@ function App(): React.ReactElement | null {
         step: (step: 'undo' | 'redo') => Promise<void> | false;
         clearImage: () => void;
     } | null>(null);
-    /** Brush strokes are being drawn or saved, or the image they made has yet to render. */
+    /** Strokes or turns are still being made, or the image they made has yet to render. */
     const strokesLanding = () =>
-        !!canvasPreviewRef.current?.hasPendingTouchUps?.() || imageActions.pushUnrendered();
+        !!canvasPreviewRef.current?.hasPendingTouchUps?.() ||
+        !!imageActions.waitingTurns() ||
+        imageActions.pushUnrendered();
     /**
-     * Lets brush strokes still being saved land as steps first, also ones drawn meanwhile, and
+     * Lets brush strokes and turns still being saved land as steps first, also new ones, and
      * waits for the image they made; true when there were any, so the caller resumes from `settledRef`.
      */
     const settleTouchUps = async () => {
@@ -1072,7 +1074,9 @@ function App(): React.ReactElement | null {
         // A stroke still being drawn is waited for as long as it takes; the image is not.
         for (let wait = 0; wait < 300; ) {
             const preview = pendingPreview();
+            const turns = imageActions.waitingTurns();
             if (preview) await settleTouchUpsBeforeCapture(preview);
+            else if (turns) await turns;
             else if (!imageActions.pushUnrendered() && settledRef.current?.imageReady) break;
             else wait++;
             await delay(16);
@@ -1344,19 +1348,21 @@ function App(): React.ReactElement | null {
         steps.waiting++;
         setStrokesPaused(true);
         const run = async () => {
-            const waited = await settleTouchUps();
+            const stroke = canvasPreviewRef.current?.hasPendingTouchUps?.();
+            await settleTouchUps();
             const now = settledRef.current;
             // Another image was opened, or this one removed.
             if (!now?.imageSrc || now.workspace !== before?.workspace) return;
             // The newest stroke could not be saved, so it is already gone.
-            if (step === 'undo' && waited && canvasPreviewRef.current?.lastTouchUpFailed?.())
+            if (step === 'undo' && stroke && canvasPreviewRef.current?.lastTouchUpFailed?.())
                 return;
             // An edit started meanwhile works on the image the strokes left, so it goes first.
             if (pauses !== imageActions.editPauses() || (await now.step(step)) === false) return;
-            // The next step starts from the image this one brings back, once it has rendered.
-            for (let wait = 0; wait < 60; wait++) {
+            // The next step, or a save, starts from the image this one brings back.
+            for (let wait = 0; wait < 300; wait++) {
                 await afterNextPaint();
-                if (settledRef.current?.imageSrc !== now.imageSrc) return;
+                const shown = settledRef.current;
+                if (shown?.imageSrc !== now.imageSrc && shown?.imageReady) return;
             }
         };
         steps.chain = steps.chain
@@ -1366,11 +1372,22 @@ function App(): React.ReactElement | null {
                 if (--steps.waiting === 0) setStrokesPaused(false);
             });
     };
+    /** Like `settleTouchUps`, and also lets Undo and Redo steps that wait for strokes go first. */
+    const settleSteps = async () => {
+        const steps = strokeSteps.current;
+        let waited = false;
+        do {
+            if (steps.waiting) waited = true;
+            while (steps.waiting) await steps.chain;
+            if (await settleTouchUps()) waited = true;
+        } while (steps.waiting);
+        return waited;
+    };
     /** Removes the image, with every brush stroke made so far kept for taking that back. */
     const clearImage = async () => {
         canvasPreviewRef.current?.finishTouchUps?.();
         const workspace = settledRef.current?.workspace;
-        if (!(await settleTouchUps())) imageActions.clearImage();
+        if (!(await settleSteps())) imageActions.clearImage();
         else if (settledRef.current?.workspace === workspace) settledRef.current?.clearImage();
     };
     /** Goes to another step. Brush strokes still being saved land as steps of their own first. */
@@ -1378,19 +1395,15 @@ function App(): React.ReactElement | null {
         const target = offset < 0 ? past.at(offset) : future.at(-offset);
         if (!offset || !target || imageActions.areEditsPaused()) return;
         const pauses = imageActions.editPauses();
-        await settleTouchUps();
+        await settleSteps();
         // An edit started meanwhile works on the image the strokes left, so it goes first.
         if (pauses === imageActions.editPauses()) settledRef.current?.jumpTo(target);
     };
     /** Saves the project with every brush stroke, Undo and Redo made so far. */
-    const saveProject = async (options?: { elsewhere?: boolean }) => {
-        const steps = strokeSteps.current;
-        const stepping = steps.waiting > 0;
-        while (steps.waiting) await steps.chain;
-        return ((await settleTouchUps()) || stepping) && settledRef.current
+    const saveProject = async (options?: { elsewhere?: boolean }) =>
+        (await settleSteps()) && settledRef.current
             ? settledRef.current.save(options)
             : project.save(options);
-    };
     const closeShapeEdgeTool = useCallback(() => setShapeEdgeTool(null), []);
     const commonImageToolParams = {
         imageSrc,

@@ -159,6 +159,7 @@ test('@smoke switching to 3D finishes every turn asked for', async ({ page }) =>
     await expect(page.getByTestId('canvas-preview')).toBeHidden();
     await show(page, '2D image');
     await expect(undoButton(page)).toHaveAttribute('title', 'Undo Flip horizontally');
+    await expect(canvasSize(page)).toHaveText('40 × 60 px');
 });
 
 test('@smoke a tool opened while 3D waits for a stroke closes too', async ({ page }) => {
@@ -236,6 +237,38 @@ test('@smoke Undo waits for a stroke that has yet to render, and Redo for Undo',
         })
         .toContain('eraser');
     expect((await historySteps(page))[1]).toBe('1 brush stroke');
+});
+
+test('@smoke Undo takes back a turn that is still being made, and Save waits for both', async ({
+    page,
+}) => {
+    await page.keyboard.press('b');
+    await paint(page);
+    await expect(undoButton(page)).toBeEnabled();
+    await holdEncodes(page);
+    await page.getByRole('button', { name: 'Rotate or flip' }).click();
+    await page.getByRole('button', { name: 'Rotate left' }).click();
+    await page.keyboard.press('Escape');
+    // The image Undo brings back takes a while to open, as a large one does.
+    await page.evaluate(() => {
+        const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!;
+        Object.defineProperty(HTMLImageElement.prototype, 'src', {
+            ...src,
+            set(value: string) {
+                setTimeout(() => src.set!.call(this, value), 500);
+            },
+        });
+    });
+    await page.keyboard.press('Control+z');
+    const download = page.waitForEvent('download');
+    await page.keyboard.press('ControlOrMeta+s');
+    await releaseEncodes(page);
+    await download;
+    expect(await historySteps(page)).toEqual([
+        'Opened view.png',
+        '1 brush strokenow',
+        'Rotated left',
+    ]);
 });
 
 test('@smoke taking back Remove image brings a stroke that was being saved', async ({ page }) => {
