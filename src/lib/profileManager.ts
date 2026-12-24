@@ -8,6 +8,7 @@ import {
 } from './appearanceProfile.ts';
 import { FRONTLIT_TD_SCALE, sanitizeFrontlitCalibration } from './calibration.ts';
 import { sanitizeFilamentSlicerSettings } from './filamentSlicerSettings.ts';
+import { parseHexRgb } from './colorSpace.ts';
 import { normalizeHexColor, toHex6 } from './colorUtils.ts';
 import { normalizeLibrary, type LibraryFilament } from './filamentLibrary.ts';
 import { mergeImport, parseCollectionFile, type ImportSummary } from './collectionImport.ts';
@@ -113,6 +114,10 @@ export function repairDuplicateFilamentIds(filaments: readonly Filament[]): Fila
     });
 }
 
+/** Files can write a color as `hsl(…)`, which planning reads as black. Hex stays as written. */
+const readableColor = (color: string): string =>
+    parseHexRgb(color) ? color : (toHex6(color) ?? color);
+
 export function sanitizeProfileFilament(value: unknown): Filament | null {
     if (!isRecord(value)) return null;
     if (
@@ -127,7 +132,7 @@ export function sanitizeProfileFilament(value: unknown): Filament | null {
 
     const filament: Filament = {
         id: value.id,
-        color: value.color,
+        color: readableColor(value.color),
         td: value.td,
     };
     if (typeof value.name === 'string') filament.name = value.name;
@@ -144,7 +149,7 @@ export function sanitizeProfileFilament(value: unknown): Filament | null {
         filament.calibration =
             calibration.filamentColor === undefined
                 ? { ...calibration, filamentColor: filament.color }
-                : calibration;
+                : { ...calibration, filamentColor: readableColor(calibration.filamentColor) };
     }
     return filament;
 }
