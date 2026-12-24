@@ -139,7 +139,7 @@ export function createImageSwatchScanner(
  * colors multiplied by alpha, so a half-transparent pixel reads back a slightly different color
  * than was drawn: at half opacity #e03543 becomes #e13543, and the fainter the pixel, the further
  * off. Each such color maps to the nearest less transparent color it can't be told apart from,
- * at most one stored step per channel away. Takes and returns 0xRRGGBBAA keys, mapped to 0xRRGGBB.
+ * at most one stored step of each per channel away. Takes and returns 0xRRGGBBAA keys, mapped to 0xRRGGBB.
  * An image with as many colors as a swatch list holds is not reduced and is left alone, which also
  * bounds the work.
  */
@@ -157,10 +157,11 @@ function softEdgeColors(colors: readonly number[]): Map<number, number> {
         let nearest = -1;
         let nearestDistance = Infinity;
         if (a < 255) {
-            const reach = 255 / a;
             for (const color of kept) {
                 // Sorted by alpha: the rest are as transparent as this one.
                 if (color.a === a) break;
+                // A half-transparent color to go by may be a step off itself.
+                const reach = 255 / a + (color.a < 255 ? 255 / color.a : 0);
                 const dr = color.r - r;
                 if (dr > reach || dr < -reach) continue;
                 const dg = color.g - g;

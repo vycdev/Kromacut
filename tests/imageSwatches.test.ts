@@ -122,6 +122,29 @@ test('soft edges print in the color they were drawn in', () => {
     }
 });
 
+test('a shape without solid pixels prints in one color', () => {
+    for (const opacity of [230, 204, 179, 153, 128, 77]) {
+        for (const [r, g, b] of [
+            [0xf6, 0xd6, 0xde],
+            [0xe0, 0x35, 0x43],
+            [0x23, 0x5f, 0xa8],
+        ]) {
+            const data = new Uint8ClampedArray(
+                Array.from({ length: 16 }, (_, level) =>
+                    canvasPixel(r, g, b, Math.round((opacity * (level + 1)) / 16))
+                ).flat()
+            );
+            assert.equal(printedSwatches(scanImageSwatches(data, 16, 1).swatches).length, 1);
+            assert.equal(
+                new Set(
+                    scanImageSwatches(restoreSoftEdgeColors(data), 16, 1).swatches.map((s) => s.hex)
+                ).size,
+                1
+            );
+        }
+    }
+});
+
 test('soft edges keep colors that differ from every other one', () => {
     const swatch = (hex: string, a: number) => ({ hex, a, count: 1, isTransparent: false });
     const colors = [swatch('#808080', 255), swatch('#838080', 100), swatch('#828080', 100)];
