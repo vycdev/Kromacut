@@ -10,7 +10,6 @@ import {
 import { deltaE2000, type Rgb } from './colorDifference.ts';
 import { findLayerIdxAtHeight, type PrinterLayer } from './multiHeadAnalysis.ts';
 import { MAX_MULTI_HEAD_HEADS, type ColorFirstResult } from './multiHeadAnalysisColorFirst.ts';
-import type { Export3MFOptions } from './export3mf.ts';
 import {
     buildPerColorLayerColors,
     patchedLayersToPlan,
@@ -377,10 +376,17 @@ export function multiHeadBuildSnapshot(
     return getMultiHeadRoutingPlan(built) ? built : singleHeadBuildSnapshot(state);
 }
 
+/** What a routed 3MF needs besides its model: the `export3mf` options of the same names. */
+interface MultiHeadExportOptions {
+    extruderCount?: number;
+    headFilamentIds?: readonly string[];
+    swapLayers?: { layer: number; color?: string }[];
+}
+
 /** The same schedule drives the on-screen instructions and exported pauses. */
 export function multiHeadExportOptions(
     plan: MultiHeadRoutingPlan | undefined
-): Pick<Export3MFOptions, 'extruderCount' | 'headFilamentIds' | 'swapLayers'> {
+): MultiHeadExportOptions {
     if (!plan) return {};
     const schedule = buildMultiHeadSchedule(plan);
     return {
