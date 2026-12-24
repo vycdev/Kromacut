@@ -51,6 +51,29 @@ test('@smoke a jump also reaches its card while another one is still opening', a
     await expect(page.getByRole('button', { name: /^Tools/ })).toBeInViewport();
 });
 
+test('@smoke a jump right after switching to 3D waits for its card', async ({ page }) => {
+    await page.goto('/app');
+    await uploadRectsPng(page, 'two.png', 40, 40, [
+        [0, 0, 40, 40, '#2040C0'],
+        [0, 0, 10, 10, '#E01010'],
+    ]);
+    const nav = page.getByTestId('sidebar-card-nav');
+    await expect(nav.getByRole('button', { name: 'Go to: Tools', exact: true })).toBeEnabled();
+    const tab = await page.getByRole('button', { name: '3D model', exact: true }).elementHandle();
+    const missing = await nav.evaluate(async (nav, tab) => {
+        (tab as HTMLElement).click();
+        const icon = () =>
+            nav.querySelector<HTMLElement>('[aria-label="Go to: Print instructions"]');
+        while (!icon()) await new Promise((resolve) => setTimeout(resolve));
+        const missing = !document.querySelector('[data-card="print-instructions"]');
+        icon()!.click();
+        return missing;
+    }, tab);
+    // Otherwise this checks nothing.
+    expect(missing).toBe(true);
+    await expect(page.getByRole('button', { name: /^Print instructions/ })).toBeInViewport();
+});
+
 test('@smoke on a phone the first card is marked once an image opens', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/app');

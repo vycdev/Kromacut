@@ -23,7 +23,7 @@ import { NARROW_MERGE_TOO_LARGE } from '../lib/narrowRegionMerge';
 import type { MessageCode, NarrowMergeSettings, ProgressStep, ThresholdCapture } from '../types';
 import { messageCode } from '../lib/messageCode.ts';
 import { failureText } from '../lib/failureMessage.ts';
-import { afterNextPaint, nextAnimationFrame, yieldToEventLoop } from '../lib/yield';
+import { afterNextPaint, nextFrameOrTask, yieldToEventLoop } from '../lib/yield';
 
 /** Lets strokes still being saved land as their own steps, and waits for the image they made. */
 export async function settleTouchUpsBeforeCapture(preview: CanvasPreviewHandle) {
@@ -476,7 +476,7 @@ export function useImageEditingActions({
         processing.setProcessingProgress(0);
         processing.setProcessingIndeterminate(false);
         try {
-            await nextAnimationFrame();
+            await nextFrameOrTask();
             if (current()) await quantize(canvasRef, chosenAlgorithm);
         } catch (error) {
             console.warn('Quantize failed', error);
@@ -521,7 +521,7 @@ export function useImageEditingActions({
         setToolWorking(processing.setIsCleaningColors, true, label);
         processing.setProcessingIndeterminate(true);
         try {
-            await nextAnimationFrame();
+            await nextFrameOrTask();
             if (!current()) return;
             const result = await canvasPreviewRef.current?.mergeNarrowRegions?.(
                 settings,

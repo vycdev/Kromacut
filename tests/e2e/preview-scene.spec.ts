@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { readdirSync, readFileSync } from 'node:fs';
 import { build3DModel } from './helpers/model3d';
 import { chooseManualPaint } from './helpers/paintMode';
 import { renderRectsPng, uploadRectsPng } from './helpers/testImages';
@@ -151,4 +152,39 @@ test('@smoke a lost graphics context explains itself, and the model comes back w
     await page.setViewportSize({ width: 320, height: 568 });
     await failure.getByText('Not enough memory').scrollIntoViewIfNeeded();
     await expect(failure.getByText('Not enough memory')).toBeInViewport({ ratio: 0.9 });
+});
+
+test('@smoke the view buttons fit a small phone in every language', async ({ page }) => {
+    await open3D(page);
+    await build3DModel(page, { timeout: 60_000 });
+    await page.setViewportSize({ width: 320, height: 568 });
+    const player = page.getByRole('group', { name: 'Layer preview', exact: true });
+    const buttons = page.getByTestId(/^3d-view-/);
+    for (const language of readdirSync('src/locales')) {
+        const file = `src/locales/${language}/printing.json`;
+        const { view } = JSON.parse(readFileSync(file, 'utf8')).threeDView;
+        // Changing the language would drop the model, so only the names change.
+        await buttons.evaluateAll(
+            (all, view) =>
+                all.forEach((button) => {
+                    button.textContent = view[button.dataset.testid!.replace('3d-view-', '')];
+                }),
+            view
+        );
+        // The buttons change size with a short transition.
+        await expect(async () => {
+            const playerTop = (await player.boundingBox())!.y;
+            for (const button of await buttons.all()) {
+                const box = (await button.boundingBox())!;
+                expect(box.x, language).toBeGreaterThan(0);
+                expect(box.y + box.height, language).toBeLessThan(playerTop);
+                const lines = await button.evaluate((element) => {
+                    const text = document.createRange();
+                    text.selectNodeContents(element);
+                    return text.getClientRects().length;
+                });
+                expect(lines, language).toBe(1);
+            }
+        }).toPass({ timeout: 5_000 });
+    }
 });

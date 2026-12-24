@@ -51,6 +51,10 @@ const CARDS_3D = {
     ],
 } as const;
 
+/** 3D cards mount a moment after the first switch to 3D. */
+const MOUNT_CHECK_MS = 50;
+const MOUNT_WAIT_MS = 5000;
+
 /** Space left above a card that was jumped to. */
 const GAP = 16;
 
@@ -87,7 +91,7 @@ export const SidebarCardNav: React.FC<{
     // A card jumped to stays marked until the sidebar is scrolled by hand: the last ones cannot
     // reach the top.
     const jumpedToRef = useRef<string | null>(null);
-    // Waits for a closed card to open. Another jump or a scroll by hand replaces it.
+    // Waits for a card to mount or open. Another jump or a scroll by hand replaces it.
     const scrollTimerRef = useRef<number | undefined>(undefined);
 
     useEffect(() => {
@@ -112,11 +116,16 @@ export const SidebarCardNav: React.FC<{
         // The first image shows the cards, without a scroll.
     }, [cards, disabled, scrollerRef]);
 
-    const jumpTo = (id: string) => {
+    const jumpTo = (id: string, until = performance.now() + MOUNT_WAIT_MS) => {
         const scroller = scrollerRef.current;
-        const card = scroller && findCard(scroller, id);
-        if (!card) return;
+        if (!scroller) return;
         window.clearTimeout(scrollTimerRef.current);
+        const card = findCard(scroller, id);
+        if (!card) {
+            if (performance.now() < until)
+                scrollTimerRef.current = window.setTimeout(jumpTo, MOUNT_CHECK_MS, id, until);
+            return;
+        }
         jumpedToRef.current = id;
         setCurrent(id);
         const trigger = card.querySelector<HTMLElement>('button[aria-expanded]');

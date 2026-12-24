@@ -59,6 +59,7 @@ import {
     instructionHeadSchedule,
     instructionSwapPlan,
     instructionText,
+    printedTopHeight,
     printInstructionSettingsFromState,
     stateInstructionFiller,
 } from './printInstructionSettings.ts';
@@ -426,7 +427,10 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
         );
     }
     // The filler relabels hidden material; it never changes the stack.
-    const state = applyFillerToBuild(routed);
+    const state = {
+        ...applyFillerToBuild(routed),
+        printedTop: printedTopHeight(routed, imageSwatches),
+    };
     if (multiHeadRequested && !state.multiHeadMode) {
         notices.push(
             headAnalysisFinished

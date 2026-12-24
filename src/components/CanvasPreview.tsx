@@ -66,7 +66,7 @@ import type { CanvasBackground } from '../lib/canvasBackground';
 import { straightEnd, type MeasurePoint } from '../lib/measure';
 import { formatFixed } from '../lib/numberFormat';
 import { opaqueBounds } from '../lib/modelBuild';
-import { nextAnimationFrame } from '@/lib/yield';
+import { nextFrameOrTask } from '@/lib/yield';
 import { cn } from '@/lib/utils';
 
 /** Defined in src/types so hooks never import from components. */
@@ -661,13 +661,6 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             }
             // The text draft box stays glued to the image however the view changed.
             syncTextDraftGeometryRef.current();
-            // resolve any waiters that are awaiting the next draw
-            try {
-                const waiters = drawWaitersRef.current.splice(0);
-                waiters.forEach((r) => r());
-            } catch {
-                // ignore
-            }
         }, [
             adjustedPreview,
             adjustments,
@@ -688,9 +681,6 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 drawToCanvasRef.current();
             });
         }, []);
-
-        // list of pending resolvers that callers can await via waitForNextDraw
-        const drawWaitersRef = useRef<Array<() => void>>([]);
 
         /** `tool` defaults to the shown tool preview; null lays out the image alone. */
         const computeImageLayout = (tool: CanvasToolPreview | null = toolPreviewRef.current) => {
@@ -1657,7 +1647,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                             !imageCanvasRef.current ||
                             committedCanvasRef.current !== imageCanvasRef.current)
                     ) {
-                        await nextAnimationFrame();
+                        await nextFrameOrTask();
                     }
                     if (!current()) return;
                     url = onImportantAreaCommitRef.current?.(area);
@@ -2319,15 +2309,6 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 return compareSplit;
             },
             redraw: () => drawToCanvas(),
-            redrawAsync: async (): Promise<void> => {
-                drawToCanvas();
-                await nextAnimationFrame();
-            },
-            waitForNextDraw: (): Promise<void> => {
-                return new Promise((resolve) => {
-                    drawWaitersRef.current.push(resolve);
-                });
-            },
             forgetLastStroke: () => {
                 strokeEndRef.current = null;
             },

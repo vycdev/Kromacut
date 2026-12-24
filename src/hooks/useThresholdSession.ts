@@ -4,7 +4,7 @@ import type { HistoryOp } from '../lib/historySteps';
 import type { ThresholdBands, ThresholdCapture } from '../types';
 import { useImageEditGuard } from './useImageEditGuard';
 import { releaseThresholdPreview, type ThresholdRenderer } from './useThresholdPreview';
-import { nextAnimationFrame } from '../lib/yield';
+import { nextFrameOrTask } from '../lib/yield';
 
 /** The longest preview side. Apply always renders the full-resolution capture. */
 const PREVIEW_SIZE = 800;
@@ -91,7 +91,7 @@ export function useThresholdSession({
         void (async () => {
             try {
                 // Allow a pending slider blur to publish its final value.
-                await nextAnimationFrame();
+                await nextFrameOrTask();
                 if (!live()) return;
                 const result = await captureRef.current(controller.signal);
                 if (result && 'image' in result && result.image instanceof HTMLCanvasElement)

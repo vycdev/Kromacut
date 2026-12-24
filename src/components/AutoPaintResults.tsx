@@ -38,6 +38,7 @@ import {
 } from '../lib/calibration';
 import { translateMessage } from '../lib/runtimeMessages';
 import { suggestedFilamentName } from '../lib/filamentNames';
+import { copyText } from '../lib/copyText';
 import { resultsTable } from '../lib/resultsTable';
 import { formatColorSeparationStatus } from '../lib/colorSeparationStatus';
 import type { MessageTranslator } from '../lib/messageCode';
@@ -997,7 +998,7 @@ function CopyColorsButton({
             i18n.resolvedLanguage
         );
         try {
-            await navigator.clipboard.writeText(table);
+            await copyText(table);
             setCopied(true);
         } catch (error) {
             console.error('Could not copy the results', error);
