@@ -50,19 +50,22 @@ const savedConfig = {
 
 const linked: PrintProfileSettings = slicerProjectPresets(savedConfig).settings;
 
-function cube() {
+function cubes(colors: readonly string[]) {
     const group = new THREE.Group();
-    group.add(
-        new THREE.Mesh(
+    colors.forEach((color, index) => {
+        const mesh = new THREE.Mesh(
             new THREE.BoxGeometry(10, 10, 1),
-            new THREE.MeshBasicMaterial({ color: '#ff0000' })
-        )
-    );
+            new THREE.MeshBasicMaterial({ color })
+        );
+        mesh.position.z = index;
+        mesh.userData.nozzleIndex = index + 1;
+        group.add(mesh);
+    });
     return group;
 }
 
-async function exported(options: Export3MFOptions) {
-    const blob = await exportObjectTo3MFBlob(cube(), options);
+async function exported(options: Export3MFOptions, colors: readonly string[] = ['#ff0000']) {
+    const blob = await exportObjectTo3MFBlob(cubes(colors), options);
     const files = unzipSync(new Uint8Array(await blob.arrayBuffer()));
     return {
         settings: JSON.parse(strFromU8(files['Metadata/project_settings.config'])) as Record<
@@ -70,10 +73,13 @@ async function exported(options: Export3MFOptions) {
             unknown
         >,
         application: /name="Application">([^<]*)</.exec(strFromU8(files['3D/3dmodel.model']))?.[1],
+        objectLayerHeight: /key="layer_height" value="([^"]*)"/.exec(
+            strFromU8(files['Metadata/model_settings.config'])
+        )?.[1],
     };
 }
 
-test('without a print profile a 3MF keeps the settings it always had', async () => {
+test('without a print profile a 3MF brings only its own settings', async () => {
     const plain = await exported({ layerHeight: 0.12, firstLayerHeight: 0.2 });
     assert.deepEqual(plain.settings, {
         layer_height: '0.12',
@@ -90,12 +96,54 @@ test('without a print profile a 3MF keeps the settings it always had', async () 
         filament_settings_id: ['Generic PLA @Kromacut 0.4 nozzle'],
         filament_vendor: ['Generic'],
         filament_diameter: ['1.75'],
+        printer_variant: '0.4',
+        before_layer_change_gcode: ';BEFORE_LAYER_CHANGE\n;[layer_z]\nG92 E0\n',
+        filament_is_support: ['0'],
     });
     assert.equal(plain.application, 'Kromacut_Print');
     assert.deepEqual(
         await exported({ layerHeight: 0.12, firstLayerHeight: 0.2, printProfile: null }),
         plain
     );
+});
+
+// Snapmaker Orca 2.4.2 refused to slice these files, and picking the U1 for them loaded its 0.2
+// nozzle and that nozzle's layer heights, which can skip a whole filament.
+test('a 3MF without linked presets slices as it is and keeps its nozzle and layer height', async () => {
+    const heights = { layerHeight: 0.12, firstLayerHeight: 0.2 };
+    const colors = ['#000000', '#c81e1e', '#f0c828', '#ffffff'];
+    for (const options of [
+        heights,
+        { ...heights, printProfile: { nozzle: 0.6 } },
+        { ...heights, extruderCount: 4 },
+    ] as Export3MFOptions[]) {
+        const { settings, objectLayerHeight } = await exported(options, colors);
+        const nozzle = options.printProfile ? '0.6' : '0.4';
+        assert.match(String(settings.before_layer_change_gcode), /^G92 E0$/m);
+        assert.equal(settings.printer_variant, nozzle);
+        assert.equal((settings.nozzle_diameter as string[])[0], nozzle);
+        assert.equal((settings.filament_colour as string[]).length, 4);
+        assert.deepEqual(
+            settings.filament_is_support,
+            options.extruderCount ? undefined : ['0', '0', '0', '0']
+        );
+        assert.equal(objectLayerHeight, '0.12');
+    }
+});
+
+test('a 3MF with linked presets leaves those settings to the presets', async () => {
+    for (const extruderCount of [undefined, 4]) {
+        const { settings, objectLayerHeight } = await exported(
+            { layerHeight: 0.12, firstLayerHeight: 0.2, printProfile: linked, extruderCount },
+            ['#000000', '#c81e1e', '#f0c828', '#ffffff']
+        );
+        assert.equal(settings.printer_settings_id, U1);
+        assert.equal('printer_variant' in settings, false);
+        assert.equal('filament_is_support' in settings, false);
+        // Multi-head files have always written the reset.
+        assert.equal('before_layer_change_gcode' in settings, extruderCount !== undefined);
+        assert.equal(objectLayerHeight, undefined);
+    }
 });
 
 test('settings a profile leaves unset are left out of the 3MF', async () => {
@@ -176,7 +224,11 @@ test('linked presets list every changed setting, so the slicer keeps the rest', 
 test('pauses for swaps by hand keep the linked presets and their pause G-code (#450)', async () => {
     const swapPauses = { startHex: '#ff0000', swaps: [] };
     const byHand = await exported({ printProfile: linked, swapPauses });
-    assert.deepEqual(byHand, await exported({ printProfile: linked }));
+    // By hand, the object itself carries the layer height too.
+    assert.deepEqual(byHand, {
+        ...(await exported({ printProfile: linked })),
+        objectLayerHeight: byHand.settings.layer_height,
+    });
     const unlinked = await exported({ printProfile: { walls: 2 }, swapPauses });
     assert.equal(unlinked.settings.machine_pause_gcode, 'M600');
     assert.equal(unlinked.settings.wall_loops, '2');

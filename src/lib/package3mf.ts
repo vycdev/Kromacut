@@ -4,7 +4,7 @@
  * The image export, the calibration prints, the Stack Matrix and the Palette Proof all use it,
  * so slicers see the same package layout, settings and plate setup from each of them.
  */
-import { MINIMAL_PROJECT_SETTINGS } from './slicerDefaults.ts';
+import { LAYER_CHANGE_RESET_GCODE, MINIMAL_PROJECT_SETTINGS } from './slicerDefaults.ts';
 import { escapeXmlAttribute } from './xml.ts';
 import {
     StreamingZipWriter,
@@ -128,6 +128,25 @@ export function applySingleHeadFilamentSettings(
     // count from filament_diameter.length, and a short array crashes the slicer (see
     // applyMultiHeadProjectSettings).
     projectSettings.filament_diameter = expand('1.75', colors.length);
+}
+
+/**
+ * What Orca-family slicers need from the made-up Kromacut printer, so a file slices as it is and
+ * keeps its nozzle size when the user picks a real printer. Only for files without a linked
+ * printer preset, which brings its own. Call it once the nozzle and filament slots are written.
+ */
+export function applyGenericPrinterSettings(projectSettings: Record<string, unknown>): void {
+    const nozzles = projectSettings.nozzle_diameter as readonly string[];
+    projectSettings.before_layer_change_gcode = LAYER_CHANGE_RESET_GCODE;
+    // Without it the slicer picks the real printer's smallest nozzle.
+    projectSettings.printer_variant = nozzles[0];
+    if (nozzles.length === 1) {
+        // The command line stops when this has fewer entries than there are colors.
+        projectSettings.filament_is_support = expand(
+            '0',
+            (projectSettings.filament_colour as readonly string[]).length
+        );
+    }
 }
 
 export interface ModelSettingsPart {

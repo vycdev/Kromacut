@@ -91,6 +91,19 @@ test('a calibration archive is a 3MF package with the main export layout', async
     assert.deepEqual(settings.filament_type, ['PLA']);
 });
 
+test('a calibration archive slices without a printer picked in the slicer', async () => {
+    const colors = ['#111111', '#EEEEEE'];
+    for (const heads of [undefined, { heads: 2 }]) {
+        const files = await entries(
+            await calibrationArchive(MODEL, SETTINGS, colors, 0.08, 0.2, undefined, heads)
+        );
+        const settings = JSON.parse(files['Metadata/project_settings.config']);
+        assert.match(settings.before_layer_change_gcode, /^G92 E0$/m);
+        assert.equal(settings.printer_variant, '0.4');
+        assert.deepEqual(settings.filament_is_support, heads ? undefined : ['0', '0']);
+    }
+});
+
 test('a Stack Matrix archive carries its record as declared JSON', async () => {
     const matrix = { schemaVersion: 1, id: 'stack-matrix-test' } as unknown as Parameters<
         typeof calibrationArchive

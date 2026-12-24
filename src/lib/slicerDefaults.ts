@@ -8,6 +8,12 @@ export const KROMACUT_CONFIG = `<?xml version="1.0" encoding="UTF-8"?>
     <metadata key="CreationDate" value="${new Date().toISOString().split('T')[0]}"/>
 </config>`;
 
+/**
+ * Resets the extruder position before every layer. Orca-family slicers refuse to slice with
+ * relative extrusion, their default, when the printer has no such reset.
+ */
+export const LAYER_CHANGE_RESET_GCODE = ';BEFORE_LAYER_CHANGE\n;[layer_z]\nG92 E0\n';
+
 export const MINIMAL_PROJECT_SETTINGS = {
     layer_height: '0.2',
     initial_layer_print_height: '0.2',

@@ -27,6 +27,7 @@ import { MessageError } from './messageError.ts';
 import { escapeXmlAttribute } from './xml.ts';
 import {
     addPlatePoint,
+    applyGenericPrinterSettings,
     applySingleHeadFilamentSettings,
     baseProjectSettings,
     emptyPlateBounds,
@@ -469,6 +470,7 @@ async function writeModelPackage(
             presetLinks.filament
         ),
     });
+    if (!presetLinks.printer) applyGenericPrinterSettings(projectSettings);
     if (swapPauses) {
         // Without a linked preset: M600 runs until the user picks their printer, whose own pause
         // G-code then takes over, and Bambu Studio's command line stops working on its own
@@ -1023,7 +1025,11 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                     modelSettingsPartXml({ id: comp.id, name: comp.name, extruder: comp.colorIdx })
                 )
                 .join(''),
-            swapPauses ? { layer_height: projectSettings.layer_height as string } : undefined
+            // Without a linked process, picking a printer loads its default process, whose layer
+            // height can skip a whole filament.
+            presetLinks.process && !swapPauses
+                ? undefined
+                : { layer_height: projectSettings.layer_height as string }
         ),
         plateXml([assemblyId], thumbnails ? PLATE_THUMBNAIL_PATH : undefined),
         ` <assemble>

@@ -456,7 +456,9 @@ export async function generateCalibration3mf(
                 tileObjId,
                 tile.name,
                 colorExtruder,
-                base.settings + color.settings
+                base.settings + color.settings,
+                // Kept when the user picks a printer, whose own process would replace it.
+                { layer_height: options.layerHeight.toString() }
             )
         );
         tileIds.push(tileObjId);

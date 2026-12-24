@@ -130,6 +130,11 @@ test('generateCalibration3mf builds slots in profile order and colors the parts'
     assert.ok(modelSettings.includes('key="extruder" value="2"'));
     // No assemble block — tiles must remain independent, arrangeable objects.
     assert.ok(!modelSettings.includes('<assemble'));
+    // Every tile keeps its layer height when the user picks a printer.
+    assert.equal(
+        modelSettings.split(`key="layer_height" value="${baseOptions.layerHeight}"`).length - 1,
+        tiles.length
+    );
 
     // Slots follow profile order, so slot 1 is white (not the base) — keeping the
     // black base off the machine's reserved slot 1.
