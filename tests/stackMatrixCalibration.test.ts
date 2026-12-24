@@ -571,6 +571,9 @@ test('Stack Matrix 3MF keeps every mesh object manifold and embeds its immutable
     assert.ok(components.length <= 1 + filaments.length * 8);
     assert.equal((model!.match(/<item /g) ?? []).length, 1);
     assert.deepEqual(JSON.parse(metadata!).samples, record.samples);
+    // The board keeps its layer height when the user picks a printer.
+    const settings = await zip.file('Metadata/model_settings.config')?.async('string');
+    assert.ok(settings!.includes(`key="layer_height" value="${record.process.layerHeight}"`));
 
     const meshObjects = [
         ...model!.matchAll(/<object\b[^>]*>([\s\S]*?<mesh>[\s\S]*?<\/mesh>)[\s\S]*?<\/object>/g),

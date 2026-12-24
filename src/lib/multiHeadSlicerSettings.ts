@@ -1,4 +1,5 @@
 import { normalizeHexColor } from './colorUtils.ts';
+import { LAYER_CHANGE_RESET_GCODE } from './slicerDefaults.ts';
 
 /**
  * Slicer project settings and pause markers for true multi-head (toolchanger)
@@ -135,7 +136,7 @@ export function applyMultiHeadProjectSettings(
     // and layer_change_gcode — "layer_gcode" is a PrusaSlicer key name that doesn't
     // exist in Orca at all, so the value we used to write here was silently dropped
     // and never satisfied the check. Write the real Orca key instead.
-    projectSettings.before_layer_change_gcode = ';BEFORE_LAYER_CHANGE\n;[layer_z]\nG92 E0\n';
+    projectSettings.before_layer_change_gcode = LAYER_CHANGE_RESET_GCODE;
 }
 
 export interface HeadSwapLayer {

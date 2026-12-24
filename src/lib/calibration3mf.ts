@@ -8,6 +8,7 @@ import {
     type HeadSwapLayer,
 } from './multiHeadSlicerSettings.ts';
 import {
+    applyGenericPrinterSettings,
     applySingleHeadFilamentSettings,
     baseProjectSettings,
     modelSettingsPartXml,
@@ -122,6 +123,7 @@ export async function calibrationArchive(
             firstLayerHeight
         );
     }
+    applyGenericPrinterSettings(projectSettings);
 
     const pkg = new Package3mfWriter({
         overrides: matrix
