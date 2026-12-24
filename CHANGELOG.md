@@ -139,7 +139,7 @@ All notable changes to Kromacut are documented in this file.
 - **Swaps above the print.** Print instructions no longer list filament swaps for a color at the top of the plan that no pixel ended up using.
 - **Calibration in two tabs.** Saving a Stack Matrix photo in one tab and downloading the board again in another no longer loses the photo. Boards and proofs added to the same profile in both tabs are all kept.
 - Filament colors written as `hsl(…)` in an imported profile are no longer planned as black.
-- **Edits right after a brush stroke.** Recolor, Merge, Clean edges, Merge small colors, Border and Round edges now wait until the stroke is saved instead of ignoring the click. A recolor or merge that fails says so.
+- **Edits right after a brush stroke.** Recolor, Merge, Clean edges, Merge small colors, Border and Round edges now wait until the stroke is saved instead of ignoring the click. An edit made while a save waits is saved too. A recolor or merge that fails says so.
 - 2D edits and downloads no longer pause when you switch to another browser tab right after starting them.
 - A project file picked while the last save is still running now opens once it is done, instead of being ignored.
 - The icons above the sidebar also work right after switching to 3D.
