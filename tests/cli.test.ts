@@ -887,6 +887,15 @@ describe('cli: export', () => {
         );
     });
 
+    test('soft transparent edges add no layers or swaps to a manual print', async () => {
+        const logo = stripes();
+        for (let i = 3; i < logo.data.length; i += 4 * 7) logo.data[i] = 40 + (i % 200);
+        writeFileSync(join(dir, 'soft-edges.png'), encodePng(logo));
+        const { code, json } = await cliJson('export', 'soft-edges.png', '-o', 'soft-edges.3mf');
+        assert.equal(code, 0, JSON.stringify(json.error));
+        assert.equal(json.result.build.layers.length, 3);
+    });
+
     test('a color listed twice in --order is a usage error', async () => {
         const { code, json } = await cliJson(
             'export',

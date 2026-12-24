@@ -6,7 +6,7 @@
 import { rgbToHsl } from './color.ts';
 import { deltaE76Squared, formatHexRgb, parseHexRgb, rgbToLab, type Lab } from './colorSpace.ts';
 import { createCenterEdgeWeight } from './regionWeighting.ts';
-import type { ImageSwatchEntry } from '../types/index.ts';
+import type { ImageSwatchEntry, Swatch } from '../types/index.ts';
 
 /** Defined in src/types so the shared types module never imports from lib. */
 export type { ImageSwatchEntry };
@@ -132,6 +132,31 @@ export function createImageSwatchScanner(
             };
         },
     };
+}
+
+/**
+ * The colors a print is made of. Pixels print solid or not at all, so fully transparent ones are
+ * left out and swatches that differ only in alpha, such as a logo's soft edges, count as one color.
+ */
+export function printedSwatches(swatches: readonly Swatch[]): Swatch[] {
+    const byHex = new Map<string, Swatch>();
+    for (const swatch of swatches) {
+        if (swatch.a === 0) continue;
+        const same = byHex.get(swatch.hex);
+        byHex.set(
+            swatch.hex,
+            same
+                ? {
+                      ...same,
+                      a: Math.max(same.a, swatch.a),
+                      count: (same.count ?? 0) + (swatch.count ?? 0),
+                      centerWeight: (same.centerWeight ?? 0) + (swatch.centerWeight ?? 0),
+                      edgeWeight: (same.edgeWeight ?? 0) + (swatch.edgeWeight ?? 0),
+                  }
+                : swatch
+        );
+    }
+    return [...byHex.values()];
 }
 
 /** Scan a whole RGBA image at once. */

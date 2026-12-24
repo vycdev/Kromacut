@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Swatch, ThreeDControlsStateShape } from '../types';
 import { printableFirstLayerHeight } from '../lib/colorSliceHeight';
+import { printedSwatches } from '../lib/imageSwatches';
 import {
     isResetSliceState,
     luminanceSliceOrder,
@@ -29,10 +30,7 @@ export function useColorSlicing({
     persisted,
     forget = 0,
 }: UseColorSlicingOptions) {
-    // derive non-transparent swatches once per render and memoize
-    const filtered = useMemo(() => {
-        return swatches ? swatches.filter((s) => s.a !== 0) : [];
-    }, [swatches]);
+    const filtered = useMemo(() => printedSwatches(swatches ?? []), [swatches]);
 
     const [colorSliceHeights, setColorSliceHeights] = useState<number[]>(
         persisted?.colorSliceHeights?.slice() ?? []
