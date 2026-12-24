@@ -128,6 +128,7 @@ test('@smoke soft edges of any color print as part of their shape', async ({ pag
     // Without color matching, brightness sets the height: one color prints one layer.
     await openAutoPaintTab(page);
     await importFilamentProfile(page, FOUR_COLOR_PROFILE_PATH);
+    await page.getByTestId('autopaint-enhanced-color-match').click();
     await expect(page.getByTestId('autopaint-enhanced-color-match')).not.toBeChecked();
     await build3DModel(page);
     expect(await layerNames()).toEqual(['name="Layer 1']);
