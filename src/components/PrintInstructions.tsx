@@ -154,11 +154,6 @@ export default function PrintInstructions({
             }
         >
             <div className="space-y-4 text-sm">
-                {tooManyColors && (
-                    <div className="text-amber-600 text-sm p-3 rounded-lg bg-amber-500/10 border border-amber-500/20">
-                        {t('multiHead.largePrintWarning', { layers: colorCount })}
-                    </div>
-                )}
                 {/* Recommended Settings */}
                 <div className="p-3 rounded-lg bg-primary/5 border border-primary/20">
                     <div className="font-semibold text-foreground mb-2">

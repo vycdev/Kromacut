@@ -21,7 +21,7 @@ Vérifiez les éléments suivants :
 4. Cliquez sur **Générer le modèle 3D**.
 5. Examinez le modèle et l’**Aperçu des couches**.
 
-Si Kromacut affiche un **Avertissement de performances**, la génération peut être lente en raison des dimensions de l’image, du nombre de pixels, du nombre de couches ou d’une charge similaire. Vous pouvez choisir **Générer quand même**, ou annuler et simplifier le projet.
+Si Kromacut affiche un **Avertissement de performances**, la génération peut être lente en raison des dimensions de l’image, du nombre de pixels, du nombre de couches ou d’une charge similaire. Vous pouvez choisir **Créer quand même**, ou annuler et simplifier le projet.
 
 ## Générer le modèle 3D
 
@@ -58,7 +58,7 @@ Lors de l’exportation d’une image au format 3MF, Kromacut tente d’enregist
 
 Le panneau **Instructions d’impression** fournit :
 
-- Les nombres de parois, le remplissage, la hauteur de couche et celle de première couche recommandés.
+- Les périmètres, le remplissage, la hauteur de couche et celle de première couche recommandés.
 - **Commencer avec la couleur**.
 - Le **Plan de changements de couleur**, avec numéros de couche et hauteurs approximatives. Après une génération, cochez chaque changement pendant l’impression ; les coches s’effacent quand le plan change. Cliquez sur un changement pour voir le modèle jusqu’à cette couche.
 - Un bouton **Copier** pour le plan complet en texte brut.
@@ -95,7 +95,7 @@ Chargez le filament de départ avant l’impression, puis le filament indiqué �
 
 Kromacut recommande :
 
-- Nombre de parois : `1`
+- Périmètres : `1`
 - Remplissage : `100%`
 - Hauteur de couche : la valeur des **Instructions d’impression**
 - Hauteur de première couche : la valeur des **Instructions d’impression**

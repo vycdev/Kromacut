@@ -295,7 +295,7 @@
   },
   "threeDView": {
     "buildFailed": "Não foi possível criar o modelo 3D",
-    "buildFailedDetails": "O modelo incompleto foi removido. Prima Criar modelo 3D para tentar novamente. Erro: {{error}}",
+    "buildFailedDetails": "O modelo incompleto foi removido. Prima Gerar modelo 3D para tentar novamente. Erro: {{error}}",
     "layerPreview": "Pré-visualização de camadas",
     "previewBottomLayerCutoff": "Limite inferior de camadas da pré-visualização",
     "previewTopLayerCutoff": "Limite superior de camadas da pré-visualização",
@@ -656,8 +656,7 @@
     "colorGroupingHelp": "Por camada junta as cores da mesma camada de impressão. Por cor separa tonalidades dentro de um limite de grupos, mantendo as suas camadas. Pode demorar mais e não garante menos erro de cor nem mais cores impressas. Guardado imediatamente; reconstrua para comparar.",
     "noLayoutFallback": "A análise multicabeças não encontrou uma disposição melhor do que o empilhamento normal com {{heads}} cabeças — foi criado um modelo normal de uma só cabeça.",
     "analysisFailedFallback": "A análise multicabeças não terminou — foi criado um modelo normal de uma só cabeça. Experimenta menos cabeças ou outra profundidade de pesquisa.",
-    "largePrintWarning": "Esta impressão tem {{layers}} camadas — acima de 64, as instruções de mudança podem demorar a ser geradas.",
-    "buildSchedulePrompt": "Clica em <action>Criar modelo 3D</action> para gerar o modelo multicabeças e o plano das cabeças.",
+    "buildSchedulePrompt": "Clica em <action>Gerar modelo 3D</action> para gerar o modelo multicabeças e o plano das cabeças.",
     "noAssignments": "Ainda não foram calculadas atribuições de cabeças.",
     "schedule": "Plano das cabeças",
     "beforePrint": "Antes de imprimir<detail> — carregar todas as cabeças</detail>",
