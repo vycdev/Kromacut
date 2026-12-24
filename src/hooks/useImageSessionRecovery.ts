@@ -98,6 +98,21 @@ interface Params {
 // A picked file is usually checked within a frame or two.
 const IMPORT_POLL_MS = 50;
 
+/** Whether a Blob from IndexedDB still has all its bytes. */
+const isReadable = (blob: Blob) =>
+    blob.arrayBuffer().then(
+        ({ byteLength }) => byteLength === blob.size,
+        () => false
+    );
+
+/** A copy that does not depend on the stored one. */
+async function inMemory(blob: Blob): Promise<Blob> {
+    const bytes = [await blob.arrayBuffer()];
+    return blob instanceof File
+        ? new File(bytes, blob.name, { type: blob.type, lastModified: blob.lastModified })
+        : new Blob(bytes, { type: blob.type });
+}
+
 function revokeAll(urls: readonly string[]) {
     for (const url of urls) revokeHistoryImageUrl(url);
 }
@@ -216,6 +231,11 @@ export function useImageSessionRecovery({
                 const held = file ?? historyImageBlob(src);
                 if (closing && !held) return false;
                 const blob = held ?? (await (await fetch(src)).blob());
+                // Another tab that deleted a recovered step deleted its file in WebKit, and a newer
+                // image can have the same file name by now.
+                if (!force && saver.recovered.has(src) && (closing || !(await isReadable(blob)))) {
+                    return false;
+                }
                 if (!force && bytes + blob.size > MAX_RECOVERED_BYTES) return false;
                 const record: StoredImageEntry = {
                     kind: file ? 'import' : 'edit',
@@ -525,6 +545,8 @@ export function useImageSessionRecovery({
                 return url;
             };
             const current = session.current.entry;
+            // Another tab can delete the stored copy; this one must then store it again.
+            current.blob = await inMemory(current.blob).catch(() => current.blob);
             const currentUrl = toUrl(session.current);
             const canvas = await loadImageCanvas(
                 currentUrl,
@@ -569,7 +591,8 @@ export function useImageSessionRecovery({
                     return;
                 }
                 stored.set(urls[index], { id, size: entry.blob.size });
-                saverRef.current.recovered.set(urls[index], id);
+                // The current image is in memory and does not depend on its record.
+                if (entry !== current) saverRef.current.recovered.set(urls[index], id);
                 if (entry.kind === 'import') adoptImportedFile(urls[index], entry.blob);
             });
             prepareImageCanvas(currentUrl, canvas);

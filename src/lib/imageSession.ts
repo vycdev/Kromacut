@@ -9,6 +9,7 @@
  * transaction, so storage never holds images that left the undo stack.
  */
 import {
+    emptyStore,
     IMAGE_BLOB_STORE,
     IMAGE_SESSION_STORE,
     openKromacutDb,
@@ -244,21 +245,36 @@ function parseStoredStepEntry(value: unknown): StoredStepEntry | null {
     };
 }
 
+const PROBE_KEY = '__blob-probe';
+/**
+ * WebKit keeps each Blob in a numbered file, and versions up to 4.5.0 left some of those behind, not
+ * always under the next number. Each Blob of the probe takes one number and frees it again.
+ */
+const PROBE_BLOBS = 64;
 let blobStorageProbe: Promise<boolean> | null = null;
 
-/** Whether this database accepts Blob values; probed once with a tiny Blob. */
+/** Whether this database accepts Blob values; probed once with tiny Blobs. */
 function canStoreBlobs(db: IDBDatabase): Promise<boolean> {
     if (!blobStorageProbe) {
         blobStorageProbe = new Promise<boolean>((resolve) => {
             try {
-                const transaction = db.transaction(IMAGE_BLOB_STORE, 'readwrite');
-                const store = transaction.objectStore(IMAGE_BLOB_STORE);
-                const probe = store.put(new Blob([new Uint8Array(1)]), '__blob-probe');
+                const open = () =>
+                    db.transaction(IMAGE_BLOB_STORE, 'readwrite').objectStore(IMAGE_BLOB_STORE);
+                const store = open();
+                const probe = store.put(
+                    Array.from({ length: PROBE_BLOBS }, () => new Blob([new Uint8Array(1)])),
+                    PROBE_KEY
+                );
                 probe.onerror = (event) => event.preventDefault();
-                store.delete('__blob-probe');
-                transaction.oncomplete = () => resolve(probe.error === null);
-                transaction.onerror = () => resolve(false);
-                transaction.onabort = () => resolve(false);
+                store.transaction.oncomplete = () => {
+                    resolve(probe.error === null);
+                    // Not in the same transaction as the put: WebKit (Safari, the macOS and Linux
+                    // apps) then leaves the probe's file behind, and a later image that gets the
+                    // same file name keeps that file instead of its own.
+                    if (probe.error === null) open().delete(PROBE_KEY);
+                };
+                store.transaction.onerror = () => resolve(false);
+                store.transaction.onabort = () => resolve(false);
             } catch {
                 resolve(false);
             }
@@ -698,7 +714,7 @@ async function clearWhere(shouldClear: (record: unknown) => boolean): Promise<vo
         if (!shouldClear(current.result)) return;
         sessions.clear();
         if (kept.size === 0) {
-            blobs.clear();
+            emptyStore(blobs);
             return;
         }
         // Without a record these are never restored; they go with the next save.

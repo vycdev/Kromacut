@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { commonImageColors, scanImageSwatches } from '../src/lib/imageSwatches.ts';
+import { commonImageColors, printedSwatches, scanImageSwatches } from '../src/lib/imageSwatches.ts';
 
 test('common image colors rank by pixels and keep every color of a small palette', () => {
     const colors = [
@@ -53,4 +53,29 @@ test('common image colors of a photo skip near-identical shades', () => {
             assert.ok(Math.abs(channels[c] - areas[index][c]) <= 4, `${index}: ${color}`);
         }
     });
+});
+
+test('printed colors ignore how transparent a pixel is', () => {
+    const swatch = (hex: string, a: number, count: number) => ({
+        hex,
+        a,
+        count,
+        centerWeight: count / 2,
+        edgeWeight: count / 4,
+        isTransparent: a === 0,
+    });
+    assert.deepEqual(
+        printedSwatches([
+            swatch('#000000', 96, 4),
+            swatch('#c83c32', 255, 20),
+            swatch('#000000', 255, 40),
+            swatch('#000000', 0, 90),
+            swatch('#ffffff', 128, 2),
+        ]),
+        [
+            { ...swatch('#000000', 255, 44), centerWeight: 22, edgeWeight: 11 },
+            swatch('#c83c32', 255, 20),
+            swatch('#ffffff', 255, 2),
+        ]
+    );
 });
