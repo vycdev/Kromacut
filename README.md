@@ -49,14 +49,14 @@
 
 ## Features
 
-- **Image editing.** Make non-destructive adjustments, crop and resize, reduce colors, and remove dithering. Retouch artwork with painting, text, and palette tools, add a border or round the edges, map brightness to color bands, and clean up stray colors.
+- **Image editing.** Make non-destructive adjustments, crop and resize, reduce colors, and remove dithering. Try one-click styles, retouch artwork with painting, text, and palette tools, add a border or round the edges, map brightness to color bands, and clean up stray colors.
 - **Printable detail in 2D.** Preview the image at two nozzle line widths side by side and merge regions too narrow to print into a neighboring color. Find the closest reference filaments for any image color.
-- **Projects.** Save the image, settings, working filaments, and recent undo history in one `.kproj` file and open it later.
-- **Auto-paint.** Plan a filament stack from the colors you own. Hiding Distance measurements help predict how thin layers blend. Add a solid base layer, print hidden material in a cheaper filler, give each color its own stack, or plan for multi-head printers.
+- **Projects.** Save the image, settings, working filaments, and recent undo history in one `.kproj` file, and find your work again on the Projects page.
+- **Auto-paint.** Plan a filament stack from the colors you own. Hiding Distance measurements help predict how thin layers blend. Keep the shading in faces and skies, mark the areas that matter most, and compare plans side by side. Add a solid base layer, print hidden material in a cheaper filler, give each color its own stack, or plan for multi-head printers.
 - **Manual layers.** Choose the palette, arrange the print order, and set the height of each color.
-- **Calibration and profiles.** Measure your filaments, compare printed color samples, and save or share reusable profiles. Calibration prints also support multi-head printers. Download the measured Snapmaker U1 profile and supplier color charts from [Community profiles and palettes](https://kromacut.com/docs/community-profiles) for offline use.
-- **3D preview.** Inspect each layer, compare simulated and physical colors, and explore shaded, transparent, or wireframe views.
-- **STL and 3MF export.** Export STL or color-aware 3MF models, with filament swap instructions for layered prints. Image 3MFs can include the edited 2D image and a thumbnail for file browsers and slicers.
+- **Calibration and profiles.** Keep your spools in one filament library, measure them, compare printed color samples, and save or share reusable profiles. Calibration prints also support multi-head printers. Download the measured Snapmaker U1 profile and supplier color charts from [Community profiles and palettes](https://kromacut.com/docs/community-profiles) for offline use.
+- **3D preview.** See the model on your print bed, play its layers, compare blended and filament colors, and explore shaded, transparent, or wireframe views.
+- **STL and 3MF export.** Export STL or color-aware 3MF models, with filament swap instructions for layered prints. Print profiles carry your own slicer settings, and 3MF files can pause at every swap for printers with one nozzle and no AMS or toolchanger. Image 3MFs can include the edited 2D image and a thumbnail for file browsers and slicers.
 - **Flat Paint.** Create uniform-thickness bookmarks, coasters, and other flat pieces, with 3MF export for multi-material printing.
 
 ## Video guides
