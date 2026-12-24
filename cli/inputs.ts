@@ -36,7 +36,7 @@ import {
     type ImportantArea,
 } from '../src/lib/importantArea.ts';
 import { normalizeMaxFilamentsPerLayer } from '../src/lib/regionStacks.ts';
-import { scanImageSwatches } from '../src/lib/imageSwatches.ts';
+import { printedSwatches, scanImageSwatches } from '../src/lib/imageSwatches.ts';
 import {
     AUTO_PAINT_REPEAT_LIMITS,
     AUTO_PAINT_TRANSITION_OPACITIES,
@@ -142,11 +142,9 @@ export async function loadSource(context: CommandContext, path: string): Promise
     return { kind: 'image', path, image: decodeImageBytes(bytes, path) };
 }
 
-/** The image's opaque swatches, in the Swatches panel's order. */
+/** The colors the image prints in, in the Swatches panel's order. */
 export function opaqueSwatches(image: RgbaImage): Swatch[] {
-    return scanImageSwatches(image.data, image.width, image.height).swatches.filter(
-        (swatch) => swatch.a !== 0
-    );
+    return printedSwatches(scanImageSwatches(image.data, image.width, image.height).swatches);
 }
 
 // ------------------------------------------------------------------ filament profiles
