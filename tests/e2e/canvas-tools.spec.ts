@@ -739,7 +739,10 @@ test('@smoke the 2D image downloads as PNG and copies to the clipboard', async (
 
 test('@smoke Measure reads a distance at the print size, from edge to edge', async ({ page }) => {
     await uploadRectsPng(page, 'measure.png', 60, 40, [[0, 0, 60, 40, '#c03020']]);
+    // Opening an image closes the tool.
+    await expect(canvasSize(page)).toContainText('60 × 40');
     await page.keyboard.press('r');
+    await expect(page.getByTestId('touchup-tool-measure')).toHaveAttribute('aria-pressed', 'true');
     const { scale, left, top } = await fittedImage(page, 60, 40);
     const box = (await page.getByTestId('canvas-preview').boundingBox())!;
     const at = (x: number, y: number) =>
