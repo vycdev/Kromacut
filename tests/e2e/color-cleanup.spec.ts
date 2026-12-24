@@ -96,6 +96,25 @@ test('@smoke Merge small colors previews its count and merges in one Undo step',
     expect(await swatchTitles(page)).toEqual(before);
 });
 
+test('@smoke Clean edges says so when its result cannot be saved, and keeps the image', async ({
+    page,
+}) => {
+    const before = await swatchTitles(page);
+    const alerts: string[] = [];
+    page.on('dialog', (dialog) => {
+        alerts.push(dialog.message());
+        void dialog.accept();
+    });
+    // The browser gives no PNG when it runs out of memory.
+    await page.evaluate(() => {
+        HTMLCanvasElement.prototype.toBlob = (callback) => queueMicrotask(() => callback(null));
+    });
+    await page.getByTestId('color-cleanup-clean-edges').click();
+    await expect.poll(() => alerts).toEqual(['Could not process the image. Try a smaller image.']);
+    await expect(page.getByTestId('color-cleanup-clean-edges')).toBeEnabled();
+    expect(await swatchTitles(page)).toEqual(before);
+});
+
 test('@smoke Clean edges and Merge small colors give the same image with WebAssembly', async ({
     page,
 }) => {

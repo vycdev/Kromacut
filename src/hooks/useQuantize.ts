@@ -9,7 +9,6 @@ import { getWasmEnabled } from '../lib/experimentalFeatures';
 import { loadWasmKernels, retireWasmKernels } from '../lib/wasmKernels';
 import type { CustomPalette, MessageCode, ProgressStep } from '../types';
 import { messageCode } from '../lib/messageCode.ts';
-import { decodeImage } from '../lib/decodeImage';
 import {
     clampProgress,
     quantizeAlgorithmProgress,
@@ -17,8 +16,9 @@ import {
     quantizeSwatchProgress,
 } from '../lib/progress';
 import type { CanvasPreviewHandle } from '../components/CanvasPreview';
-import { canvasToPngBlob } from './canvasTools';
+import { canvasToPngBlob, decodeBlobToCanvas } from './canvasTools';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
+import type { SwatchEntry } from '../types/workspace';
 import type { AppliedPaletteGap } from '../lib/paletteMapping';
 import { yieldToEventLoop } from '../lib/yield';
 
@@ -34,14 +34,7 @@ interface Params {
     onPaletteGap?: (gap: AppliedPaletteGap | null) => void;
     imageSrc: string | null;
     setImage: (url: string | null, pushHistory?: boolean) => void;
-    onImmediateSwatches: (
-        colors: {
-            hex: string;
-            a: number;
-            count: number;
-            isTransparent?: boolean;
-        }[]
-    ) => void;
+    onImmediateSwatches: (colors: SwatchEntry[]) => void;
     onProgress?: (value: number) => void;
     onStage?: (stage: 'load' | 'algorithm' | 'post' | 'swatches' | 'final') => void;
     onStepChange?: (step: ProgressStep) => void;
@@ -105,6 +98,9 @@ export function useQuantize({
     onStepChange,
 }: Params) {
     const beginEdit = useImageEditGuard(imageSrc, false);
+    // A stroke that lands before the run starts replaces the image this render saw.
+    const latestImageSrc = useRef(imageSrc);
+    latestImageSrc.current = imageSrc;
     const runnerRef = useRef<ReturnType<typeof createQuantizeRunner> | null>(null);
     useEffect(
         () => () => {
@@ -137,33 +133,15 @@ export function useQuantize({
         onStage?.('load');
         reportStep(1, LOADING_LABEL, 0);
         const blob = await canvasPreviewRef.current.exportImageBlob();
-        if (!blob || !current()) return;
+        if (!current()) return;
+        if (!blob) throw new Error('The image could not be encoded');
         reportStep(1, LOADING_LABEL, 0.2);
         bump(0.02);
-        const img = await decodeImage(URL.createObjectURL(blob));
-        if (!img || !current()) return;
-        reportStep(1, LOADING_LABEL, 0.4);
-        bump(0.04);
-        try {
-            if (typeof img.decode === 'function') {
-                await img.decode();
-            }
-        } catch {
-            // ignore decode errors; onload already fired
-        }
-        reportStep(1, LOADING_LABEL, 0.6);
-        bump(0.06);
-        await yieldFrame();
+        const c = await decodeBlobToCanvas(blob);
         if (!current()) return;
-
-        const w = img.naturalWidth;
-        const h = img.naturalHeight;
-        const c = document.createElement('canvas');
-        c.width = w;
-        c.height = h;
+        const { width: w, height: h } = c;
         const ctx = c.getContext('2d');
-        if (!ctx) return;
-        ctx.drawImage(img, 0, 0, w, h);
+        if (!ctx) throw new Error('Canvas 2D context unavailable');
         reportStep(1, LOADING_LABEL, 1);
         bump(0.1);
         await yieldFrame();
@@ -234,7 +212,6 @@ export function useQuantize({
         ctx.putImageData(new ImageData(quantized.pixels, w, h), 0, 0);
         const measured = { gap: quantized.gap };
         if (quantized.swatches) {
-            onImmediateSwatches(quantized.swatches);
             reportStep(4, swatchLabel, 1);
         } else {
             console.warn('immediate swatches failed', quantized.swatchError);
@@ -243,11 +220,14 @@ export function useQuantize({
         onStage?.('final');
         reportStep(5, ENCODING_LABEL, 0);
         const outBlob = await canvasToPngBlob(c);
-        if (!outBlob || !current()) return;
+        if (!current()) return;
+        if (!outBlob) throw new Error('The reduced image could not be encoded');
         reportStep(5, ENCODING_LABEL, 1);
         bump(1);
+        // Only now: a result that is not saved must not leave its colors in the list.
+        if (quantized.swatches) onImmediateSwatches(quantized.swatches);
         const url = createHistoryImageUrl(outBlob);
-        recordHistoryOp(url, imageSrc, op);
+        recordHistoryOp(url, latestImageSrc.current, op);
         setImage(url, true);
         onPaletteGap?.(
             target.kind === 'fixed-palette' && measured.gap

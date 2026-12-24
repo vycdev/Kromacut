@@ -8,6 +8,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { COLOR_CLEANUP_MAX_COLORS, type EdgeCleanStats } from '../lib/edgeClean';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import { recordHistoryOp, type HistoryOp } from '../lib/historySteps';
@@ -19,6 +20,7 @@ import {
 import { TooManyColorsError, useColorCleanupWorker } from './useColorCleanupWorker';
 import { canvasSnapshotId, canvasToPngBlob, pixelsToCanvas, readCanvasPixels } from './canvasTools';
 import { nextAnimationFrame } from '../lib/yield';
+import { failureText } from '../lib/failureMessage.ts';
 import { messageCode } from '../lib/messageCode.ts';
 import { englishMessageText } from '../lib/messageError.ts';
 import type { MessageCode } from '../types';
@@ -54,14 +56,6 @@ interface CleanEdgesResult extends EdgeCleanStats {
     url: string;
 }
 
-function encodePixels(pixels: ArrayBuffer, width: number, height: number) {
-    try {
-        return canvasToPngBlob(pixelsToCanvas(pixels, width, height));
-    } catch {
-        return Promise.resolve(null);
-    }
-}
-
 export function useColorCleanup({
     imageSrc,
     imageCanvas,
@@ -74,6 +68,7 @@ export function useColorCleanup({
     onProgress,
     commitImage,
 }: Params) {
+    const { t } = useTranslation('workspace');
     const { run: runJob } = useColorCleanupWorker();
     const { run: runStats, cancel: cancelStats } = useColorCleanupWorker();
     const [working, setWorking] = useState(false);
@@ -197,8 +192,9 @@ export function useColorCleanup({
                     return { url: null, value: result.value };
                 }
                 onProgress(0.95);
-                const blob = await encodePixels(result.pixels, width, height);
-                if (!blob || !isCurrent()) return null;
+                const blob = await canvasToPngBlob(pixelsToCanvas(result.pixels, width, height));
+                if (!isCurrent()) return null;
+                if (!blob) throw new Error('The image could not be encoded');
                 onProgress(1);
                 const url = createHistoryImageUrl(blob);
                 recordHistoryOp(url, imageSrc, op);
@@ -206,7 +202,10 @@ export function useColorCleanup({
                 return { url, value: result.value };
             } catch (err) {
                 if (err instanceof TooManyColorsError) setRefusedSnapshot(canvasSnapshotId(source));
-                else if (isCurrent()) console.warn(`${englishMessageText(label)} failed`, err);
+                else if (isCurrent()) {
+                    console.warn(`${englishMessageText(label)} failed`, err);
+                    alert(failureText(t('threshold.error'), err, t));
+                }
                 return null;
             } finally {
                 setWorking(false);
@@ -222,6 +221,7 @@ export function useColorCleanup({
             onWorkingChange,
             onProgress,
             commitImage,
+            t,
         ]
     );
 
