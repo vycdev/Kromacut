@@ -1392,7 +1392,7 @@ function App(): React.ReactElement | null {
             : `${imageSrc.split('#')[0]}#marks-${++samplesMarkedRef.current}`;
         recordMarkStep(url, imageSrc, area);
         prepareImageCanvas(url, imageCanvas, file);
-        setImage(url, true);
+        imageActions.pushImage(url);
         return url;
     };
     const colorCleanup = useColorCleanup({

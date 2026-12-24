@@ -113,6 +113,9 @@ export function useImageEditingActions({
     // Edits that wait for a pending stroke run on after it lands, so the image they start from
     // is the latest one, not the one this render saw.
     const latestImageSrc = useRef(imageSrc);
+    // An image was committed that has not rendered yet.
+    const commitUnrendered = useRef(false);
+    if (latestImageSrc.current !== imageSrc) commitUnrendered.current = false;
     latestImageSrc.current = imageSrc;
     const latestCanvasLoading = useRef(imageCanvasLoading);
     latestCanvasLoading.current = imageCanvasLoading;
@@ -121,6 +124,8 @@ export function useImageEditingActions({
         operation.current.busy = true;
         const generation = ++operation.current.generation;
         cancelPendingImport();
+        // Now, not when the processing state renders: the edit may read the image before that.
+        canvasPreviewRef.current?.dropUnsavedTouchUps?.();
         const current = beginSourceEdit()!;
         // This operation owns the lock; setting its own processing flag must not cancel it.
         return () => current() && generation === operation.current.generation;
@@ -167,8 +172,9 @@ export function useImageEditingActions({
             for (let saves; saves !== preview.settleTouchUps?.(); ) {
                 saves = preview.settleTouchUps?.();
                 await settleTouchUpsBeforeCapture(preview);
+                while (commitUnrendered.current || latestCanvasLoading.current)
+                    await afterNextPaint();
             }
-            while (latestCanvasLoading.current) await afterNextPaint();
             return begin();
         });
         waitingForStrokes.current = waiting;
@@ -189,11 +195,16 @@ export function useImageEditingActions({
      */
     const waitingEditRead = () => editRead.current;
     const beginSettledProcessingEdit = () => beginSettled(beginProcessingEdit);
+    /** Adds an image to the history; a waiting edit does not start until it has rendered. */
+    const pushImage = (url: string) => {
+        commitUnrendered.current = true;
+        setImage(url, true);
+    };
     const commit = (blob: Blob, op?: HistoryOp) => {
         const url = createHistoryImageUrl(blob);
         if (op) recordHistoryOp(url, latestImageSrc.current, op);
         invalidate();
-        setImage(url, true);
+        pushImage(url);
         return url;
     };
     /** Commits an image that has the live adjustments baked in, and resets their controls. */
@@ -383,7 +394,7 @@ export function useImageEditingActions({
         invalidate();
         // Shared at once, so the next turn need not wait for the image to load.
         prepareImageCanvas(url, canvas);
-        setImage(url, true);
+        pushImage(url);
         await afterNextPaint();
     };
     const latestTurn = useRef(runTurn);
@@ -514,6 +525,7 @@ export function useImageEditingActions({
         beginProcessingEdit,
         beginSettledProcessingEdit,
         endProcessingEdit,
+        pushImage,
         commitBaked,
         handleFiles,
         clearImage,

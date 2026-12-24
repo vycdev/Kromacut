@@ -72,6 +72,15 @@ async function strokeStillSaving(page: Page) {
     await drawStroke(page, 0.5);
     await waitForEncoding(page);
 }
+/** Makes React render its deferred updates some frames late, as on a busy machine. */
+async function renderLate(page: Page) {
+    await page.evaluate(() => {
+        const post = MessagePort.prototype.postMessage;
+        MessagePort.prototype.postMessage = function (...args: unknown[]) {
+            setTimeout(() => post.apply(this, args as Parameters<typeof post>), 60);
+        };
+    });
+}
 /** The undo history of the project file Save project downloads. */
 async function savedHistory(page: Page) {
     const download = page.waitForEvent('download');
@@ -577,6 +586,7 @@ for (const operation of ['quantize', 'dedither']) {
         page,
     }) => {
         const tab3d = page.getByRole('button', { name: '3D model', exact: true });
+        await renderLate(page);
         await strokeStillSaving(page);
         await page.getByTestId(`${operation}-apply`).click();
         // Leaving 2D waits too, so it drops neither the stroke nor the edit.
@@ -604,8 +614,10 @@ for (const operation of ['quantize', 'dedither']) {
         await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.3, { steps: 8 });
         await expect.poll(pixels).not.toBe(before);
 
-        // Start processing while the pointer is still down.
+        // Start processing while the pointer is still down. The stroke must be gone before the
+        // processing state renders.
         await failProcessingEncodes(page, true);
+        await renderLate(page);
         await page
             .getByTestId(`${operation}-apply`)
             .evaluate((button: HTMLButtonElement) => button.click());
@@ -749,6 +761,24 @@ test('@smoke a history step picked before an edit does not take the image from i
     expect(history.past.map((step) => step.kind)).toEqual(['image', 'op', 'patch']);
     expect(history.current).toMatchObject({ kind: 'op', op: { type: 'dedither' } });
     expect(history.future).toEqual([]);
+});
+
+test('@smoke an edit waits for a mark behind a stroke that is still saving', async ({ page }) => {
+    await renderLate(page);
+    await strokeStillSaving(page);
+    await page.getByTestId('touchup-tool-mark').click();
+    await drawStroke(page, 0.8);
+    await page.getByTestId('dedither-apply').click();
+    await releaseEncoding(page);
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Dedither');
+
+    const history = await savedHistory(page);
+    expect(history.past).toMatchObject([
+        { kind: 'image' },
+        { kind: 'patch' },
+        { kind: 'patch', mark: true },
+    ]);
+    expect(history.current).toMatchObject({ kind: 'op', op: { type: 'dedither' } });
 });
 
 test('@smoke an edit does not wait forever for a mark behind a stroke that cannot be decoded', async ({
