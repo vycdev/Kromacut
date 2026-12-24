@@ -56,6 +56,15 @@ test('an option of a mode that is off in both leaves the build as it is', () => 
     assert.equal(sameBuildRequest(brightHeads, { ...brightHeads, ditherLineWidth: 0.6 }), false);
     const heads = { ...built, multiHeadMode: true };
     assert.equal(sameBuildRequest(heads, { ...heads, multiHeadCount: 6 }), false);
+    // An opened project can have Flat Paint and Multi-head on, where only Flat Paint runs.
+    const both = { ...heads, flatPaint: true };
+    for (const change of [
+        { multiHeadCount: 6 },
+        { importantAreaStrength: 80 },
+        { multiHeadMode: false },
+    ]) {
+        assert.ok(sameBuildRequest(both, { ...both, ...change }), JSON.stringify(change));
+    }
 });
 
 test('settings covered by the Auto-paint result, and Auto-paint ones in Manual, are ignored', () => {

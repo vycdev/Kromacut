@@ -33,12 +33,15 @@ const AUTO_PAINT_KEYS: readonly (keyof BuildSettings)[] = [
     'separationMaxDeltaE',
 ];
 
+/** Flat Paint keeps Multi-head from running; an opened project can have both on. */
+const routesHeads = ({ multiHeadMode, flatPaint }: BuildSettings) => multiHeadMode && !flatPaint;
+
 /**
  * The settings with those that change nothing beside the others set to a fixed value, so changing
  * them alone leaves a build as it is.
  */
 function inEffect(settings: BuildSettings, ownStacks: boolean): BuildSettings {
-    const headsRoute = settings.multiHeadMode && !settings.flatPaint;
+    const headsRoute = routesHeads(settings);
     // Color separation, a region's own stack and matching by brightness leave no heights to dither.
     const dithers =
         settings.heightDithering &&
@@ -49,6 +52,7 @@ function inEffect(settings: BuildSettings, ownStacks: boolean): BuildSettings {
         ...settings,
         // A base that left the profile is None.
         baseFilamentId: effectiveBaseFilamentId(settings.baseFilamentId, settings.filaments),
+        multiHeadMode: headsRoute,
         heightDithering: dithers,
         // It sizes the dither dots, and tells which specks are too thin to print.
         ditherLineWidth: dithers || settings.omitAtRiskPixels ? settings.ditherLineWidth : 0,
@@ -90,7 +94,7 @@ export function sameBuildRequest(
  */
 function sameRoutedWeight(built: BuildSettings, current: BuildSettings): boolean {
     return (
-        !(current.regionStacks || current.multiHeadMode) ||
+        !(current.regionStacks || routesHeads(current)) ||
         built.importantAreaStrength === current.importantAreaStrength
     );
 }

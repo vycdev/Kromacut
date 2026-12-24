@@ -1821,6 +1821,7 @@ function App(): React.ReactElement | null {
                 {modelOutdated && (
                     <ModelOutdatedChip
                         changes={autoPaintPaneStatus.outdatedBy}
+                        hasPlan={autoPaintPaneStatus.available}
                         canRebuild={autoPaintPaneStatus.canRebuild}
                         onRebuild={requestRebuild}
                     />

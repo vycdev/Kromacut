@@ -880,6 +880,7 @@ export default function ThreeDControls({
                 ...snapshot,
                 requestedSettings: settings,
                 requestedStackFingerprint: autoPaintResult.finalStack?.fingerprint,
+                requestedPlainFingerprint: candidates[1]?.stack.finalStack?.fingerprint,
                 requestedCalibration: calibration,
                 requestedProfileId: activeProfileId,
                 requestedLibrary,
@@ -962,6 +963,9 @@ export default function ThreeDControls({
     const builtFromCurrentPlan =
         builtResultFingerprint !== undefined &&
         builtResultFingerprint === currentResultFingerprint &&
+        (builtState?.requestedPlainFingerprint === undefined ||
+            builtState.requestedPlainFingerprint ===
+                plainAutoPaintResult?.finalStack?.fingerprint) &&
         builtFillerId === resolvedFillerId;
     // Nothing changed since the build, so downloading it is the next step instead of building.
     const buildIsCurrent =
