@@ -2584,7 +2584,9 @@ function App(): React.ReactElement | null {
                         'pointer-events-none fixed inset-x-0 bottom-0 z-50 flex max-h-dvh flex-col items-end gap-3 overflow-y-auto overscroll-contain p-4 sm:left-auto [&>*]:shrink-0',
                         // Clear of the 3D pane's Layer preview and fit button.
                         (downloadNoteShown ||
-                            (starPromptOpen && mode === '3d' && !workspaceCovered)) &&
+                            ((starPromptOpen || buildSettingsStore.saveFailed) &&
+                                mode === '3d' &&
+                                !workspaceCovered)) &&
                             'sm:pb-28'
                     )}
                 >
