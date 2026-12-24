@@ -4,7 +4,11 @@ import { extname } from 'node:path';
 import { isAllDefault } from '../../src/lib/applyAdjustments.ts';
 import { appearanceHasEvidence } from '../../src/lib/profileManager.ts';
 import { enabledColors } from '../../src/lib/paletteManager.ts';
-import { IMAGE_SWATCH_CAP, scanImageSwatches } from '../../src/lib/imageSwatches.ts';
+import {
+    IMAGE_SWATCH_CAP,
+    printedSwatches,
+    scanImageSwatches,
+} from '../../src/lib/imageSwatches.ts';
 import { opaqueBounds } from '../../src/lib/modelBuild.ts';
 import type { CommandSpec, ParsedOptions } from '../args.ts';
 import type { CommandContext } from '../context.ts';
@@ -100,9 +104,11 @@ export function describeImage(image: RgbaImage, top: number) {
     const scan = scanImageSwatches(image.data, image.width, image.height);
     const opaque = scan.swatches.filter((s) => s.a !== 0);
     const bounds = opaqueBounds(image);
+    // The indexes export takes, which are shared by swatches that differ only in alpha.
+    const printedIndex = new Map(printedSwatches(opaque).map((s, index) => [s.hex, index]));
     const swatches = opaque
-        .map((swatch, index) => ({
-            index,
+        .map((swatch) => ({
+            index: printedIndex.get(swatch.hex)!,
             color: swatch.hex.toUpperCase(),
             alpha: swatch.a,
             count: swatch.count,

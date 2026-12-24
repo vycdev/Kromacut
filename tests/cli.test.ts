@@ -887,6 +887,35 @@ describe('cli: export', () => {
         );
     });
 
+    test('soft transparent edges add no layers or swaps to a manual print', async () => {
+        const logo = stripes();
+        for (let i = 3; i < logo.data.length; i += 4 * 7) logo.data[i] = 96;
+        writeFileSync(join(dir, 'soft-edges.png'), encodePng(logo));
+        // Both transparencies of a color carry the index that --order takes.
+        const { swatches } = (await cliJson('inspect', 'soft-edges.png')).json.result;
+        const order = ['#C83C32', '#1E2878', '#DCC83C'];
+        const indexes = order.map((color) => [
+            ...new Set(
+                swatches
+                    .filter((swatch: { color: string }) => swatch.color === color)
+                    .map((swatch: { index: number }) => swatch.index)
+            ),
+        ]);
+        const { code, json } = await cliJson(
+            'export',
+            'soft-edges.png',
+            '-o',
+            'soft-edges.3mf',
+            '--order',
+            indexes.join()
+        );
+        assert.equal(code, 0, JSON.stringify(json.error));
+        assert.deepEqual(
+            json.result.build.layers.map((layer: { color: string }) => layer.color),
+            order
+        );
+    });
+
     test('a color listed twice in --order is a usage error', async () => {
         const { code, json } = await cliJson(
             'export',
