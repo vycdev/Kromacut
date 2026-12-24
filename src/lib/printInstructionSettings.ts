@@ -17,8 +17,10 @@ import type {
     ThreeDControlsStateShape,
 } from '../types/index.ts';
 import type { AutoPaintResult, TransitionZone } from './autoPaint.ts';
-import { describeBaseLayer } from './baseLayer.ts';
+import { describeBaseLayer, standardMappingCeiling, standardMappingFloor } from './baseLayer.ts';
+import { getLuminance } from './colorHeight.ts';
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
+import { parseHexRgb } from './colorSpace.ts';
 import type { WindowResult } from './multiHeadAnalysis.ts';
 import { recommendedStrength } from './printProfile.ts';
 import { buildMultiHeadSchedule, type MultiHeadScheduleEvent } from './multiHeadSchedule.ts';
@@ -189,9 +191,9 @@ export function printInstructionSettings(
 }
 
 /**
- * The top of an Auto-paint print whose colors take the closest match, which can leave the highest
- * planned layers without a color. Undefined when it is the whole stack or cannot be told: another
- * way of printing, or an image color the plan did not map.
+ * The top of an Auto-paint print whose image colors leave the highest planned layers unused.
+ * Undefined when it is the whole stack or cannot be told: another way of printing, or an image
+ * color the plan did not map.
  */
 export function printedTopHeight(
     state: Pick<
@@ -207,16 +209,28 @@ export function printedTopHeight(
     imageColors: readonly { hex: string }[]
 ): number | undefined {
     const stack = state.autoPaintResult?.finalStack;
-    if (!stack || !state.enhancedColorMatch || imageColors.length === 0) return undefined;
+    if (!stack || imageColors.length === 0) return undefined;
     // Those prints lay out their own layers.
     if (state.flatPaint || state.regionStackPlan) return undefined;
+    let top = stack.palette.find((entry) => entry.surfaceEligible !== false)?.height ?? 0;
+    if (!state.enhancedColorMatch) {
+        // Brightness sets the heights, from the darkest color at the floor to the lightest at the
+        // ceiling (`autoPaintPixelHeights`). Colors that are all as bright stay at the floor.
+        const floor = standardMappingFloor(stack);
+        const brightness = new Set(
+            imageColors.map(({ hex }) => getLuminance(...(parseHexRgb(hex) ?? [0, 0, 0])))
+        );
+        const ceiling =
+            brightness.size > 1 ? standardMappingCeiling(stack, floor, stack.totalHeight) : 0;
+        top = Math.max(top, floor, ceiling);
+        return top < stack.totalHeight ? top : undefined;
+    }
     const heights = new Map(
         stack.targetMappings.map((mapping) => [
             mapping.targetColor.hex.toLowerCase(),
             mapping.projectedHeight,
         ])
     );
-    let top = stack.palette.find((entry) => entry.surfaceEligible !== false)?.height ?? 0;
     for (const { hex } of imageColors) {
         const height = heights.get(hex.slice(0, 7).toLowerCase());
         if (height === undefined) return undefined;
