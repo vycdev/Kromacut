@@ -142,6 +142,7 @@ All notable changes to Kromacut are documented in this file.
 - Copying a color, the color table or the print instructions works when Kromacut is opened over plain http.
 - **Small phones.** The view buttons over the 3D model no longer wrap, leave the screen or cover the layer preview in languages with longer names.
 - The Chinese guides use one word for dedithering, the same as in the app.
+- **Security updates.** Vite and the other build tools with known security problems are updated, and so are the desktop app's cookie, TLS and data libraries. The website is built exactly as before.
 
 ## v4.5.0 - 2026-12-19
 
