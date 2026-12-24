@@ -56,16 +56,14 @@ export const STACK_MATRIX_DEFAULT_SAMPLES = 256;
 const MAX_RECORDED_NAME_LENGTH = 256;
 /** Below this, a detected board outline is a guess the user has to check. */
 const MIN_TRUSTED_ALIGNMENT_CONFIDENCE = 0.55;
-/** How closely the four markers must match the plan (1 is exact) to confirm where they are. */
-const MIN_MARKER_MATCH = 0.9;
-/** The same for the whole board, whose recipes depend on hiding distances that are still guesses. */
-const MIN_BOARD_MATCH = 0.8;
+/** How closely the four markers, and the whole board, must match the plan (1 is exact). */
+const MIN_PLAN_MATCH = 0.9;
 /** How much better the board must match as found than after any quarter turn. */
 const MIN_UPRIGHT_MARGIN = 0.1;
 /** How much better a corner moved by half a cell may match before the found one is in doubt. */
 const MOVED_CORNER_TOLERANCE = 0.003;
-/** Cells compared per tried placement; more would only make a large board slower to check. */
-const MAX_CONFIRMING_CELLS = 128;
+/** About how many cells are compared; more would only make a large board slower to check. */
+const MAX_CONFIRMING_CELLS = 256;
 const GOLDEN_RATIO = 0.618033988749895;
 const MAX_MATRIX_FILAMENTS = 8;
 const MIN_HD_GAMUT_POOL_SIZE = 8_192;
@@ -694,7 +692,7 @@ function boardConfirmsCorners(
     record: StackMatrixCalibrationV1
 ): boolean {
     // Recipes are sorted, so every nth cell could leave out a filament. Steps of the golden ratio
-    // spread the compared cells evenly without repeating a pattern.
+    // spread the compared cells over all of them.
     const share = MAX_CONFIRMING_CELLS / record.samples.length;
     const samples = record.samples.filter((_, index) => (index * GOLDEN_RATIO) % 1 < share);
     const markers = record.cornerStacks.map(
@@ -719,9 +717,9 @@ function boardConfirmsCorners(
     };
 
     const found = match(corners);
-    if (found < MIN_BOARD_MATCH) return false;
+    if (found < MIN_PLAN_MATCH) return false;
     const foundMarkers = sampleMarkers(pixels, width, height, corners, record.grid);
-    if (colorMatch(foundMarkers, markers) < MIN_MARKER_MATCH) return false;
+    if (colorMatch(foundMarkers, markers) < MIN_PLAN_MATCH) return false;
     const turned = (placement: readonly MatrixPhotoPoint[], turns: number) =>
         placement.map((_, index) => placement[(index + turns) % placement.length]);
     if ([1, 2, 3].some((turns) => found < match(turned(corners, turns)) + MIN_UPRIGHT_MARGIN)) {

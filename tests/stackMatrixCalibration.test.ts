@@ -1541,15 +1541,16 @@ test('a photo that does not confirm its own alignment needs a check', () => {
     const centered = { cell: 42, left: 90, top: 90 };
     assert.equal(needsCheck(board, centered), false);
     assert.equal(needsCheck(board, centered, thinner), true);
-    // Two filaments differ, and in a plan of all 256 recipes they are never on every second cell.
     const all = { ...thick, layerHeight: 0.2 };
+    const green = { ...cyan, id: 'green', color: '#008000' };
     const yellow = { ...red, id: 'yellow', color: '#ffcc00' };
     const blue = { ...cyan, id: 'blue', color: '#4455cf' };
-    const similar = planMatrix(256, all, [black, yellow, blue, white]);
     const full = planMatrix(256, all, photoFilaments);
     assert.equal(full.samples.length, 256);
-    assert.equal(needsCheck(full, { cell: 26, left: 66, top: 66 }), false);
-    assert.equal(needsCheck(full, { cell: 26, left: 66, top: 66 }, similar), true);
+    const fitted = { cell: 26, left: 66, top: 66 };
+    assert.equal(needsCheck(full, fitted), false);
+    assert.equal(needsCheck(full, fitted, planMatrix(256, all, [black, red, green, white])), true);
+    assert.equal(needsCheck(full, fitted, planMatrix(256, all, [black, yellow, blue, white])), true);
     const small = planMatrix(64, { ...onWhite, maximumRecipeThickness: 0.24 }, [black, white]);
     const dark = { cell: 60, left: 150, top: 150, table: [20, 60, 20] };
     assert.equal(needsCheck(small, dark), false);
