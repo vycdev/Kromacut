@@ -5,19 +5,11 @@
  * pixels, so areas are cheap to keep per history step, to move through a crop, border or resize,
  * and to store in a project file. React-free and DOM-free: the command line reads areas too.
  */
+import type { ImportantArea } from '../types/importantArea.ts';
 import type { GrownCanvas, StepDescriptor } from './historySteps.ts';
 import { IMAGE_TURNS, turnValues, type ImageTurn } from './turnImage.ts';
 
-/** An immutable set of marked pixels in an image of `width` × `height`. Never empty. */
-export interface ImportantArea {
-    readonly width: number;
-    readonly height: number;
-    /**
-     * Start and length of each run, over row-major pixel indices. Runs ascend, never touch, and
-     * may continue from one row into the next.
-     */
-    readonly runs: Uint32Array;
-}
+export type { ImportantArea };
 
 /** How strongly marked pixels count, as the percentage of the whole weight they share. */
 export const IMPORTANT_AREA_STRENGTH = { min: 10, max: 90, step: 5, default: 50 } as const;
