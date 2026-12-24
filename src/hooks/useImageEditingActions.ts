@@ -113,10 +113,13 @@ export function useImageEditingActions({
     // Edits that wait for a pending stroke run on after it lands, so the image they start from
     // is the latest one, not the one this render saw.
     const latestImageSrc = useRef(imageSrc);
-    // An image was committed that has not rendered yet.
-    const commitUnrendered = useRef(false);
-    if (latestImageSrc.current !== imageSrc) commitUnrendered.current = false;
     latestImageSrc.current = imageSrc;
+    // Images added to the history, counted at once and as rendered: apart, one has yet to render.
+    const pushes = useRef(0);
+    const [renderedPushes, setRenderedPushes] = useState(0);
+    const latestRenderedPushes = useRef(renderedPushes);
+    latestRenderedPushes.current = renderedPushes;
+    const pushUnrendered = () => pushes.current !== latestRenderedPushes.current;
     const latestCanvasLoading = useRef(imageCanvasLoading);
     latestCanvasLoading.current = imageCanvasLoading;
     const beginProcessingEdit = () => {
@@ -164,7 +167,8 @@ export function useImageEditingActions({
     const beginSettled = async (begin: () => (() => boolean) | null) => {
         if (operation.current.busy) return null;
         const preview = canvasPreviewRef.current;
-        if (!preview?.hasPendingTouchUps?.()) return begin();
+        // A stroke just saved counts too: starting before it renders would drop the edit.
+        if (!preview || !(pushUnrendered() || preview.hasPendingTouchUps?.())) return begin();
         // An import already loading must not replace the image this edit waits for.
         cancelPendingImport();
         const waiting = whileEditsPaused(async () => {
@@ -172,8 +176,7 @@ export function useImageEditingActions({
             for (let saves; saves !== preview.settleTouchUps?.(); ) {
                 saves = preview.settleTouchUps?.();
                 await settleTouchUpsBeforeCapture(preview);
-                while (commitUnrendered.current || latestCanvasLoading.current)
-                    await afterNextPaint();
+                while (pushUnrendered() || latestCanvasLoading.current) await afterNextPaint();
             }
             return begin();
         });
@@ -197,7 +200,7 @@ export function useImageEditingActions({
     const beginSettledProcessingEdit = () => beginSettled(beginProcessingEdit);
     /** Adds an image to the history; a waiting edit does not start until it has rendered. */
     const pushImage = (url: string) => {
-        commitUnrendered.current = true;
+        setRenderedPushes(++pushes.current);
         setImage(url, true);
     };
     const commit = (blob: Blob, op?: HistoryOp) => {
