@@ -115,7 +115,7 @@ All notable changes to Kromacut are documented in this file.
 - **An opened project survives a reload.** After a crash or reload, an opened project kept its image but lost its name, filaments, print settings and unapplied adjustments. They now come back with it, and the blue dot still shows whether there is something to save.
 - **Fewer ways to lose an edit.** Changed adjustments, and an edited image that came back without its undo steps, now count as unsaved, so Kromacut asks before replacing them. Starting over in one tab no longer deletes the recovery copy of an image you changed in another.
 - **Edits made while another one is saved.** On a large photo, an edit started right after **Resize**, **Crop**, **Rotate** or **Flip** could replace it without a word, and Undo after Resize took back the step before as well. Other edits now wait until the first one is saved.
-- **Closing right after an edit.** An edit made less than half a second before closing or reloading the page was lost. It is now kept, except in the first moments after an edit to a very large image.
+- **Closing right after an edit.** An edit made less than half a second before closing or reloading the page was lost. Edits are now stored almost at once.
 - **Undo steps of an opened project survive a reload.** After opening a project, a crash or reload lost the undo and redo steps you had not used yet. They now come back.
 - **Recolor fills transparent pixels** when you type a color without transparency or pick a recent one. Before, nothing changed.
 - **Projects with a damaged undo step save again.** One unreadable step made every save fail. It is now left out with the steps beyond it, and a note says so.
