@@ -158,6 +158,9 @@ export function useImageEditingActions({
         }
     };
     const areEditsPaused = () => pauses.current > 0;
+    const resizing = useRef(false);
+    /** An edit is on its way that a new image, such as placed text, would cancel. */
+    const isEditRunning = () => areEditsPaused() || resizing.current;
     /** How many times edits have been paused, to tell whether one started since. */
     const editPauses = () => pausesStarted.current;
     /**
@@ -271,6 +274,7 @@ export function useImageEditingActions({
         // image its history step is recorded from.
         const current = await beginSettled(beginEdit);
         if (!current || !canvasPreviewRef.current || !latestImageSrc.current) return;
+        resizing.current = true;
         try {
             const sourceBlob = await canvasPreviewRef.current.exportImageBlob();
             if (!current()) return;
@@ -305,6 +309,8 @@ export function useImageEditingActions({
                 console.warn('Image resize failed', error);
                 alert(failureText(t('app.resizeFailed'), error, t));
             }
+        } finally {
+            resizing.current = false;
         }
     };
     const commitAdjustedImage = (blob: Blob, op?: HistoryOp) => {
@@ -354,7 +360,10 @@ export function useImageEditingActions({
         if (session !== cropSession.current) return;
         const current = beginEdit();
         if (!current || !canvasPreviewRef.current) return;
-        const crop = await canvasPreviewRef.current.exportCroppedImage();
+        const crop = await canvasPreviewRef.current.exportCroppedImage().catch((error) => {
+            console.warn('Crop failed', error);
+            return null;
+        });
         if (!current() || session !== cropSession.current) return;
         if (!crop) {
             alert(t('workspace:projects.actionFailed'));
@@ -539,6 +548,8 @@ export function useImageEditingActions({
         bakeAdjustments,
         editsPaused,
         areEditsPaused,
+        isEditRunning,
+        pushUnrendered,
         editPauses,
         waitingEditRead,
         captureThresholdSnapshot,

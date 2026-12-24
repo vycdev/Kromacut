@@ -3,6 +3,7 @@ import React, {
     Suspense,
     useCallback,
     useEffect,
+    useLayoutEffect,
     useMemo,
     useRef,
     useState,
@@ -513,9 +514,11 @@ function App(): React.ReactElement | null {
     const handleModeChange = useCallback(
         async (nextMode: '2d' | '3d') => {
             const request = ++modeRequest.current;
-            const waiting = nextMode === '3d' && leave2D.current();
-            if (waiting) await waiting;
-            if (request !== modeRequest.current) return;
+            // Asked again after each wait, as a tool can be opened meanwhile.
+            for (let waiting; nextMode === '3d' && (waiting = leave2D.current()); ) {
+                await waiting;
+                if (request !== modeRequest.current) return;
+            }
             setMode(nextMode);
             setModelFullScreen(false);
             setCanvasFullScreen(false);
@@ -1045,12 +1048,17 @@ function App(): React.ReactElement | null {
     // What the latest render offers, for work that resumes after brush strokes land.
     const settledRef = useRef<{
         imageReady: boolean;
+        imageSrc: string | null;
+        workspace: number;
         save: typeof project.save;
         requestNewImage: (next: NewImage) => void;
         jumpTo: (src: string) => void;
         step: (step: 'undo' | 'redo') => Promise<void> | false;
         clearImage: () => void;
     } | null>(null);
+    /** Brush strokes are being drawn or saved, or the image they made has yet to render. */
+    const strokesLanding = () =>
+        !!canvasPreviewRef.current?.hasPendingTouchUps?.() || imageActions.pushUnrendered();
     /**
      * Lets brush strokes still being saved land as steps first, also ones drawn meanwhile, and
      * waits for the image they made; true when there were any, so the caller resumes from `settledRef`.
@@ -1060,12 +1068,12 @@ function App(): React.ReactElement | null {
             const preview = canvasPreviewRef.current;
             return preview?.hasPendingTouchUps?.() ? preview : null;
         };
-        if (!pendingPreview()) return false;
+        if (!strokesLanding()) return false;
         // A stroke still being drawn is waited for as long as it takes; the image is not.
         for (let wait = 0; wait < 300; ) {
             const preview = pendingPreview();
             if (preview) await settleTouchUpsBeforeCapture(preview);
-            else if (settledRef.current?.imageReady) break;
+            else if (!imageActions.pushUnrendered() && settledRef.current?.imageReady) break;
             else wait++;
             await delay(16);
         }
@@ -1078,7 +1086,8 @@ function App(): React.ReactElement | null {
     leave2D.current = () => {
         const crop = isCropMode ? imageActions.leaveCrop() : null;
         const preview = canvasPreviewRef.current;
-        preview?.finishTouchUps?.();
+        // The new image would drop the text and the text the edit, so the edit wins, as in 2D.
+        if (!imageActions.isEditRunning()) preview?.finishTouchUps?.();
         const strokes = preview?.hasPendingTouchUps?.() ? settleTouchUps() : null;
         const read = imageActions.waitingEditRead();
         return crop || strokes || read ? Promise.all([crop, strokes, read]) : null;
@@ -1288,9 +1297,11 @@ function App(): React.ReactElement | null {
         building: threeDBuildBusy,
         modelReady,
     });
-    useEffect(() => {
+    useLayoutEffect(() => {
         settledRef.current = {
-            imageReady: !!imageCanvas,
+            imageReady: !imageSrc || !!imageCanvas,
+            imageSrc,
+            workspace: workspaceEpoch,
             save: project.save,
             requestNewImage: decideNewImage,
             jumpTo: (src) => {
@@ -1308,7 +1319,9 @@ function App(): React.ReactElement | null {
                 (step === 'undo' ? canUndo : canRedo) &&
                 !!imageActions.beginEdit() &&
                 projectHistory[step](),
-            clearImage: imageActions.clearImage,
+            clearImage: () => {
+                if (imageSrc) imageActions.clearImage();
+            },
         };
     });
     const strokeSteps = useRef({ waiting: 0, chain: Promise.resolve() });
@@ -1319,30 +1332,42 @@ function App(): React.ReactElement | null {
      */
     const stepInHistory = (step: 'undo' | 'redo') => {
         const steps = strokeSteps.current;
-        if (!steps.waiting && !canvasPreviewRef.current?.hasPendingTouchUps?.()) {
+        if (!steps.waiting && !strokesLanding()) {
             if (imageActions.beginEdit()) void projectHistory[step]();
             return;
         }
         const pauses = imageActions.editPauses();
+        const before = settledRef.current;
         steps.waiting++;
         setStrokesPaused(true);
-        steps.chain = steps.chain.then(async () => {
-            try {
-                await settleTouchUps();
-                // An edit started meanwhile works on the image the strokes left, so it goes first.
-                if (pauses === imageActions.editPauses()) await settledRef.current?.step(step);
-                // The next step starts from the image this one brings back.
+        const run = async () => {
+            const waited = await settleTouchUps();
+            const now = settledRef.current;
+            // Another image was opened, or this one removed.
+            if (!now?.imageSrc || now.workspace !== before?.workspace) return;
+            // The stroke could not be saved, so it is already gone.
+            if (step === 'undo' && waited && now.imageSrc === before.imageSrc) return;
+            // An edit started meanwhile works on the image the strokes left, so it goes first.
+            if (pauses !== imageActions.editPauses() || (await now.step(step)) === false) return;
+            // The next step starts from the image this one brings back, once it has rendered.
+            for (let wait = 0; wait < 60; wait++) {
                 await afterNextPaint();
-            } finally {
-                if (--steps.waiting === 0) setStrokesPaused(false);
+                if (settledRef.current?.imageSrc !== now.imageSrc) return;
             }
-        });
+        };
+        steps.chain = steps.chain
+            .then(run)
+            .catch((error: unknown) => console.warn('History step failed', error))
+            .finally(() => {
+                if (--steps.waiting === 0) setStrokesPaused(false);
+            });
     };
     /** Removes the image, with every brush stroke made so far kept for taking that back. */
     const clearImage = async () => {
         canvasPreviewRef.current?.finishTouchUps?.();
-        if (await settleTouchUps()) settledRef.current?.clearImage();
-        else imageActions.clearImage();
+        const workspace = settledRef.current?.workspace;
+        if (!(await settleTouchUps())) imageActions.clearImage();
+        else if (settledRef.current?.workspace === workspace) settledRef.current?.clearImage();
     };
     /** Goes to another step. Brush strokes still being saved land as steps of their own first. */
     const jumpInHistory = async (offset: number) => {
@@ -1417,8 +1442,9 @@ function App(): React.ReactElement | null {
     useImageHistoryShortcuts({
         undo: () => stepInHistory('undo'),
         redo: () => stepInHistory('redo'),
-        canUndo: () => canUndo || !!canvasPreviewRef.current?.hasPendingTouchUps?.(),
-        canRedo: () => canRedo,
+        // The steps check again once the strokes they wait for have landed.
+        canUndo: () => canUndo || strokeSteps.current.waiting > 0 || strokesLanding(),
+        canRedo: () => canRedo || strokeSteps.current.waiting > 0,
         disabled: mode !== '2d' || workspaceCovered || isCropMode || imageEditBusy,
     });
 

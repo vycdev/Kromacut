@@ -6,7 +6,7 @@ import {
     type CropRect,
     type CropShape,
 } from '../lib/cropBox';
-import { isOverlayOpen, isTyping } from '../hooks/shortcutContext';
+import { isOverlayOpen, isTyping, isWorkspaceCovered } from '../hooks/shortcutContext';
 import { CropSizeFields } from './CropSizeFields';
 
 const CROP_CORNERS = ['nw', 'ne', 'sw', 'se'] as const;
@@ -53,7 +53,8 @@ export function CropOverlay({
         const onKey = (e: KeyboardEvent) => {
             const step = CROP_ARROWS[e.key];
             if (!step || e.defaultPrevented) return;
-            if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e) || isOverlayOpen()) return;
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            if (isTyping(e) || isOverlayOpen() || isWorkspaceCovered()) return;
             e.preventDefault();
             const [dx, dy] = step.map((axis) => axis * (e.shiftKey ? 10 : 1));
             const { selection, image, onChange } = latest.current;
@@ -65,15 +66,6 @@ export function CropOverlay({
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
     }, []);
-
-    const frameRef = useRef<number | null>(null);
-    // Escape can close Crop while a drag's last step waits for its frame.
-    useEffect(
-        () => () => {
-            if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
-        },
-        []
-    );
 
     // Dragging the crop box or one of its handles, in whole image pixels.
     const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -90,9 +82,11 @@ export function CropOverlay({
         box.setPointerCapture(pointerId);
 
         let next = start;
+        let frame: number | null = null;
         const show = () => {
-            frameRef.current = null;
-            latest.current.onChange(next);
+            frame = null;
+            // Escape can close Crop while the last step waits for its frame.
+            if (box.isConnected) latest.current.onChange(next);
         };
         const onMove = (ev: PointerEvent) => {
             if (ev.pointerId !== pointerId) return;
@@ -101,12 +95,12 @@ export function CropOverlay({
             next = handle
                 ? resizeCrop(start, handle, dx, dy, size, latest.current.shape, minSize)
                 : moveCrop(start, dx, dy, size);
-            frameRef.current ??= requestAnimationFrame(show);
+            frame ??= requestAnimationFrame(show);
         };
         const onUp = (ev: PointerEvent) => {
             if (ev.pointerId !== pointerId) return;
-            if (frameRef.current !== null) {
-                cancelAnimationFrame(frameRef.current);
+            if (frame !== null) {
+                cancelAnimationFrame(frame);
                 show();
             }
             box.removeEventListener('pointermove', onMove);

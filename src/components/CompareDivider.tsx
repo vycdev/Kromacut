@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronsLeftRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { isOverlayOpen } from '../hooks/shortcutContext';
+import { isOverlayOpen, isWorkspaceCovered } from '../hooks/shortcutContext';
 
 interface Props {
     /** The original shows on its own for now, without a divider. */
@@ -29,7 +29,8 @@ export default function CompareDivider({ hidden, initial, onMove, onClose }: Pro
     onCloseRef.current = onClose;
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
-            if (event.key !== 'Escape' || event.defaultPrevented || isOverlayOpen()) return;
+            if (event.key !== 'Escape' || event.defaultPrevented) return;
+            if (isOverlayOpen() || isWorkspaceCovered()) return;
             event.preventDefault();
             onCloseRef.current();
         };

@@ -12,8 +12,10 @@ interface EncodeControl {
     /** Encodes wait for `releaseEncodes`, as on a slow device. */
     holdEncodes?: boolean;
     heldEncodes: (() => void)[];
-    /** Encodes give no image, as when the device is out of memory. */
-    failEncodes?: boolean;
+    /** Encodes give no image or throw, as when the device is out of memory. */
+    failEncodes?: 'null' | 'throw';
+    /** Lets fonts load, which text waits for while this is set. */
+    loadFonts?: () => void;
 }
 
 const crop = (page: Page) => page.getByRole('button', { name: 'Crop', exact: true });
@@ -47,6 +49,10 @@ const holdEncodes = (page: Page) =>
     page.evaluate(() => {
         (window as unknown as EncodeControl).holdEncodes = true;
     });
+const failEncodes = (page: Page, how?: 'null' | 'throw') =>
+    page.evaluate((how) => {
+        (window as unknown as EncodeControl).failEncodes = how;
+    }, how);
 async function releaseEncodes(page: Page) {
     await expect
         .poll(() => page.evaluate(() => (window as unknown as EncodeControl).heldEncodes.length))
@@ -57,6 +63,15 @@ async function releaseEncodes(page: Page) {
         control.heldEncodes.splice(0).forEach((run) => run());
     });
 }
+
+/** Makes React render its deferred updates some frames late, as on a busy machine. */
+const renderLate = (page: Page) =>
+    page.evaluate(() => {
+        const post = MessagePort.prototype.postMessage;
+        MessagePort.prototype.postMessage = function (...args: unknown[]) {
+            setTimeout(() => post.apply(this, args as Parameters<typeof post>), 200);
+        };
+    });
 
 /** Opens the guides over the workspace and leaves them again after `inside`. */
 async function behindGuides(page: Page, inside: () => Promise<void>) {
@@ -79,8 +94,10 @@ test.beforeEach(async ({ page }) => {
         const control = Object.assign(window as unknown as EncodeControl, { heldEncodes: [] });
         const toBlob = HTMLCanvasElement.prototype.toBlob;
         HTMLCanvasElement.prototype.toBlob = function (...args: Parameters<typeof toBlob>) {
-            if (control.failEncodes) return args[0](null);
-            const encode = () => toBlob.apply(this, args);
+            if (control.failEncodes === 'throw') throw new Error('Out of memory');
+            const encode = control.failEncodes
+                ? () => args[0](null)
+                : () => toBlob.apply(this, args);
             if (control.holdEncodes) control.heldEncodes.push(encode);
             else encode();
         };
@@ -129,6 +146,18 @@ test('@smoke switching to 3D places typed text, and closes Crop', async ({ page 
     await expect(cropBox(page)).toHaveCount(0);
 });
 
+test('@smoke a tool opened while 3D waits for a stroke closes too', async ({ page }) => {
+    await page.keyboard.press('b');
+    await holdEncodes(page);
+    await paint(page);
+    await show(page, '3D model');
+    await page.keyboard.press('c');
+    await expect(cropBox(page)).toBeVisible();
+    await releaseEncodes(page);
+    await expect(page.getByTestId('canvas-preview')).toBeHidden();
+    await expect(undoButton(page)).toBeEnabled();
+});
+
 test('@smoke switching to 3D keeps a crop that is still being saved', async ({ page }) => {
     await crop(page).click();
     await page.getByTestId('crop-width').fill('30');
@@ -162,11 +191,54 @@ test('@smoke Undo takes back the newest strokes, even while they are being saved
     await expect.poll(() => historySteps(page)).toEqual(['Opened view.png', '2 brush strokesnow']);
 });
 
+test('@smoke Undo waits for a stroke that has yet to render, and Redo for Undo', async ({
+    page,
+}) => {
+    await renderLate(page);
+    await page.keyboard.press('b');
+    await holdEncodes(page);
+    await paint(page);
+    await page.keyboard.press('Control+z');
+    await releaseEncodes(page);
+    await expect.poll(() => historySteps(page)).toEqual(['Opened view.pngnow', '1 brush stroke']);
+
+    await holdEncodes(page);
+    await expect
+        .poll(async () => {
+            await paint(page);
+            return page.evaluate(() => (window as unknown as EncodeControl).heldEncodes.length);
+        })
+        .toBe(1);
+    await page.keyboard.press('Control+z');
+    await page.keyboard.press('Control+Shift+z');
+    await releaseEncodes(page);
+    // New strokes wait until both are done.
+    await page.keyboard.press('e');
+    await expect
+        .poll(async () => {
+            await paint(page);
+            return (await historySteps(page)).at(-1);
+        })
+        .toContain('eraser');
+    expect((await historySteps(page))[1]).toBe('1 brush stroke');
+});
+
 test('@smoke taking back Remove image brings a stroke that was being saved', async ({ page }) => {
     await page.keyboard.press('b');
     await holdEncodes(page);
     await paint(page);
-    await page.getByRole('button', { name: 'Remove image', exact: true }).click();
+    const remove = page.getByRole('button', { name: 'Remove image', exact: true });
+    await renderLate(page);
+    // Pressed again as the stroke lands, which nothing shows yet.
+    await remove.evaluate((button: HTMLButtonElement) => {
+        const create = URL.createObjectURL;
+        URL.createObjectURL = (source) => {
+            URL.createObjectURL = create;
+            setTimeout(() => button.click(), 10);
+            return create.call(URL, source);
+        };
+    });
+    await remove.click();
     await releaseEncodes(page);
     await page
         .getByTestId('removed-image-note')
@@ -264,6 +336,40 @@ test('@smoke Escape behind the guides leaves typed text and Crop alone', async (
     await expect(cropBox(page)).toHaveCount(0);
 });
 
+test('@smoke strokes drawn while the font of placed text loads land after it', async ({ page }) => {
+    await page.evaluate(() => {
+        document.fonts.check = () => false;
+        document.fonts.load = () =>
+            new Promise((resolve) => {
+                (window as unknown as EncodeControl).loadFonts = () => resolve([]);
+            });
+    });
+    await holdEncodes(page);
+    await page.keyboard.press('b');
+    await paint(page, 200);
+    await page.keyboard.press('t');
+    await paint(page);
+    await page.keyboard.type('Hi');
+    await page.getByRole('button', { name: 'Apply text' }).click();
+    await page.evaluate(() => (window as unknown as EncodeControl).loadFonts!());
+    await page.keyboard.press('e');
+    await paint(page);
+    await releaseEncodes(page);
+    await expect
+        .poll(() => historySteps(page))
+        .toEqual(['Opened view.png', '1 brush stroke', 'Added text', '1 eraser strokenow']);
+});
+
+test('@smoke typed text does not land on the next image', async ({ page }) => {
+    await page.keyboard.press('t');
+    await paint(page);
+    await page.keyboard.type('Hi');
+    await uploadRectsPng(page, 'next.png', 50, 40, [[0, 0, 50, 40, '#202020']]);
+    await expect(canvasSize(page)).toHaveText('50 × 40 px');
+    await expect.poll(() => counts(page)).toEqual(['#202020 alpha:255 count:2000']);
+    await expect(undoButton(page)).toBeDisabled();
+});
+
 test('@smoke a text box stays in place when the window changes', async ({ page }) => {
     await uploadRectsPng(page, 'tall.png', 20, 60, [[0, 0, 20, 60, '#202020']]);
     await expect(canvasSize(page)).toHaveText('20 × 60 px');
@@ -288,10 +394,8 @@ test('@smoke a text box stops following a drag the system canceled', async ({ pa
         const init = { bubbles: true, cancelable: true, pointerId: 5, clientX: 100, clientY: 100 };
         handle.dispatchEvent(new PointerEvent('pointerdown', init));
         window.dispatchEvent(new PointerEvent('pointercancel', init));
+        window.dispatchEvent(new PointerEvent('pointermove', { ...init, clientX: 10 }));
     });
-    const { x, y } = await middle(page);
-    await page.mouse.move(x, y);
-    await page.mouse.move(x - 200, y - 100);
     expect(await draft.boundingBox()).toEqual(before);
 });
 
@@ -367,27 +471,43 @@ test('@smoke an edit that cannot be saved says so', async ({ page }) => {
     const failed = "That didn't work. Try again.";
     await page.getByTestId('shape-edge-tool-border').click();
     await expect(page.getByTestId('border-tool-status')).toContainText('Changes');
-    await page.evaluate(() => {
-        (window as unknown as EncodeControl).failEncodes = true;
-    });
+    await failEncodes(page, 'null');
     await page.getByTestId('border-tool-apply').click();
     await expect(page.getByTestId('border-tool-status')).toHaveText(failed);
     await page.keyboard.press('Escape');
 
     await crop(page).click();
     await page.keyboard.press('ArrowLeft');
+    await failEncodes(page, 'throw');
     await page.getByRole('button', { name: 'Apply crop' }).click();
     await expect.poll(() => messages).toEqual([failed]);
     await expect(cropBox(page)).toBeVisible();
     await page.keyboard.press('Escape');
 
     await page.keyboard.press('b');
+    await failEncodes(page);
+    await paint(page, -200);
+    await expect(undoButton(page)).toBeEnabled();
+    // The failed stroke is gone already, so Undo leaves the one before it alone.
+    await failEncodes(page, 'null');
+    await holdEncodes(page);
     await paint(page);
+    await page.keyboard.press('Control+z');
+    await releaseEncodes(page);
     await expect.poll(() => messages).toEqual([failed, failed]);
+    // Strokes wait until Undo is done.
+    await expect
+        .poll(async () => {
+            await paint(page, 100);
+            return messages.length;
+        })
+        .toBeGreaterThan(2);
+    await expect(undoButton(page)).toBeEnabled();
+    messages.length = 0;
     await page.getByRole('button', { name: 'Rotate or flip' }).click();
     await page.getByRole('button', { name: 'Rotate left' }).click();
-    await expect.poll(() => messages).toEqual([failed, failed, failed]);
-    await expect(undoButton(page)).toBeDisabled();
+    await expect.poll(() => messages).toContain(failed);
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Brush stroke');
 });
 
 test('@smoke Recolor shows a typed transparent color as transparent', async ({ page }) => {

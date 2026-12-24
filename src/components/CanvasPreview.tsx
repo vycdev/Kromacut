@@ -739,7 +739,9 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 markStrokeRef.current = null;
                 markLayerRef.current = null;
                 // A text draft's coordinates belong to the replaced image.
-                if (textDraftRef.current) setTextDraft(null);
+                // Cleared at once, as closing the text tool in this render would place it.
+                textDraftRef.current = null;
+                setTextDraft(null);
             }
         }, [imageSrc, releaseTouchUpSnapshot]);
 
@@ -1566,7 +1568,11 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             snapshot.width = original.width;
             snapshot.height = original.height;
             const snapshotContext = snapshot.getContext('2d');
-            if (!snapshotContext) return;
+            if (!snapshotContext) {
+                rollbackUnsavedTouchUps();
+                alert(t('projects.actionFailed'));
+                return;
+            }
             snapshotContext.imageSmoothingEnabled = false;
             snapshotContext.drawImage(original, 0, 0);
             const externalGeneration = externalImageGenerationRef.current;
@@ -1699,7 +1705,10 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         // Rasterizes the draft box: canvas-measured word wrap at the draft
         // width, hardened to the exact tool color, drawn at the box origin.
         const commitTextDraft = (draft = textDraftRef.current, fontReady = false) => {
-            if (!fontReady) setTextDraft(null);
+            if (!fontReady) {
+                textDraftRef.current = null;
+                setTextDraft(null);
+            }
             if (!draft || !draft.text.trim()) return;
             const rgb = parseHexColor(touchUpColor ?? '#000000');
             if (!rgb) return;
@@ -1713,16 +1722,22 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             // A canvas draws with a fallback while a font loads, so wait the moment it takes.
             if (!fontReady && !document.fonts.check(font, draft.text)) {
                 const image = externalImageGenerationRef.current;
-                const loaded = document.fonts.load(font, draft.text).catch(() => {});
                 // Counted as an edit on its way to history, so 3D, Save and Undo wait for it too.
                 pendingTouchUpCommitsRef.current += 1;
-                touchUpCommitChainRef.current = Promise.all([
+                const place = () => {
+                    try {
+                        if (image === externalImageGenerationRef.current)
+                            commitTextDraft(draft, true);
+                    } finally {
+                        pendingTouchUpCommitsRef.current -= 1;
+                    }
+                };
+                // Placed as soon as the font is there, also while older strokes are being saved:
+                // later strokes must land on top of it.
+                touchUpCommitChainRef.current = Promise.allSettled([
                     touchUpCommitChainRef.current,
-                    loaded,
-                ]).then(() => {
-                    if (image === externalImageGenerationRef.current) commitTextDraft(draft, true);
-                    pendingTouchUpCommitsRef.current -= 1;
-                });
+                    document.fonts.load(font, draft.text).then(place, place),
+                ]).then(() => {});
                 return;
             }
             const scratch = document.createElement('canvas');
