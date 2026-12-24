@@ -123,17 +123,19 @@ const IN_PLACE_ERRORS = new Set(['EACCES', 'EPERM', 'EBUSY', 'EINVAL', 'ENOSYS',
  * full disk or an interruption leaves an existing file as it was.
  */
 async function replaceFile(path: string, bytes: Uint8Array | string): Promise<void> {
+    // Checked before links are followed: on Linux these can lead to a name that is no path.
+    if (STREAM_PATH.test(path)) return writeFile(path, bytes);
     const existing = await stat(path).catch(() => null);
-    // Links are followed. On Linux a pipe leads to a name that is no path.
-    const target = existing?.isFile() ? await realpath(path) : path;
-    // Devices, pipes and streams have nothing to replace. A link without a target creates it.
+    // Devices and pipes have nothing to replace. A link without a target creates it.
     const inPlace = existing
-        ? !existing.isFile() || STREAM_PATH.test(path) || STREAM_PATH.test(target)
+        ? !existing.isFile()
         : await lstat(path).then(
               () => true,
               () => false
           );
     if (inPlace) return writeFile(path, bytes);
+    const target = existing ? await realpath(path) : path;
+    if (STREAM_PATH.test(target)) return writeFile(path, bytes);
     // Refuse a read-only file, as writing into it would.
     if (existing) await access(target, constants.W_OK);
     const temporary = join(dirname(target), `.${process.pid}-${randomUUID()}.kromacut-tmp`);

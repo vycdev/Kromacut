@@ -1309,7 +1309,9 @@ describe('cli: writing files', () => {
     });
 
     test('/dev/stdout can be a pipe or redirected to a file', posix, () => {
-        for (const script of ['"$@" > "$0"', '"$@" | cat > "$0"']) {
+        // The last one's file has no name left by the time it is written.
+        const removed = 'exec 3> "$0"; rm "$0"; "$@" >&3; echo "Color swap plan" > "$0"';
+        for (const script of ['"$@" > "$0"', '"$@" | cat > "$0"', removed]) {
             const folder = mkdtempSync(join(dir, 'stdout-'));
             const run = spawnSync(
                 'sh',
