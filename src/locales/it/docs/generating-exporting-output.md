@@ -95,7 +95,7 @@ Carica il filamento iniziale prima di stampare e poi, a ogni fermata, il filamen
 
 Kromacut consiglia:
 
-- Pareti: `1`
+- Perimetri: `1`
 - Riempimento: `100%`
 - Altezza strato: valore delle **Istruzioni di stampa**
 - Primo strato: valore delle **Istruzioni di stampa**

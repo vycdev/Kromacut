@@ -31,11 +31,11 @@ Si usano solo colori vicini esistenti, compresi pixel trasparenti. Non vengono m
 
 Valori bassi tendono a preservare dettagli; alti rendono sostituibili più pixel. Con otto vicini, l’intensità 9 non raggiunge mai la soglia. È un’impostazione aggressiva dei bordi, non un raggio maggiore. I pixel sul bordo hanno meno vicini.
 
-## Passaggi
+## Passate
 
 **Passate** ripete la pulizia **1–10** volte, predefinito **1**. Ogni passaggio legge tutto il risultato precedente. Altri passaggi possono togliere puntini ostinati, ma anche spostare bordi, spezzare connessioni o cancellare testo piccolo.
 
-Le frecce individuali ripristinano intensità 4 o passaggi 1. Il ripristino del pannello ripristina entrambi. Nessuno recupera l’immagine precedente: usa Annulla.
+Le frecce individuali ripristinano intensità 4 o passate 1. Il ripristino del pannello ripristina entrambi. Nessuno recupera l’immagine precedente: usa Annulla.
 
 ## Applicare e controllare
 

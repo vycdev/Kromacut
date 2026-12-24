@@ -95,7 +95,7 @@ Lade vor dem Druck das Startfilament und bei jedem Stopp das angegebene Filament
 
 Kromacut empfiehlt:
 
-- Wandschleifen: `1`
+- Wandlinien: `1`
 - Füllung: `100%`
 - Schichthöhe: der unter **Druckanleitung** angegebene Wert
 - Höhe der ersten Schicht: der unter **Druckanleitung** angegebene Wert

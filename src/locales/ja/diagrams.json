@@ -216,7 +216,7 @@
     "middleColorsMatterMore": "中央の色をより重視します。",
     "edgeWeighted": "端重視",
     "outerColorsMatterMore": "外側の色をより重視します。",
-    "transitionDetailMorePotentialThicknessChoices": "遷移の細部：厚みの候補を増やす",
+    "transitionDetailMorePotentialThicknessChoices": "色変化の細かさ：厚みの候補を増やす",
     "compact80": "コンパクト · 80%",
     "detailed90": "詳細 · 90%",
     "maximum95": "最大 · 95%",
@@ -227,7 +227,7 @@
     "title": "一部の範囲の確認で印刷範囲は切り取られません",
     "description": "プレビューで下と上の層を隠しても、書き出しには4層すべてが残ります。",
     "inspectingARangeDoesNotCropThePrint": "一部の範囲の確認で印刷範囲は切り取られません",
-    "layerPreviewSelectedRange": "層プレビュー：選択範囲",
+    "layerPreviewSelectedRange": "レイヤープレビュー：選択範囲",
     "exportCompleteModel": "書き出し：モデル全体",
     "outsideTheRangeHidden": "範囲外：非表示。",
     "allLayersAndMaterialsRemain": "全層と全材料が残ります。",
@@ -444,7 +444,7 @@
     "neighbor": "最も多い近傍色",
     "pass1NewImagePass2NewImage": "1回目 → 新しい画像 → 2回目 → 新しい画像。回数が多いと小さな形状が消える場合があります。",
     "weight19Default4": "強さ1〜9（既定4）",
-    "passes110Default1": "回数1〜10（既定1）",
+    "passes110Default1": "処理回数1〜10（既定1）",
     "tiesFollowAFixedPattern": "同数の場合は固定のパターンで選びます。"
   },
   "40_build_export_snapshot": {

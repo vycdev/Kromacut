@@ -95,7 +95,7 @@ Dacă imprimanta are o singură duză și nu are AMS sau schimbător de unelte, 
 
 Kromacut recomandă:
 
-- Număr de pereți: `1`
+- Contururi de perete: `1`
 - Umplere: `100%`
 - Înălțimea stratului: valoarea afișată în **Instrucțiuni de imprimare**
 - Înălțimea primului strat: valoarea afișată în **Instrucțiuni de imprimare**

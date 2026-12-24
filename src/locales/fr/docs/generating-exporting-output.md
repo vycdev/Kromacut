@@ -95,7 +95,7 @@ Chargez le filament de départ avant l’impression, puis le filament indiqué �
 
 Kromacut recommande :
 
-- Nombre de parois : `1`
+- Périmètres : `1`
 - Remplissage : `100%`
 - Hauteur de couche : la valeur des **Instructions d’impression**
 - Hauteur de première couche : la valeur des **Instructions d’impression**

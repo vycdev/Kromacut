@@ -242,7 +242,7 @@
     "title": "3D-Druckanleitung",
     "layerHeight": "Schichthöhe: {{height}} mm",
     "firstLayerHeight": "Höhe der ersten Schicht: {{height}} mm",
-    "recommended": "Empfohlen: Wandschleifen: {{walls}}; Füllung: {{infill}} %",
+    "recommended": "Empfohlen: Wandlinien: {{walls}}; Füllung: {{infill}} %",
     "flatFaceUp": "Flachdruckmodus (Bildseite oben, ohne transparente Schicht):",
     "flatFaceDown": "Flachdruckmodus (Bildseite unten mit transparentem Träger):",
     "export3mf": "- Als 3MF exportieren: Das Modell enthält ein Objekt pro Filament.",

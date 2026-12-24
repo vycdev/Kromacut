@@ -40,7 +40,7 @@ Esamina **Colori dell’immagine**. Passa sopra un campione per vedere dove è u
 
 Se rimangono puntini isolati, usa **Rimozione dithering** come passaggio di pulizia. È utile perché singoli pixel dispersi possono diventare singoli pezzetti di geometria 3D.
 
-Parti dai valori predefiniti di **Intensità** e **Passate**, poi **Applica**. Aumenta le passate solo se dopo uno restano troppi pixel isolati.
+Parti dai valori predefiniti di **Intensità** e **Passate**, poi **Applica**. Aumenta le passate solo se dopo una restano troppi pixel isolati.
 
 Per verificare se linee sottili e piccole zone sono abbastanza larghe da stampare, apri l’**Anteprima per dimensione dell'ugello**. Lì **Unisci zone strette** assegna un colore vicino alle zone troppo strette per la larghezza di linea. Vedi [Anteprima per dimensione dell'ugello](dedithering-cleanup#nozzle-size-preview).
 
