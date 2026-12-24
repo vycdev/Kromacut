@@ -80,13 +80,14 @@ export function HistoryNotice({
     notice: HistoryNoticeState;
     onDismiss: () => void;
 }) {
-    const { t } = useTranslation('workspace');
+    const { t } = useTranslation('common');
     const message = () => {
-        if (notice.kind === 'unreadable') return t('history.unreadable', { steps: notice.count });
-        if (notice.kind === 'failed') return t('history.failed', { steps: notice.count });
+        if (notice.kind === 'unreadable')
+            return t('workspace:history.unreadable', { steps: notice.count });
+        if (notice.kind === 'failed') return t('workspace:history.failed', { steps: notice.count });
         return notice.version
-            ? t('history.mismatch', { version: notice.version })
-            : t('history.mismatchUnknown');
+            ? t('workspace:history.mismatch', { version: notice.version })
+            : t('workspace:history.mismatchUnknown');
     };
     return (
         <div
@@ -99,7 +100,7 @@ export function HistoryNotice({
                 variant="ghost"
                 size="icon"
                 onClick={onDismiss}
-                aria-label={t('history.dismiss')}
+                aria-label={t('workspace:history.dismiss')}
                 className={DISMISS_BUTTON}
             >
                 <X className="h-4 w-4" />
