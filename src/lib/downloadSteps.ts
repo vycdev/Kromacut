@@ -11,7 +11,13 @@ import {
 
 export type DownloadSteps =
     /** One nozzle: a starting filament and the 1-based layers to swap at. */
-    | { kind: 'swaps'; startColor: string | null; swapLayers: number[] }
+    | {
+          kind: 'swaps';
+          startColor: string | null;
+          /** The starting Auto-paint filament. */
+          startFilamentId?: string;
+          swapLayers: number[];
+      }
     /** Multi-head: load the heads, then swap at these layers, if any. */
     | { kind: 'heads'; swapLayers: number[] }
     /** Flat Paint and per-region stacks: the slicer assigns a filament to each part. */
@@ -31,10 +37,11 @@ export function downloadSteps(
         return { kind: 'heads', swapLayers: unique(swaps.map((event) => event.startLayer)) };
     }
     const plan = instructionSwapPlan(settings);
-    const start = plan[0]?.type === 'start' ? plan[0].swatch.hex : null;
+    const start = plan[0]?.type === 'start' ? plan[0] : null;
     return {
         kind: 'swaps',
-        startColor: start,
+        startColor: start?.swatch.hex ?? null,
+        ...(start?.filamentId === undefined ? {} : { startFilamentId: start.filamentId }),
         swapLayers: unique(plan.flatMap((entry) => (entry.type === 'swap' ? [entry.layer] : []))),
     };
 }

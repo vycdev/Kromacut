@@ -265,3 +265,16 @@ test('buildMultiHeadSchedule: unknown filament ID uses #888888 fallback hex', ()
     assert.ok(unknownNozzle, 'expected a nozzle entry for the unknown filament');
     assert.equal(unknownNozzle!.filamentHex, '#888888');
 });
+
+test('buildMultiHeadSchedule: a filament with an empty name shows its color', () => {
+    const events = buildMultiHeadSchedule({
+        multiHeadWindows: [win(0)],
+        nozzleAssignments: [[0, 1]],
+        windowRunFilaments: [['A', 'B']],
+        filaments: [{ ...fil('A', '#aaaaaa'), name: '' }, fil('B', '#bbbbbb')],
+    });
+    assert.deepEqual(
+        events![0].nozzles.map((n) => n.filamentName),
+        ['#aaaaaa', '#bbbbbb']
+    );
+});
