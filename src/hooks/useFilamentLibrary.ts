@@ -154,7 +154,7 @@ export function useFilamentLibrary({
         if (next !== libraryRef.current) {
             setLibrary(next);
             // A failed save loses nothing: these entries come from the filaments again next time.
-            saveFilamentLibrary(next);
+            saveFilamentLibrary(next, true);
         }
         // An older project or profile can hold slicer settings from before a library edit.
         const current = withLibrarySlicerSettings(filaments, next);
@@ -174,7 +174,7 @@ export function useFilamentLibrary({
         );
         if (next === libraryRef.current) return;
         setLibrary(next);
-        saveFilamentLibrary(next);
+        saveFilamentLibrary(next, true);
     }, [setLibrary]);
 
     /**
