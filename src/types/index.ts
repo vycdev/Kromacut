@@ -1,6 +1,6 @@
 import type { FinalPrintableStackSnapshot, TargetSampleContext } from './appearance';
 import type { PrintProfile } from './printProfile';
-import type { ImportantArea } from '../lib/importantArea';
+import type { ImportantArea } from './importantArea';
 
 export type {
     PrintProfile,
