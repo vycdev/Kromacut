@@ -6,6 +6,7 @@ import { appearanceHasEvidence } from '../../src/lib/profileManager.ts';
 import { enabledColors } from '../../src/lib/paletteManager.ts';
 import {
     IMAGE_SWATCH_CAP,
+    printedColors,
     printedSwatches,
     scanImageSwatches,
 } from '../../src/lib/imageSwatches.ts';
@@ -104,11 +105,12 @@ export function describeImage(image: RgbaImage, top: number) {
     const scan = scanImageSwatches(image.data, image.width, image.height);
     const opaque = scan.swatches.filter((s) => s.a !== 0);
     const bounds = opaqueBounds(image);
-    // The indexes export takes, which are shared by swatches that differ only in alpha.
+    // The indexes export takes, which swatches that print in one color share.
     const printedIndex = new Map(printedSwatches(opaque).map((s, index) => [s.hex, index]));
+    const printed = printedColors(opaque);
     const swatches = opaque
-        .map((swatch) => ({
-            index: printedIndex.get(swatch.hex)!,
+        .map((swatch, i) => ({
+            index: printedIndex.get(printed[i]!)!,
             color: swatch.hex.toUpperCase(),
             alpha: swatch.a,
             count: swatch.count,

@@ -894,7 +894,6 @@
       "imagePrintSettings": 240,
       "filamentsCalibration": 240,
       "manualOrAutoPaint": 240,
-      "build3DModel": 208,
       "label2InspectTheBuild": 228,
       "trimTheViewToInspect": 236,
       "completeBuiltGeometry": 244,

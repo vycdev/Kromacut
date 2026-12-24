@@ -251,7 +251,7 @@ test('message codes: the command line prints the same English as before', () => 
             'Layer height: 0.12 mm',
             'First layer height: 0.2 mm',
             'Smooth meshing: Medium',
-            'Recommended: Layer loops: 1; Infill: 100%',
+            'Recommended: Wall loops: 1; Infill: 100%',
             '',
             'Start with color: #112233',
             '',

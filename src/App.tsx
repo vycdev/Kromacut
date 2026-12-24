@@ -946,6 +946,8 @@ function App(): React.ReactElement | null {
         imageReady: boolean;
         imageSrc: string | null;
         workspace: number;
+        /** An edit runs, or its image still loads. */
+        imageBusy: boolean;
         save: typeof project.save;
         requestNewImage: (next: NewImage) => void;
         jumpTo: (src: string) => void;
@@ -987,7 +989,7 @@ function App(): React.ReactElement | null {
         const crop = isCropMode ? imageActions.leaveCrop() : null;
         const preview = canvasPreviewRef.current;
         // Placed text would cancel an edit or import on its way, whose image drops the text anyway.
-        if (!imageActions.isEditRunning() && !importPending()) preview?.finishTouchUps?.();
+        if (!imageActions.areEditsPaused() && !importPending()) preview?.finishTouchUps?.();
         const strokes = preview?.hasPendingTouchUps?.() ? settleTouchUps() : null;
         const waits = [
             crop,
@@ -1212,6 +1214,7 @@ function App(): React.ReactElement | null {
             imageReady: !imageSrc || !!imageCanvas,
             imageSrc,
             workspace: workspaceEpoch,
+            imageBusy: imageEditBusy || imageCanvasLoading,
             save: project.save,
             requestNewImage: decideNewImage,
             jumpTo: (src) => {
@@ -1308,10 +1311,15 @@ function App(): React.ReactElement | null {
         if (pauses === imageActions.editPauses()) settledRef.current?.jumpTo(target);
     };
     /** Saves the project with every brush stroke, Undo and Redo made so far. */
-    const saveProject = async (options?: { elsewhere?: boolean }) =>
-        (await settleSteps()) && settledRef.current
-            ? settledRef.current.save(options)
-            : project.save(options);
+    const saveProject = async (options?: { elsewhere?: boolean }) => {
+        if (!(await settleSteps())) return project.save(options);
+        // An edit started meanwhile refuses a save while it runs, so it goes into the file too.
+        while (settledRef.current?.imageBusy || imageActions.isProcessingLocked()) {
+            await delay(16);
+            await settleSteps();
+        }
+        return (settledRef.current ?? project).save(options);
+    };
     const closeShapeEdgeTool = useCallback(() => setShapeEdgeTool(null), []);
     const commonImageToolParams = {
         imageSrc,
@@ -1387,16 +1395,13 @@ function App(): React.ReactElement | null {
             setTouchUpTool(null);
             await afterNextPaint();
         }
-        const turnNow = () => {
-            canvasPreviewRef.current?.forgetLastStroke();
-            imageActions.turnImage(turn);
-        };
-        // An Undo that still waits for a stroke must take back that stroke, not this turn.
-        if (!strokeSteps.current.waiting) return turnNow();
         const workspace = settledRef.current?.workspace;
+        // An Undo that still waits for a stroke takes back that stroke, not this turn, and new
+        // edits wait for the turned image.
         queueStep(async () => {
             if (settledRef.current?.workspace !== workspace) return;
-            turnNow();
+            canvasPreviewRef.current?.forgetLastStroke();
+            imageActions.turnImage(turn);
             await settleTouchUps();
         });
     };

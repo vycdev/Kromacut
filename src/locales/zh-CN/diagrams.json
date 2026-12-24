@@ -444,7 +444,7 @@
     "neighbor": "邻居",
     "pass1NewImagePass2NewImage": "第1遍 → 新图像 → 第2遍 → 新图像。更多遍数可能擦除小特征。",
     "weight19Default4": "强度1–9（默认4）",
-    "passes110Default1": "遍数1–10（默认1）",
+    "passes110Default1": "处理次数1–10（默认1）",
     "tiesFollowAFixedPattern": "并列时按固定规则选择。"
   },
   "40_build_export_snapshot": {
@@ -463,7 +463,7 @@
     "completeBuiltGeometry": "完整的已构建几何体",
     "confirmRealSpools": "确认实际耗材卷",
     "settingsChangedBuildAgain": "设置变了？重新构建。",
-    "cameraShadingAndSimulatedPhysicalColorsOnlyChange": "相机、着色及模拟/实体颜色仅改变视图。",
+    "cameraShadingAndSimulatedPhysicalColorsOnlyChange": "相机、着色及混合颜色/耗材颜色仅改变视图。",
     "schematicLayersNotACalibratedColorPrediction": "叠层为示意，非经过校准的颜色预测。"
   },
   "41_swap_layers": {

@@ -68,7 +68,7 @@ Prüfe die Zeile **Erscheinungsmodell** gesondert. Ein hoher Gesamtwert garantie
 
 ## Ein Schalter hat einen anderen ausgeschaltet
 
-**Flachdruck** und **Mehrkopfmodus** schalten sich gegenseitig aus, ebenso **Mehrkopfmodus** und **Stapel pro Region**. Das Ausschalten von **Verbesserte Farbabstimmung** blendet auch **Details** aus; schaltest du sie vor dem Neuladen wieder ein, ist deine Auswahl wieder da. **Glatte Vernetzung** und **Flachdruck** lassen sich gemeinsam verwenden; baue nach Änderungen neu. Siehe [Flachdruck](flat-paint) und [Autofärbung](auto-paint).
+**Flachdruck** und **Mehrkopfmodus** schalten sich gegenseitig aus, ebenso **Mehrkopfmodus** und **Stapel pro Region**. Das Ausschalten von **Verbesserte Farbabstimmung** blendet auch **Details** aus; schaltest du sie vor dem Neuladen wieder ein, ist deine Auswahl wieder da. **Geglättetes Netz** und **Flachdruck** lassen sich gemeinsam verwenden; baue nach Änderungen neu. Siehe [Flachdruck](flat-paint) und [Autofärbung](auto-paint).
 
 ## Die Farbtrennung findet kein Ergebnis
 
@@ -92,7 +92,7 @@ Große Bilder, viele Farben, viele Schichten und glatte Vernetzung verlängern d
 
 - Das Bild zuzuschneiden.
 - Die Anzahl der Farben zu verringern.
-- **Glatte Vernetzung** auszuschalten.
+- **Geglättetes Netz** auszuschalten.
 - Die Bildauflösung mit **Bild skalieren** zu verringern. Eine kleinere Pixelgröße macht dasselbe Netz nur kleiner, nicht einfacher.
 - Die Optionen der Autofärbung zu vereinfachen.
 
@@ -100,7 +100,7 @@ Große Bilder, viele Farben, viele Schichten und glatte Vernetzung verlängern d
 
 Prüfe bei 3MF die Material- oder Filamentzuweisungen im Slicer. Kromacut erhält Farbinformationen nach Möglichkeit, Slicer können Farben aber unterschiedlich Extrudern zuordnen.
 
-STL enthält keine Filamentfarbzuweisungen. Verwende die **Druckanweisungen** für Filamentwechsel.
+STL enthält keine Filamentfarbzuweisungen. Verwende die **Druckanleitung** für Filamentwechsel.
 
 Die Ansicht **Mischfarben** der Autofärbung zeigt geschätzte Mischfarben; Slicer zeigen normalerweise physische Filamentfarben. Schalte Kromacut zur Zuweisungsprüfung auf **Filamentfarben** und kontrolliere dann die tatsächliche Spulenzuordnung. Keine der Ansichten beweist die endgültige gedruckte Farbe.
 

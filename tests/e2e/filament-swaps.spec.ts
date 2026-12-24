@@ -101,3 +101,36 @@ test('@smoke a logo with soft transparent edges prints each color once', async (
     expect(model.match(/name="Layer \d+/g)).toEqual(['name="Layer 1', 'name="Layer 2']);
     expect(errors).toEqual([]);
 });
+
+test('@smoke soft edges of any color print as part of their shape', async ({ page }) => {
+    const errors = collectPageErrors(page);
+    await initAppStorage(page, { storage: { 'kromacut.language.v1': 'en' }, e2eHook: true });
+    await page.goto('/app');
+    // The canvas keeps these edge pixels as slightly different reds.
+    await uploadRectsPng(page, 'badge.png', 24, 24, [
+        [3, 3, 18, 18, '#e03543'],
+        [0, 3, 1, 18, 'rgba(224, 53, 67, 0.1)'],
+        [1, 3, 1, 18, 'rgba(224, 53, 67, 0.35)'],
+        [2, 3, 1, 18, 'rgba(224, 53, 67, 0.7)'],
+        [21, 3, 1, 18, 'rgba(224, 53, 67, 0.5)'],
+        [22, 3, 1, 18, 'rgba(224, 53, 67, 0.2)'],
+    ]);
+    const layerNames = async () => {
+        const zip = await JSZip.loadAsync((await downloadModelFile(page, '3mf')).bytes);
+        const model = await zip.file('3D/3dmodel.model')!.async('string');
+        return model.match(/name="Layer \d+/g);
+    };
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
+    await page.getByRole('tab', { name: 'Manual', exact: true }).click();
+    await build3DModel(page);
+    expect(await layerNames()).toEqual(['name="Layer 1']);
+
+    // Without color matching, brightness sets the height: one color prints one layer.
+    await openAutoPaintTab(page);
+    await importFilamentProfile(page, FOUR_COLOR_PROFILE_PATH);
+    await page.getByTestId('autopaint-enhanced-color-match').click();
+    await expect(page.getByTestId('autopaint-enhanced-color-match')).not.toBeChecked();
+    await build3DModel(page);
+    expect(await layerNames()).toEqual(['name="Layer 1']);
+    expect(errors).toEqual([]);
+});

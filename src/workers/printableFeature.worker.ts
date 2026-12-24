@@ -2,6 +2,7 @@ import {
     simulatePrintableFeatures,
     type PrintableFeatureSimulation,
 } from '../lib/printableFeatures.ts';
+import { restoreSoftEdgeColors } from '../lib/imageSwatches.ts';
 import { workerErrorFields } from '../lib/messageError.ts';
 import type { MessageCode } from '../types';
 import type { ImportantArea } from '../lib/importantArea.ts';
@@ -29,7 +30,10 @@ export interface PrintableFeatureWorkerResponse {
 self.onmessage = (event: MessageEvent<PrintableFeatureWorkerRequest>) => {
     const request = event.data;
     try {
-        const result = simulatePrintableFeatures(request);
+        const result = simulatePrintableFeatures({
+            ...request,
+            data: restoreSoftEdgeColors(request.data),
+        });
         const response: PrintableFeatureWorkerResponse = { id: request.id, result };
         self.postMessage(response, {
             transfer: [result.data.buffer as ArrayBuffer, result.changeMask.buffer as ArrayBuffer],

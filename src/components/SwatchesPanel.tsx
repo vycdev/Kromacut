@@ -534,8 +534,9 @@ export const SwatchesPanel: React.FC<Props> = ({
                                 className="mx-auto w-[200px]"
                                 onPick={(hex) => {
                                     const rgb = readRgb(hex.slice(1));
-                                    setRgba((p) => ({ ...p, ...rgb }));
-                                    setPickerColor(formatRgbaHex(rgb.r, rgb.g, rgb.b, rgba.a));
+                                    const a = rgba.a || 1;
+                                    setRgba({ ...rgb, a });
+                                    setPickerColor(formatRgbaHex(rgb.r, rgb.g, rgb.b, a));
                                 }}
                             />
 
@@ -555,9 +556,12 @@ export const SwatchesPanel: React.FC<Props> = ({
                                                 setRgba((p) => ({
                                                     ...p,
                                                     ...rgb,
-                                                    ...(hex.length === 8
-                                                        ? { a: parseInt(hex.slice(6, 8), 16) / 255 }
-                                                        : null),
+                                                    // A color without alpha keeps the transparency,
+                                                    // unless nothing of it would show.
+                                                    a:
+                                                        hex.length === 8
+                                                            ? parseInt(hex.slice(6, 8), 16) / 255
+                                                            : p.a || 1,
                                                 }));
                                             }
                                             setPickerColor(v.startsWith('#') ? v : '#' + v);

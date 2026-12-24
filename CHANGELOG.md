@@ -88,7 +88,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Fixed
 
-- **Pictures with soft edges in Manual paint.** A logo or drawing with half-transparent edge pixels, opened without **Reduce colors**, counted every transparency level as its own color. The plan listed the same color many times, with swaps that don't exist and a taller model than the file had. Each color now counts once, in the app and the CLI. Pictures without half-transparent pixels are unchanged.
+- **Pictures with soft edges.** A logo or drawing with half-transparent edge pixels, opened without **Reduce colors**, counted every transparency level and every slightly shifted edge shade as its own color. In Manual paint a one-color badge became 18 colors and 18 layers, with swaps that don't exist, and Auto-paint could raise edge pixels above their shape. Soft edges now print in the color they were drawn in, in Manual, Auto-paint and the CLI. Pictures without half-transparent pixels are unchanged.
 - **Open in slicer works again in the desktop app.** In v4.5.0, and probably since v4.3.0, it failed with an error on every model. Large files also save faster in the desktop app.
 - **Links work in the desktop app.** On Macs, links to other websites did nothing: Discord, Reddit, GitHub and Patreon in **Settings**, and links in the guides and Community profiles. They now open in your browser.
 - **Zigzags of single pixels.** Where pixels touching only at their corners climbed more than eight rows in a zigzag, a 3MF or STL could keep one edge shared by four faces, which slicers report as non-manifold. The whole zigzag is now closed, like shorter ones. Other models are unchanged.
@@ -114,7 +114,11 @@ All notable changes to Kromacut are documented in this file.
 - **The image comes back on Macs, on Linux and in Safari.** After closing and reopening, the desktop app on macOS and Linux and Safari could show the start screen instead of the image you had opened, or Undo could stop working, because the recovery copy held the wrong data. This happened since v4.4.0.
 - **Removed images leave no copy.** In the same apps, **Remove image** and deleting your data in Settings left the pictures in a hidden folder on the disk. Copies left by earlier versions may stay there.
 - **An opened project survives a reload.** After a crash or reload, an opened project kept its image but lost its name, filaments, print settings and unapplied adjustments. They now come back with it, and the blue dot still shows whether there is something to save.
-- **Fewer ways to lose an edit.** Changed adjustments, and an edited image that came back without its undo steps, now count as unsaved, so Kromacut asks before replacing them. An edit made just before closing or reloading the page is kept. Starting over in one tab no longer deletes the recovery copy of an image you changed in another.
+- **Fewer ways to lose an edit.** Changed adjustments, and an edited image that came back without its undo steps, now count as unsaved, so Kromacut asks before replacing them. Starting over in one tab no longer deletes the recovery copy of an image you changed in another.
+- **Edits made while another one is saved.** On a large photo, an edit started right after **Resize** or **Crop** could replace it without a word, and Undo after Resize took back the step before as well. Other edits are now paused until the first one is saved.
+- **Closing right after an edit.** An edit made less than half a second before closing or reloading the page was lost. Edits are now stored almost at once.
+- **Undo steps of an opened project survive a reload.** After opening a project, a crash or reload lost the undo and redo steps you had not used yet. They now come back.
+- **Recolor fills transparent pixels** when you type a color without transparency or pick a recent one. Before, nothing changed.
 - **Projects with a damaged undo step save again.** One unreadable step made every save fail. It is now left out with the steps beyond it, and a note says so.
 - **Moving the original picture no longer breaks a session.** After the imported file was moved, renamed or replaced, saving the project failed and Undo could not return to the original. Kromacut now keeps its own copy while you work.
 - **Recovery over a local network address.** With Kromacut opened from another device over plain http, the image now comes back after a reload.
@@ -136,10 +140,10 @@ All notable changes to Kromacut are documented in this file.
 - **Command line.** When the disk is full or a write stops part way, an existing file with that name stays as it was instead of ending up empty.
 - **Settings that can't be saved.** When the browser's storage is full or blocked, changed print and Auto-paint settings were gone on the next visit without a word. A note now says so, and Kromacut tries again with the next change.
 - **Nothing to print.** In 3D, the toolbar no longer covers part of the message shown for a fully transparent image.
-- **Swaps above the print.** Print instructions no longer list filament swaps for a color at the top of the plan that no pixel ended up using.
+- **Swaps above the print.** Print instructions no longer list filament swaps for a color at the top of the plan that no pixel ended up using. With **Enhanced color matching** off, that includes every filament above the top of a one-color image.
 - **Calibration in two tabs.** Saving a Stack Matrix photo in one tab and downloading the board again in another no longer loses the photo. Boards and proofs added to the same profile in both tabs are all kept.
 - Filament colors written as `hsl(…)` in an imported profile are no longer planned as black.
-- **Edits right after a brush stroke.** Recolor, Merge, Clean edges, Merge small colors, Border and Round edges now wait until the stroke is saved instead of ignoring the click. A recolor or merge that fails says so.
+- **Edits right after a brush stroke.** Recolor, Merge, Clean edges, Merge small colors, Border and Round edges now wait until the stroke is saved instead of ignoring the click. An edit made while a save waits is saved too. A recolor or merge that fails says so.
 - 2D edits and downloads no longer pause when you switch to another browser tab right after starting them.
 - A project file picked while the last save is still running now opens once it is done, instead of being ignored.
 - The icons above the sidebar also work right after switching to 3D.
@@ -152,6 +156,7 @@ All notable changes to Kromacut are documented in this file.
 - **Small phones.** The view buttons over the 3D model no longer wrap, leave the screen or cover the layer preview in languages with longer names. Long labels in Auto-paint and the calibration dialogs no longer cover their field or leave the screen.
 - The Chinese guides use one word for dedithering, the same as in the app.
 - **Security updates.** Vite and the other build tools with known security problems are updated, and so are the desktop app's cookie, TLS and data libraries. The website is built exactly as before.
+- **Guides name controls as the app does.** The multi-head and Auto-paint guides called the **Filament colors** view "Physical colors", copied print instructions said "Layer loops" instead of **Wall loops**, and the translated guides and two messages used other names for several buttons, such as **Build 3D model**. Manual pictures with more than 64 colors also no longer say that swap instructions may be slow, right above the note that they are off.
 
 ## v4.5.0 - 2026-12-19
 

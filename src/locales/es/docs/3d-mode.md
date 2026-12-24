@@ -71,7 +71,7 @@ Un perfil también puede incluir tu **Cama**, leída del mismo archivo o escrita
 
 ## Modo Manual
 
-**Grosores de color** enumera los **Colores de la imagen** no transparentes. Cada fila tiene un control de arrastre, muestra, deslizador de grosor y el grosor en capas y milímetros. El valor es el grosor de la secuencia de color, no su altura superior absoluta. Una secuencia puede abarcar varias capas del laminador.
+**Alturas de las franjas de color** enumera los **Colores de la imagen** no transparentes. Cada fila tiene un control de arrastre, muestra, deslizador de grosor y el grosor en capas y milímetros. El valor es el grosor de la secuencia de color, no su altura superior absoluta. Una secuencia puede abarcar varias capas del laminador.
 
 ![Tres secuencias manuales forman alturas acumuladas; aumentar una inferior eleva todas las superficies posteriores.](11_manual_layers.svg)
 
@@ -89,7 +89,7 @@ La vista y exportación manuales usan colores de imagen, no el modelo HD. Una ca
 
 Arrastra y suelta un deslizador para confirmar. O haz clic en la altura y escríbela: se ajusta a capas enteras. Las secuencias posteriores avanzan por **Altura de capa**. La primera empieza en su mínimo y añade pasos normales. Aumentar una inferior eleva todas las superficies siguientes y mueve sus cambios, no solo las regiones donde sigue visible ese color. **Capas por color**, arriba, da a todos los colores el mismo número de capas.
 
-Restablecer **Grosores de color** ordena de oscuro a claro por luminancia y asigna mínimos. Es distinto de restablecer **Ajustes de impresión 3D**, que también cambia parámetros físicos pero conserva el orden.
+Restablecer **Alturas de las franjas de color** ordena de oscuro a claro por luminancia y asigna mínimos. Es distinto de restablecer **Ajustes de impresión 3D**, que también cambia parámetros físicos pero conserva el orden.
 
 Los controles manuales e instrucciones admiten **64 colores**. Reduce paletas mayores en 2D. Los píxeles totalmente transparentes no crean material, no un respaldo blanco. Las islas opacas desconectadas siguen siendo piezas independientes salvo que la imagen las conecte.
 
@@ -142,9 +142,9 @@ El límite acorta las transiciones en fronteras válidas, pero no puede quitar l
 
 Define **Ancho de línea** en **Ajustes de impresión 3D** y usa **Vista previa** para inspeccionar regiones finas. **Omitir motas de color aisladas** sustituye opcionalmente colores usados solo en motas diminutas encerradas, manteniendo líneas y conexiones. Los avisos y píxeles realmente omitidos aparecen por separado. Consulta [Detalles imprimibles](auto-paint#printable-detail).
 
-## Correspondencia de color mejorada
+## Correspondencia de colores mejorada
 
-Busca órdenes de material con repeticiones y elige en **Detalle** cómo se trata el sombreado: **Conservar sombreado**, **Colores más cercanos**, **Tramado** o **Separación de colores**. Consulta [Correspondencia de color mejorada](auto-paint#enhanced-color-matching).
+Busca órdenes de material con repeticiones y elige en **Detalle** cómo se trata el sombreado: **Conservar sombreado**, **Colores más cercanos**, **Tramado** o **Separación de colores**. Consulta [Correspondencia de colores mejorada](auto-paint#enhanced-color-matching).
 
 ## Pintura plana
 
@@ -152,7 +152,7 @@ Crea una placa multimaterial en lugar de relieve, boca abajo con soporte transpa
 
 ## Ajustes del optimizador
 
-**Algoritmo**, **Prioridad regional**, **Zona importante**, **Detalle de transición** y **Semilla** ajustan la correspondencia, no la velocidad de impresión. Consulta [Ajustes del optimizador](auto-paint#optimizer-settings).
+**Algoritmo**, **Prioridad de zonas**, **Zona importante**, **Detalle de las transiciones** y **Semilla** ajustan la correspondencia, no la velocidad de impresión. Consulta [Ajustes del optimizador](auto-paint#optimizer-settings).
 
 ## Zonas de transición y confianza
 
@@ -187,7 +187,7 @@ La cámara permanece justo fuera del modelo en ambas proyecciones. El zoom ortog
 | **Guardar una imagen** | Descargar el modelo tal como lo ves en un PNG con fondo transparente, recortado a su tamaño. Puedes conservar el fondo, añadir la cama y las medidas o duplicar la resolución. | Ninguno. |
 | **Descargar** | Exportar STL o 3MF generado. | Usa el último modelo, no ajustes laterales sin aplicar. |
 
-Se recuerdan el modo de vista y la elección simulada/física. **Colores de vista previa** solo aparece para un modelo generado de pintura automática.
+Se recuerdan el modo de vista y la elección **Colores mezclados** / **Colores de filamento**. **Colores de vista previa** solo aparece para un modelo generado de pintura automática.
 
 ## Vista previa de capas
 

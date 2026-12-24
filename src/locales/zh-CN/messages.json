@@ -196,8 +196,8 @@
         "detailDimensions": "可打印细节模拟要求尺寸为正整数",
         "detailPixels": "可打印细节模拟的 RGBA 数据与尺寸不符",
         "desktopDiagnostics": "自动配色诊断文件仅可在桌面应用中使用",
-        "noPreservedColors": "没有图像颜色能在 ΔE {{limit}} 以内被保留。请放宽独立匹配色差上限、增大最大高度或总重复次数上限、添加合适的耗材，或减少 2D 调色板颜色。",
-        "incompleteSeparation": "无法在 ΔE {{limit}} 以内独立保留全部 {{requested}} 种图像颜色。可保留 {{preserved}} 种，{{merged}} 种将被舍弃并合并。保留颜色的最大 ΔE 为 {{error}}。若可接受较低精度，可放宽独立匹配色差上限；也可以增大最大高度或总重复次数上限、添加耗材，或减少 2D 调色板颜色。"
+        "noPreservedColors": "没有图像颜色能在 ΔE {{limit}} 以内被保留。请放宽独立匹配色差上限、增大最大高度或额外使用次数总上限、添加合适的耗材，或减少 2D 调色板颜色。",
+        "incompleteSeparation": "无法在 ΔE {{limit}} 以内独立保留全部 {{requested}} 种图像颜色。可保留 {{preserved}} 种，{{merged}} 种将被舍弃并合并。保留颜色的最大 ΔE 为 {{error}}。若可接受较低精度，可放宽独立匹配色差上限；也可以增大最大高度或额外使用次数总上限、添加耗材，或减少 2D 调色板颜色。"
     },
     "proof": {
         "stackMismatch": "配色校样与最终可打印叠层不匹配",
@@ -269,7 +269,7 @@
         "title": "3D 打印说明",
         "layerHeight": "层高：{{height}} mm",
         "firstLayerHeight": "首层高度：{{height}} mm",
-        "recommended": "建议：墙圈数 {{walls}}；填充 {{infill}}%",
+        "recommended": "建议：墙层数 {{walls}}；填充 {{infill}}%",
         "flatFaceUp": "平面打印模式（正面朝上，无透明层）：",
         "flatFaceDown": "平面打印模式（正面朝下，带透明承载层）：",
         "export3mf": "- 导出为 3MF：模型中每种耗材对应一个对象。",

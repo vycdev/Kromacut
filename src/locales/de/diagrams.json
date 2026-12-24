@@ -117,8 +117,8 @@
     "title": "Glatte Konturen, gleiche Quelldetails",
     "description": "Eine treppenförmige Diagonale wird zu einer verbundenen, glatteren Grenze. Pixelgröße und Schichthöhe ändern sich nicht.",
     "smoothContoursSameSourceDetail": "Glatte Konturen, gleiche Quelldetails",
-    "smoothMeshingOff": "Glatte Vernetzung aus",
-    "smoothMeshingOn": "Glatte Vernetzung an",
+    "smoothMeshingOff": "Geglättetes Netz aus",
+    "smoothMeshingOn": "Geglättetes Netz an",
     "squarePixelStepsRemain": "Quadratische Pixelstufen bleiben.",
     "connectedBoundariesAreSmoothed": "Verbundene Grenzen werden geglättet.",
     "schematicOutlineOnlyBothChoicesAlterExportedContours": "Nur schematischer Umriss. Beide Optionen beeinflussen exportierte Konturen; keine fügt Quellpixel hinzu."
@@ -463,7 +463,7 @@
     "completeBuiltGeometry": "Vollständige erstellte Geometrie",
     "confirmRealSpools": "Echte Spulen bestätigen",
     "settingsChangedBuildAgain": "Einstellungen geändert? Erneut erstellen.",
-    "cameraShadingAndSimulatedPhysicalColorsOnlyChange": "Kamera, Schattierung und Simuliert / Physisch ändern nur die Ansicht.",
+    "cameraShadingAndSimulatedPhysicalColorsOnlyChange": "Kamera, Schattierung und Mischfarben / Filamentfarben ändern nur die Ansicht.",
     "schematicLayersNotACalibratedColorPrediction": "Schematische Schichten, keine kalibrierte Farbvorhersage."
   },
   "41_swap_layers": {

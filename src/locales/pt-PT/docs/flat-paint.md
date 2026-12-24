@@ -71,6 +71,6 @@ As **Instruções de impressão** substituem a lista manual por orientação mul
 
 Uma face plana não é necessariamente mais simples de imprimir. Preencher toda a área em cada camada acrescenta material e geometria face ao relevo. Camadas finas, empilhamentos altos e **Pontilhamento de altura** podem criar muitas zonas pequenas, mais deslocações e geração, exportação ou laminação mais lentas.
 
-O Kromacut avisa antes de gerar trabalhos grandes. **Gerar mesmo assim** aceita essa carga; não certifica a adequação da impressora. Teste uma peça pequena se o material ou acabamento não estiver validado. A pintura plana preserva a disposição ótica pretendida, mas depende de materiais calibrados e de um processo correspondente.
+O Kromacut avisa antes de gerar trabalhos grandes. **Criar na mesma** aceita essa carga; não certifica a adequação da impressora. Teste uma peça pequena se o material ou acabamento não estiver validado. A pintura plana preserva a disposição ótica pretendida, mas depende de materiais calibrados e de um processo correspondente.
 
 Seguinte: [Geração e exportação](generating-exporting-output).

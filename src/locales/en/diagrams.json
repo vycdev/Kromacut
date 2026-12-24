@@ -463,7 +463,7 @@
     "completeBuiltGeometry": "Complete built geometry",
     "confirmRealSpools": "Confirm real spools",
     "settingsChangedBuildAgain": "Settings changed? Build again.",
-    "cameraShadingAndSimulatedPhysicalColorsOnlyChange": "Camera, shading and Simulated / Physical colors only change the view.",
+    "cameraShadingAndSimulatedPhysicalColorsOnlyChange": "Camera, shading and Blended / Filament colors only change the view.",
     "schematicLayersNotACalibratedColorPrediction": "Schematic layers, not a calibrated color prediction."
   },
   "41_swap_layers": {

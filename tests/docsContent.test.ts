@@ -51,6 +51,24 @@ test('every guide has matching navigation metadata in every language', () => {
     }
 });
 
+test('guides and messages name the build button as the app does in every language', () => {
+    for (const { code } of SUPPORTED_LANGUAGES) {
+        const localeDir = join(root, 'src/locales', code);
+        const printing = JSON.parse(readFileSync(join(localeDir, 'printing.json'), 'utf8'));
+        const label: string = printing.threeDControls.build3DModel;
+        for (const message of [
+            printing.threeDView.buildFailedDetails,
+            printing.multiHead.buildSchedulePrompt,
+        ])
+            assert.ok(message.includes(label), `${code}: ${message}`);
+        for (const doc of docs) {
+            if (code === 'en' || !doc.raw.includes('**Build 3D model**')) continue;
+            const guide = readFileSync(join(localeDir, 'docs', doc.file), 'utf8');
+            assert.ok(guide.includes(`**${label}**`), `${code}/${doc.file}: **${label}**`);
+        }
+    }
+});
+
 test('every SVG has translated accessible text, catalogs, and label bounds', () => {
     const diagramsDir = join(root, 'src/assets/diagrams');
     const layout = JSON.parse(readFileSync(join(diagramsDir, 'layout.json'), 'utf8'));

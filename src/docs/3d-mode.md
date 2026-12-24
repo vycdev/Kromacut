@@ -185,7 +185,7 @@ The camera stays just outside the model in both projections. Orthographic zoom i
 | **Save a picture** | Download the model as you see it as a PNG with a transparent background, cut to its size. You can keep the background, add the bed and the sizes, or double the resolution. | None. |
 | **Download**       | Export the built STL or 3MF.                                             | Uses the last built model, not unapplied sidebar settings.                        |
 
-View mode and simulated/physical choices are remembered. **Preview colors** appears only for a built Auto-paint model.
+View mode and the **Blended colors** / **Filament colors** choice are remembered. **Preview colors** appears only for a built Auto-paint model.
 
 ## Layer preview
 
