@@ -603,6 +603,28 @@ for (const operation of ['quantize', 'dedither']) {
         expect(history.current).toMatchObject({ kind: 'op', op: { type: operation } });
     });
 
+    test(`@smoke ${operation} right after a stroke is saved, before it renders, still runs`, async ({
+        page,
+    }) => {
+        await renderLate(page);
+        await strokeStillSaving(page);
+        await page.getByTestId(`${operation}-apply`).evaluate((button: HTMLButtonElement) => {
+            const create = URL.createObjectURL;
+            // The saved stroke's image gets its URL as it enters the history.
+            URL.createObjectURL = (source) => {
+                URL.createObjectURL = create;
+                setTimeout(() => button.click(), 10);
+                return create.call(URL, source);
+            };
+        });
+        await releaseEncoding(page);
+        const label = operation === 'dedither' ? 'Dedither' : 'Reduce colors';
+        await expect(undoButton(page)).toHaveAttribute('title', `Undo ${label}`);
+
+        const history = await savedHistory(page);
+        expect(history.past.map((step) => step.kind)).toEqual(['image', 'patch']);
+    });
+
     test(`@smoke a brush stroke in progress stops when ${operation} starts`, async ({ page }) => {
         const preview = previewCanvas(page);
         const pixels = () => previewPixels(page);
