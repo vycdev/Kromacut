@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import { estimateHidingDistanceFromColor } from '../../src/lib/colorUtils';
 import { initAppStorage } from './helpers/workspace';
 import { STORAGE_KEYS } from '../../src/lib/storageKeys';
@@ -83,6 +84,34 @@ test('@smoke estimated and calibrated filaments stay on one row at 320px', async
     await page.evaluate(() => document.fonts.ready);
     expect(await confidence.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await checkRow();
+});
+
+test('@smoke an HD above the limit keeps a calibration measured at the limit', async ({ page }) => {
+    // Confidence falls as the calibration ages.
+    await page.clock.setFixedTime(new Date('2026-11-15T12:00:00Z'));
+    await openWithFilaments(page);
+    const profile = JSON.parse(
+        await readFile('tests/assets/filament-profiles/8_Colors_Calibrated_Frontlit.kfil', 'utf8')
+    );
+    profile.filaments[0].td = 2;
+    await page.getByTestId('autopaint-profile-import-input').setInputFiles({
+        name: 'limit.kfil',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(profile)),
+    });
+    await expect(hdInput(page)).toHaveValue('2');
+    await expect(chip(page)).toHaveText('Excellent');
+
+    // 5 becomes 2, the highest HD, which is the measured one.
+    await hdInput(page).fill('5');
+    await hdInput(page).press('Enter');
+    await expect(hdInput(page)).toHaveValue('2');
+    await expect(chip(page)).toHaveText('Excellent');
+
+    // Another number is a new estimate.
+    await hdInput(page).fill('1.5');
+    await hdInput(page).press('Enter');
+    await expect(chip(page)).toHaveText('Estimate');
 });
 
 test('@smoke the filament status chip replaces the wand and TD buttons with a keyboard menu', async ({

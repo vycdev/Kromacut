@@ -105,18 +105,15 @@ const FilamentRow = React.memo(function FilamentRow({
     }, [filament.td]);
 
     const handleBlur = () => {
-        let val = parseFloat(localTd);
+        const typed = parseFloat(localTd);
         const shown = hdText(filament.td);
-        if (isNaN(val)) {
+        const val = clampHd(typed);
+        // Leaving the field unchanged keeps the stored HD and its calibration. So does a number
+        // out of range whose nearest allowed HD is the one there already.
+        if (isNaN(typed) || typed === Number(shown) || val === Number(shown)) {
             setLocalTd(shown);
             return;
         }
-        // Leaving the field unchanged keeps the stored HD and its calibration.
-        if (val === Number(shown)) {
-            setLocalTd(shown);
-            return;
-        }
-        val = clampHd(val);
         onUpdate(filament.id, { td: val, calibration: undefined });
         setLocalTd(val.toString());
     };

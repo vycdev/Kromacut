@@ -245,7 +245,7 @@ Clique numa cor da lista **Cores** para ver onde está na imagem.
 
 O ΔE compara uma cor-alvo com a previsão do Kromacut para ela. Um ΔE pequeno só significa que a previsão está próxima; uma previsão simulada pode ainda diferir da impressão real. Com **Correspondência de cores melhorada** desativada, um modelo padrão define as alturas pela luminância e não por estas correspondências, por isso o relatório indica que as cores listadas são apenas as correspondências imprimíveis mais próximas. Com **Modo multicabeças** ou **Pilhas por região**, a impressão pode usar pilhas diferentes da sequência partilhada, por isso o relatório assinala as cores listadas e o ΔE como estimativas.
 
-Quando o modelo gerado é mais antigo do que os resultados atuais, o separador **Modelo 3D** mostra um ponto e a vista 3D mostra uma pequena etiqueta **Desatualizado**. O modelo antigo continua visível e ainda o pode rodar, ampliar e exportar. Clique em **Gerar de novo** na etiqueta, ou em **Gerar modelo 3D**, quando quiser que o modelo corresponda aos resultados.
+Quando uma definição muda depois de o modelo ser gerado e este deixa de corresponder, o separador **Modelo 3D** mostra um ponto e a vista 3D mostra uma pequena etiqueta **Desatualizado**. O modelo antigo continua visível e ainda o pode rodar, ampliar e exportar. Clique em **Gerar de novo** na etiqueta, ou em **Gerar modelo 3D**, quando quiser que o modelo corresponda aos resultados.
 
 **Copiar**, ao lado do título **Cores**, coloca a lista na área de transferência como tabela, pronta a colar numa folha de cálculo.
 

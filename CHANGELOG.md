@@ -113,6 +113,8 @@ All notable changes to Kromacut are documented in this file.
 - **Sharp 3D view on every screen.** The model no longer turns blurry when the window moves to a denser screen or the page zoom changes.
 - **Builds in a background tab.** A 3D build could stop when you switched to another tab: right after you started it, with **Wireframe** on, or where the browser blocks background workers. It now finishes.
 - If the browser stops the 3D preview or a 3D build fails, nothing covers the message anymore, and the empty view no longer turns white in the dark theme.
+- **Outdated mark on 3D models.** It now also shows after changing Pixel size, Smooth meshing, Flat Paint, Per-region stacks, Multi-head mode or another setting outside the Auto-paint plan, and while Auto-paint has no plan, as after canceling it. It goes away when you put the setting back.
+- Typing a hiding distance above or below the limit no longer drops a filament's calibration when the limit is its measured value.
 - **Two filaments with the same color.** Print instructions and their copied text now say which one to load at each swap, and the note after a download names the first one. Before, both steps read the same, and with a filler in one of them the swap to the other could be missing, also from the pauses in the 3MF.
 - Print instructions show filament names such as `White <1>` in full.
 - The head schedule of a multi-head print shows a filament's color when its name was cleared, instead of nothing.
