@@ -58,6 +58,21 @@ test('@smoke a narrow tablet sidebar uses the wand so names fit', async ({ page 
     await expect(chip(page).getByText('Estimate')).toBeVisible();
 });
 
+test('@smoke the profile menu fits a phone turned sideways', async ({ page }) => {
+    await page.setViewportSize({ width: 740, height: 340 });
+    await openWithFilaments(page);
+    // From the middle of the screen, neither side has room for the whole menu.
+    const trigger = page.getByTestId('autopaint-profile-menu');
+    await trigger.evaluate((button) => button.scrollIntoView({ block: 'center' }));
+    await trigger.click();
+    const items = page.locator('[data-radix-popper-content-wrapper] button');
+    await expect(items.first()).toBeVisible();
+    for (const item of [items.first(), items.last()]) {
+        await item.scrollIntoViewIfNeeded();
+        await expect(item).toBeInViewport({ ratio: 1 });
+    }
+});
+
 test('@smoke estimated and calibrated filaments stay on one row at 320px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 844 });
     // Keep the fixture's longest confidence label as the calibration ages.

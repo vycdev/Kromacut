@@ -391,6 +391,8 @@ test('Auto-paint and calibration controls keep inside their cards on phones in e
     page,
 }) => {
     test.setTimeout(180_000);
+    // A live announcement would cover the print profile button.
+    await page.route('https://raw.githubusercontent.com/**', (route) => route.abort());
     await page.setViewportSize({ width: 320, height: 844 });
     await page.goto('/app');
     for (const { code } of SUPPORTED_LANGUAGES) {
