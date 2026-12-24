@@ -479,6 +479,7 @@ export function useImageSessionRecovery({
         const flush = () => {
             if (saverRef.current.timer !== null) void save();
         };
+        let interrupted = false;
         const onPageHide = () => {
             const saver = saverRef.current;
             saver.closing = true;
@@ -491,12 +492,15 @@ export function useImageSessionRecovery({
                 starterSrc,
                 saver.maxHistory
             );
-            // The usual save goes on if the page stays after all.
+            // This cancels the usual save, which starts again if the page comes back.
+            interrupted = true;
             if (plan) void storeSnapshot(plan, true).catch(() => {});
-            flush();
+            else flush();
         };
         const onPageShow = () => {
             saverRef.current.closing = false;
+            if (interrupted) scheduleSave();
+            interrupted = false;
         };
         const onVisibility = () => {
             if (document.visibilityState === 'hidden') flush();
@@ -509,7 +513,7 @@ export function useImageSessionRecovery({
             window.removeEventListener('pageshow', onPageShow);
             document.removeEventListener('visibilitychange', onVisibility);
         };
-    }, [save, starterSrc, storeSnapshot]);
+    }, [save, scheduleSave, starterSrc, storeSnapshot]);
 
     useEffect(() => {
         let cancelled = false;

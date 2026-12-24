@@ -163,6 +163,35 @@ test('@smoke an edit survives a reload right after it', async ({ page }) => {
     await expect(canvasSize(page, '24 × 16 px')).toBeVisible();
 });
 
+test('@smoke an edit survives a reload while a slow disk is storing it', async ({ page }) => {
+    await page.addInitScript(() => {
+        const put = IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put = function (...args) {
+            const request = put.apply(this, args);
+            // Requests one after another keep the transaction open, as a slow disk does.
+            const until = performance.now() + 20_000;
+            const wait = () => {
+                if (performance.now() < until) this.get('none').onsuccess = wait;
+            };
+            if (this.name === 'imageBlobs' && document.title.includes('Slow')) wait();
+            return request;
+        };
+    });
+    await page.goto('/app');
+    await loadImage(page, 24, 16);
+    await recoveryCopy(page, 0);
+    await renameProject(page, 'Slow');
+    await expect(page).toHaveTitle(/Slow/);
+    await resizeToHalf(page);
+    await expect(canvasSize(page, '12 × 8 px')).toBeVisible();
+    // Storing it has started by now.
+    await page.waitForTimeout(500);
+    await page.reload();
+    await expect(canvasSize(page, '12 × 8 px')).toBeVisible();
+    await undoButton(page).click();
+    await expect(canvasSize(page, '24 × 16 px')).toBeVisible();
+});
+
 test('@smoke edits survive closing and reloading a browser that stores on the disk', async ({
     playwright,
     baseURL,
@@ -185,8 +214,8 @@ test('@smoke edits survive closing and reloading a browser that stores on the di
         ] as const) {
             await resizeToHalf(page);
             await expect(canvasSize(page, `${width} × ${height} px`)).toBeVisible();
-            // The image takes a moment to read.
-            await page.waitForTimeout(100);
+            // Reading the image for the last write takes a moment.
+            await page.waitForTimeout(50);
             if (close) {
                 await page.close({ runBeforeUnload: true });
                 page = await context.newPage();

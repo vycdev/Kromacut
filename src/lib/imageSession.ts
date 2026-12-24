@@ -436,6 +436,17 @@ export async function canStoreImageSession(): Promise<boolean> {
     return (await openKromacutDb()) !== null;
 }
 
+/** Writes that have not finished. One that waits for its events never does once the page closes. */
+const unfinished = new Set<IDBTransaction>();
+
+/** Starts a write that `writeClosingImageSession` may cancel. */
+function startWrite(db: IDBDatabase, stores: string | string[]) {
+    const transaction = db.transaction(stores, 'readwrite');
+    unfinished.add(transaction);
+    const done = transactionDone(transaction).finally(() => unfinished.delete(transaction));
+    return { transaction, done };
+}
+
 /** Stores one snapshot in its own transaction, so only one copy is in flight at a time. */
 export async function storeImageEntry(
     id: string,
@@ -444,8 +455,7 @@ export async function storeImageEntry(
     const db = await openKromacutDb();
     if (!db) throw new Error('IndexedDB is unavailable');
     const record = await toStoredRecord(entry, !(await canStoreBlobs(db)));
-    const transaction = db.transaction(IMAGE_BLOB_STORE, 'readwrite');
-    const done = transactionDone(transaction);
+    const { transaction, done } = startWrite(db, IMAGE_BLOB_STORE);
     transaction.objectStore(IMAGE_BLOB_STORE).put(record, id);
     await done;
 }
@@ -495,8 +505,7 @@ export async function writeImageSession(
             (id) => id !== STARTER_IMAGE_ID
         )
     );
-    const transaction = db.transaction([IMAGE_SESSION_STORE, IMAGE_BLOB_STORE], 'readwrite');
-    const done = transactionDone(transaction);
+    const { transaction, done } = startWrite(db, [IMAGE_SESSION_STORE, IMAGE_BLOB_STORE]);
     const blobs = transaction.objectStore(IMAGE_BLOB_STORE);
     let missing = false;
     let superseded = false;
@@ -549,8 +558,7 @@ export async function updateStoredProject(
 ): Promise<void> {
     const db = await openKromacutDb();
     if (!db) return;
-    const transaction = db.transaction(IMAGE_SESSION_STORE, 'readwrite');
-    const done = transactionDone(transaction);
+    const { transaction, done } = startWrite(db, IMAGE_SESSION_STORE);
     const store = transaction.objectStore(IMAGE_SESSION_STORE);
     const request = store.get(SESSION_KEY);
     request.onsuccess = () => {
@@ -575,8 +583,8 @@ export const MAX_CLOSING_IMAGE_BYTES = 1_000_000;
 
 /**
  * Stores the session as the page closes, with its new snapshots in `entries`. A closing page gets
- * no more IndexedDB events, so all of it goes into one transaction that is committed at once.
- * Snapshots the record no longer lists stay until the next save.
+ * no more IndexedDB events, so all of it goes into one transaction that is committed at once. A save
+ * still under way would hold that up and be lost with it, so it is canceled first. Snapshots the record no longer lists stay until the next save.
  */
 export async function writeClosingImageSession(
     snapshot: ImageHistorySnapshot,
@@ -585,6 +593,13 @@ export async function writeClosingImageSession(
 ): Promise<void> {
     const db = await openKromacutDb();
     if (!db || !(await canStoreBlobs(db))) return;
+    for (const write of unfinished) {
+        try {
+            write.abort();
+        } catch {
+            // It has just finished.
+        }
+    }
     const transaction = db.transaction([IMAGE_SESSION_STORE, IMAGE_BLOB_STORE], 'readwrite');
     const done = transactionDone(transaction);
     const blobs = transaction.objectStore(IMAGE_BLOB_STORE);
