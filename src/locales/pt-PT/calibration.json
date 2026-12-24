@@ -54,6 +54,7 @@
     "selectivity": "seletividade {{value1}} ( {{value2}} – {{value3}} )",
     "constrainedChannelSelectivityStrengthAndTheRangeThat": "Intensidade restrita de seletividade dos canais e intervalo compatível com as leituras discretas da amostra",
     "enterAMatchRailPatchNumberOf1": "Introduza um número de casa de correspondência com a faixa igual ou superior a 1 para calibrar este filamento. Um patamar de fusão, por si só, não chega.",
+    "readOutOfRange": "Esta amostra tem as casas 1 a {{max}}. Introduza um desses números inteiros.",
     "fitting": "A ajustar…",
     "saveCalibration": "Guardar calibração",
     "paletteProof": "Prova de paleta",

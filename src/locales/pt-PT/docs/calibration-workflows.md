@@ -213,7 +213,7 @@ Selecione a placa na lista e **Escolher fotografia** ou largue imagem na área. 
 | Mostrar grelha do modelo | Projeta fronteiras para comparar. É sobreposição de revisão, não correção de cor. |
 | Detetar novamente | Reestima alinhamento da foto atual. |
 | Repor | Restaura estimativa inicial e anula ajustes manuais. Não apaga calibração guardada. |
-| Verifiquei todas as linhas e centros | Obrigatório após ajuste manual ou deteção pouco fiável. Confirme só depois de examinar toda a grelha e quatro centros. |
+| Verifiquei todas as linhas e centros | Obrigatório após ajuste manual, deteção pouco fiável ou se a placa parecer rodada ou cortada na fotografia. Confirme só depois de examinar toda a grelha e quatro centros. |
 
 Não coloque pegas nas últimas receitas nem nos cantos exteriores físicos. O contorno azul deve ir meia casa além de cada centro. Veja a **Pré-visualização corrigida de perspetiva**: casas quadradas e disposição igual à impressa. A aplicação amostra centros recuados, mas grelha deslocada continua a atribuir cores erradas.
 

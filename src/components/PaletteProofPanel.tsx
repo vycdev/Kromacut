@@ -371,7 +371,7 @@ export default function PaletteProofPanel({
     const [isExporting, setIsExporting] = useState(false);
     const [exportError, setExportError] = useState<RuntimeMessage | null>(null);
     const [actionError, setActionError] = useState<RuntimeMessage | null>(null);
-    const [saved, setSaved] = useState(false);
+    const [savedFileProofId, setSavedFileProofId] = useState<string | null>(null);
     const [pendingDeleteProofId, setPendingDeleteProofId] = useState<string | null>(null);
     const targetCountOptions = Array.from({ length: maximumTargetCount }, (_, index) => index + 1);
 
@@ -472,7 +472,7 @@ export default function PaletteProofPanel({
         setIsExporting(true);
         setExportError(null);
         setActionError(null);
-        setSaved(false);
+        setSavedFileProofId(null);
 
         try {
             const blob = await exportPaletteProof3MF(selectedSnapshot, selectedSpec, { heads });
@@ -481,7 +481,7 @@ export default function PaletteProofPanel({
                 extension: '3mf',
                 filterName: translate('calibration:proof.saveDialogFormat'),
             });
-            setSaved(result !== null);
+            setSavedFileProofId(result !== null ? selectedSpec.id : null);
             if (result !== null && !selectedRecord && onRegisterProof) {
                 try {
                     onRegisterProof(selectedSnapshot, selectedSpec);
@@ -566,6 +566,7 @@ export default function PaletteProofPanel({
         if (!selectedRecord || !onDeleteProof) return;
         runProfileAction(() => {
             onDeleteProof(selectedRecord.id);
+            setSavedFileProofId(null);
             setPendingDeleteProofId(null);
             setProofGeneration({ mode: 'initial' });
             setView('proof');
@@ -1234,7 +1235,7 @@ export default function PaletteProofPanel({
                     </div>
                     <div className="flex min-h-4 items-center text-xs text-muted-foreground">
                         <span>{t('proof.fSharedFoundationReference')}</span>
-                        {saved && (
+                        {savedFileProofId !== null && savedFileProofId === selectedSpec?.id && (
                             <span className="ml-auto text-green-600 dark:text-green-400">
                                 {t('proof.saved')}
                             </span>

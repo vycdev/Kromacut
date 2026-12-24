@@ -213,7 +213,7 @@ Sélectionnez la planche imprimée dans la liste des matrices, puis **Choisir un
 | Afficher la grille du modèle | Affiche les frontières projetées des cases pour les comparer à l’impression. C’est une surimpression de contrôle, pas une correction de couleur. |
 | Détecter à nouveau | Réestime l’alignement depuis la photo actuelle. |
 | Réinitialiser | Restaure l’estimation initiale de la photo actuelle et annule les déplacements manuels. Ne supprime pas un étalonnage enregistré. |
-| J’ai vérifié chaque ligne de grille et centre de repère | Obligatoire après ajustement manuel ou détection peu fiable. Confirmez seulement après contrôle de toute la grille et des quatre centres. |
+| J’ai vérifié chaque ligne de grille et centre de repère | Obligatoire après un ajustement manuel, une détection peu fiable, ou si la planche semble tournée ou coupée sur la photo. Confirmez seulement après contrôle de toute la grille et des quatre centres. |
 
 Ne placez pas les poignées sur les dernières cases de recette ni sur les coins extérieurs physiques. Le contour bleu doit dépasser chaque centre de repère d’une demi-case. Vérifiez l’**Aperçu corrigé de la perspective** : les cases doivent paraître carrées et correspondre à la disposition imprimée. L’application échantillonne les centres en retrait pour éviter les frontières, mais une grille décalée associe quand même les mauvaises couleurs aux recettes.
 

@@ -54,6 +54,7 @@
     "selectivity": "sélectivité {{value1}} ( {{value2}} – {{value3}} )",
     "constrainedChannelSelectivityStrengthAndTheRangeThat": "Intensité contrainte de sélectivité des canaux et plage compatible avec les lectures discrètes de l’éprouvette",
     "enterAMatchRailPatchNumberOf1": "Saisissez un numéro de case de correspondance avec la bande supérieur ou égal à 1 pour étalonner ce filament. Un palier de fusion seul ne suffit pas.",
+    "readOutOfRange": "Cette éprouvette comporte les cases 1 à {{max}}. Saisissez l’un de ces nombres entiers.",
     "fitting": "Ajustement…",
     "saveCalibration": "Enregistrer l’étalonnage",
     "paletteProof": "Épreuve de palette",
