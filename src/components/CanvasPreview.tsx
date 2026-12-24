@@ -109,6 +109,8 @@ interface Props {
     touchUpDisabled?: boolean;
     /** Ignores new touch-up input without rolling back saves already queued. */
     touchUpPaused?: boolean;
+    /** An edit has started that `touchUpDisabled` may not show yet; new touch-ups are ignored. */
+    isTouchUpLocked?: () => boolean;
     touchUpColor?: string;
     touchUpBrushSize?: number;
     touchUpFillTolerance?: number;
@@ -325,6 +327,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             touchUpTool,
             touchUpDisabled = false,
             touchUpPaused = false,
+            isTouchUpLocked,
             touchUpColor,
             touchUpBrushSize,
             touchUpFillTolerance,
@@ -1701,6 +1704,11 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         // Rasterizes the draft box: canvas-measured word wrap at the draft
         // width, hardened to the exact tool color, drawn at the box origin.
         const commitTextDraft = (draft = textDraftRef.current, fontReady = false) => {
+            if (isTouchUpLocked?.()) {
+                // The text would be refused: leave the draft open.
+                setTextDraft(draft);
+                return;
+            }
             if (!fontReady) setTextDraft(null);
             if (!draft || !draft.text.trim()) return;
             const rgb = parseHexColor(touchUpColor ?? '#000000');
@@ -1877,7 +1885,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
 
         const onTouchUpPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
             const tool = touchUpTool;
-            if (!tool || !touchUpActive || panKey || e.button !== 0) return;
+            if (!tool || !touchUpActive || isTouchUpLocked?.() || panKey || e.button !== 0) return;
             const original = originalCanvasRef.current;
             if (tool === 'measure') {
                 // A press beside the image starts at its edge.

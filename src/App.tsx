@@ -2279,6 +2279,7 @@ function App(): React.ReactElement | null {
                                             touchUpTool={touchUpTool}
                                             touchUpDisabled={processingActive || swatchRemapping}
                                             touchUpPaused={imageActions.editsPaused}
+                                            isTouchUpLocked={imageActions.isProcessingLocked}
                                             touchUpColor={touchUpColor}
                                             touchUpBrushSize={
                                                 touchUpTool === 'mark' ? markSize : touchUpBrushSize

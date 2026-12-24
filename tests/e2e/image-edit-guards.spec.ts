@@ -625,6 +625,33 @@ for (const operation of ['quantize', 'dedither']) {
         expect(history.past.map((step) => step.kind)).toEqual(['image', 'patch']);
     });
 
+    test(`@smoke a touch-up right after ${operation} starts does not get into it`, async ({
+        page,
+    }) => {
+        const before = await previewPixels(page);
+        await page.getByTestId('touchup-tool-fill').click();
+        const box = (await previewCanvas(page).boundingBox())!;
+        await failProcessingEncodes(page, true);
+        await renderLate(page);
+        // The press lands once the edit has its lock, but before it reads the image.
+        await page.getByTestId(`${operation}-apply`).evaluate(
+            async (button: HTMLButtonElement, [clientX, clientY]) => {
+                button.click();
+                for (let i = 0; i < 20; i++) await Promise.resolve();
+                document
+                    .elementFromPoint(clientX, clientY)!
+                    .dispatchEvent(
+                        new PointerEvent('pointerdown', { bubbles: true, clientX, clientY })
+                    );
+            },
+            [box.x + box.width * 0.75, box.y + box.height * 0.5]
+        );
+        await expect.poll(() => processingInputs(page)).toEqual([[]]);
+        await expect(page.getByTestId(`${operation}-apply`)).toBeEnabled();
+        expect(await previewPixels(page)).toBe(before);
+        await expect(undoButton(page)).toBeDisabled();
+    });
+
     test(`@smoke a brush stroke in progress stops when ${operation} starts`, async ({ page }) => {
         const preview = previewCanvas(page);
         const pixels = () => previewPixels(page);
@@ -783,6 +810,28 @@ test('@smoke a history step picked before an edit does not take the image from i
     expect(history.past.map((step) => step.kind)).toEqual(['image', 'op', 'patch']);
     expect(history.current).toMatchObject({ kind: 'op', op: { type: 'dedither' } });
     expect(history.future).toEqual([]);
+});
+
+test('@smoke dedither waits for the image of a stroke to decode', async ({ page }) => {
+    await page.getByTestId('touchup-tool-brush').click();
+    await page.evaluate(() => {
+        // The next image to load waits for `releaseEncoding`.
+        const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!;
+        Object.defineProperty(HTMLImageElement.prototype, 'src', {
+            ...src,
+            set(url: string) {
+                Object.defineProperty(HTMLImageElement.prototype, 'src', src);
+                (window as unknown as HeldEncoding).releaseEncoding = () =>
+                    src.set!.call(this, url);
+            },
+        });
+    });
+    await drawStroke(page, 0.5);
+    await waitForEncoding(page);
+    await expect(undoButton(page)).toBeEnabled();
+    await page.getByTestId('dedither-apply').click();
+    await releaseEncoding(page);
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Dedither');
 });
 
 test('@smoke an edit waits for a mark behind a stroke that is still saving', async ({ page }) => {
