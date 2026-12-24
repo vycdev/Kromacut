@@ -48,6 +48,20 @@ async function holdNextEncoding(page: Page) {
         (window as unknown as HeldEncoding).holdNextEncoding = true;
     });
 }
+/** The next image to load waits for `releaseEncoding`. */
+async function holdNextImage(page: Page) {
+    await page.evaluate(() => {
+        const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!;
+        Object.defineProperty(HTMLImageElement.prototype, 'src', {
+            ...src,
+            set(url: string) {
+                Object.defineProperty(HTMLImageElement.prototype, 'src', src);
+                (window as unknown as HeldEncoding).releaseEncoding = () =>
+                    src.set!.call(this, url);
+            },
+        });
+    });
+}
 async function waitForEncoding(page: Page) {
     await expect
         .poll(() => page.evaluate(() => !!(window as unknown as HeldEncoding).releaseEncoding))
@@ -625,6 +639,22 @@ for (const operation of ['quantize', 'dedither']) {
         expect(history.past.map((step) => step.kind)).toEqual(['image', 'patch']);
     });
 
+    test(`@smoke opening 3D right after ${operation} starts does not drop it`, async ({ page }) => {
+        const tab3d = page.getByRole('button', { name: '3D model', exact: true });
+        const other = await tab3d.elementHandle();
+        await page
+            .getByTestId(`${operation}-apply`)
+            .evaluate(async (button: HTMLButtonElement, tab3d) => {
+                button.click();
+                for (let i = 0; i < 20; i++) await Promise.resolve();
+                (tab3d as HTMLElement).click();
+            }, other);
+        await expect(tab3d).toHaveAttribute('aria-pressed', 'true');
+        await page.getByRole('button', { name: '2D image', exact: true }).click();
+        const label = operation === 'dedither' ? 'Dedither' : 'Reduce colors';
+        await expect(undoButton(page)).toHaveAttribute('title', `Undo ${label}`);
+    });
+
     test(`@smoke a touch-up right after ${operation} starts does not get into it`, async ({
         page,
     }) => {
@@ -814,24 +844,44 @@ test('@smoke a history step picked before an edit does not take the image from i
 
 test('@smoke dedither waits for the image of a stroke to decode', async ({ page }) => {
     await page.getByTestId('touchup-tool-brush').click();
-    await page.evaluate(() => {
-        // The next image to load waits for `releaseEncoding`.
-        const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!;
-        Object.defineProperty(HTMLImageElement.prototype, 'src', {
-            ...src,
-            set(url: string) {
-                Object.defineProperty(HTMLImageElement.prototype, 'src', src);
-                (window as unknown as HeldEncoding).releaseEncoding = () =>
-                    src.set!.call(this, url);
-            },
-        });
-    });
+    await holdNextImage(page);
     await drawStroke(page, 0.5);
     await waitForEncoding(page);
     await expect(undoButton(page)).toBeEnabled();
     await page.getByTestId('dedither-apply').click();
     await releaseEncoding(page);
     await expect(undoButton(page)).toHaveAttribute('title', 'Undo Dedither');
+});
+
+test('@smoke a text still waiting for its font does not replace a newer draft', async ({
+    page,
+}) => {
+    await page.evaluate(() => {
+        const { fonts } = document;
+        fonts.check = () => false;
+        fonts.load = () =>
+            new Promise((resolve) => {
+                (window as unknown as { fontLoaded: () => void }).fontLoaded = () => resolve([]);
+            });
+    });
+    const text = page.getByRole('textbox', { name: 'Text to place on the image', exact: true });
+    await page.getByTestId('touchup-tool-text').click();
+    const box = (await previewCanvas(page).boundingBox())!;
+    await page.mouse.click(box.x + box.width * 0.2, box.y + box.height * 0.2);
+    await text.fill('A');
+    await page.getByTestId('touchup-text-apply').click();
+    await page.mouse.click(box.x + box.width * 0.4, box.y + box.height * 0.6);
+    await text.fill('B');
+    await failProcessingEncodes(page, true);
+    // The font arrives while the edit has its lock.
+    await page.getByTestId('dedither-apply').evaluate(async (button: HTMLButtonElement) => {
+        button.click();
+        for (let i = 0; i < 20; i++) await Promise.resolve();
+        (window as unknown as { fontLoaded: () => void }).fontLoaded();
+    });
+    await expect.poll(() => processingInputs(page)).toEqual([[]]);
+    await expect(page.getByTestId('dedither-apply')).toBeEnabled();
+    await expect(text).toHaveValue('B');
 });
 
 test('@smoke an edit waits for a mark behind a stroke that is still saving', async ({ page }) => {

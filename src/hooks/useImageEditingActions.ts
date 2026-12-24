@@ -114,16 +114,14 @@ export function useImageEditingActions({
     // is the latest one, not the one this render saw.
     const latestImageSrc = useRef(imageSrc);
     latestImageSrc.current = imageSrc;
+    const latestCanvasLoading = useRef(imageCanvasLoading);
+    latestCanvasLoading.current = imageCanvasLoading;
     // Images added with `pushImage`, counted at once and as rendered: apart, one has yet to render.
     const pushes = useRef(0);
     const [renderedPushes, setRenderedPushes] = useState(0);
     const latestRenderedPushes = useRef(renderedPushes);
     latestRenderedPushes.current = renderedPushes;
-    const latestCanvasLoading = useRef(imageCanvasLoading);
-    latestCanvasLoading.current = imageCanvasLoading;
     const pushUnrendered = () => pushes.current !== latestRenderedPushes.current;
-    /** The latest image has yet to render or decode. */
-    const imageUnsettled = () => pushUnrendered() || latestCanvasLoading.current;
     /** For input that arrives before the processing state renders. */
     const isProcessingLocked = () => operation.current.busy;
     const beginProcessingEdit = () => {
@@ -167,15 +165,32 @@ export function useImageEditingActions({
     const isEditRunning = () => areEditsPaused() || resizing.current;
     /** How many times edits have been paused, to tell whether one started since. */
     const editPauses = () => pausesStarted.current;
+    /** Keeps the 2D view until the edit that `started` resolves for has read the image. */
+    const holdView = (started: Promise<unknown>) => {
+        // It reads the image in the next frame.
+        const read = started.then(afterNextPaint).then(() => {
+            if (editRead.current === read) editRead.current = null;
+        });
+        editRead.current = read;
+    };
     /**
      * Takes an edit guard with `begin` once strokes still being saved are in history: starting
-     * first would refuse them, and the user would lose them.
+     * first would refuse them, and the user would lose them. `needsImage` also waits for an image
+     * that is still decoding.
      */
-    const beginSettled = async (begin: () => (() => boolean) | null) => {
+    const beginSettled = async (begin: () => (() => boolean) | null, needsImage = false) => {
         if (operation.current.busy) return null;
         const preview = canvasPreviewRef.current;
         // A stroke just saved counts too: the edit would be dropped before its image is ready.
-        if (!preview || !(imageUnsettled() || preview.hasPendingTouchUps?.())) return begin();
+        const unsettled =
+            pushUnrendered() ||
+            preview?.hasPendingTouchUps?.() ||
+            (needsImage && latestCanvasLoading.current);
+        if (!preview || !unsettled) {
+            const current = begin();
+            if (current) holdView(Promise.resolve());
+            return current;
+        }
         // An import already loading must not replace the image this edit waits for.
         cancelPendingImport();
         const waiting = whileEditsPaused(async () => {
@@ -183,16 +198,12 @@ export function useImageEditingActions({
             for (let saves; saves !== preview.settleTouchUps?.(); ) {
                 saves = preview.settleTouchUps?.();
                 await settleTouchUpsBeforeCapture(preview);
-                while (imageUnsettled()) await afterNextPaint();
+                while (pushUnrendered() || latestCanvasLoading.current) await afterNextPaint();
             }
             return begin();
         });
         waitingForStrokes.current = waiting;
-        // The edit reads the image in the next frame.
-        const read = waiting.then(afterNextPaint).then(() => {
-            if (editRead.current === read) editRead.current = null;
-        });
-        editRead.current = read;
+        holdView(waiting);
         try {
             return await waiting;
         } finally {
@@ -200,11 +211,11 @@ export function useImageEditingActions({
         }
     };
     /**
-     * Null unless an edit waits for strokes or has yet to read the image they left; otherwise
-     * resolves once it has. Leaving 2D sooner would drop the stroke and the edit.
+     * Null unless an edit waits for strokes or has yet to read the image; otherwise resolves once
+     * it has. Leaving 2D sooner would drop the stroke and the edit.
      */
     const waitingEditRead = () => editRead.current;
-    const beginSettledProcessingEdit = () => beginSettled(beginProcessingEdit);
+    const beginSettledProcessingEdit = () => beginSettled(beginProcessingEdit, true);
     /** Adds an image to the history; a waiting edit does not start until it has rendered. */
     const pushImage = (url: string) => {
         setRenderedPushes(++pushes.current);
