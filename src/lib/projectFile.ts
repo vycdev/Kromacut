@@ -39,6 +39,7 @@ import {
     type EncodedImportantArea,
     type ImportantArea,
 } from './importantArea.ts';
+import { isImageGone } from './imageFile.ts';
 import { StreamingZipWriter } from './zipWriter.ts';
 
 export const PROJECT_MAX_BYTES = 128 * 1024 * 1024;
@@ -333,7 +334,16 @@ function openProjectArchive(bytes: Uint8Array): ProjectArchive {
 }
 
 export async function inspectProjectImage(image: Blob) {
-    const header = new Uint8Array(await image.slice(0, 24).arrayBuffer());
+    const header = await image
+        .slice(0, 24)
+        .arrayBuffer()
+        .then(
+            (bytes) => new Uint8Array(bytes),
+            (error) => {
+                if (isImageGone(error)) throw new Error('invalid');
+                throw error;
+            }
+        );
     if (
         header.length !== 24 ||
         ![137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82].every(
@@ -424,7 +434,11 @@ async function withStorableImages(history: ProjectHistory): Promise<ProjectHisto
         step.kind === 'op' ||
         (await inspectProjectImage(step.image).then(
             () => true,
-            () => false
+            (error) => {
+                // Failing to read the image can pass; saving without it would lose the step.
+                if (error instanceof DOMException) throw error;
+                return false;
+            }
         ));
     let past = history.past;
     for (let index = past.length - 1; index >= 0; index--) {

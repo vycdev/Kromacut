@@ -39,12 +39,25 @@ export interface StoredImageEntry {
     area?: ImportantArea;
 }
 
+/** What an image session keeps of the project around the image; other storage has the rest. */
+export interface RecoveredProject {
+    name: string;
+    /** The project had changes that no project file has. */
+    unsaved: boolean;
+    /** It came from a project file, so its settings are not the saved defaults. */
+    opened: boolean;
+    /** Its `ProjectState`; only the adjustments unless `opened`. */
+    state: unknown;
+}
+
 export interface StoredImageSession {
     version: typeof IMAGE_SESSION_VERSION;
     current: string;
     past: string[];
     future: string[];
     savedAt: number;
+    /** Missing in sessions of earlier versions, which ignore it. */
+    project?: RecoveredProject;
 }
 
 export interface RecoveredImageEntry {
@@ -57,6 +70,7 @@ export interface RecoveredImageSession {
     current: RecoveredImageEntry;
     past: RecoveredImageEntry[];
     future: RecoveredImageEntry[];
+    project?: RecoveredProject;
     /** The stored record as read, so a later discard can check it is unchanged. */
     record?: unknown;
 }
@@ -88,6 +102,13 @@ function isIdList(value: unknown): value is string[] {
     return Array.isArray(value) && value.every((id) => typeof id === 'string' && id.length > 0);
 }
 
+function parseRecoveredProject(value: unknown): RecoveredProject | undefined {
+    if (!value || typeof value !== 'object') return undefined;
+    const { name, unsaved, opened, state } = value as Record<string, unknown>;
+    if (typeof name !== 'string' || typeof unsaved !== 'boolean') return undefined;
+    return { name, unsaved, opened: opened === true, state };
+}
+
 export function parseImageSessionRecord(value: unknown): StoredImageSession | null {
     if (!value || typeof value !== 'object') return null;
     const record = value as Record<string, unknown>;
@@ -100,12 +121,14 @@ export function parseImageSessionRecord(value: unknown): StoredImageSession | nu
     ) {
         return null;
     }
+    const project = parseRecoveredProject(record.project);
     return {
         version: IMAGE_SESSION_VERSION,
         current: record.current,
         past: record.past,
         future: record.future,
         savedAt: typeof record.savedAt === 'number' ? record.savedAt : 0,
+        ...(project ? { project } : {}),
     };
 }
 
@@ -217,7 +240,12 @@ export function resolveImageSession(
     if (!current || current.entry === null) return null;
     const list = (ids: string[]) =>
         ids.map(resolve).filter((entry): entry is RecoveredImageEntry => entry !== null);
-    return { current, past: list(record.past), future: list(record.future) };
+    return {
+        current,
+        past: list(record.past),
+        future: list(record.future),
+        ...(record.project ? { project: record.project } : {}),
+    };
 }
 
 async function readStoredSession(): Promise<RecoveredImageSession | null> {
@@ -343,9 +371,23 @@ export class SupersededImageSaveError extends Error {
     }
 }
 
+const sessionRecord = (
+    snapshot: ImageHistorySnapshot,
+    project: RecoveredProject | undefined
+): StoredImageSession => ({
+    version: IMAGE_SESSION_VERSION,
+    ...snapshot,
+    savedAt: Date.now(),
+    ...(project ? { project } : {}),
+});
+
 export async function writeImageSession(
     snapshot: ImageHistorySnapshot,
-    stillCurrent: () => boolean = () => true
+    stillCurrent: () => boolean = () => true,
+    /** Read as the record is written, so it is never older than `updateStoredProject` calls. */
+    project: () => RecoveredProject | undefined = () => undefined,
+    /** Leaves a session that is stored by then alone. */
+    onlyIfEmpty = false
 ): Promise<void> {
     const db = await openKromacutDb();
     if (!db) throw new Error('IndexedDB is unavailable');
@@ -360,8 +402,15 @@ export async function writeImageSession(
     const blobs = transaction.objectStore(IMAGE_BLOB_STORE);
     let missing = false;
     let superseded = false;
+    let taken = false;
+    const existing = transaction.objectStore(IMAGE_SESSION_STORE).count(SESSION_KEY);
     const keysRequest = blobs.getAllKeys();
     keysRequest.onsuccess = () => {
+        if (onlyIfEmpty && existing.result > 0) {
+            taken = true;
+            transaction.abort();
+            return;
+        }
         // Checked inside the transaction: a Remove image made while it waited wins.
         if (!stillCurrent()) {
             superseded = true;
@@ -378,19 +427,67 @@ export async function writeImageSession(
         for (const key of keys) {
             if (typeof key !== 'string' || !kept.has(key)) blobs.delete(key);
         }
-        const record: StoredImageSession = {
-            version: IMAGE_SESSION_VERSION,
-            ...snapshot,
-            savedAt: Date.now(),
-        };
-        transaction.objectStore(IMAGE_SESSION_STORE).put(record, SESSION_KEY);
+        transaction
+            .objectStore(IMAGE_SESSION_STORE)
+            .put(sessionRecord(snapshot, project()), SESSION_KEY);
     };
     try {
         await done;
     } catch (error) {
+        if (taken) return;
         if (superseded) throw new SupersededImageSaveError();
         throw missing ? new MissingImageSnapshotError() : error;
     }
+}
+
+/**
+ * Changes only the project of the stored session, and only while its image is `current` and all its
+ * steps are `known`: the session of another tab must stay.
+ */
+export async function updateStoredProject(
+    current: string,
+    known: ReadonlySet<string>,
+    project: RecoveredProject
+): Promise<void> {
+    const db = await openKromacutDb();
+    if (!db) return;
+    const transaction = db.transaction(IMAGE_SESSION_STORE, 'readwrite');
+    const done = transactionDone(transaction);
+    const store = transaction.objectStore(IMAGE_SESSION_STORE);
+    const request = store.get(SESSION_KEY);
+    request.onsuccess = () => {
+        const record = parseImageSessionRecord(request.result);
+        if (
+            record?.current === current &&
+            [...record.past, ...record.future].every(
+                (id) => id === STARTER_IMAGE_ID || known.has(id)
+            )
+        ) {
+            store.put({ ...request.result, project }, SESSION_KEY);
+        }
+    };
+    await done;
+}
+
+/**
+ * Stores the session as the page closes, with its new snapshots in `entries`. A closing page gets
+ * no more IndexedDB events, so all of it goes into one transaction that is committed at once.
+ * Snapshots the record no longer lists stay until the next save.
+ */
+export async function writeClosingImageSession(
+    snapshot: ImageHistorySnapshot,
+    entries: ReadonlyMap<string, StoredImageEntry>,
+    project?: RecoveredProject
+): Promise<void> {
+    const db = await openKromacutDb();
+    if (!db || !(await canStoreBlobs(db))) return;
+    const transaction = db.transaction([IMAGE_SESSION_STORE, IMAGE_BLOB_STORE], 'readwrite');
+    const done = transactionDone(transaction);
+    const blobs = transaction.objectStore(IMAGE_BLOB_STORE);
+    for (const [id, entry] of entries) blobs.put(entry, id);
+    transaction.objectStore(IMAGE_SESSION_STORE).put(sessionRecord(snapshot, project), SESSION_KEY);
+    transaction.commit?.();
+    await done;
 }
 
 /**
