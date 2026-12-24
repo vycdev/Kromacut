@@ -65,26 +65,12 @@ const blobFiles = (folder: string) =>
         .filter((name) => name.endsWith('.blob'))
         .map((name) => statSync(path.join(folder, name)).size);
 
-test('the first image comes back after the app was closed', async ({
+test('the first image comes back after a restart, also with files left by earlier versions', async ({
     playwright,
     baseURL,
 }, testInfo) => {
     const folder = testInfo.outputPath('data');
-    await inWebKit(playwright.webkit, folder, baseURL, async (page) => {
-        const bytes = await importPicture(page);
-        await expect.poll(() => blobFiles(folder)).toContain(bytes);
-    });
-    await inWebKit(playwright.webkit, folder, baseURL, async (page) => {
-        await expect(currentSize(page)).toContainText(`${WIDTH} × ${HEIGHT}`);
-    });
-});
-
-test('a file an earlier version left behind does not replace the first image', async ({
-    playwright,
-    baseURL,
-}, testInfo) => {
-    const folder = testInfo.outputPath('data');
-    // How versions up to 4.5.0 asked whether Blobs can be stored.
+    // How versions up to 4.5.0 left a file, here several at once.
     await inWebKit(playwright.webkit, folder, baseURL, (page) =>
         page.evaluate(
             () =>
@@ -94,15 +80,18 @@ test('a file an earlier version left behind does not replace the first image', a
                     request.onsuccess = () => {
                         const transaction = request.result.transaction('imageBlobs', 'readwrite');
                         const store = transaction.objectStore('imageBlobs');
-                        store.put(new Blob([new Uint8Array(1)]), '__blob-probe');
-                        store.delete('__blob-probe');
+                        store.put(
+                            [1, 2, 3].map(() => new Blob([new Uint8Array(1)])),
+                            'left'
+                        );
+                        store.delete('left');
                         transaction.oncomplete = () => resolve();
                         transaction.onabort = () => reject(transaction.error);
                     };
                 })
         )
     );
-    expect(blobFiles(folder)).toEqual([1]);
+    expect(blobFiles(folder)).toEqual([1, 1, 1]);
     await inWebKit(playwright.webkit, folder, baseURL, async (page) => {
         const bytes = await importPicture(page);
         await expect.poll(() => blobFiles(folder)).toEqual([bytes]);
@@ -112,13 +101,26 @@ test('a file an earlier version left behind does not replace the first image', a
     });
 });
 
-test('a removed image leaves no copy on the disk', async ({ playwright, baseURL }, testInfo) => {
-    const folder = testInfo.outputPath('data');
-    await inWebKit(playwright.webkit, folder, baseURL, async (page) => {
-        const bytes = await importPicture(page);
-        await expect.poll(() => blobFiles(folder)).toContain(bytes);
-        await page.getByRole('button', { name: 'Remove image' }).click();
-        await expect(page.getByTestId('image-start-screen')).toBeVisible();
-        await expect.poll(() => blobFiles(folder)).not.toContain(bytes);
+const REMOVALS: Record<string, (page: Page) => Promise<void>> = {
+    'Remove image': (page) => page.getByRole('button', { name: 'Remove image' }).click(),
+    'deleting all data': async (page) => {
+        await page.getByRole('button', { name: 'Open settings' }).click();
+        await page.getByTestId('delete-stored-data').click();
+        await page.getByTestId('confirm-delete-data').click();
+    },
+};
+for (const [name, remove] of Object.entries(REMOVALS)) {
+    test(`${name} leaves no copy of the image on the disk`, async ({
+        playwright,
+        baseURL,
+    }, testInfo) => {
+        const folder = testInfo.outputPath('data');
+        await inWebKit(playwright.webkit, folder, baseURL, async (page) => {
+            const bytes = await importPicture(page);
+            await expect.poll(() => blobFiles(folder)).toContain(bytes);
+            await remove(page);
+            await expect(page.getByTestId('image-start-screen')).toBeVisible();
+            await expect.poll(() => blobFiles(folder)).not.toContain(bytes);
+        });
     });
-});
+}

@@ -186,9 +186,14 @@ export function parseStoredImageEntry(value: unknown): StoredImageEntry | null {
 }
 
 const PROBE_KEY = '__blob-probe';
+/**
+ * Versions up to 4.5.0 left such a file, not always under the next name. Each Blob of the probe
+ * takes one name and frees it again.
+ */
+const PROBE_BLOBS = 64;
 let blobStorageProbe: Promise<boolean> | null = null;
 
-/** Whether this database accepts Blob values; probed once with a tiny Blob. */
+/** Whether this database accepts Blob values; probed once with tiny Blobs. */
 function canStoreBlobs(db: IDBDatabase): Promise<boolean> {
     if (!blobStorageProbe) {
         blobStorageProbe = new Promise<boolean>((resolve) => {
@@ -196,13 +201,16 @@ function canStoreBlobs(db: IDBDatabase): Promise<boolean> {
                 const open = () =>
                     db.transaction(IMAGE_BLOB_STORE, 'readwrite').objectStore(IMAGE_BLOB_STORE);
                 const store = open();
-                const probe = store.put(new Blob([new Uint8Array(1)]), PROBE_KEY);
+                const probe = store.put(
+                    Array.from({ length: PROBE_BLOBS }, () => new Blob([new Uint8Array(1)])),
+                    PROBE_KEY
+                );
                 probe.onerror = (event) => event.preventDefault();
                 store.transaction.oncomplete = () => {
                     resolve(probe.error === null);
                     // Not in the same transaction as the put: WebKit (Safari, the macOS and Linux
-                    // apps) then leaves the probe's file behind, and the next image stored gets
-                    // that file instead of its own. This also removes one an earlier version left.
+                    // apps) then leaves the probe's file behind, and a later image that gets the
+                    // same file name keeps that file instead of its own.
                     if (probe.error === null) open().delete(PROBE_KEY);
                 };
                 store.transaction.onerror = () => resolve(false);
