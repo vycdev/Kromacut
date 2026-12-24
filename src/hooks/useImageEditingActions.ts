@@ -160,9 +160,6 @@ export function useImageEditingActions({
         }
     };
     const areEditsPaused = () => pauses.current > 0;
-    const resizing = useRef(false);
-    /** An edit is on its way that a new image, such as placed text, would cancel. */
-    const isEditRunning = () => areEditsPaused() || resizing.current;
     /** How many times edits have been paused, to tell whether one started since. */
     const editPauses = () => pausesStarted.current;
     /** Keeps the 2D view until the edit that `started` resolves for has read the image. */
@@ -281,53 +278,50 @@ export function useImageEditingActions({
         onWorkspaceReplaced?.();
         return true;
     };
-    const resizeCurrentImage = async (
-        target: { width: number; height: number },
-        mode: ResizeMode
-    ) => {
-        // A stroke still being saved lands as its own step first, so the resize reads the
-        // image its history step is recorded from.
-        const current = await beginSettled(beginEdit);
-        if (!current || !canvasPreviewRef.current || !latestImageSrc.current) return;
-        resizing.current = true;
-        try {
-            const sourceBlob = await canvasPreviewRef.current.exportImageBlob();
-            if (!current()) return;
-            if (!sourceBlob) throw new Error('The image could not be encoded');
-            const data = await decodeBlobPixels(sourceBlob);
-            if (!current()) return;
-            // Resize only shrinks.
-            if (target.width > data.width || target.height > data.height) return;
-            if (target.width === data.width && target.height === data.height) return;
-            // Kromacut's own resamplers give the same pixels in every browser.
-            const pixels = await resampleImage(data, target.width, target.height, mode, {
-                yieldNow: yieldToEventLoop,
-            });
-            if (!current()) return;
-            const canvas = pixelsToCanvas(
-                pixels.buffer as ArrayBuffer,
-                target.width,
-                target.height
-            );
-            const blob = await canvasToPngBlob(canvas);
-            canvas.width = canvas.height = 1;
-            if (!current()) return;
-            if (!blob) throw new Error('The resized image could not be encoded');
-            commit(blob, {
-                type: 'resize',
-                width: target.width,
-                height: target.height,
-                mode,
-            });
-        } catch (error) {
-            if (current()) {
-                console.warn('Image resize failed', error);
-                alert(failureText(t('app.resizeFailed'), error, t));
+    // Everything else waits until the resized image lands: an edit made meanwhile would start from
+    // the image before the resize, and one of the two would be lost.
+    const resizeCurrentImage = (target: { width: number; height: number }, mode: ResizeMode) =>
+        whileEditsPaused(async () => {
+            // A stroke still being saved lands as its own step first, so the resize reads the
+            // image its history step is recorded from.
+            const current = await beginSettled(beginEdit);
+            if (!current || !canvasPreviewRef.current || !latestImageSrc.current) return;
+            try {
+                const sourceBlob = await canvasPreviewRef.current.exportImageBlob();
+                if (!current()) return;
+                if (!sourceBlob) throw new Error('The image could not be encoded');
+                const data = await decodeBlobPixels(sourceBlob);
+                if (!current()) return;
+                // Resize only shrinks.
+                if (target.width > data.width || target.height > data.height) return;
+                if (target.width === data.width && target.height === data.height) return;
+                // Kromacut's own resamplers give the same pixels in every browser.
+                const pixels = await resampleImage(data, target.width, target.height, mode, {
+                    yieldNow: yieldToEventLoop,
+                });
+                if (!current()) return;
+                const canvas = pixelsToCanvas(
+                    pixels.buffer as ArrayBuffer,
+                    target.width,
+                    target.height
+                );
+                const blob = await canvasToPngBlob(canvas);
+                canvas.width = canvas.height = 1;
+                if (!current()) return;
+                if (!blob) throw new Error('The resized image could not be encoded');
+                commit(blob, {
+                    type: 'resize',
+                    width: target.width,
+                    height: target.height,
+                    mode,
+                });
+            } catch (error) {
+                if (current()) {
+                    console.warn('Image resize failed', error);
+                    alert(failureText(t('app.resizeFailed'), error, t));
+                }
             }
-        } finally {
-            resizing.current = false;
-        }
-    };
+        });
     const commitAdjustedImage = (blob: Blob, op?: HistoryOp) => {
         if (!beginEdit()) return false;
         commitBaked(blob, op);
@@ -388,8 +382,15 @@ export function useImageEditingActions({
         exitCrop();
     };
     const savingCrop = useRef<Promise<void> | null>(null);
+    const stopCropPause = useRef<(() => void) | null>(null);
     const saveCrop = () => {
-        const saving = encodeCrop().finally(() => {
+        // Other edits wait for the crop, like for a resize, until it lands or is canceled.
+        const saving = whileEditsPaused(() =>
+            Promise.race([
+                encodeCrop(),
+                new Promise<void>((resolve) => (stopCropPause.current = resolve)),
+            ])
+        ).finally(() => {
             if (savingCrop.current === saving) savingCrop.current = null;
         });
         savingCrop.current = saving;
@@ -397,6 +398,7 @@ export function useImageEditingActions({
     };
     const cancelCrop = () => {
         cropSession.current++;
+        stopCropPause.current?.();
         exitCrop();
     };
     /** Closes Crop. One that is still being saved lands first; null when there is none. */
@@ -576,7 +578,6 @@ export function useImageEditingActions({
         bakeAdjustments,
         editsPaused,
         areEditsPaused,
-        isEditRunning,
         pushUnrendered,
         editPauses,
         waitingEditRead,

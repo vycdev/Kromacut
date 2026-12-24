@@ -302,49 +302,104 @@ for (const operation of ['quantize', 'dedither']) {
     });
 }
 
-for (const replacement of ['import', 'quantize', 'dedither']) {
-    test(`@smoke late resize is discarded after ${replacement}`, async ({ page }) => {
-        const file = await image(page, 48);
-        await holdNextEncoding(page);
-        await resizeToHalf(page);
-        await waitForEncoding(page);
-        if (replacement === 'import') {
-            await page.getByTestId('image-file-input').setInputFiles(file);
-            await expect(currentSize(page)).toContainText('48 × 48');
-        } else {
-            await page.getByTestId(`${replacement}-apply`).click();
-            await expect(page.getByTestId(`${replacement}-apply`)).toBeEnabled();
-            // Wait for processing and committed image decoding before releasing the older edit.
-            await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
-        }
-        // A stale resize that slipped past its guard would decode and encode again,
-        // so re-arm the hold before releasing the first encode.
-        await page.evaluate(() => {
-            const state = window as unknown as HeldEncoding;
-            const release = state.releaseEncoding;
-            state.holdNextEncoding = true;
-            release?.();
-        });
-        await page.waitForTimeout(300);
-        expect(
-            await page.evaluate(() => !!(window as unknown as HeldEncoding).releaseEncoding)
-        ).toBe(false);
-        await page.evaluate(() => {
-            (window as unknown as HeldEncoding).holdNextEncoding = false;
-        });
-        await expect(imageToolsApply(page)).toBeEnabled();
-        await expect(currentSize(page)).toContainText(
-            replacement === 'import' ? '48 × 48' : '64 × 64'
-        );
-        // The import started a fresh history; processing added the only step. A late
-        // resize would have added another.
-        if (replacement !== 'import') {
-            await page.getByRole('button', { name: 'Undo', exact: true }).click();
-            await expect(currentSize(page)).toContainText('64 × 64');
-        }
-        await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
+test('@smoke late resize is discarded after import', async ({ page }) => {
+    const file = await image(page, 48);
+    await holdNextEncoding(page);
+    await resizeToHalf(page);
+    await waitForEncoding(page);
+    await page.getByTestId('image-file-input').setInputFiles(file);
+    await expect(currentSize(page)).toContainText('48 × 48');
+    // A stale resize that slipped past its guard would decode and encode again,
+    // so re-arm the hold before releasing the first encode.
+    await page.evaluate(() => {
+        const state = window as unknown as HeldEncoding;
+        const release = state.releaseEncoding;
+        state.holdNextEncoding = true;
+        release?.();
     });
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => !!(window as unknown as HeldEncoding).releaseEncoding)).toBe(
+        false
+    );
+    await page.evaluate(() => {
+        (window as unknown as HeldEncoding).holdNextEncoding = false;
+    });
+    await expect(imageToolsApply(page)).toBeEnabled();
+    await expect(currentSize(page)).toContainText('48 × 48');
+    // The import started a fresh history; a late resize would have added a step.
+    await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
+});
+
+const slowEdits: Record<string, (page: Page) => Promise<void>> = {
+    resize: resizeToHalf,
+    crop: async (page) => {
+        await page.getByRole('button', { name: 'Crop', exact: true }).click();
+        await holdNextEncoding(page);
+        await page.getByRole('button', { name: 'Apply crop', exact: true }).click();
+    },
+    rotateLeft: async (page) => {
+        await page.getByRole('button', { name: 'Rotate or flip' }).click();
+        await page.getByRole('button', { name: 'Rotate left' }).click();
+    },
+};
+for (const [type, edit] of Object.entries(slowEdits)) {
+    for (const next of ['quantize', 'dedither']) {
+        test(`@smoke ${next} clicked while a ${type} is saved keeps both edits`, async ({
+            page,
+        }) => {
+            await holdNextEncoding(page);
+            await edit(page);
+            await waitForEncoding(page);
+            const clicked = page.getByTestId(`${next}-apply`).click();
+            // Long enough for the click to start the edit, if it could.
+            await page.waitForTimeout(300);
+            await releaseEncoding(page);
+            await clicked;
+            await expect(undoButton(page)).toHaveAttribute(
+                'title',
+                next === 'quantize' ? 'Undo Reduce colors' : 'Undo Dedither'
+            );
+
+            const history = await savedHistory(page);
+            expect(history.past).toMatchObject([{ kind: 'image' }, { kind: 'op', op: { type } }]);
+            expect(history.current).toMatchObject({ kind: 'op', op: { type: next } });
+        });
+    }
 }
+
+test('@smoke Undo pressed while a resize is saved takes back neither it nor the step before', async ({
+    page,
+}) => {
+    await slowEdits.rotateLeft(page);
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Rotate left');
+    await holdNextEncoding(page);
+    await resizeToHalf(page);
+    await waitForEncoding(page);
+    await blur(page);
+    await dispatchCtrlKey(page, 'z', 'KeyZ');
+    await releaseEncoding(page);
+    await expect(currentSize(page)).toContainText('32 × 32');
+    await undoButton(page).click();
+    await expect(currentSize(page)).toContainText('64 × 64');
+    // The turn.
+    await expect(undoButton(page)).toBeEnabled();
+});
+
+test('@smoke Crop opened while a turn is saved crops the turned image', async ({ page }) => {
+    await holdNextEncoding(page);
+    await slowEdits.rotateLeft(page);
+    await waitForEncoding(page);
+    await page.getByRole('button', { name: 'Crop', exact: true }).click();
+    await page.waitForTimeout(300);
+    await releaseEncoding(page);
+    await page.getByRole('button', { name: 'Apply crop', exact: true }).click();
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Crop');
+    const history = await savedHistory(page);
+    expect(history.past).toMatchObject([
+        { kind: 'image' },
+        { kind: 'op', op: { type: 'rotateLeft' } },
+    ]);
+});
 
 for (const reenter of [false, true]) {
     test(`@smoke Cancel Crop discards a crop still saving${reenter ? ' after crop is reopened' : ''}`, async ({
@@ -799,28 +854,19 @@ test('@smoke a slider value React has not rendered yet still commits on blur', a
     await expect.poll(() => previewPixels(page)).not.toBe(before);
 });
 
-test('@smoke an earlier resize cannot land while an edit waits for a stroke', async ({ page }) => {
+test('@smoke a stroke drawn while a resize is saved does not take its place', async ({ page }) => {
+    await page.getByTestId('touchup-tool-brush').click();
     await holdNextEncoding(page);
     await resizeToHalf(page);
     await waitForEncoding(page);
-    const releaseResize = await page.evaluateHandle(
-        () => (window as unknown as HeldEncoding).releaseEncoding!
-    );
-    await page.evaluate(() => delete (window as unknown as HeldEncoding).releaseEncoding);
-    await strokeStillSaving(page);
-    const releaseStroke = await page.evaluateHandle(
-        () => (window as unknown as HeldEncoding).releaseEncoding!
-    );
-    await page.getByTestId('quantize-apply').click();
-    await releaseResize.evaluate((release) => release());
-    await page.waitForTimeout(300);
-    await expect(currentSize(page)).toContainText('64 × 64');
-    await releaseStroke.evaluate((release) => release());
-    await expect(page.getByTestId('quantize-apply')).toBeEnabled();
+    await drawStroke(page, 0.5);
+    await releaseEncoding(page);
+    await expect(currentSize(page)).toContainText('32 × 32');
+    await expect(page.getByTestId('dedither-apply')).toBeEnabled();
 
     const history = await savedHistory(page);
-    expect(history.past.map((step) => step.kind)).toEqual(['image', 'patch']);
-    expect(history.current).toMatchObject({ kind: 'op', op: { type: 'quantize' } });
+    expect(history.past).toMatchObject([{ kind: 'image' }]);
+    expect(history.current).toMatchObject({ kind: 'op', op: { type: 'resize' } });
 });
 
 test('@smoke a history step picked before an edit does not take the image from it', async ({

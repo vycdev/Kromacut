@@ -6,14 +6,17 @@ import {
     revokeHistoryImageUrl,
 } from '../lib/historyImageBlobs';
 import {
+    createPendingStep,
     importantAreaOf,
     isPendingStep,
+    pendingStep,
     pruneHistorySteps,
     recordImportantArea,
 } from '../lib/historySteps';
 import { loadImageCanvas } from '../lib/imageCanvas';
 import { isQuotaExceeded } from '../lib/kromacutDb';
 import {
+    byteRecord,
     canStoreImageSession,
     clearImageSession,
     discardRecoveredImageSession,
@@ -21,6 +24,7 @@ import {
     imageSessionStoresBytes,
     keepHistoryWithinBudget,
     MissingImageSnapshotError,
+    MAX_CLOSING_IMAGE_BYTES,
     MAX_RECOVERED_BYTES,
     MAX_RECOVERED_HISTORY,
     planImageSessionSnapshot,
@@ -37,14 +41,16 @@ import {
     type RecoveredImageEntry,
     type RecoveredProject,
     type StoredImageEntry,
+    type StoredImageRecord,
 } from '../lib/imageSession';
 import type { useImageCanvas } from './useImageCanvas';
 import type { useImageHistory } from './useImageHistory';
 import { randomUuid } from '../lib/uuid';
 import { delay } from '../lib/yield';
 
-// Coalesce bursts such as touch-up strokes into one write.
-const SAVE_DELAY_MS = 400;
+// Short, because an edit that is not stored yet is lost with the page. Edits made while a save runs
+// share the next one.
+const SAVE_DELAY_MS = 50;
 
 /** All tabs share one stored session; a tab that clears it says so here. */
 const CLEARED_CHANNEL = 'kromacut.imageSession.cleared';
@@ -149,6 +155,8 @@ export function useImageSessionRecovery({
         timer: null as number | null,
         // Snapshots already stored, by history URL: their id and encoded size.
         stored: new Map<string, { id: string; size: number }>(),
+        /** The bytes of small images that wait for a save: a closing page cannot store Blobs. */
+        bytes: new Map<string, ArrayBuffer>(),
         // Halved after each full-storage error, so later saves do not churn.
         maxHistory: MAX_RECOVERED_HISTORY,
         recovered: new Map<string, string>(),
@@ -188,21 +196,34 @@ export function useImageSessionRecovery({
             const saver = saverRef.current;
             const kept = new Map<string, { id: string; size: number }>();
             let bytes = 0;
-            const unstored = new Map<string, StoredImageEntry>();
+            const unstored = new Map<string, StoredImageRecord>();
             // Uses the Blob each history URL already holds, one at a time, so
             // storing adds no copy in memory.
             const store = async (src: string, force: boolean) => {
                 // The same image can appear twice; it is stored and counted once.
                 if (src === starterSrc || kept.has(src)) return true;
-                // An opened project's step that has not been rebuilt has no pixels yet; the
-                // steps beyond it are not recovered either.
-                if (isPendingStep(src)) return false;
                 const known = saver.stored.get(src);
                 // Another tab may have deleted the current image, which there is no time to check.
                 if (known && !(closing && force)) {
                     if (!force && bytes + known.size > MAX_RECOVERED_BYTES) return false;
                     bytes += known.size;
                     kept.set(src, known);
+                    return true;
+                }
+                const id = randomUuid();
+                const area = importantAreaOf(src);
+                if (isPendingStep(src)) {
+                    // An opened project's step that has not been rebuilt has no pixels yet. The
+                    // steps beyond a missing one are not recovered either.
+                    const waiting = pendingStep(src);
+                    if (!waiting || closing) return false;
+                    const { step } = waiting;
+                    const size = step.kind === 'patch' ? step.image.size : 0;
+                    if (bytes + size > MAX_RECOVERED_BYTES) return false;
+                    await storeImageEntry(id, { kind: 'step', ...waiting, ...(area && { area }) });
+                    saver.stored.set(src, { id, size });
+                    kept.set(src, { id, size });
+                    bytes += size;
                     return true;
                 }
                 const file = importedFileFor(src);
@@ -216,16 +237,16 @@ export function useImageSessionRecovery({
                     return false;
                 }
                 if (!force && bytes + blob.size > MAX_RECOVERED_BYTES) return false;
-                const id = randomUuid();
-                const area = importantAreaOf(src);
                 const record: StoredImageEntry = {
                     kind: file ? 'import' : 'edit',
                     blob,
                     ...(area ? { area } : {}),
                 };
                 const entry = { id, size: blob.size };
-                if (closing) unstored.set(id, record);
-                else {
+                if (closing) {
+                    const read = saver.bytes.get(src);
+                    unstored.set(id, read ? byteRecord(record, read) : record);
+                } else {
                     await storeImageEntry(id, record);
                     saver.stored.set(src, entry);
                 }
@@ -254,6 +275,7 @@ export function useImageSessionRecovery({
             await writeImageSession(snapshot, stillCurrent, captured, saver.refilling);
             // The write deleted every snapshot it did not list.
             saver.stored = kept;
+            for (const src of kept.keys()) saver.bytes.delete(src);
         },
         [importedFileFor, project, starterSrc]
     );
@@ -360,11 +382,32 @@ export function useImageSessionRecovery({
         const { imageSrc } = latestRef.current;
         if (!imageSrc || imageSrc === starterSrc) {
             saver.timer = null;
+            saver.bytes.clear();
             void save();
             return;
         }
         saver.timer = window.setTimeout(() => void save(), SAVE_DELAY_MS);
-    }, [save, starterSrc]);
+        const plan = planImageSessionSnapshot(
+            imageSrc,
+            latest.past,
+            latest.future,
+            starterSrc,
+            saver.maxHistory
+        );
+        // The current image is stored again as the page closes; the steps only once.
+        const steps = plan ? [...plan.past, ...plan.future] : [];
+        const unstored = new Set([imageSrc, ...steps.filter((src) => !saver.stored.has(src))]);
+        for (const src of saver.bytes.keys()) if (!unstored.has(src)) saver.bytes.delete(src);
+        for (const src of unstored) {
+            const blob = importedFileFor(src) ?? historyImageBlob(src);
+            if (!blob || blob.size > MAX_CLOSING_IMAGE_BYTES || saver.bytes.has(src)) continue;
+            void blob.arrayBuffer().then(
+                (bytes) =>
+                    saver.timer !== null || saver.saving ? saver.bytes.set(src, bytes) : null,
+                () => {}
+            );
+        }
+    }, [importedFileFor, save, starterSrc]);
 
     /** Call when what `project` captures may have changed. */
     const projectChanged = useCallback(() => {
@@ -436,6 +479,7 @@ export function useImageSessionRecovery({
         const flush = () => {
             if (saverRef.current.timer !== null) void save();
         };
+        let interrupted = false;
         const onPageHide = () => {
             const saver = saverRef.current;
             saver.closing = true;
@@ -448,12 +492,15 @@ export function useImageSessionRecovery({
                 starterSrc,
                 saver.maxHistory
             );
-            // The usual save goes on if the page stays after all.
+            // This cancels the usual save, which starts again if the page comes back.
+            interrupted = true;
             if (plan) void storeSnapshot(plan, true).catch(() => {});
-            flush();
+            else flush();
         };
         const onPageShow = () => {
             saverRef.current.closing = false;
+            if (interrupted) scheduleSave();
+            interrupted = false;
         };
         const onVisibility = () => {
             if (document.visibilityState === 'hidden') flush();
@@ -466,7 +513,7 @@ export function useImageSessionRecovery({
             window.removeEventListener('pageshow', onPageShow);
             document.removeEventListener('visibilitychange', onVisibility);
         };
-    }, [save, starterSrc, storeSnapshot]);
+    }, [save, scheduleSave, starterSrc, storeSnapshot]);
 
     useEffect(() => {
         let cancelled = false;
@@ -497,12 +544,17 @@ export function useImageSessionRecovery({
             }
             const toUrl = ({ entry }: RecoveredImageEntry) => {
                 if (!entry) return starterSrc;
+                if (entry.kind === 'step') {
+                    const id = createPendingStep(entry.step, entry.checksum);
+                    recordImportantArea(id, entry.area ?? null);
+                    return id;
+                }
                 const url = createHistoryImageUrl(entry.blob);
                 recordImportantArea(url, entry.area ?? null);
                 created.push(url);
                 return url;
             };
-            const current = session.current.entry!;
+            const current = session.current.entry;
             // Another tab can delete the stored copy; this one must then store it again.
             current.blob = await inMemory(current.blob).catch(() => current.blob);
             const currentUrl = toUrl(session.current);
@@ -543,6 +595,11 @@ export function useImageSessionRecovery({
             const urls = [currentUrl, ...pastUrls, ...futureUrls];
             entries.forEach(({ id, entry }, index) => {
                 if (!entry) return;
+                if (entry.kind === 'step') {
+                    const size = entry.step.kind === 'patch' ? entry.step.image.size : 0;
+                    stored.set(urls[index], { id, size });
+                    return;
+                }
                 stored.set(urls[index], { id, size: entry.blob.size });
                 // The current image is in memory and does not depend on its record.
                 if (entry !== current) saverRef.current.recovered.set(urls[index], id);
