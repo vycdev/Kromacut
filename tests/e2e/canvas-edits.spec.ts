@@ -271,6 +271,18 @@ test('@smoke Undo takes back a turn that is still being made, and Save waits for
     ]);
 });
 
+test('@smoke a turn asked for after Undo is not the step Undo takes back', async ({ page }) => {
+    await page.keyboard.press('b');
+    await holdEncodes(page);
+    await paint(page);
+    await page.keyboard.press('Control+z');
+    await page.getByRole('button', { name: 'Rotate or flip' }).click();
+    await page.getByRole('button', { name: 'Rotate left' }).click();
+    await page.keyboard.press('Escape');
+    await releaseEncodes(page);
+    await expect.poll(() => historySteps(page)).toEqual(['Opened view.png', 'Rotated leftnow']);
+});
+
 test('@smoke taking back Remove image brings a stroke that was being saved', async ({ page }) => {
     await page.keyboard.press('b');
     await holdEncodes(page);

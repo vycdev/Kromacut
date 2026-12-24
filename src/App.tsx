@@ -1480,6 +1480,9 @@ function App(): React.ReactElement | null {
             setTouchUpTool(null);
             await afterNextPaint();
         }
+        // An Undo that still waits for a stroke must take back that stroke, not this turn.
+        const steps = strokeSteps.current;
+        while (steps.waiting) await steps.chain;
         canvasPreviewRef.current?.forgetLastStroke();
         imageActions.turnImage(turn);
     };
