@@ -96,9 +96,10 @@ async function renderLate(page: Page) {
     });
 }
 /** The undo history of the project file Save project downloads. */
-async function savedHistory(page: Page) {
+async function savedHistory(page: Page, whileSaving?: () => Promise<void>) {
     const download = page.waitForEvent('download');
     await chooseProjectAction(page, 'Save project');
+    await whileSaving?.();
     const bytes = await readFile((await (await download).path())!);
     return (await decodeProject(new Blob([new Uint8Array(bytes)]))).history!;
 }
@@ -984,6 +985,18 @@ test('@smoke a resize clicked while a stroke is still saving is saved as a resiz
     const history = await savedHistory(page);
     expect(history.past.map((step) => step.kind)).toEqual(['image', 'patch']);
     expect(history.current).toMatchObject({ kind: 'op', op: { type: 'resize' } });
+});
+
+test('@smoke an edit started while a save waits for a stroke is saved with it', async ({
+    page,
+}) => {
+    await strokeStillSaving(page);
+    const history = await savedHistory(page, async () => {
+        await page.getByTestId('quantize-apply').click();
+        await releaseEncoding(page);
+    });
+    expect(history.past.map((step) => step.kind)).toEqual(['image', 'patch']);
+    expect(history.current).toMatchObject({ kind: 'op', op: { type: 'quantize' } });
 });
 
 // Quantize also encodes the image it reads; Dedither reads it through the image worker.

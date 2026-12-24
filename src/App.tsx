@@ -946,6 +946,8 @@ function App(): React.ReactElement | null {
         imageReady: boolean;
         imageSrc: string | null;
         workspace: number;
+        /** An edit runs, or its image still loads. */
+        imageBusy: boolean;
         save: typeof project.save;
         requestNewImage: (next: NewImage) => void;
         jumpTo: (src: string) => void;
@@ -1212,6 +1214,7 @@ function App(): React.ReactElement | null {
             imageReady: !imageSrc || !!imageCanvas,
             imageSrc,
             workspace: workspaceEpoch,
+            imageBusy: imageEditBusy || imageCanvasLoading,
             save: project.save,
             requestNewImage: decideNewImage,
             jumpTo: (src) => {
@@ -1308,10 +1311,15 @@ function App(): React.ReactElement | null {
         if (pauses === imageActions.editPauses()) settledRef.current?.jumpTo(target);
     };
     /** Saves the project with every brush stroke, Undo and Redo made so far. */
-    const saveProject = async (options?: { elsewhere?: boolean }) =>
-        (await settleSteps()) && settledRef.current
-            ? settledRef.current.save(options)
-            : project.save(options);
+    const saveProject = async (options?: { elsewhere?: boolean }) => {
+        if (!(await settleSteps())) return project.save(options);
+        // An edit started meanwhile refuses a save while it runs, so it goes into the file too.
+        while (settledRef.current?.imageBusy || imageActions.isProcessingLocked()) {
+            await delay(16);
+            await settleSteps();
+        }
+        return (settledRef.current ?? project).save(options);
+    };
     const closeShapeEdgeTool = useCallback(() => setShapeEdgeTool(null), []);
     const commonImageToolParams = {
         imageSrc,

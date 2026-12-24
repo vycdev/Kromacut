@@ -179,6 +179,7 @@ export function useBorderTool({
     }, []);
     const { current, shown, failed, setPreview, clearFailed } = useShapeEdgePreview({
         active,
+        applying,
         wanted: active && !blocked && !applying && !!imageCanvas && !!color,
         key,
         snapshot,
