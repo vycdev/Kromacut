@@ -149,7 +149,12 @@ All notable changes to Kromacut are documented in this file.
 - A project file picked while the last save is still running now opens once it is done, instead of being ignored.
 - The icons above the sidebar also work right after switching to 3D.
 - Copying a color, the color table or the print instructions works when Kromacut is opened over plain http.
-- **Small phones.** The view buttons over the 3D model no longer wrap, leave the screen or cover the layer preview in languages with longer names.
+- **Pinching with a tool on.** Zooming with two fingers while **Brush**, **Fill**, the eraser or another tool was active painted on the image. It now only zooms.
+- **Scrolling past a slider.** Swiping up or down over a slider in the settings changed its value, such as a color's height in Manual. It now scrolls the page. Slide sideways or tap to change the value.
+- **Sharp pixels in Firefox.** The preview of **Color thresholds** and picking an area of the image for a Palette Proof used blended colors the image doesn't have, so a picked spot could be refused. Stepping **Number of colors** in Color thresholds with the arrows now works there too.
+- **Quick slides on a color height.** After a fast slide in Manual, the list could show the new height while the model and the swap plan kept the old one. Both now use the height shown.
+- **Reload in Safari.** When a part of the app failed to load, **Reload** on the error screen showed the same error until the tab was closed.
+- **Small phones.** The view buttons over the 3D model no longer wrap, leave the screen or cover the layer preview in languages with longer names. Long labels in Auto-paint and the calibration dialogs no longer cover their field or leave the screen.
 - The Chinese guides use one word for dedithering, the same as in the app.
 - **Security updates.** Vite and the other build tools with known security problems are updated, and so are the desktop app's cookie, TLS and data libraries. The website is built exactly as before.
 - **Guides name controls as the app does.** The multi-head and Auto-paint guides called the **Filament colors** view "Physical colors", copied print instructions said "Layer loops" instead of **Wall loops**, and the translated guides and two messages used other names for several buttons, such as **Build 3D model**. Manual pictures with more than 64 colors also no longer say that swap instructions may be slow, right above the note that they are off.

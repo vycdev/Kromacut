@@ -610,3 +610,28 @@ test('@smoke canceling a build brings the previous model back, ready to download
     await build3DModel(page, { timeout: 60_000 });
     await expect(size).not.toHaveText(builtSize);
 });
+
+test('@smoke a rebuild that ends before the page redraws still offers its download', async ({
+    page,
+}) => {
+    // Holds back React's next draw, as a busy page does.
+    await page.addInitScript(() => {
+        const { postMessage } = MessagePort.prototype;
+        MessagePort.prototype.postMessage = function (this: MessagePort, ...message: [unknown]) {
+            if (!document.documentElement.dataset.busy) return postMessage.apply(this, message);
+            setTimeout(() => postMessage.apply(this, message), 1000);
+        } as typeof postMessage;
+    });
+    await openWithModel(page);
+    const download = page.getByTestId('download-built-model');
+    await expect(download).toBeVisible();
+    await page.evaluate(() => {
+        document.documentElement.dataset.busy = 'true';
+    });
+    await page.getByRole('button', { name: 'Rebuild', exact: true }).click();
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => {
+        delete document.documentElement.dataset.busy;
+    });
+    await expect(download).toBeVisible();
+});

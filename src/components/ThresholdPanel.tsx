@@ -12,6 +12,7 @@ import {
     sortByBrightness,
 } from '../lib/thresholds';
 import { toHex6 } from '../lib/colorUtils';
+import { useScrollableTouch } from '../hooks/useScrollableTouch';
 import { useThresholdPreview, type ThresholdRenderer } from '../hooks/useThresholdPreview';
 import { useThresholdSession, type ThresholdSessionError } from '../hooks/useThresholdSession';
 import type { ThresholdCapture } from '../types';
@@ -114,8 +115,10 @@ function BoundedNumberInput({
             }}
             onChange={(event) => {
                 const text = event.currentTarget.value;
-                // Typing, deleting and pasting carry an inputType; stepping does not.
-                const typed = !!(event.nativeEvent as InputEvent).inputType;
+                // Typing, deleting and pasting carry an inputType; stepping does not, except in
+                // Firefox, which calls it a replacement.
+                const { inputType } = event.nativeEvent as InputEvent;
+                const typed = !!inputType && inputType !== 'insertReplacementText';
                 if (commitTyped && typed) {
                     setDraft(text);
                     return;
@@ -255,6 +258,8 @@ export default function ThresholdPanel({
     const [colors, setColors] = useState<string[]>(() => seedThresholdColors([]));
     const [boundaries, setBoundaries] = useState(() => evenThresholds(colors.length));
     const [original, setOriginal] = useState(false);
+    const [slider, setSlider] = useState<HTMLElement | null>(null);
+    useScrollableTouch(slider);
     const canvas = useRef<HTMLCanvasElement>(null);
     const trigger = useRef<HTMLButtonElement>(null);
     const blocked = disabled || imageLoading;
@@ -382,6 +387,7 @@ export default function ThresholdPanel({
                             </div>
                             <div className="mt-15 px-3 pb-9">
                                 <Slider.Root
+                                    ref={setSlider}
                                     min={1}
                                     max={255}
                                     step={1}
@@ -389,7 +395,7 @@ export default function ThresholdPanel({
                                     value={boundaries}
                                     onValueChange={setBoundaries}
                                     data-testid="threshold-slider"
-                                    className="relative flex h-10 w-full touch-none select-none items-center"
+                                    className="relative flex h-10 w-full touch-pan-y select-none items-center"
                                 >
                                     <BrightnessCurve
                                         source={session.source}

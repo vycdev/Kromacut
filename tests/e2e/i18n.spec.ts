@@ -387,6 +387,102 @@ test('all languages fit mobile settings and use bundled fonts', async ({ page },
     expect(externalFonts).toEqual([]);
 });
 
+test('Auto-paint and calibration controls keep inside their cards on phones in every language', async ({
+    page,
+}) => {
+    test.setTimeout(180_000);
+    // A live announcement would cover the print profile button.
+    await page.route('https://raw.githubusercontent.com/**', (route) => route.abort());
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.goto('/app');
+    for (const { code } of SUPPORTED_LANGUAGES) {
+        await page.evaluate(
+            ([languageKey, autoPaintKey, language]) => {
+                localStorage.setItem(languageKey, language);
+                localStorage.setItem(
+                    autoPaintKey,
+                    JSON.stringify({
+                        schemaVersion: 2,
+                        paintMode: 'autopaint',
+                        filaments: [
+                            { id: 'black', name: 'Black', color: '#111111', td: 0.05 },
+                            { id: 'white', name: 'White', color: '#f4f4f4', td: 0.6 },
+                        ],
+                    })
+                );
+            },
+            [STORAGE_KEYS.language, STORAGE_KEYS.autoPaint, code] as const
+        );
+        await page.reload();
+        await expect(page.locator('html')).toHaveAttribute('lang', code);
+        await page.locator('button[aria-pressed]:has(svg.lucide-box):visible').first().click();
+
+        // Labels end before their field, and lists keep their arrow.
+        const outside = await page.locator('#optimizer-seed').evaluate((seed) => {
+            const rows = [seed, ...['region-weighting', 'transition-opacity'].map(byId)];
+            return rows.flatMap((field) => {
+                const box = field!.getBoundingClientRect();
+                const text = document.createRange();
+                text.selectNodeContents(document.querySelector(`label[for="${field!.id}"]`)!);
+                const arrow = field!.querySelector('svg')?.getBoundingClientRect();
+                return text.getBoundingClientRect().right > box.left ||
+                    (arrow && arrow.right > box.right)
+                    ? [field!.id]
+                    : [];
+            });
+            function byId(id: string) {
+                return document.getElementById(id);
+            }
+        });
+        expect(outside, code).toEqual([]);
+
+        await page.getByTestId('print-profile-save').click();
+        const profile = page.getByTestId('print-profile-dialog');
+        await expect(profile).toBeVisible();
+        expect(
+            await profile.evaluate((element) => element.scrollWidth <= element.clientWidth),
+            `${code}: print profile`
+        ).toBe(true);
+        await page.keyboard.press('Escape');
+        await expect(profile).toHaveCount(0);
+
+        const calibration = JSON.parse(
+            await readFile(`src/locales/${code}/calibration.json`, 'utf8')
+        );
+        await page.locator('button:has(svg.lucide-flask-conical)').first().click();
+        const dialog = page.getByRole('alertdialog');
+        await dialog.getByRole('button', { name: calibration.hd.selectAll }).click();
+        for (let step = 0; step < 2; step++)
+            await dialog.locator('button:has(svg.lucide-arrow-right)').click();
+        const fits = async (name: string) =>
+            expect(
+                await dialog.getByRole('button', { name, exact: true }).evaluate((button) => {
+                    let card = button.parentElement!;
+                    while (!parseFloat(getComputedStyle(card).borderRightWidth))
+                        card = card.parentElement!;
+                    return (
+                        button.getBoundingClientRect().right <= card.getBoundingClientRect().right
+                    );
+                }),
+                `${code}: ${name}`
+            ).toBe(true);
+        await fits(calibration.hd.threeMfFormat);
+        await dialog.getByTestId('calibration-surface-tabs').getByRole('tab').last().click();
+        await fits(calibration.matrix.createAndDownload3MF);
+    }
+});
+
+test('the German multi-head section fits a narrow phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/de/');
+    const section = page.getByTestId('landing-multi-head');
+    await expect(section.getByText('Druckkopf 4')).toBeVisible();
+    const right = await section
+        .locator('figure')
+        .evaluate((figure) => figure.getBoundingClientRect().right);
+    expect(right).toBeLessThanOrEqual(301);
+});
+
 test('a failed language download keeps the current language and preference', async ({ page }) => {
     await page.route('**/src/locales/fr/common.json*', (route) => route.abort());
     await page.goto('/app');
