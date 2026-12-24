@@ -106,6 +106,7 @@ export function useRoundEdgesTool({
     const clearApplyFailed = useCallback(() => setApplyFailedKey(null), []);
     const { current, shown, failed, clearFailed } = useShapeEdgePreview({
         active,
+        applying,
         wanted: active && !blocked && !applying && !!imageCanvas,
         key,
         snapshot,
