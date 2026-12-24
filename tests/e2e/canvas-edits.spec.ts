@@ -207,6 +207,21 @@ test('@smoke Undo takes back the newest strokes, even while they are being saved
     await expect.poll(() => historySteps(page)).toEqual(['Opened view.png', '2 brush strokesnow']);
 });
 
+test('@smoke edits wait for an Undo that waits for a stroke', async ({ page }) => {
+    const reduce = page.getByTestId('quantize-apply');
+    await expect(reduce).toBeEnabled();
+    await page.keyboard.press('b');
+    await holdEncodes(page);
+    await paint(page);
+    await page.keyboard.press('Control+z');
+    // An edit now would keep the stroke that Undo is about to take back.
+    await expect(reduce).toBeDisabled();
+    await expect(page.getByTestId('adjustments-auto-light')).toBeDisabled();
+    await releaseEncodes(page);
+    await expect.poll(() => historySteps(page)).toEqual(['Opened view.pngnow', '1 brush stroke']);
+    await expect(reduce).toBeEnabled();
+});
+
 test('@smoke Undo waits for a stroke that has yet to render, and Redo for Undo', async ({
     page,
 }) => {

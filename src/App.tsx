@@ -1129,13 +1129,17 @@ function App(): React.ReactElement | null {
             imageDimensions.opaqueHeight < imageDimensions.height);
     // Apply renders in the background; image edits wait until it lands.
     const imageEditBusy = processingActive || swatchRemapping || imageActions.editsPaused;
+    // Undo, Redo or a turn waits for a brush stroke. New strokes and edits wait for it, or they
+    // would build on the image it takes back.
+    const [strokesPaused, setStrokesPaused] = useState(false);
+    const newEditsBlocked = imageEditBusy || strokesPaused;
     // A fully transparent image has nothing to build; say so instead of a silent empty model.
     const noVisiblePixels =
         !!imageSrc &&
         !swatchesLoading &&
         swatches.length > 0 &&
         swatches.every((swatch) => swatch.a === 0);
-    const imageToolDisabled = !imageSrc || isCropMode || imageEditBusy || imageCanvasLoading;
+    const imageToolDisabled = !imageSrc || isCropMode || newEditsBlocked || imageCanvasLoading;
     const projectFolder = useProjectFolder();
     const { dismissProblem: dismissFolderProblem } = projectFolder;
     // Problems of an earlier visit do not come back with the page, also by the Back button.
@@ -1340,7 +1344,6 @@ function App(): React.ReactElement | null {
     });
     // Undo, Redo and turns that wait for strokes, or for each other, in the order asked for.
     const strokeSteps = useRef({ waiting: 0, chain: Promise.resolve() });
-    const [strokesPaused, setStrokesPaused] = useState(false);
     const queueStep = (run: () => Promise<void>) => {
         const steps = strokeSteps.current;
         steps.waiting++;
@@ -1418,7 +1421,7 @@ function App(): React.ReactElement | null {
     const commonImageToolParams = {
         imageSrc,
         imageCanvas,
-        blocked: mode !== '2d' || isCropMode || imageEditBusy || imageCanvasLoading,
+        blocked: mode !== '2d' || isCropMode || newEditsBlocked || imageCanvasLoading,
         hasPendingTouchUps: () => !!canvasPreviewRef.current?.hasPendingTouchUps?.(),
         beginProcessingEdit: imageActions.beginProcessingEdit,
         onWorkingChange: imageActions.onColorCleanupWorkingChange,
@@ -1623,6 +1626,7 @@ function App(): React.ReactElement | null {
         !workspaceCovered &&
         !processingActive &&
         !imageActions.editsPaused &&
+        !strokesPaused &&
         !isCropMode &&
         !!imageSrc;
     const swatchInspector = useSwatchInspector({
@@ -1899,7 +1903,7 @@ function App(): React.ReactElement | null {
             onMarkSizeChange={setMarkSize}
             markErase={markErase}
             onMarkEraseChange={setMarkErase}
-            hasMarks={!!importantArea}
+            hasMarks={!!importantArea && !newEditsBlocked}
             onClearMarks={() => canvasPreviewRef.current?.clearImportantArea?.()}
             paletteColors={touchUpPaletteColors}
             mostUsedColors={toolColors}
@@ -1909,13 +1913,13 @@ function App(): React.ReactElement | null {
                 shapeEdgeTool === 'border' ? (
                     <BorderToolOptions
                         border={borderTool}
-                        disabled={imageEditBusy || imageCanvasLoading}
+                        disabled={newEditsBlocked || imageCanvasLoading}
                         onCancel={closeShapeEdgeTool}
                     />
                 ) : shapeEdgeTool === 'round-edges' ? (
                     <RoundEdgesToolOptions
                         round={roundEdgesTool}
-                        disabled={imageEditBusy || imageCanvasLoading}
+                        disabled={newEditsBlocked || imageCanvasLoading}
                         onCancel={closeShapeEdgeTool}
                     />
                 ) : null
@@ -2105,11 +2109,11 @@ function App(): React.ReactElement | null {
                                         <fieldset
                                             // Phones show only the start card until then.
                                             className={`space-y-4 min-w-0 ${awaitingImage ? 'max-sm:hidden' : ''}`}
-                                            disabled={imageEditBusy}
+                                            disabled={newEditsBlocked}
                                         >
                                             <div className={needsImage} inert={awaitingImage}>
                                                 <AdjustmentsPanel
-                                                    disabled={imageEditBusy}
+                                                    disabled={newEditsBlocked}
                                                     // The panels here count separately, so equal numbers must not
                                                     // share a key: React would keep a stale copy.
                                                     key={`adjustments-${adjustmentsEpoch}`}
@@ -2239,7 +2243,7 @@ function App(): React.ReactElement | null {
                                                         onOpenChange={setThresholdEditorOpen}
                                                         disabled={
                                                             isCropMode ||
-                                                            imageEditBusy ||
+                                                            newEditsBlocked ||
                                                             isImporting
                                                         }
                                                         imageSrc={imageSrc}
