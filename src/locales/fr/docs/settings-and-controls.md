@@ -91,7 +91,7 @@ Les paramètres de peinture automatique sont conservés entre sessions, notammen
 - Les empilements par région et le réglage Filaments max. par couche.
 - La couche de base et le filament caché. Un filament de base supprimé revient à Aucune, et un filament caché supprimé revient à Auto.
 - L’algorithme d’optimisation et sa graine.
-- La priorité régionale.
+- La priorité des zones.
 - Intensité de la zone importante. Les marques elles-mêmes appartiennent à l’image et à son projet.
 
 Les profils sont distincts de cet état mémorisé. Utilisez-les pour disposer de jeux de filaments nommés que vous pouvez charger, importer ou exporter.

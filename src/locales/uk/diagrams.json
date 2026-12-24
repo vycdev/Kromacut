@@ -455,7 +455,7 @@
     "imagePrintSettings": "Зображення + параметри друку",
     "filamentsCalibration": "Філаменти + калібрування",
     "manualOrAutoPaint": "Вручну або Автофарбування",
-    "build3DModel": "Побудувати модель 3D",
+    "build3DModel": "Створити 3D-модель",
     "label2InspectTheBuild": "2. Перевірте побудоване",
     "trimTheViewToInspect": "Звузьте перегляд для перевірки",
     "notAnExportCrop": "Це не обрізання експорту",
@@ -463,7 +463,7 @@
     "completeBuiltGeometry": "Повна побудована геометрія",
     "confirmRealSpools": "Перевірте справжні котушки",
     "settingsChangedBuildAgain": "Змінили параметри? Побудуйте знову.",
-    "cameraShadingAndSimulatedPhysicalColorsOnlyChange": "Камера, затінення й кольори Модельовані / Фізичні змінюють лише перегляд.",
+    "cameraShadingAndSimulatedPhysicalColorsOnlyChange": "Камера, затінення й Змішані кольори / Кольори філаментів змінюють лише перегляд.",
     "schematicLayersNotACalibratedColorPrediction": "Схематичні шари, не відкаліброване передбачення кольору."
   },
   "41_swap_layers": {

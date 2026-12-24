@@ -75,6 +75,8 @@ type StorageMode =
 
 let mode: StorageMode = { kind: 'localStorage' };
 let queuedRaw: string | null = null;
+// Whether everything waiting in `queuedRaw` can be made again, so it must not cost anything else.
+let queuedOptional = false;
 // Set when a save could not be stored anywhere; another tab's list must not replace it.
 let unsavedLocalChanges = false;
 let flushing: Promise<void> | null = null;
@@ -207,10 +209,15 @@ function writeLocalList(storage: Storage, raw: string, marker: LocalMarker | und
  * before. In IndexedDB mode the in-memory copy changes at once and the write
  * completes later; a failed write is retried in localStorage and reported to
  * `subscribeToProfileSaveFailures` listeners only if that fails too.
+ *
+ * An `optional` list adds only what the app can make again. When storage is full
+ * it stays in memory until the next save, and the image recovery copy is kept.
  */
-export function writeStoredProfiles(raw: string): void {
+export function writeStoredProfiles(raw: string, optional = false): void {
     if (mode.kind === 'indexedDB') {
         mode.raw = raw;
+        // The list also holds every earlier save that is not stored yet.
+        queuedOptional = optional && !unsavedLocalChanges && (queuedRaw === null || queuedOptional);
         queuedRaw = raw;
         if (!flushing) flushing = flushQueuedWrites(mode.store);
         return;
@@ -229,10 +236,11 @@ async function flushQueuedWrites(store: ProfileRecordStore): Promise<void> {
         // Only the latest list matters; skip lists that a newer save replaced.
         while (queuedRaw !== null) {
             const raw = queuedRaw;
+            const optional = queuedOptional;
             queuedRaw = null;
             try {
                 const base = mode.kind === 'indexedDB' ? mode.confirmed : null;
-                const written = await writeWithQuotaRelief(store, raw, base);
+                const written = await writeWithQuotaRelief(store, raw, base, optional);
                 if (mode.kind === 'indexedDB' && mode.store === store) {
                     mode.confirmed = written;
                     if (written !== raw) {
@@ -250,6 +258,7 @@ async function flushQueuedWrites(store: ProfileRecordStore): Promise<void> {
                 unsavedLocalChanges = false;
                 announceProfilesChanged();
             } catch (error) {
+                if (optional && isQuotaExceeded(error)) continue;
                 console.warn('Saving profiles to IndexedDB failed', error);
                 fallBackToLocalStorage(queuedRaw ?? raw);
                 queuedRaw = null;
@@ -464,12 +473,14 @@ export function setStoredProfileNormalizer(normalize: (profile: unknown) => unkn
 /**
  * Writes in one transaction against what IndexedDB holds at that moment, so
  * profiles another tab added are kept. Profiles outrank the image recovery
- * copy: its space is freed before giving up. Resolves to the stored list.
+ * copy: its space is freed before giving up, unless the list is optional.
+ * Resolves to the stored list.
  */
 async function writeWithQuotaRelief(
     store: ProfileRecordStore,
     raw: string,
-    base: string | null
+    base: string | null,
+    optional: boolean
 ): Promise<string> {
     let written = raw;
     const write = () =>
@@ -480,7 +491,7 @@ async function writeWithQuotaRelief(
     try {
         await write();
     } catch (error) {
-        if (!isQuotaExceeded(error) || !quotaRelief) throw error;
+        if (optional || !isQuotaExceeded(error) || !quotaRelief) throw error;
         await quotaRelief().catch(() => {});
         await write();
     }
@@ -799,6 +810,7 @@ export function resetProfileStorageForTests(storage: Storage | null = null): voi
     testStorage = storage;
     mode = { kind: 'localStorage' };
     queuedRaw = null;
+    queuedOptional = false;
     flushing = null;
     quotaRelief = null;
     unsavedLocalChanges = false;

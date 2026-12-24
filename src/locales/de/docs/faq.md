@@ -59,7 +59,7 @@ In der Desktop-App exportiert **Im Slicer öffnen** dieselbe 3MF-Datei und öffn
 
 ## Warum sind Höhen Näherungswerte?
 
-Schichtnummern hängen vom Verhalten des Slicers ab, insbesondere von der Höhe der ersten Schicht. Verwende die Angaben unter **Druckanweisungen** und bestätige anschließend die endgültigen Wechselschichten in der Slicer-Vorschau.
+Schichtnummern hängen vom Verhalten des Slicers ab, insbesondere von der Höhe der ersten Schicht. Verwende die Angaben unter **Druckanleitung** und bestätige anschließend die endgültigen Wechselschichten in der Slicer-Vorschau.
 
 ## Kann ich meine Einstellungen teilen?
 

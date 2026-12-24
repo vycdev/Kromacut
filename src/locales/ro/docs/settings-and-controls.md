@@ -91,7 +91,7 @@ Setările colorării automate sunt păstrate între sesiuni, inclusiv:
 - Stivele pe regiune și numărul maxim de filamente pe strat.
 - Stratul de bază și filamentul ascuns. Dacă filamentul bazei este șters, alegerea revine la Niciuna, iar dacă filamentul ascuns este șters, revine la Auto.
 - Algoritmul optimizatorului și sămânța aleatorie.
-- Prioritatea regiunii.
+- Prioritatea regiunilor.
 - Intensitatea zonei importante. Marcajele țin de imagine și de proiectul ei.
 
 Profilurile sunt separate de această stare memorată. Folosește profiluri când vrei seturi denumite de filamente care pot fi încărcate, importate sau exportate.

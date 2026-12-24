@@ -21,7 +21,7 @@ Verifică următoarele:
 4. Apasă **Generează modelul 3D**.
 5. Inspectează modelul și **Previzualizarea straturilor**.
 
-Dacă Kromacut afișează un **Avertisment de performanță**, generarea poate fi lentă din cauza dimensiunii imaginii, numărului de pixeli, numărului de straturi sau a unui volum de lucru similar. Poți continua cu **Generează oricum** sau poți anula și simplifica proiectul.
+Dacă Kromacut afișează un **Avertisment privind performanța**, generarea poate fi lentă din cauza dimensiunii imaginii, numărului de pixeli, numărului de straturi sau a unui volum de lucru similar. Poți continua cu **Generează oricum** sau poți anula și simplifica proiectul.
 
 ## Generarea modelului 3D
 
@@ -58,8 +58,8 @@ Când exporți o imagine în format 3MF, Kromacut încearcă să salveze imagine
 
 Panoul **Instrucțiuni de imprimare** oferă:
 
-- Recomandări pentru numărul de pereți, umplere, înălțimea stratului și a primului strat.
-- **Începe cu culoarea**.
+- Recomandări pentru contururile de perete, umplere, înălțimea stratului și a primului strat.
+- **Începe cu această culoare**.
 - **Plan de schimbare a culorilor**, cu numere de strat și înălțimi aproximative. După generare, bifează fiecare schimbare în timp ce imprimi; bifele dispar când se schimbă planul. Dă clic pe o schimbare ca să vezi modelul până la acel strat.
 - Un buton **Copiază** pentru întregul plan în text simplu.
 - O casetă **Strat de bază** care numește filamentul bazei, când colorarea automată folosește un [strat de bază](auto-paint#base-layer).
@@ -95,7 +95,7 @@ Dacă imprimanta are o singură duză și nu are AMS sau schimbător de unelte, 
 
 Kromacut recomandă:
 
-- Număr de pereți: `1`
+- Contururi de perete: `1`
 - Umplere: `100%`
 - Înălțimea stratului: valoarea afișată în **Instrucțiuni de imprimare**
 - Înălțimea primului strat: valoarea afișată în **Instrucțiuni de imprimare**

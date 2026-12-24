@@ -53,7 +53,7 @@ Mit einer **Basisschicht** ist die Basis mit der Bildseite nach oben die unterst
 | Flachdruck, Standard | Unterseite durch transparenten Träger | Gespiegelte, umgekehrte Spalten mit Grundmaterial dahinter. | Objekte je Filament und zusätzlicher Träger. |
 | Flachdruck, Bildseite oben | Freiliegende flache Oberseite | Normale Reihenfolge mit Grundmaterial unter kürzeren Spalten. | Objekte je Filament, kein Träger. |
 
-**Glatte Vernetzung** funktioniert mit beiden Flachdruck-Ausrichtungen. Wähle eine Stärke und baue das Modell neu. Die Glättung mildert Außenkontur und gemeinsame Farbgrenzen, während Platte, Schichthöhen und Materialstapel erhalten bleiben. Kleine gemeinsame Verbindungen schließen diagonale Eckkontakte ohne Überlappung. Druckanweisungen und 3MF halten die verwendete Stärke fest.
+**Geglättetes Netz** funktioniert mit beiden Flachdruck-Ausrichtungen. Wähle eine Stärke und baue das Modell neu. Die Glättung mildert Außenkontur und gemeinsame Farbgrenzen, während Platte, Schichthöhen und Materialstapel erhalten bleiben. Kleine gemeinsame Verbindungen schließen diagonale Eckkontakte ohne Überlappung. Druckanleitung und 3MF halten die verwendete Stärke fest.
 
 ## Exportieren und prüfen
 
@@ -65,7 +65,7 @@ Es wird nur **3MF** angeboten. Eine farblose STL-Datei würde die entscheidende 
 4. Prüfe einzelne Slicer-Schichten auf nebeneinanderliegende Bereiche und eine vollständige Platte.
 5. Kontrolliere die Schriftrichtung von der vorgesehenen Betrachtungsseite und prüfe anschließend Wechsel und Druckzeit.
 
-Die **Druckanweisungen** ersetzen die manuelle Wechselliste durch anordnungsspezifische Mehrmaterialhinweise. Die **Schichtvorschau** hat eine einfarbige Reglerbahn, weil jede Schicht mehrere Materialien enthalten kann. Ihre Grenzen dienen weiterhin nur der Betrachtung und ändern niemals den vollständigen Export.
+Die **Druckanleitung** ersetzt die manuelle Wechselliste durch anordnungsspezifische Mehrmaterialhinweise. Die **Schichtvorschau** hat eine einfarbige Reglerbahn, weil jede Schicht mehrere Materialien enthalten kann. Ihre Grenzen dienen weiterhin nur der Betrachtung und ändern niemals den vollständigen Export.
 
 ## Aufwand und Detailtreue
 

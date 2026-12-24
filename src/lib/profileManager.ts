@@ -440,8 +440,10 @@ export function saveProfilesToStorage(
 /**
  * Saves the library alone. The stored profiles stay exactly as they are, so filling the library
  * the first time does not rewrite data from an older version. Returns false when it cannot save.
+ * `automatic` is for entries the app added by itself: with storage full they are left unsaved
+ * rather than taking the space of the image recovery copy.
  */
-export function saveFilamentLibrary(filaments: LibraryFilament[]): boolean {
+export function saveFilamentLibrary(filaments: LibraryFilament[], automatic = false): boolean {
     try {
         const profiles = loadProfiles();
         const stored = parseStoredRecords(readStoredProfiles());
@@ -450,7 +452,7 @@ export function saveFilamentLibrary(filaments: LibraryFilament[]): boolean {
             stored.filter((record) => !isLibraryRecord(record)),
             library
         );
-        writeStoredProfiles(raw);
+        writeStoredProfiles(raw, automatic);
         rememberProfiles(raw, profiles, library);
         return true;
     } catch {

@@ -53,7 +53,7 @@ Die Farbgruppierung wird sofort beim Ändern gespeichert, noch vor dem Aufbau. E
 
 ## Druckkopfplan und Export
 
-Nach erfolgreicher Erstellung zeigt die Vorschau die zugewiesene simulierte Farbe jedes Bereichs. **Physische Farben** zeigt stattdessen das tatsächliche Filament. Öffne die **Druckanweisungen** und befolge den **Druckkopfplan**:
+Nach erfolgreicher Erstellung zeigt die Vorschau die zugewiesene simulierte Farbe jedes Bereichs. **Filamentfarben** zeigt stattdessen das tatsächliche Filament. Öffne die **Druckanleitung** und befolge den **Druckkopfplan**:
 
 - Lade vor dem Druck jedes aufgeführte Filament in seinen nummerierten Druckkopf. Als **LEER** markierte Köpfe bleiben unbenutzt.
 - Lade an jedem aufgeführten Schichtkontrollpunkt nur die markierten Köpfe neu. Unveränderte Belegungen bleiben erhalten; nicht jede Fenstergrenze braucht eine Pause.
