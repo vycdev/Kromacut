@@ -275,11 +275,7 @@ export function useImageSessionRecovery({
             await writeImageSession(snapshot, stillCurrent, captured, saver.refilling);
             // The write deleted every snapshot it did not list.
             saver.stored = kept;
-            const latest = latestRef.current;
-            const waiting = new Set([latest.imageSrc, ...latest.past, ...latest.future]);
-            for (const src of saver.bytes.keys()) {
-                if (kept.has(src) || !waiting.has(src)) saver.bytes.delete(src);
-            }
+            for (const src of kept.keys()) saver.bytes.delete(src);
         },
         [importedFileFor, project, starterSrc]
     );
@@ -386,13 +382,23 @@ export function useImageSessionRecovery({
         const { imageSrc } = latestRef.current;
         if (!imageSrc || imageSrc === starterSrc) {
             saver.timer = null;
+            saver.bytes.clear();
             void save();
             return;
         }
         saver.timer = window.setTimeout(() => void save(), SAVE_DELAY_MS);
-        for (const src of new Set([imageSrc, ...latest.past, ...latest.future])) {
-            // The current image is stored again as the page closes.
-            if (src !== imageSrc && saver.stored.has(src)) continue;
+        const plan = planImageSessionSnapshot(
+            imageSrc,
+            latest.past,
+            latest.future,
+            starterSrc,
+            saver.maxHistory
+        );
+        // The current image is stored again as the page closes; the steps only once.
+        const steps = plan ? [...plan.past, ...plan.future] : [];
+        const unstored = new Set([imageSrc, ...steps.filter((src) => !saver.stored.has(src))]);
+        for (const src of saver.bytes.keys()) if (!unstored.has(src)) saver.bytes.delete(src);
+        for (const src of unstored) {
             const blob = importedFileFor(src) ?? historyImageBlob(src);
             if (!blob || blob.size > MAX_CLOSING_IMAGE_BYTES || saver.bytes.has(src)) continue;
             void blob.arrayBuffer().then(

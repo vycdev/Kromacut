@@ -185,6 +185,8 @@ test('@smoke edits survive closing and reloading a browser that stores on the di
         ] as const) {
             await resizeToHalf(page);
             await expect(canvasSize(page, `${width} × ${height} px`)).toBeVisible();
+            // The image takes a moment to read.
+            await page.waitForTimeout(100);
             if (close) {
                 await page.close({ runBeforeUnload: true });
                 page = await context.newPage();
