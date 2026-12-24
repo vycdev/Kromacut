@@ -673,7 +673,7 @@
     "viewSwitchLabel": "Vista previa 3D",
     "viewModel": "Modelo 3D",
     "viewResults": "Resultados",
-    "outdatedTabHint": "El modelo 3D se generó antes del último resultado de Pintura automática.",
+    "outdatedTabHint": "El modelo 3D ya no coincide con los ajustes actuales.",
     "outdatedChip": "Desactualizado · anterior a la última Pintura automática",
     "outdatedShort": "Desactualizado",
     "outdatedChanges": "Cambios desde que se creó: {{changes}}",

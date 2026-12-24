@@ -245,7 +245,7 @@ Cliquez sur une couleur de la liste **Couleurs** pour voir où elle se trouve da
 
 Le ΔE compare une couleur cible à la prédiction que Kromacut en fait. Un faible ΔE signifie seulement que la prédiction est proche ; une prédiction simulée peut tout de même différer de l’impression réelle. Lorsque **Correspondance des couleurs améliorée** est désactivée, une génération standard règle les hauteurs selon la luminance plutôt que selon ces correspondances : le rapport indique donc que les couleurs listées sont seulement les correspondances imprimables les plus proches. Avec **Mode multi-têtes** ou **Empilements par région**, l’impression peut utiliser d’autres empilements que la séquence commune : le rapport signale donc les couleurs listées et les ΔE comme des estimations.
 
-Lorsque le modèle généré est plus ancien que les résultats actuels, l’onglet **Modèle 3D** affiche un point et la vue 3D affiche une petite pastille **Obsolète**. L’ancien modèle reste visible : vous pouvez toujours le faire pivoter, zoomer et l’exporter. Cliquez sur **Régénérer** dans la pastille, ou sur **Générer le modèle 3D**, quand vous voulez que le modèle corresponde aux résultats.
+Lorsqu’un réglage a changé après la génération du modèle et que celui-ci ne correspond plus, l’onglet **Modèle 3D** affiche un point et la vue 3D affiche une petite pastille **Obsolète**. L’ancien modèle reste visible : vous pouvez toujours le faire pivoter, zoomer et l’exporter. Cliquez sur **Régénérer** dans la pastille, ou sur **Générer le modèle 3D**, quand vous voulez que le modèle corresponde aux résultats.
 
 **Copier**, à côté du titre **Couleurs**, place la liste dans le presse-papiers sous forme de tableau, prête à coller dans un tableur.
 

@@ -156,7 +156,7 @@ Crie placa multimaterial em vez de relevo, de face para baixo com suporte ou par
 
 ## Zonas de transição e confiança
 
-Depois de a Pintura automática concluir o cálculo, alterne o painel direito entre **Modelo 3D** e **Resultados**. Uma pequena etiqueta **Desatualizado** assinala um modelo gerado antes do último resultado e indica o que mudou; nunca bloqueia o modelo. Zonas descrevem sequências físicas; confiança descreve evidência e limitações, não exatidão medida. Consulte [Vista de resultados](auto-paint#results-view) e [Ler o resultado](auto-paint#transition-zones-and-confidence).
+Depois de a Pintura automática concluir o cálculo, alterne o painel direito entre **Modelo 3D** e **Resultados**. Uma pequena etiqueta **Desatualizado** assinala um modelo que já não corresponde às definições e indica o que mudou; nunca bloqueia o modelo. Zonas descrevem sequências físicas; confiança descreve evidência e limitações, não exatidão medida. Consulte [Vista de resultados](auto-paint#results-view) e [Ler o resultado](auto-paint#transition-zones-and-confidence).
 
 ## Prova de paleta
 

@@ -673,7 +673,7 @@
     "viewSwitchLabel": "Anteprima 3D",
     "viewModel": "Modello 3D",
     "viewResults": "Risultati",
-    "outdatedTabHint": "Il modello 3D è stato creato prima dell’ultimo risultato della pittura automatica.",
+    "outdatedTabHint": "Il modello 3D non corrisponde più alle impostazioni attuali.",
     "outdatedChip": "Obsoleto · creato prima dell’ultima pittura automatica",
     "outdatedShort": "Obsoleto",
     "outdatedChanges": "Modificato dopo la creazione: {{changes}}",
