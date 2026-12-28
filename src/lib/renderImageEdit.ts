@@ -4,21 +4,28 @@ import { applyReplacementLookup, createReplacementLookup } from './replaceImageC
 import type { ImageEditSnapshot } from '../types';
 import { yieldToEventLoop } from './yield.ts';
 
-const TILE_SIZE = 128;
-const TILE_BYTES_WITH_HALO = (TILE_SIZE + 2) ** 2 * 4;
+/** Side of the square tiles used when clarity needs the pixels around them. */
+const TILE_SIZE = 256;
+/** Other edits work on whole rows, at most this many pixels at a time. */
+const ROW_TILE_PIXELS = TILE_SIZE ** 2;
 /** An image is read in at most this many bands, however many tiles it has. */
 const MAX_BANDS = 4;
 /** Images up to this size are read in one band. */
 const MIN_BAND_PIXELS = 1 << 21;
 
 /** Rows per band: whole tiles, so only the last band and tile can be shorter. */
-function bandRows(width: number, height: number) {
+function bandRows(width: number, height: number, tileHeight: number) {
     const pixels = Math.max(MIN_BAND_PIXELS, (width * height) / MAX_BANDS);
-    return Math.ceil(pixels / width / TILE_SIZE) * TILE_SIZE;
+    return Math.ceil(pixels / width / tileHeight) * tileHeight;
+}
+
+/** Whole rows of a larger image, sharing its pixels. */
+function viewRows({ data, width }: ImageData, top: number, rows: number) {
+    return new ImageData(data.subarray(top * width * 4, (top + rows) * width * 4), width, rows);
 }
 
 /** A rectangle of a larger image, as `getImageData` would return it. */
-function cutPixels(from: ImageData, left: number, top: number, w: number, h: number) {
+function copyPixels(from: ImageData, left: number, top: number, w: number, h: number) {
     const data = new Uint8ClampedArray(w * h * 4);
     for (let row = 0; row < h; row++) {
         const at = ((top + row) * from.width + left) * 4;
@@ -62,18 +69,23 @@ export async function renderImageEdit<Canvas extends HTMLCanvasElement | Offscre
     }
 
     const halo = adjustments.clarity ? 1 : 0;
-    const rowsPerBand = bandRows(width, height);
+    // Whole rows are edited inside their band. Tiles with a halo overlap, so each gets a copy.
+    const tileWidth = halo ? TILE_SIZE : width;
+    const tileHeight = halo
+        ? TILE_SIZE
+        : Math.min(height, Math.max(1, Math.floor(ROW_TILE_PIXELS / width)));
+    const tileBytes = (tileWidth + 2 * halo) * (tileHeight + 2 * halo) * 4;
+    const rowsPerBand = bandRows(width, height, tileHeight);
     const reader = makeCanvas(width, Math.min(height, rowsPerBand + 2 * halo));
     const ctx = reader.getContext('2d', { willReadFrequently: true }) as
         | CanvasRenderingContext2D
         | OffscreenCanvasRenderingContext2D
         | null;
     if (!ctx) throw new Error('Cannot read the image to edit');
-    // Beside the bands, tile pixels plus output and blur scratch stay below 200 KiB per request.
     const scratch = adjust
         ? {
-              output: new Uint8ClampedArray(TILE_BYTES_WITH_HALO),
-              blurred: new Uint8ClampedArray(TILE_BYTES_WITH_HALO),
+              output: new Uint8ClampedArray(tileBytes),
+              blurred: new Uint8ClampedArray(tileBytes),
           }
         : undefined;
     const readBand = (top: number, rows: number) => {
@@ -86,15 +98,15 @@ export async function renderImageEdit<Canvas extends HTMLCanvasElement | Offscre
     let lastYield = performance.now();
 
     try {
-        for (let y = 0; y < height; y += TILE_SIZE) {
-            for (let x = 0; x < width; x += TILE_SIZE) {
+        for (let y = 0; y < height; y += tileHeight) {
+            for (let x = 0; x < width; x += tileWidth) {
                 if (performance.now() - lastYield >= 12) {
                     await yieldToEventLoop();
                     lastYield = performance.now();
                 }
                 signal.throwIfAborted();
-                const right = Math.min(width, x + TILE_SIZE);
-                const bottom = Math.min(height, y + TILE_SIZE);
+                const right = Math.min(width, x + tileWidth);
+                const bottom = Math.min(height, y + tileHeight);
                 const left = Math.max(0, x - halo);
                 const top = Math.max(0, y - halo);
                 const w = Math.min(width, right + halo) - left;
@@ -105,7 +117,9 @@ export async function renderImageEdit<Canvas extends HTMLCanvasElement | Offscre
                     bandTop = top;
                     band = readBand(top, Math.min(height, y + rowsPerBand + halo) - top);
                 }
-                const pixels = cutPixels(band!, left, top - bandTop, w, h);
+                const pixels = halo
+                    ? copyPixels(band!, left, top - bandTop, w, h)
+                    : viewRows(band!, top - bandTop, h);
                 applyReplacementLookup(pixels.data, lookup);
                 const rendered = adjust ? applyAdjustments(pixels, adjustments, scratch) : pixels;
                 if (bands) applyThresholdLookup(rendered.data, bands);

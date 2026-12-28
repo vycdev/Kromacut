@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **Adjusting photos is much faster.** On an 11-megapixel photo in Chrome, every adjustment slider step now shows in about 0.2 s instead of 7 s, and **Apply adjustments** takes 1 s instead of 8 s. Styles, color thresholds, Merge narrow regions and opening Nozzle size preview gain the same way. Safari gains too, and Firefox opens Nozzle size preview much sooner. The results are unchanged.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.

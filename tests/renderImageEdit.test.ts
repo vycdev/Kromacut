@@ -139,11 +139,11 @@ function renderTileByTile(source: Raster, { adjustments, replacements, threshold
 }
 
 test('tile seams, clipped halos and alpha match the full-frame adjustment and style', async () => {
-    const source = new Raster(259, 131);
+    const source = new Raster(515, 259);
     for (let i = 0; i < source.pixels.length; i++) {
         source.pixels[i] = (i * 17 + Math.floor(i / 249)) % 256;
     }
-    source.pixels.set([40, 81, 15, 200], (128 * source.width + 128) * 4);
+    source.pixels.set([40, 81, 15, 200], (256 * source.width + 256) * 4);
     const edit = {
         adjustments: {
             clarity: 53,
@@ -178,8 +178,8 @@ test('any size and edit gives the same pixels as reading every tile by itself', 
     const sizes = [
         [1, 1],
         [100, 100],
-        [128, 129],
-        [257, 128],
+        [256, 257],
+        [513, 256],
         [3001, 2],
         [3, 700],
         [2049, 1100],
@@ -200,6 +200,24 @@ test('any size and edit gives the same pixels as reading every tile by itself', 
     }
 });
 
+test('colors that replace each other are swapped once, also where tiles overlap', async () => {
+    const swap = { '#102030': '#a0b0c0', '#a0b0c0': '#102030' };
+    for (const [width, height] of [
+        [3, 700],
+        [300, 260],
+    ]) {
+        const source = new Raster(width, height);
+        for (let i = 0; i < width * height; i++) {
+            source.pixels.set(i % 5 ? [16, 32, 48, 255] : [160, 176, 192, 255], i * 4);
+        }
+        for (const adjustments of [{ clarity: 0 }, { clarity: 50 }]) {
+            const edit = { adjustments, replacements: swap };
+            const { output } = await render(source, edit);
+            assert.deepEqual(output.pixels, renderTileByTile(source, edit).pixels);
+        }
+    }
+});
+
 // Browsers with a GPU canvas can copy the whole image back for every draw or read, however small.
 test('the source is read a few times, however many tiles it has', async () => {
     for (const [width, height, most] of [
@@ -210,18 +228,23 @@ test('the source is read a few times, however many tiles it has', async () => {
         [200, 30000, 3],
     ]) {
         const source = new Raster(width, height);
-        const { canvases } = await render(source, {
-            adjustments: {},
-            replacements: { '#102030': '#ff0000' },
-        });
-        const reads = canvases.reduce((sum, canvas) => sum + canvas.reads, 0);
-        assert.ok(source.draws <= most, `${width} × ${height}: ${source.draws} draws`);
-        assert.ok(reads <= most, `${width} × ${height}: ${reads} reads`);
-        // The canvas beside the output holds one band, not a second full copy of a large image.
-        const reader = canvases[1];
-        assert.ok(
-            reader.width * reader.height <= Math.max(2 ** 21, (width * height) / 4) + 130 * width
-        );
+        // Clarity works on square tiles, the other edits on whole rows.
+        for (const adjustments of [{ clarity: 0 }, { clarity: 1 }]) {
+            source.draws = 0;
+            const { canvases } = await render(source, {
+                adjustments,
+                replacements: { '#102030': '#ff0000' },
+            });
+            const reads = canvases.reduce((sum, canvas) => sum + canvas.reads, 0);
+            assert.ok(source.draws <= most, `${width} × ${height}: ${source.draws} draws`);
+            assert.ok(reads <= most, `${width} × ${height}: ${reads} reads`);
+            // The canvas beside the output holds one band, not a second copy of a large image.
+            const reader = canvases[1];
+            assert.ok(
+                reader.width * reader.height <=
+                    Math.max(2 ** 21, (width * height) / 4) + Math.max(2 ** 16, 258 * width)
+            );
+        }
     }
 });
 
