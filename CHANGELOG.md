@@ -6,7 +6,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Changed
 
-- **Stepping through and playing the layers of a large Flat Paint print no longer stutters.** On a 1600 × 1200 picture with 16 colors, each step held up the app for about 0.11 seconds; now it takes 0.006. The 3D view also needs about 200 MB less memory for that print.
+- **Stepping through and playing the layers of a large Flat Paint print no longer stutters.** On a 1600 × 1200 picture with 16 colors, each step held up the app for about 0.1 seconds; now it takes about 0.005. The 3D view also needs about 200 MB less memory for that print.
 
 ## v4.6.0 - 2026-12-24
 
