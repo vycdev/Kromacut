@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **Suggest next filament answers in seconds on photos.** With four filaments, a photo with 38,000 colors takes about 5 seconds instead of about 17 minutes, and an image with 4,000 colors less than a second instead of about 8. The suggestions and their numbers are the same.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.
