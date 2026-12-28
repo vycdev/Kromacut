@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **Multi-head models with many heads build much faster.** A model with 6 heads and 200 colors built in 9 seconds and now takes under 2. The more heads and colors, the bigger the difference; small models build as fast as before. The printed layers are exactly the same.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.
