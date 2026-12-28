@@ -18,8 +18,8 @@ import {
     runMultiHeadLayerAnalysisColorFirst,
     COLOR_GROUP_CAP,
     MAX_MULTI_HEAD_HEADS,
-    windowComboIndices,
 } from '../src/lib/multiHeadAnalysisColorFirst.ts';
+import { windowComboIndices } from '../src/lib/multiHeadOrders.ts';
 import { channelHds } from '../src/lib/calibration.ts';
 import { deltaE2000Lab } from '../src/lib/colorDifference.ts';
 import {
