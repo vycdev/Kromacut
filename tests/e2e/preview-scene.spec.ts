@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { build3DModel } from './helpers/model3d';
 import { chooseManualPaint } from './helpers/paintMode';
 import { renderRectsPng, uploadRectsPng } from './helpers/testImages';
-import { initAppStorage } from './helpers/workspace';
+import { importFilamentProfile, initAppStorage, openAutoPaintTab } from './helpers/workspace';
 
 /** Opens 3D with a picture: two blocks, or a busy one whose build takes many steps. */
 async function open3D(page: Page, busy = false, storage: Record<string, string> = {}) {
@@ -26,7 +26,7 @@ async function open3D(page: Page, busy = false, storage: Record<string, string> 
             .setInputFiles({ name: 'busy.png', mimeType: 'image/png', buffer });
     } else {
         await uploadRectsPng(page, 'scene.png', 60, 40, [
-            [0, 0, 36, 40, '#202020'],
+            [0, 0, 36, 40, '#b05a2a'],
             [36, 0, 24, 40, '#d8d8d8'],
         ]);
     }
@@ -101,12 +101,74 @@ for (const worker of [true, false]) {
         }, worker);
         const warnings: string[] = [];
         page.on('console', (message) => warnings.push(message.text()));
+        const workers: string[] = [];
+        page.on('worker', (created) => workers.push(created.url()));
         await open3D(page, true, { 'kromacut:3d-preview-mode': 'wireframe' });
         await build3DModel(page, { timeout: 60_000 });
+        // The worker for the wireframe comes with the page, so it needs no connection.
+        expect(workers.some((url) => url.startsWith('blob:'))).toBe(true);
+        expect(warnings.filter((text) => text.includes('Wireframe worker'))).toEqual([]);
         const builtOnPage = warnings.some((text) => text.includes('building on the page'));
         expect(builtOnPage).toBe(!worker);
     });
 }
+
+/** What the wireframe view draws, in the order of the model's layers. */
+const wireframeLines = (page: Page) =>
+    page.evaluate(() => {
+        interface Drawn {
+            name: string;
+            uuid: string;
+            visible: boolean;
+            children: Drawn[];
+            parent: Drawn;
+            geometry: { attributes: { position: { count: number } } };
+            material: { color: { getHexString(): string } };
+        }
+        const model = (window as unknown as { __KROMACUT_LAST_MESH: Drawn }).__KROMACUT_LAST_MESH;
+        const overlay = model.parent.children.find(
+            ({ name }) => name === 'KromacutPreviewWireframe'
+        );
+        return {
+            layers: model.children.length,
+            lines: (overlay?.children ?? []).map(({ uuid, visible, geometry, material }) => ({
+                id: uuid,
+                visible,
+                points: geometry.attributes.position.count,
+                color: material.color.getHexString(),
+            })),
+        };
+    });
+
+test('@smoke changing the preview colors recolors the wireframe without finding its edges again', async ({
+    page,
+}) => {
+    await open3D(page);
+    await openAutoPaintTab(page);
+    await importFilamentProfile(page, 'tests/assets/filament-profiles/8_Colors.kapp');
+    await build3DModel(page, { timeout: 60_000 });
+
+    await page.getByTestId('preview-render-mode-trigger').click();
+    await page.getByTestId('preview-render-mode-wireframe').locator('..').click();
+    const drawn = () => wireframeLines(page).then(({ layers, lines }) => layers - lines.length);
+    await expect.poll(drawn).toBe(0);
+    const blended = (await wireframeLines(page)).lines;
+    expect(blended.every(({ visible, points }) => visible && points > 0)).toBe(true);
+
+    const choose = async (mode: string) => {
+        await page.getByTestId('preview-color-mode-trigger').click();
+        await page.getByTestId(`preview-color-mode-${mode}`).locator('..').click();
+    };
+    const colors = () =>
+        wireframeLines(page).then(({ lines }) => lines.map(({ color }) => color).join());
+    const blendedColors = await colors();
+    await choose('physical');
+    await expect.poll(colors).not.toBe(blendedColors);
+    const physical = (await wireframeLines(page)).lines;
+    expect(physical.map(({ id }) => id)).toEqual(blended.map(({ id }) => id));
+    await choose('simulated');
+    await expect.poll(async () => (await wireframeLines(page)).lines).toEqual(blended);
+});
 
 test('@smoke a lost graphics context explains itself, and the model comes back with it', async ({
     page,

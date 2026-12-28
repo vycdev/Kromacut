@@ -1,13 +1,12 @@
 import * as THREE from 'three';
+import { startFeatureEdgeJobs } from './featureEdgeClient.ts';
+import { featureEdgeSteps, type FeatureEdgeMesh } from './featureEdges.ts';
 import { previewSourcePosition, syncPreviewGeometryRange } from './previewLayerRange.ts';
+import type { WorkerPort } from './workerClient.ts';
 
 const FALLBACK_WIREFRAME_COLOR = 0xffffff;
-const FEATURE_EDGE_THRESHOLD_DEGREES = 15;
-const FEATURE_EDGE_THRESHOLD_DOT = Math.cos(
-    THREE.MathUtils.DEG2RAD * FEATURE_EDGE_THRESHOLD_DEGREES
-);
-// Match THREE.EdgesGeometry so split face vertices share one logical edge.
-const VERTEX_WELD_PRECISION = 10_000;
+/** Smaller models take the page less time than workers take to start. */
+const MIN_WORKER_INDICES = 300_000;
 const DEFAULT_YIELD_INTERVAL_MS = 8;
 const WIRE_SOURCE_MESH_KEY = 'kromacutPreviewSourceMesh';
 
@@ -15,20 +14,14 @@ type PreviewWireframeStyle = 'overlay' | 'empty' | 'cancelled';
 
 interface PreviewWireframeBuildOptions {
     /** Stops stale work after a mode change, rebuild, or unmount. */
-    isCurrent?: () => boolean;
+    signal?: AbortSignal;
+    /** Starts a `featureEdges.worker.ts` for a large model. Without it the page does the work. */
+    createWorker?: () => WorkerPort;
     /** Gives the browser a frame between long feature-edge scans. */
     onYield?: () => Promise<void>;
     /** Lets the caller render completed layers progressively. */
     onLayerBuilt?: () => void;
     yieldIntervalMs?: number;
-}
-
-interface PendingEdge {
-    index0: number;
-    index1: number;
-    normalX: number;
-    normalY: number;
-    normalZ: number;
 }
 
 interface OrderedMesh {
@@ -76,158 +69,51 @@ function collectMeshes(modelGroup: THREE.Object3D): THREE.Mesh[] {
     return meshes.map(({ mesh }) => mesh);
 }
 
-function appendSegment(
-    vertices: number[],
-    position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
-    index0: number,
-    index1: number
-): void {
-    vertices.push(
-        position.getX(index0),
-        position.getY(index0),
-        position.getZ(index0),
-        position.getX(index1),
-        position.getY(index1),
-        position.getZ(index1)
-    );
-}
-
-function isBuildCurrent(options: PreviewWireframeBuildOptions): boolean {
-    return options.isCurrent?.() ?? true;
-}
-
-/**
- * Builds Three-style hard and boundary edges, yielding inside the scan so
- * large preview models remain interactive.
- */
-async function createFeatureEdgeGeometry(
-    geometry: THREE.BufferGeometry,
-    options: PreviewWireframeBuildOptions
-): Promise<THREE.BufferGeometry | 'cancelled' | null> {
+/** What the edges are built from: the model's own arrays, which are only read. */
+function featureEdgeMesh(geometry: THREE.BufferGeometry): FeatureEdgeMesh | null {
     const position = previewSourcePosition(geometry);
     if (!position || position.itemSize < 3) return null;
 
     const index = geometry.getIndex();
-    const indexCount = index ? index.count : position.count;
-    const edgeKeyStride = position.count + 1;
-    const edgeData = new Map<number, PendingEdge>();
-    const canonicalIdByPosition = new Map<string, number>();
-    const canonicalVertexIds = new Int32Array(position.count);
-    canonicalVertexIds.fill(-1);
-    const vertices: number[] = [];
-    const yieldIntervalMs = options.yieldIntervalMs ?? DEFAULT_YIELD_INTERVAL_MS;
+    let positions: FeatureEdgeMesh['positions'];
+    if (
+        position instanceof THREE.BufferAttribute &&
+        position.array instanceof Float32Array &&
+        position.itemSize === 3
+    ) {
+        positions = position.array;
+    } else {
+        positions = new Float64Array(position.count * 3);
+        for (let i = 0; i < position.count; i++) {
+            positions[i * 3] = position.getX(i);
+            positions[i * 3 + 1] = position.getY(i);
+            positions[i * 3 + 2] = position.getZ(i);
+        }
+    }
+    const indices =
+        index?.array instanceof Uint32Array || index?.array instanceof Uint16Array
+            ? index.array
+            : Uint32Array.from({ length: index?.count ?? position.count }, (_, i) =>
+                  index ? index.getX(i) : i
+              );
+    return { positions, indices };
+}
+
+/** Finds the edges here, giving the browser a frame between short stretches of work. */
+async function findEdgesOnPage(
+    mesh: FeatureEdgeMesh,
+    { signal, onYield, yieldIntervalMs = DEFAULT_YIELD_INTERVAL_MS }: PreviewWireframeBuildOptions
+): Promise<Float32Array | null> {
+    const steps = featureEdgeSteps(mesh);
     let lastYieldAt = performance.now();
-    let nextCanonicalId = 0;
-
-    const canonicalVertexId = (sourceIndex: number) => {
-        const cachedId = canonicalVertexIds[sourceIndex];
-        if (cachedId >= 0) return cachedId;
-
-        const x = Math.round(position.getX(sourceIndex) * VERTEX_WELD_PRECISION);
-        const y = Math.round(position.getY(sourceIndex) * VERTEX_WELD_PRECISION);
-        const z = Math.round(position.getZ(sourceIndex) * VERTEX_WELD_PRECISION);
-        const positionKey = `${x},${y},${z}`;
-        const existingId = canonicalIdByPosition.get(positionKey);
-        const canonicalId = existingId ?? nextCanonicalId++;
-        if (existingId === undefined) canonicalIdByPosition.set(positionKey, canonicalId);
-        canonicalVertexIds[sourceIndex] = canonicalId;
-        return canonicalId;
-    };
-
-    const registerEdge = (
-        edgeStart: number,
-        edgeEnd: number,
-        normalX: number,
-        normalY: number,
-        normalZ: number
-    ) => {
-        const canonicalStart = canonicalVertexId(edgeStart);
-        const canonicalEnd = canonicalVertexId(edgeEnd);
-        if (canonicalStart === canonicalEnd) return;
-
-        const edgeKey = canonicalStart * edgeKeyStride + canonicalEnd;
-        const reverseKey = canonicalEnd * edgeKeyStride + canonicalStart;
-        const sibling = edgeData.get(reverseKey);
-
-        if (sibling) {
-            const normalDot =
-                normalX * sibling.normalX + normalY * sibling.normalY + normalZ * sibling.normalZ;
-            if (normalDot <= FEATURE_EDGE_THRESHOLD_DOT) {
-                appendSegment(vertices, position, edgeStart, edgeEnd);
-            }
-            edgeData.delete(reverseKey);
-        } else if (!edgeData.has(edgeKey)) {
-            edgeData.set(edgeKey, {
-                index0: edgeStart,
-                index1: edgeEnd,
-                normalX,
-                normalY,
-                normalZ,
-            });
-        }
-    };
-
-    const yieldIfNeeded = async () => {
-        if (performance.now() - lastYieldAt < yieldIntervalMs) return true;
-        await options.onYield?.();
+    for (;;) {
+        const step = steps.next();
+        if (step.done) return step.value;
+        if (performance.now() - lastYieldAt < yieldIntervalMs) continue;
+        await onYield?.();
+        if (signal?.aborted) return null;
         lastYieldAt = performance.now();
-        return isBuildCurrent(options);
-    };
-
-    for (let triangleOffset = 0; triangleOffset + 2 < indexCount; triangleOffset += 3) {
-        if (!isBuildCurrent(options)) return 'cancelled';
-
-        const index0 = index ? index.getX(triangleOffset) : triangleOffset;
-        const index1 = index ? index.getX(triangleOffset + 1) : triangleOffset + 1;
-        const index2 = index ? index.getX(triangleOffset + 2) : triangleOffset + 2;
-        const ax = position.getX(index0);
-        const ay = position.getY(index0);
-        const az = position.getZ(index0);
-        const bx = position.getX(index1);
-        const by = position.getY(index1);
-        const bz = position.getZ(index1);
-        const cx = position.getX(index2);
-        const cy = position.getY(index2);
-        const cz = position.getZ(index2);
-        const abx = bx - ax;
-        const aby = by - ay;
-        const abz = bz - az;
-        const acx = cx - ax;
-        const acy = cy - ay;
-        const acz = cz - az;
-        let normalX = aby * acz - abz * acy;
-        let normalY = abz * acx - abx * acz;
-        let normalZ = abx * acy - aby * acx;
-        const normalLength = Math.hypot(normalX, normalY, normalZ);
-
-        if (normalLength > Number.EPSILON) {
-            normalX /= normalLength;
-            normalY /= normalLength;
-            normalZ /= normalLength;
-            registerEdge(index0, index1, normalX, normalY, normalZ);
-            registerEdge(index1, index2, normalX, normalY, normalZ);
-            registerEdge(index2, index0, normalX, normalY, normalZ);
-        }
-
-        if ((triangleOffset / 3 + 1) % 512 === 0 && !(await yieldIfNeeded())) {
-            return 'cancelled';
-        }
     }
-
-    let pendingCount = 0;
-    for (const edge of edgeData.values()) {
-        appendSegment(vertices, position, edge.index0, edge.index1);
-
-        pendingCount++;
-        if (pendingCount % 512 === 0 && !(await yieldIfNeeded())) return 'cancelled';
-    }
-
-    if (!isBuildCurrent(options)) return 'cancelled';
-    if (vertices.length === 0) return null;
-
-    const edgeGeometry = new THREE.BufferGeometry();
-    edgeGeometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-    return edgeGeometry;
 }
 
 export function clearPreviewWireframeOverlay(overlay: THREE.Group): void {
@@ -265,48 +151,88 @@ export async function rebuildPreviewWireframeOverlay(
     options: PreviewWireframeBuildOptions = {}
 ): Promise<PreviewWireframeStyle> {
     clearPreviewWireframeOverlay(overlay);
-    const meshes = collectMeshes(modelGroup);
     modelGroup.updateMatrixWorld(true);
+    const parts = collectMeshes(modelGroup).flatMap((mesh) => {
+        const source = featureEdgeMesh(mesh.geometry);
+        return source ? [{ mesh, source }] : [];
+    });
+    const { signal, createWorker } = options;
     const linesBuiltByThisRun: THREE.LineSegments[] = [];
-    let layerIndex = 0;
+    const cancelled = () => {
+        clearOwnedWireframeLines(overlay, linesBuiltByThisRun);
+        return 'cancelled' as const;
+    };
+    if (signal?.aborted) return cancelled();
 
-    for (const mesh of meshes) {
-        if (!isBuildCurrent(options)) {
-            clearOwnedWireframeLines(overlay, linesBuiltByThisRun);
-            return 'cancelled';
-        }
-
-        const geometry = await createFeatureEdgeGeometry(mesh.geometry, options);
-        if (geometry === 'cancelled' || !isBuildCurrent(options)) {
-            if (geometry instanceof THREE.BufferGeometry) geometry.dispose();
-            clearOwnedWireframeLines(overlay, linesBuiltByThisRun);
-            return 'cancelled';
-        }
-        if (!geometry) continue;
-
-        const material = new THREE.LineBasicMaterial({
-            color: wireframeColorForMesh(mesh),
-            transparent: true,
-            opacity: 0.95,
-            depthTest: false,
-            depthWrite: false,
-            linewidth: 1,
-            toneMapped: false,
-        });
-        const lines = new THREE.LineSegments(geometry, material);
-        lines.matrixAutoUpdate = false;
-        lines.matrix.copy(mesh.matrixWorld);
-        lines.matrixWorldNeedsUpdate = true;
-        lines.visible = mesh.visible;
-        syncPreviewGeometryRange(mesh.geometry, geometry);
-        lines.renderOrder = 2000 + layerIndex++;
-        lines.userData[WIRE_SOURCE_MESH_KEY] = mesh;
-        overlay.add(lines);
-        linesBuiltByThisRun.push(lines);
-        options.onLayerBuilt?.();
+    const indexCount = parts.reduce((sum, { source }) => sum + source.indices.length, 0);
+    const jobs =
+        createWorker && indexCount >= MIN_WORKER_INDICES
+            ? startFeatureEdgeJobs(
+                  parts.map(({ source }) => source),
+                  createWorker
+              )
+            : null;
+    signal?.addEventListener('abort', stopJobs, { once: true });
+    function stopJobs() {
+        jobs?.stop();
     }
 
-    return layerIndex > 0 ? 'overlay' : 'empty';
+    try {
+        let layerIndex = 0;
+        for (const [partIndex, { mesh, source }] of parts.entries()) {
+            let edges: Float32Array | null = null;
+            try {
+                edges = (await jobs?.edges[partIndex]) ?? null;
+            } catch (error) {
+                // Even out of memory the page can go on: it needs no copies and takes one mesh
+                // at a time, and the workers are gone by now.
+                if (!signal?.aborted) console.warn('Wireframe worker unavailable:', error);
+            }
+            if (!signal?.aborted) edges ??= await findEdgesOnPage(source, options);
+            if (!edges || signal?.aborted) return cancelled();
+            if (edges.length === 0) continue;
+
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.BufferAttribute(edges, 3));
+            const material = new THREE.LineBasicMaterial({
+                color: wireframeColorForMesh(mesh),
+                transparent: true,
+                opacity: 0.95,
+                depthTest: false,
+                depthWrite: false,
+                linewidth: 1,
+                toneMapped: false,
+            });
+            const lines = new THREE.LineSegments(geometry, material);
+            lines.matrixAutoUpdate = false;
+            lines.matrix.copy(mesh.matrixWorld);
+            lines.matrixWorldNeedsUpdate = true;
+            lines.visible = mesh.visible;
+            syncPreviewGeometryRange(mesh.geometry, geometry);
+            lines.renderOrder = 2000 + layerIndex++;
+            lines.userData[WIRE_SOURCE_MESH_KEY] = mesh;
+            overlay.add(lines);
+            linesBuiltByThisRun.push(lines);
+            options.onLayerBuilt?.();
+        }
+        return layerIndex > 0 ? 'overlay' : 'empty';
+    } finally {
+        signal?.removeEventListener('abort', stopJobs);
+        stopJobs();
+    }
+}
+
+/** Gives the lines the colors their meshes have now. Lines still to come read them as they arrive. */
+export function syncPreviewWireframeOverlayColors(overlay: THREE.Group): void {
+    for (const child of overlay.children) {
+        const sourceMesh = child.userData[WIRE_SOURCE_MESH_KEY] as THREE.Mesh | undefined;
+        if (!sourceMesh) continue;
+        const { material } = child as THREE.LineSegments<
+            THREE.BufferGeometry,
+            THREE.LineBasicMaterial
+        >;
+        material.color.copy(wireframeColorForMesh(sourceMesh));
+    }
 }
 
 export function syncPreviewWireframeOverlayVisibility(overlay: THREE.Group): void {

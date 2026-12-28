@@ -52,8 +52,11 @@ import {
 import {
     clearPreviewWireframeOverlay,
     rebuildPreviewWireframeOverlay as buildPreviewWireframeOverlay,
+    syncPreviewWireframeOverlayColors,
     syncPreviewWireframeOverlayVisibility as syncPreviewWireframeVisibility,
 } from '../lib/previewWireframe';
+// Inlined: it is tiny, and the wireframe never waits for a slow connection or needs one.
+import FeatureEdgeWorker from '../workers/featureEdges.worker?worker&inline';
 import type {
     Filament,
     MultiHeadRoutingPlan,
@@ -364,12 +367,12 @@ export default function ThreeDView({
     const previewColorModeRef = useRef(previewColorMode);
     const previewMaterialBaselinesRef = useRef(createPreviewMaterialBaselines());
     const wireframeOverlayRef = useRef<THREE.Group | null>(null);
-    const wireframeBuildGenerationRef = useRef(0);
+    const wireframeBuildRef = useRef<AbortController | null>(null);
     previewRenderModeRef.current = previewRenderMode;
     previewColorModeRef.current = previewColorMode;
 
     const clearWireframeOverlay = useCallback(() => {
-        wireframeBuildGenerationRef.current += 1;
+        wireframeBuildRef.current?.abort();
         const overlay = wireframeOverlayRef.current;
         if (overlay) clearPreviewWireframeOverlay(overlay);
     }, []);
@@ -462,13 +465,13 @@ export default function ThreeDView({
         const overlay = ensureWireframeOverlay();
         if (!modelGroup || !overlay) return 'cancelled';
 
-        const generation = wireframeBuildGenerationRef.current + 1;
-        wireframeBuildGenerationRef.current = generation;
+        wireframeBuildRef.current?.abort();
+        const build = new AbortController();
+        wireframeBuildRef.current = build;
 
         return buildPreviewWireframeOverlay(modelGroup, overlay, {
-            isCurrent: () =>
-                wireframeBuildGenerationRef.current === generation &&
-                previewRenderModeRef.current === 'wireframe',
+            signal: build.signal,
+            createWorker: () => new FeatureEdgeWorker(),
             onYield: nextFrameOrTask,
             onLayerBuilt: () => {
                 syncPreviewWireframeVisibility(overlay);
@@ -479,7 +482,7 @@ export default function ThreeDView({
 
     useEffect(() => {
         return () => {
-            wireframeBuildGenerationRef.current += 1;
+            wireframeBuildRef.current?.abort();
             const overlay = wireframeOverlayRef.current;
             if (!overlay) return;
 
@@ -525,20 +528,18 @@ export default function ThreeDView({
     ]);
 
     // Swaps built mesh colors between simulated and physical filament colors
-    // without a rebuild. The wireframe overlay bakes colors from the model's
-    // materials at build time, so it needs a refresh to pick up the new colors
-    // whenever it is currently showing.
+    // without a rebuild. Wireframe lines copy their color from the model's
+    // materials when they are added, so the ones already there follow.
     useEffect(() => {
         const modelGroup = modelGroupRef.current;
         if (!modelGroup) return;
 
         applyPreviewColorMode(modelGroup, previewColorMode);
-        requestRender();
-
-        if (previewRenderModeRef.current === 'wireframe') {
-            void rebuildWireframeOverlay().then(() => requestRender());
+        if (wireframeOverlayRef.current) {
+            syncPreviewWireframeOverlayColors(wireframeOverlayRef.current);
         }
-    }, [modelGroupRef, previewColorMode, rebuildWireframeOverlay, requestRender]);
+        requestRender();
+    }, [modelGroupRef, previewColorMode, requestRender]);
 
     useEffect(() => {
         if (!sceneReady) return;
