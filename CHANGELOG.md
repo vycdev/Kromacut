@@ -6,7 +6,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Changed
 
-- **Accurate calibration no longer freezes the page.** After you typed or changed a reading, the Hiding Distance results froze for 4 to 7 seconds with 10 or more filaments. The page now keeps responding, and the fit after one changed reading takes about 0.1 seconds. The results are the same.
+- **Accurate calibration no longer freezes the page.** After you typed or changed a reading, the Hiding Distance results froze for 4 to 7 seconds with 10 or more filaments. The page now keeps responding, and you can save about 1 second after a change instead of 5 to 8. The results are the same.
 
 ## v4.6.0 - 2026-12-24
 
