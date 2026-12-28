@@ -5,6 +5,8 @@
  * - `yieldToEventLoop`: a new task (setTimeout 0). Input, timers and a paint can run first. Works
  *   on the main thread, in workers and in Node (the CLI), so `src/lib` code that also runs
  *   headless uses it.
+ * - `nextTask`: a new task without the timer's delay, which grows to 4 ms once timers nest and to a
+ *   second or more in a hidden tab. For work that yields often.
  * - `nextAnimationFrame`: the next requestAnimationFrame callback, just before a paint. Main
  *   thread only; it does not resume while the tab is hidden.
  * - `nextFrameOrTask`: like `nextAnimationFrame`, but goes on in the background while the tab is
@@ -17,6 +19,18 @@
 /** Resolves in a new task (setTimeout 0). */
 export function yieldToEventLoop(): Promise<void> {
     return new Promise<void>((resolve) => setTimeout(resolve, 0));
+}
+
+/** Resolves in a new task that is not a timer (a message), so nothing holds it back. */
+export function nextTask(): Promise<void> {
+    return new Promise<void>((resolve) => {
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = () => {
+            port1.close();
+            resolve();
+        };
+        port2.postMessage(null);
+    });
 }
 
 /** Resolves in the next animation frame callback. Main thread only. */
@@ -32,12 +46,7 @@ export function nextFrameOrTask(): Promise<void> {
     return new Promise<void>((resolve) => {
         if (document.hidden) {
             // Hidden tabs may run timers only once a second, or once a minute; messages keep going.
-            const { port1, port2 } = new MessageChannel();
-            port1.onmessage = () => {
-                port1.close();
-                resolve();
-            };
-            port2.postMessage(null);
+            void nextTask().then(resolve);
             return;
         }
         const finish = () => {

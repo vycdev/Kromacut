@@ -77,6 +77,27 @@ function chunkType(bytes: Uint8Array, offset: number): string {
     );
 }
 
+/** Chunks a browser's canvas writes before the image data; none of them changes a color. */
+const CANVAS_PNG_CHUNKS = new Set(['IHDR', 'sRGB', 'eXIf']);
+
+/**
+ * Whether these first bytes of a file are those of a PNG as a browser's canvas encodes it: 8-bit
+ * RGB or RGBA in sRGB, without a color profile or gamma that decoders could round differently.
+ */
+export function isCanvasPng(start: Uint8Array): boolean {
+    if (!hasPngSignature(start) || start.length < 26) return false;
+    const [bitDepth, colorType] = [start[24], start[25]];
+    if (bitDepth !== 8 || (colorType !== 2 && colorType !== 6)) return false;
+    let offset = PNG_SIGNATURE.length;
+    while (offset + 8 <= start.length) {
+        const type = chunkType(start, offset + 4);
+        if (type === 'IDAT') return true;
+        if (!CANVAS_PNG_CHUNKS.has(type)) return false;
+        offset += 12 + readUint32(start, offset);
+    }
+    return false;
+}
+
 type PngHeader = { width: number; height: number; bitsPerPixel: number; interlaced: boolean };
 
 /** Channels for each color type, and the bit depths the PNG spec allows with it. */

@@ -2,10 +2,84 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
     commonImageColors,
+    createImageSwatchScanner,
     printedSwatches,
     restoreSoftEdgeColors,
     scanImageSwatches,
 } from '../src/lib/imageSwatches.ts';
+import { formatHexRgb } from '../src/lib/colorSpace.ts';
+import { createCenterEdgeWeight } from '../src/lib/regionWeighting.ts';
+
+/** The count as a Map of colors and the plain weight formulas, one sum at a time. */
+function referenceSwatches(data: Uint8ClampedArray, width: number, height: number, tile: number) {
+    const weightOf = createCenterEdgeWeight(width, height);
+    const sums = new Map<string, { count: number; center: number; edge: number }>();
+    for (let top = 0; top < height; top += tile) {
+        for (let left = 0; left < width; left += tile) {
+            for (let y = top; y < Math.min(height, top + tile); y++) {
+                for (let x = left; x < Math.min(width, left + tile); x++) {
+                    const pixel = data.subarray((y * width + x) * 4, (y * width + x) * 4 + 4);
+                    if (pixel[3] === 0) continue;
+                    const key = formatHexRgb(pixel[0], pixel[1], pixel[2]) + '/' + pixel[3];
+                    const sum = sums.get(key) ?? { count: 0, center: 0, edge: 0 };
+                    const weight = { center: 0, edge: 0 };
+                    weightOf(x, y, weight);
+                    sum.count++;
+                    sum.center += weight.center;
+                    sum.edge += weight.edge;
+                    sums.set(key, sum);
+                }
+            }
+        }
+    }
+    return sums;
+}
+
+for (const [name, levels, cap] of [
+    ['few colors', 3, undefined],
+    ['thousands of colors, with as many pixels each', 40, 900],
+] as const) {
+    test(`the scan adds up ${name} exactly as a plain one does`, () => {
+        const [width, height, tile] = [150, 90, 64];
+        const data = new Uint8ClampedArray(width * height * 4);
+        let seed = 11;
+        const next = () => (seed = (Math.imul(seed, 48271) >>> 0) % 0x7fffffff);
+        for (let i = 0; i < data.length; i++) data[i] = (next() % levels) * (255 / (levels - 1));
+        const scanner = createImageSwatchScanner(width, height, cap);
+        for (let y = 0; y < height; y += tile) {
+            for (let x = 0; x < width; x += tile) {
+                const [w, h] = [Math.min(tile, width - x), Math.min(tile, height - y)];
+                const pixels = new Uint8ClampedArray(w * h * 4);
+                for (let row = 0; row < h; row++) {
+                    const start = ((y + row) * width + x) * 4;
+                    pixels.set(data.subarray(start, start + w * 4), row * w * 4);
+                }
+                scanner.addTile(pixels, x, y, w);
+            }
+        }
+        const { swatches } = scanner.finish();
+        const sums = referenceSwatches(data, width, height, tile);
+        const clear = swatches.filter((swatch) => swatch.isTransparent);
+        const visible = swatches.filter((swatch) => !swatch.isTransparent);
+        assert.equal(visible.length, Math.min(sums.size, cap ?? Infinity));
+        for (const swatch of visible) {
+            const sum = sums.get(`${swatch.hex}/${swatch.a}`);
+            // Strict: the weights are sums of fractions, so every bit depends on the order.
+            assert.deepEqual(
+                [swatch.count, swatch.centerWeight, swatch.edgeWeight],
+                [sum?.count, sum?.center, sum?.edge]
+            );
+        }
+        // The most counted ones are kept, and of equal ones those that appear first.
+        const kept = [...sums].sort((a, b) => b[1].count - a[1].count).slice(0, cap);
+        assert.deepEqual(
+            new Set(visible.map((swatch) => `${swatch.hex}/${swatch.a}`)),
+            new Set(kept.map(([key]) => key))
+        );
+        const counted = [...sums.values()].reduce((total, sum) => total + sum.count, 0);
+        assert.equal(clear[0]?.count, width * height - counted);
+    });
+}
 
 test('common image colors rank by pixels and keep every color of a small palette', () => {
     const colors = [

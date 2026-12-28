@@ -27,6 +27,65 @@ export interface ImageSwatchScanner {
     finish(): ImageSwatchScan;
 }
 
+/**
+ * The count and weight sums of each color, in typed arrays: a photo has tens of thousands of
+ * colors and noise has millions, for which a Map of objects takes far more time and memory.
+ * Colors are numbered in the order they first appear. A key is 0xRRGGBBAA as a signed 32-bit
+ * integer, never 0 because fully transparent pixels are not kept here.
+ */
+interface ColorSums {
+    size: number;
+    keys: Int32Array;
+    counts: Uint32Array;
+    centerWeights: Float64Array;
+    edgeWeights: Float64Array;
+    /**
+     * Pairs of a key and its number, at the place its hash names or the next free one; a key of 0
+     * is a free place. At most half full.
+     */
+    table: Int32Array;
+}
+
+function createColorSums(capacity: number): ColorSums {
+    return {
+        size: 0,
+        keys: new Int32Array(capacity),
+        counts: new Uint32Array(capacity),
+        centerWeights: new Float64Array(capacity),
+        edgeWeights: new Float64Array(capacity),
+        table: new Int32Array(capacity * 4),
+    };
+}
+
+/** Where a key's search starts: an index of `table`, whose `mask` is its length minus two. */
+function tablePlace(key: number, mask: number): number {
+    const hash = Math.imul(key ^ (key >>> 15), 0x9e3779b1);
+    return (hash ^ (hash >>> 16)) & mask;
+}
+
+/** Adds a color that is not in the table yet, at the free `place` its search ended at. */
+function addColor(sums: ColorSums, key: number, place: number): ColorSums {
+    if (sums.size < sums.keys.length) {
+        sums.keys[sums.size] = key;
+        sums.table[place] = key;
+        sums.table[place + 1] = sums.size++;
+        return sums;
+    }
+    const grown = createColorSums(sums.keys.length * 2);
+    grown.counts.set(sums.counts);
+    grown.centerWeights.set(sums.centerWeights);
+    grown.edgeWeights.set(sums.edgeWeights);
+    for (const known of sums.keys) addColor(grown, known, freePlace(grown.table, known));
+    return addColor(grown, key, freePlace(grown.table, key));
+}
+
+function freePlace(table: Int32Array, key: number): number {
+    const mask = table.length - 2;
+    let place = tablePlace(key, mask);
+    while (table[place] !== 0) place = (place + 2) & mask;
+    return place;
+}
+
 export function createImageSwatchScanner(
     width: number,
     height: number,
@@ -36,7 +95,7 @@ export function createImageSwatchScanner(
     // per-pixel scan stays a couple of multiplies per call.
     const spatialWeightFor = createCenterEdgeWeight(width, height);
     const spatialWeights = { center: 0, edge: 0 };
-    const map = new Map<number, { count: number; centerWeight: number; edgeWeight: number }>();
+    let colors = createColorSums(1024);
     let transparentCount = 0;
     let minOpaqueX = width;
     let minOpaqueY = height;
@@ -45,59 +104,71 @@ export function createImageSwatchScanner(
 
     return {
         addTile(data, x, y, sw) {
+            let { counts, centerWeights, edgeWeights, table } = colors;
+            const endX = x + sw;
+            let px = x - 1;
+            let py = y;
+            // Neighbors often share a color, which then needs no lookup.
+            let lastKey = 0;
+            let slot = 0;
             for (let i = 0; i < data.length; i += 4) {
+                if (++px === endX) {
+                    px = x;
+                    py++;
+                }
                 const a = data[i + 3];
                 if (a === 0) {
                     // accumulate fully transparent pixels into a single bucket
                     transparentCount++;
                     continue;
                 }
-                const pixelOffset = i / 4;
-                const px = x + (pixelOffset % sw);
-                const py = y + Math.floor(pixelOffset / sw);
                 if (px < minOpaqueX) minOpaqueX = px;
                 if (py < minOpaqueY) minOpaqueY = py;
                 if (px > maxOpaqueX) maxOpaqueX = px;
                 if (py > maxOpaqueY) maxOpaqueY = py;
                 // include alpha in the key so semi-transparent colors are preserved
-                const r = data[i];
-                const g = data[i + 1];
-                const b = data[i + 2];
-                const key = ((r << 24) | (g << 16) | (b << 8) | a) >>> 0;
-                spatialWeightFor(px, py, spatialWeights);
-                const centerWeight = spatialWeights.center;
-                const edgeWeight = spatialWeights.edge;
-                const existing = map.get(key);
-                if (existing) {
-                    existing.count++;
-                    existing.centerWeight += centerWeight;
-                    existing.edgeWeight += edgeWeight;
-                } else {
-                    map.set(key, { count: 1, centerWeight, edgeWeight });
+                const key = (data[i] << 24) | (data[i + 1] << 16) | (data[i + 2] << 8) | a;
+                if (key !== lastKey) {
+                    lastKey = key;
+                    const mask = table.length - 2;
+                    let place = tablePlace(key, mask);
+                    while (table[place] !== key && table[place] !== 0) place = (place + 2) & mask;
+                    if (table[place] === key) slot = table[place + 1];
+                    else {
+                        colors = addColor(colors, key, place);
+                        slot = colors.size - 1;
+                        ({ counts, centerWeights, edgeWeights, table } = colors);
+                    }
                 }
+                spatialWeightFor(px, py, spatialWeights);
+                counts[slot]++;
+                centerWeights[slot] += spatialWeights.center;
+                edgeWeights[slot] += spatialWeights.edge;
             }
         },
         finish() {
-            const top = Array.from(map.entries())
-                .sort((a, b) => b[1].count - a[1].count)
-                .slice(0, Math.min(map.size, cap))
-                .map((entry) => {
-                    const key = entry[0];
-                    // decode unsigned 32-bit key with alpha in the low byte
-                    const r = (key >>> 24) & 0xff;
-                    const g = (key >>> 16) & 0xff;
-                    const b = (key >>> 8) & 0xff;
-                    const a = key & 0xff;
-                    const hex = formatHexRgb(r, g, b);
-                    return {
-                        hex,
-                        a,
-                        hsl: rgbToHsl(r, g, b),
-                        freq: entry[1].count,
-                        centerWeight: entry[1].centerWeight,
-                        edgeWeight: entry[1].edgeWeight,
-                    };
-                });
+            const { size, keys, counts, centerWeights, edgeWeights } = colors;
+            // The colors with the most pixels; of equal ones, the first to appear.
+            const byCount = Array.from({ length: size }, (_, slot) => slot).sort(
+                (a, b) => counts[b] - counts[a]
+            );
+            const top = byCount.slice(0, cap).map((slot) => {
+                const key = keys[slot];
+                // decode the 32-bit key with alpha in the low byte
+                const r = (key >>> 24) & 0xff;
+                const g = (key >>> 16) & 0xff;
+                const b = (key >>> 8) & 0xff;
+                const a = key & 0xff;
+                const hex = formatHexRgb(r, g, b);
+                return {
+                    hex,
+                    a,
+                    hsl: rgbToHsl(r, g, b),
+                    freq: counts[slot],
+                    centerWeight: centerWeights[slot],
+                    edgeWeight: edgeWeights[slot],
+                };
+            });
             top.sort((a, b) => {
                 if (a.hsl.h !== b.hsl.h) return a.hsl.h - b.hsl.h;
                 if (a.hsl.s !== b.hsl.s) return b.hsl.s - a.hsl.s;

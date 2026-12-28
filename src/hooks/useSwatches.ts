@@ -1,10 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
-import { createImageSwatchScanner } from '../lib/imageSwatches';
+import { createSwatchCounter } from '../lib/imageSwatchCount';
 import { yieldToEventLoop } from '../lib/yield';
 import type { ImageDimensions, SwatchEntry } from '../types/workspace';
 
 /** Defined in src/types so components never import types from hooks. */
 export type { ImageDimensions, SwatchEntry };
+
+const createCounter = () =>
+    createSwatchCounter(
+        typeof Worker === 'undefined'
+            ? null
+            : () =>
+                  new Worker(new URL('../workers/imageSwatches.worker.ts', import.meta.url), {
+                      type: 'module',
+                  })
+    );
 
 // Manages swatch computation with cancellation & immediate override
 export function useSwatches(imageCanvas: HTMLCanvasElement | null, imageLoading: boolean) {
@@ -12,7 +22,8 @@ export function useSwatches(imageCanvas: HTMLCanvasElement | null, imageLoading:
     const [loading, setLoading] = useState(false);
     const [imageDimensions, setImageDimensions] = useState<ImageDimensions | null>(null);
     const runRef = useRef(0);
-    const SWATCH_CAP = 2 ** 14; // matches previous constant
+    const [counter] = useState(createCounter);
+    useEffect(() => () => counter.dispose(), [counter]);
 
     const invalidate = () => {
         runRef.current++;
@@ -50,8 +61,6 @@ export function useSwatches(imageCanvas: HTMLCanvasElement | null, imageLoading:
                 // first row of tiles, which can otherwise delay the first paint.
                 await yieldToEventLoop();
                 if (runId !== runRef.current || cancelled) return;
-                const scanner = createImageSwatchScanner(w, h, SWATCH_CAP);
-                const TILE = 1024;
                 const context = imageCanvas.getContext('2d', {
                     willReadFrequently: true,
                 });
@@ -59,17 +68,16 @@ export function useSwatches(imageCanvas: HTMLCanvasElement | null, imageLoading:
                     setLoading(false);
                     return;
                 }
-                for (let y = 0; y < h; y += TILE) {
-                    for (let x = 0; x < w; x += TILE) {
-                        const sw = Math.min(TILE, w - x);
-                        const sh = Math.min(TILE, h - y);
-                        scanner.addTile(context.getImageData(x, y, sw, sh).data, x, y, sw);
-                    }
-                    await yieldToEventLoop();
-                    if (runId !== runRef.current || cancelled) return;
-                }
-                const scan = scanner.finish();
-                if (runId === runRef.current && !cancelled) {
+                const scan = await counter.count(
+                    {
+                        width: w,
+                        height: h,
+                        read: (x, y, width, height) =>
+                            context.getImageData(x, y, width, height).data,
+                    },
+                    () => runId === runRef.current && !cancelled
+                );
+                if (scan) {
                     setImageDimensions({
                         width: w,
                         height: h,
@@ -92,7 +100,7 @@ export function useSwatches(imageCanvas: HTMLCanvasElement | null, imageLoading:
         return () => {
             cancelled = true;
         };
-    }, [imageCanvas, imageLoading, SWATCH_CAP]);
+    }, [imageCanvas, imageLoading, counter]);
 
     return {
         swatches,
