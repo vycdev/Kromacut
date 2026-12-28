@@ -197,12 +197,9 @@ jobs:
             - name: Install npm dependencies
               uses: ./.github/actions/npm-install
 
-            - name: Set up the WebAssembly build
-              uses: ./.github/actions/setup-wasm
-
             # Some tests compare the WebAssembly kernels with the JavaScript ones.
-            - name: Build the WebAssembly kernels
-              run: npm run build:wasm
+            - name: Get the WebAssembly kernels
+              uses: ./.github/actions/wasm-package
 
             # The same test files as npm test, each in its own process.
             - name: Unit tests
@@ -227,9 +224,9 @@ jobs:
             - name: Install npm dependencies
               uses: ./.github/actions/npm-install
 
-            # The suite's web server builds the app, including the WebAssembly kernels.
-            - name: Set up the WebAssembly build
-              uses: ./.github/actions/setup-wasm
+            # The checks job builds the kernels from scratch and tests them.
+            - name: Get the WebAssembly kernels
+              uses: ./.github/actions/wasm-package
 
             - name: Set up Playwright
               uses: ./.github/actions/setup-playwright

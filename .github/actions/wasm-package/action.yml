@@ -1,0 +1,36 @@
+name: Get the WebAssembly kernels
+description: >-
+    The built WebAssembly kernels in src/wasm/pkg, from a cache keyed by everything they are built
+    from. Installs Rust and builds them only when no cache matches. Needs Node.js.
+runs:
+    using: composite
+    steps:
+        - name: Restore the kernels
+          id: restore
+          uses: actions/cache/restore@v4
+          with:
+              path: src/wasm/pkg
+              key: wasm-package-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('wasm/**', 'scripts/build-wasm.mjs', '.github/actions/setup-wasm/action.yml') }}
+
+        - name: Set up the WebAssembly build
+          if: steps.restore.outputs.cache-hit != 'true'
+          uses: ./.github/actions/setup-wasm
+
+        - name: Build the kernels
+          if: steps.restore.outputs.cache-hit != 'true'
+          shell: bash
+          run: npm run build:wasm
+
+        # Pull requests only restore, like the other caches. Several jobs may try to save the same
+        # key; the first one wins and the others only log it.
+        - name: Save the kernels
+          if: steps.restore.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+          uses: actions/cache/save@v4
+          with:
+              path: src/wasm/pkg
+              key: ${{ steps.restore.outputs.cache-primary-key }}
+
+        # Later builds in this job, such as the e2e web servers', use this package.
+        - name: Skip building the kernels again
+          shell: bash
+          run: echo "KROMACUT_WASM_PREBUILT=1" >> "$GITHUB_ENV"
