@@ -91,7 +91,15 @@ i18n and the guides. Auto-paint, dedither and quantize golden files are refreshe
 `npm run test:autopaint:update`, `npm run test:dedither:update` and `npm run test:quantize:update`.
 For a fast local loop, `npm run test:quick` runs the test files in parallel and skips the slow
 golden and parity tests marked with `slowTest` (`tests/helpers/slowTest.ts`); `npm run test:parallel`
-runs everything in parallel. `npm test` stays serial and runs everything; run it before a change lands.
+runs everything in parallel. `npm test` stays serial and runs everything.
+
+CI runs every unit test, e2e suite and type check on the final commit of a pull request, and it must
+be green before a change lands. Don't repeat the full runs on your own machine: agents often share
+one, and full runs side by side have pushed its load average past 100 and made tests time out.
+Locally, run only the unit test files and e2e specs your change affects. If you do need every unit
+test on a shared machine, `npm test` uses the least CPU; the parallel commands only finish sooner.
+Run one browser suite at a time, and stop the servers you start. Commit review fixes locally and push
+them together: every push starts CI again and throws away the run before it.
 
 Run the focused tests when touching:
 
@@ -106,8 +114,9 @@ Browser tests use Playwright. `npm run test:e2e` runs only the `@smoke` tests ag
 build. Pages such as docs, landing, privacy, terms, 404, and i18n each have their own config in
 `tests/e2e/config/` and `test:e2e:*` script, because they need a different server or port. Run an
 area spec only through its own script; under another config it fails with a message naming the right
-one. Before a change lands, run `npm run test:e2e:all`. It runs `@smoke` and then every area suite,
-always on fresh servers, and fails if any suite fails or if any test is outside every suite. The
+one. `npm run test:e2e:all` runs `@smoke` and then every area suite, always on fresh servers, and
+fails if any suite fails or if any test is outside every suite. CI does this for you, so run it
+locally only when you change the e2e runner or its configs. The
 pull request workflow (`.github/workflows/ci.yml`) runs the same suites, spread over parallel jobs
 by `scripts/run-e2e-suites.mjs --list`: `@smoke` is split by spec file over all the jobs, and two of
 them also run the area suites, balanced by the CI seconds in `scripts/e2e-durations.json` (those
