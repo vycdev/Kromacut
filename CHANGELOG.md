@@ -6,7 +6,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Changed
 
-- **Saving the same model again is instant.** Download 3MF, STL and **Open in slicer** reuse the last file while the model and its settings are unchanged, also after a canceled save. A 168 MB Flat Paint 3MF took about 20 seconds every time and now takes a fraction of a second from the second time on.
+- **Saving the same model again is instant.** Download 3MF, STL and **Open in slicer** reuse the last file while the model and its settings are unchanged, also after a canceled save. A 168 MB Flat Paint 3MF took about 16 seconds every time; from the second time on it now takes about 0.2 seconds.
 
 ## v4.6.0 - 2026-12-24
 
