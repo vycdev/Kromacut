@@ -214,8 +214,10 @@ test('@smoke edits survive closing and reloading a browser that stores on the di
         ] as const) {
             await resizeToHalf(page);
             await expect(canvasSize(page, `${width} × ${height} px`)).toBeVisible();
-            // Reading the image for the last write takes a moment.
+            // Reading the image for the last write takes a moment, longer on a busy machine: a read
+            // that starts after the app's own one ends after it too.
             await page.waitForTimeout(50);
+            await page.evaluate(() => new Blob([new Uint8Array(65536)]).arrayBuffer().then(() => {}));
             if (close) {
                 await page.close({ runBeforeUnload: true });
                 page = await context.newPage();
