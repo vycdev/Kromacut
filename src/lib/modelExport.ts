@@ -12,6 +12,8 @@ export const KROMACUT_MODEL_EXPORTER = 'kromacutModelExporter';
 export interface ModelExporter {
     stl(onProgress?: (progress: number) => void): Promise<Blob>;
     threeMf(options?: Export3MFOptions): Promise<Blob>;
+    /** Forgets the file kept from the last export; the model can still be exported. */
+    dropFile(): void;
     /** The model was cleared: let the worker drop what it keeps for its export. */
     release(): void;
 }
@@ -37,6 +39,11 @@ export function exportBuiltModel3mf(
 ): Promise<Blob> {
     const exporter = modelExporter(root);
     return exporter ? exporter.threeMf(options) : exportObjectTo3MFBlob(root, options);
+}
+
+/** Frees the file a model keeps from its last export, such as while the next model builds. */
+export function dropExportedFile(root: THREE.Object3D) {
+    modelExporter(root)?.dropFile();
 }
 
 /** Forgets a cleared model's exporter, letting the worker drop its export data. */
