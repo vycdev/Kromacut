@@ -17,6 +17,7 @@ import {
     TWO_COLOR_PROFILE_PATH,
 } from './helpers/workspace';
 
+/** Decodes of the imported file (`bitmaps`), and of images loaded by URL or edited (`images`). */
 type Reads = { bitmaps: number; closes: number; images: number };
 type Build = {
     status: string;
@@ -67,6 +68,8 @@ async function prepare(page: Page, fallback = false) {
                         reads.closes++;
                         close();
                     };
+                } else if (args[0] instanceof Blob) {
+                    reads.images++;
                 }
                 return image;
             }) as typeof createImageBitmap;

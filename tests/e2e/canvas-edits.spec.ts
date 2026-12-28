@@ -281,6 +281,11 @@ test('@smoke Undo takes back a turn that is still being made, and Save waits for
                 setTimeout(() => src.set!.call(this, value), 500);
             },
         });
+        const decode = window.createImageBitmap.bind(window);
+        window.createImageBitmap = (async (...args: Parameters<typeof createImageBitmap>) => {
+            await new Promise((resolve) => setTimeout(resolve, 500));
+            return decode(...args);
+        }) as typeof createImageBitmap;
     });
     await page.keyboard.press('Control+z');
     const download = page.waitForEvent('download');

@@ -51,15 +51,14 @@ async function holdNextEncoding(page: Page) {
 /** The next image to load waits for `releaseEncoding`. */
 async function holdNextImage(page: Page) {
     await page.evaluate(() => {
-        const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!;
-        Object.defineProperty(HTMLImageElement.prototype, 'src', {
-            ...src,
-            set(url: string) {
-                Object.defineProperty(HTMLImageElement.prototype, 'src', src);
-                (window as unknown as HeldEncoding).releaseEncoding = () =>
-                    src.set!.call(this, url);
-            },
-        });
+        const decode = window.createImageBitmap;
+        window.createImageBitmap = (async (...args: Parameters<typeof createImageBitmap>) => {
+            window.createImageBitmap = decode;
+            await new Promise<void>((resolve) => {
+                (window as unknown as HeldEncoding).releaseEncoding = resolve;
+            });
+            return decode(...args);
+        }) as typeof createImageBitmap;
     });
 }
 async function waitForEncoding(page: Page) {
@@ -957,7 +956,12 @@ test('@smoke an edit does not wait forever for a mark behind a stroke that canno
     await drawStroke(page, 0.8);
     await page.getByTestId('dedither-apply').click();
     await page.evaluate(() => {
-        // The next image to load comes out empty.
+        // The next image to load cannot be decoded, and comes out empty in an <img>.
+        const decode = window.createImageBitmap;
+        window.createImageBitmap = () => {
+            window.createImageBitmap = decode;
+            return Promise.reject(new Error('Decoding failed'));
+        };
         const width = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'naturalWidth')!;
         Object.defineProperty(HTMLImageElement.prototype, 'naturalWidth', {
             configurable: true,
