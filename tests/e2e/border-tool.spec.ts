@@ -40,6 +40,8 @@ test('@smoke Border previews on the canvas and applies in one Undo step', async 
     await expect(options(page)).toHaveCount(0);
     await expect(page.getByTestId('swatch-canvas-caption')).toHaveCount(0);
     await expect.poll(() => swatchTitles(page)).not.toEqual(before);
+    // The list is empty while the new image is counted.
+    await expect(page.locator('button[title*="count:"]').first()).toBeVisible();
     const after = await swatchTitles(page);
     // Same colors, different counts: the border used an image color.
     expect(after).toHaveLength(before.length);

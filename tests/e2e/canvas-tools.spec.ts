@@ -490,6 +490,8 @@ test('@smoke image colors next to the tools are one-click picks', async ({ page 
     await expect(undoButton(page)).toHaveAttribute('title', 'Undo Brush stroke');
     expect(await shownPixel(page, [60, 40], 30, 20)).toEqual([216, 216, 216, 255]);
     await expect.poll(async () => (await swatchTitles(page))[0]).not.toBe(first);
+    // The list is empty while the new image is counted.
+    await expect(page.locator('button[title*="count:"]').first()).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { emptied: boolean }).emptied)).toBe(
         false
     );
