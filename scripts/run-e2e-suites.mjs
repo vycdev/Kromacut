@@ -31,7 +31,7 @@ const ON_DEMAND_SUITES = ['test:e2e:firefox', 'test:e2e:webview2'];
 const SMOKE_SCRIPT = 'test:e2e';
 const CI_JOBS = 8;
 const AREA_JOBS = 2;
-// Building the app and starting the server of the @smoke suite, which every job does once.
+// Building the app, which every job does once, and starting the server of the @smoke suite.
 const SMOKE_START_SECONDS = 20;
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -188,12 +188,27 @@ function runCiJob(id, extraArgs) {
     const job = jobs.find((candidate) => candidate.id === id);
     if (!job) throw new Error(`no CI e2e job "${id}"; --list prints them`);
     const files = smokeShard(jobs, job);
+    buildApp();
     const failures = runSuites(job.suites, extraArgs);
     // Without file filters Playwright would run the whole @smoke suite.
     if (files.length > 0) {
         failures.push(...runSuites([SMOKE_SCRIPT], [...files, ...extraArgs], `smoke-${id}`));
     }
     return { failures, count: job.suites.length + (files.length > 0 ? 1 : 0) };
+}
+
+// Every suite but i18n, which uses the dev server, serves the same dist/. Building it once instead
+// of in each suite's web server saves six builds in test:e2e:all.
+function buildApp() {
+    const script = process.env.KROMACUT_E2E_BUNDLE_ONLY ? 'build:bundle' : 'build';
+    console.log(`\n=== ${script}\n`);
+    const result = spawnSync('npm', ['run', script], {
+        cwd: root,
+        stdio: 'inherit',
+        // npm is a .cmd file on Windows.
+        shell: process.platform === 'win32',
+    });
+    if (result.status !== 0) throw new Error(`npm run ${script} failed`);
 }
 
 function runSuites(suites, extraArgs, label) {
@@ -210,6 +225,7 @@ function runSuites(suites, extraArgs, label) {
                 env: {
                     ...process.env,
                     KROMACUT_E2E_FRESH_SERVERS: '1',
+                    KROMACUT_E2E_PREBUILT: '1',
                     PLAYWRIGHT_HTML_OUTPUT_DIR: `playwright-report/${name}`,
                 },
             }
@@ -250,6 +266,7 @@ if (args[0] === '--list') {
             );
         }
     } else {
+        buildApp();
         report(runSuites(E2E_SUITES, args), E2E_SUITES.length);
     }
     if (coverageErrors.length > 0) process.exitCode = 1;

@@ -120,9 +120,10 @@ macOS Rust tests run only on pull requests into `main`, pushes to it and manual 
 is often short of macOS runners, so a macOS-only break shows up there and not on `develop`. A push
 to `develop` skips the e2e suites when it merges a branch that already had all of `develop` and
 whose CI ran those suites and passed. CI runs unit tests with `npm run test:parallel`: the same
-files as `npm test`, each in its own process. Its e2e jobs set `KROMACUT_E2E_BUNDLE_ONLY`, so the
-web servers run `npm run build:bundle` instead of `npm run build`, skipping the type and translation
-checks that the checks job already runs. The `@full` export matrix in `kromacut-flow.spec.ts` is too
+files as `npm test`, each in its own process. `test:e2e:all` and CI's e2e jobs build the app once, then
+serve that build to every suite; a suite run through its own script builds it first. CI's e2e jobs set
+`KROMACUT_E2E_BUNDLE_ONLY` to run `npm run build:bundle` instead of `npm run build`, skipping the type
+and translation checks that the checks job already runs. The `@full` export matrix in `kromacut-flow.spec.ts` is too
 slow for every change (its large-image cases allow 90 minutes each), so it is excluded; run it with
 `test:e2e:matrix`, `test:e2e:stress`, or `test:e2e:full` when changing the main export flow. A new
 e2e test must be tagged `@smoke` or matched by an area config, and a new area config must be added

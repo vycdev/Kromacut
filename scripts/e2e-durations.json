@@ -1,12 +1,12 @@
 {
     "suites": {
-        "test:e2e:docs": 71,
+        "test:e2e:docs": 54,
         "test:e2e:i18n": 62,
-        "test:e2e:landing": 52,
-        "test:e2e:privacy": 32,
-        "test:e2e:terms": 32,
-        "test:e2e:not-found": 29,
-        "test:e2e:i18n:build": 26
+        "test:e2e:landing": 35,
+        "test:e2e:privacy": 15,
+        "test:e2e:terms": 15,
+        "test:e2e:not-found": 12,
+        "test:e2e:i18n:build": 9
     },
     "smokeFiles": {
         "app-notifications.spec.ts": 12,
