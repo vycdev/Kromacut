@@ -85,6 +85,10 @@ geometry, slicer behavior, and print instructions at the same time.
 
 ## Testing Guidance
 
+While you work, run `npm run test:changed`. It runs only the unit test files that have not passed yet
+with the current content of every file they read, and remembers passes for all worktrees of a clone
+(`tests/helpers/testInputs.mjs`). CI never uses it.
+
 The project uses a lightweight Node test runner with `node:test`. `npm test` runs every
 `tests/**/*.test.ts`, covering meshing and 3MF topology, auto-paint, projects and history, the CLI,
 i18n and the guides. Auto-paint, dedither and quantize golden files are refreshed with
