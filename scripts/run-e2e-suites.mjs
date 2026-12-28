@@ -33,6 +33,9 @@ const CI_JOBS = 8;
 const AREA_JOBS = 2;
 // Building the app and starting the server of the @smoke suite, which every job does once.
 const SMOKE_START_SECONDS = 20;
+// CI machines have four cores, so each job runs two tests at once, also from the same file. A third
+// was no faster. Local runs keep one, because the machine is usually doing something else.
+const CI_BROWSERS = 2;
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const CONFIG_DIR = 'tests/e2e/config';
@@ -177,13 +180,15 @@ function escapeRegExp(text) {
 // The @smoke spec files of one job, as Playwright file filters that match only that file.
 function smokeShard(jobs, job) {
     const files = listReport(suiteArgs(SMOKE_SCRIPT)).suites.map((suite) => suite.file);
-    const loads = jobs.map(({ load }) => load);
+    // A file's seconds are the sum of its tests, which take half as long with two at once.
+    const loads = jobs.map(({ load }) => load * CI_BROWSERS);
     const shard = balance(files, readDurations().smokeFiles, loads)[jobs.indexOf(job)];
     return shard.items.map((file) => `/(^|[\\\\/])${escapeRegExp(file)}$/`);
 }
 
 // Runs one CI job from ciJobs().
-function runCiJob(id, extraArgs) {
+function runCiJob(id, userArgs) {
+    const extraArgs = [`--workers=${CI_BROWSERS}`, '--fully-parallel', ...userArgs];
     const jobs = ciJobs();
     const job = jobs.find((candidate) => candidate.id === id);
     if (!job) throw new Error(`no CI e2e job "${id}"; --list prints them`);
