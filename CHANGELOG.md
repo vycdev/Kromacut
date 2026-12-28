@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **The first Undo after opening a project is faster.** Kromacut rebuilds the project's saved undo steps when you first press Undo. With an 11-megapixel photo and 30 steps of turns and flips that took about 15 seconds in Chrome and now takes about 4. On a computer with a slow processor it can be 10 times faster. The rebuilt steps are the same as before, pixel for pixel.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.

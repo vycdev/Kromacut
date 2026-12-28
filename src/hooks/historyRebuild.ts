@@ -39,8 +39,8 @@ export interface RebuildSource {
 /** Up to this many pixels an image is encoded on the page: a worker takes longer to start. */
 const PAGE_ENCODE_PIXELS = 512 * 512;
 const MAX_ENCODERS = 4;
-/** Pixels being encoded at one time, in bytes: four 11-megapixel images, or two of 24. */
-const MAX_ENCODING_BYTES = 200e6;
+/** Pixels being encoded at one time, in bytes: four 11-megapixel images, or three of 16. */
+const MAX_ENCODING_BYTES = 210e6;
 
 function release(canvas: HTMLCanvasElement) {
     canvas.width = canvas.height = 1;
