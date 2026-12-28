@@ -18,11 +18,15 @@ import { crc32 } from './crc32.ts';
  *
  * Files that are not PNGs, or whose header is not one this check understands,
  * return null so the browser's decoder still decides. Without
- * DecompressionStream only the checksums are checked.
+ * DecompressionStream only the checksums are checked, and with `checksumsOnly`, which is enough
+ * for a file that was whole when Kromacut stored it.
  */
 export type PngDamage = 'checksum' | 'incompleteImageData' | 'invalidRowFilter';
 
-export async function findPngDamage(bytes: Uint8Array): Promise<PngDamage | null> {
+export async function findPngDamage(
+    bytes: Uint8Array,
+    { checksumsOnly = false } = {}
+): Promise<PngDamage | null> {
     if (!hasPngSignature(bytes)) return null;
 
     let header: PngHeader | null = null;
@@ -48,7 +52,7 @@ export async function findPngDamage(bytes: Uint8Array): Promise<PngDamage | null
         offset = end;
     }
     if (!header || imageData.length === 0) return null;
-    if (typeof DecompressionStream !== 'function') return null;
+    if (checksumsOnly || typeof DecompressionStream !== 'function') return null;
     return inflateImageData(imageData, header);
 }
 

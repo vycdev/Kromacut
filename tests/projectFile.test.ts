@@ -13,10 +13,9 @@ import {
     checkZipDirectory,
     decodeProject,
     encodeProject,
-    projectThumbnail,
     readProjectState,
-    THUMBNAIL_HEAD_BYTES,
 } from '../src/lib/projectFile.ts';
+import { projectThumbnail, THUMBNAIL_HEAD_BYTES } from '../src/lib/projectHead.ts';
 import {MAX_MAX_FILAMENTS_PER_LAYER, MIN_MAX_FILAMENTS_PER_LAYER} from '../src/lib/regionStacks.ts';
 import { SLIDER_DEFS } from '../src/lib/sliderDefs.ts';
 import type { BuildSettings } from '../src/types/index.ts';

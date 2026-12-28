@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- The Projects page shows its pictures much sooner. Without a projects folder, as always in Firefox and Safari, it loaded every project whole just for its picture. With large photos the first screen now takes about 0.1 instead of 0.9 seconds in Firefox, and less than half as long in Safari and Chrome. Projects from before v4.6.0 in a projects folder get their picture made once, not on every visit. Searching hundreds of projects is quicker too. The first visit after the update takes as long as before.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.
