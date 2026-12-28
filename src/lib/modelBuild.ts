@@ -173,6 +173,35 @@ function remapMeshZRange(
     };
 }
 
+/** Where a layer's vertices sit, as its mesh stores them. */
+function layerZRange(baseZ: number, thickness: number, heightScale: number) {
+    const bottom = baseZ * heightScale;
+    return { bottom: Math.fround(bottom), top: Math.fround(bottom + thickness * heightScale) };
+}
+
+type LayerZRange = ReturnType<typeof layerZRange>;
+
+/**
+ * The mesh a layer gets when its outline is the one below: every vertex of a layer is on its
+ * bottom or on its top, and nothing else in the mesh depends on the height. The index array is
+ * shared.
+ */
+function restackLayerMesh(mesh: MeshData, from: LayerZRange, to: LayerZRange): MeshData {
+    const startedAt = performance.now();
+    const positions = mesh.positions.slice();
+    for (let i = 2; i < positions.length; i += 3) {
+        positions[i] = positions[i] === from.top ? to.top : to.bottom;
+    }
+    return {
+        positions,
+        indices: mesh.indices,
+        metrics: mesh.metrics && {
+            ...mesh.metrics,
+            elapsedMs: performance.now() - startedAt,
+        },
+    };
+}
+
 /**
  * Build the model's meshes, one three.js mesh per color layer (relief) or per slab part. Returns
  * null when `isCurrent` turns false part-way. Errors (such as an invalid multi-head plan) throw.
@@ -294,16 +323,28 @@ export async function buildModelParts(
 
     const cumulativeHeights = stackLayerTops(settings);
 
+    /**
+     * One mesh per color layer. A layer prints the pixels whose column reaches it: those whose
+     * value in `columns` is at least `reach(layerIndex, topZ)`.
+     */
     const buildReliefLayerMeshes = async (
-        fillActiveMask: (
-            layerIndex: number,
-            topZ: number,
-            activePixels: Uint8Array,
-            y: number
-        ) => number,
-        options: { attachPreviewHexes: boolean; scaleTopZ: boolean }
+        columns: Float32Array | Int16Array,
+        reach: (layerIndex: number, topZ: number) => number,
+        options: { attachPreviewHexes: boolean; scaleTopZ: boolean; rowsTopDown: boolean }
     ) => {
         const builtLayerParts: Array<ModelMeshPart | undefined> = new Array(colorOrder.length);
+        // The last outline. Many Auto-paint layers have no column ending between them, so they
+        // print the same pixels: those reuse the mask and mesh and only move to their own height.
+        let outline:
+            | {
+                  threshold: number;
+                  /** The shortest column in it. */
+                  lowest: number;
+                  activePixels: Uint8Array;
+                  activeCount: number;
+                  mesh?: { data: MeshData; z: LayerZRange };
+              }
+            | undefined;
         for (let i = 0; i < colorOrder.length; i++) {
             if (!isCurrent()) return false;
             const swatchIdx = colorOrder[i];
@@ -318,27 +359,55 @@ export async function buildModelParts(
             const baseZ = i === 0 ? 0 : cumulativeHeights[i - 1];
             const topZ = options.scaleTopZ ? baseZ + thickness * heightScale : cumulativeHeights[i];
 
-            const activePixels = new Uint8Array(boxW * boxH);
-            let activeCount = 0;
-            for (let y = 0; y < boxH; y++) {
-                activeCount += fillActiveMask(i, topZ, activePixels, y);
-                pushLayerDetail(i, SELECTING_PIXELS, progressInSpan(0, 0.35, (y + 1) / boxH));
-                if (performance.now() - lastYield > YIELD_MS) {
-                    await yieldFrame();
-                    if (!isCurrent()) return false;
-                    lastYield = performance.now();
+            const threshold = reach(i, topZ);
+            if (!outline || !(threshold >= outline.threshold && threshold <= outline.lowest)) {
+                const activePixels = new Uint8Array(boxW * boxH);
+                let activeCount = 0;
+                let lowest = Infinity;
+                for (let y = 0; y < boxH; y++) {
+                    const rowOffset = y * boxW;
+                    const maskOffset = options.rowsTopDown ? (boxH - 1 - y) * boxW : rowOffset;
+                    for (let x = 0; x < boxW; x++) {
+                        const column = columns[rowOffset + x];
+                        if (column >= threshold) {
+                            activePixels[maskOffset + x] = 1;
+                            activeCount++;
+                            if (column < lowest) lowest = column;
+                        }
+                    }
+                    pushLayerDetail(i, SELECTING_PIXELS, progressInSpan(0, 0.35, (y + 1) / boxH));
+                    if (performance.now() - lastYield > YIELD_MS) {
+                        await yieldFrame();
+                        if (!isCurrent()) return false;
+                        lastYield = performance.now();
+                    }
                 }
+                outline = { threshold, lowest, activePixels, activeCount };
             }
+            const { activePixels, activeCount } = outline;
             if (activeCount === 0) continue;
 
-            const generatedMesh = await (
-                buildSmoothMeshing ? generateSmoothMesh : generateGreedyMesh
-            )(activePixels, boxW, boxH, thickness, baseZ, pixelSize, heightScale, {
-                yieldIntervalMs: 8,
-                ...meshYield,
-                strength: buildSmoothMeshingStrength,
-                onProgress: meshProgressReporter(i),
-            });
+            const z = layerZRange(baseZ, thickness, heightScale);
+            // A layer too thin for its stored heights to differ cannot tell its top from its bottom.
+            const generatedMesh: MeshData =
+                outline.mesh && outline.mesh.z.top !== outline.mesh.z.bottom
+                    ? restackLayerMesh(outline.mesh.data, outline.mesh.z, z)
+                    : await (buildSmoothMeshing ? generateSmoothMesh : generateGreedyMesh)(
+                          activePixels,
+                          boxW,
+                          boxH,
+                          thickness,
+                          baseZ,
+                          pixelSize,
+                          heightScale,
+                          {
+                              yieldIntervalMs: 8,
+                              ...meshYield,
+                              strength: buildSmoothMeshingStrength,
+                              onProgress: meshProgressReporter(i),
+                          }
+                      );
+            outline.mesh = { data: generatedMesh, z };
             meshBuildMetrics.push({
                 layerIndex: i,
                 swatchIndex: swatchIdx,
@@ -794,19 +863,10 @@ export async function buildModelParts(
                 };
             }
             const ok = await buildReliefLayerMeshes(
-                (_layerIndex, topZ, activePixels, y) => {
-                    let count = 0;
-                    const flippedRow = (boxH - 1 - y) * boxW;
-                    for (let x = 0; x < boxW; x++) {
-                        const pixelHeight = pixelHeightMap[y * boxW + x];
-                        if (pixelHeight > 0 && pixelHeight >= topZ - LAYER_ACTIVATION_EPSILON) {
-                            activePixels[flippedRow + x] = 1;
-                            count++;
-                        }
-                    }
-                    return count;
-                },
-                { attachPreviewHexes: true, scaleTopZ: false }
+                pixelHeightMap,
+                // Above 0, the height of transparent pixels.
+                (_layerIndex, topZ) => Math.max(topZ - LAYER_ACTIVATION_EPSILON, Number.MIN_VALUE),
+                { attachPreviewHexes: true, scaleTopZ: false, rowsTopDown: true }
             );
             if (!ok) return null;
         }
@@ -845,20 +905,11 @@ export async function buildModelParts(
             }
         }
 
-        const ok = await buildReliefLayerMeshes(
-            (layerIndex, _topZ, activePixels, y) => {
-                let count = 0;
-                const rowOffset = y * boxW;
-                for (let x = 0; x < boxW; x++) {
-                    if (pixelLayerPos[rowOffset + x] >= layerIndex) {
-                        activePixels[rowOffset + x] = 1;
-                        count++;
-                    }
-                }
-                return count;
-            },
-            { attachPreviewHexes: false, scaleTopZ: true }
-        );
+        const ok = await buildReliefLayerMeshes(pixelLayerPos, (layerIndex) => layerIndex, {
+            attachPreviewHexes: false,
+            scaleTopZ: true,
+            rowsTopDown: false,
+        });
         if (!ok) return null;
     }
 
