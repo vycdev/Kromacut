@@ -6,7 +6,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Changed
 
-- **Adjusting photos is much faster.** On an 11-megapixel photo in Chrome, every adjustment slider step now shows in about 0.2 s instead of 7 s, and **Apply adjustments** takes 1 s instead of 8 s. Styles, color thresholds, Merge narrow regions and opening Nozzle size preview gain the same way. Safari gains too, and Firefox opens Nozzle size preview much sooner. The results are unchanged.
+- **Adjusting photos is much faster.** On an 11-megapixel photo in Chrome, each adjustment slider step shows in about 0.15 s instead of 5.5 s, and **Apply adjustments** takes 0.8 s instead of 5.7 s. Styles, **Color thresholds**, merging narrow regions and opening **Nozzle size preview** gain too, also in Safari's browser engine. In Firefox, **Nozzle size preview** opens in about 0.4 s instead of 3.5 s. The pictures are unchanged.
 
 ## v4.6.0 - 2026-12-24
 
