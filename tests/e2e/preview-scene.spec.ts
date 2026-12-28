@@ -188,3 +188,87 @@ test('@smoke the view buttons fit a small phone in every language', async ({ pag
         }).toPass({ timeout: 5_000 });
     }
 });
+
+test('@smoke the 3D preview draws only what changed, and never shows an old picture', async ({
+    page,
+}) => {
+    await page.addInitScript(() => {
+        const counter = window as unknown as { draws: number };
+        counter.draws = 0;
+        const { clear } = WebGL2RenderingContext.prototype;
+        WebGL2RenderingContext.prototype.clear = function (mask) {
+            counter.draws++;
+            clear.call(this, mask);
+        };
+    });
+    await open3D(page);
+    await build3DModel(page, { timeout: 60_000 });
+    const draws = () => page.evaluate(() => (window as unknown as { draws: number }).draws);
+    /** Waits for glides and damping to end, after which nothing may be drawn. */
+    const settle = async () => {
+        let last = -1;
+        await expect
+            .poll(
+                async () => {
+                    const before = last;
+                    last = await draws();
+                    return last === before;
+                },
+                { intervals: [300] }
+            )
+            .toBe(true);
+    };
+    const canvas = sceneCanvas(page);
+    const box = (await canvas.boundingBox())!;
+    const center = [box.x + box.width / 2, box.y + box.height / 2] as const;
+    const chooseInViewMenu = async (testId: string) => {
+        await page.getByTestId('preview-render-mode-trigger').click();
+        await page.getByTestId(testId).click({ force: true });
+        await page.keyboard.press('Escape');
+    };
+    let last = '';
+    const steps: Record<string, () => Promise<void>> = {
+        build: async () => {},
+        drag: async () => {
+            await page.mouse.move(...center);
+            await page.mouse.down();
+            await page.mouse.move(center[0] + 120, center[1] - 40, { steps: 5 });
+            await page.mouse.up();
+        },
+        zoom: async () => {
+            await page.mouse.move(...center);
+            await page.mouse.wheel(0, 400);
+        },
+        'quick view': () => page.getByTestId('3d-view-front').click(),
+        height: () => chooseInViewMenu('relief-scale-3'),
+        wireframe: () => chooseInViewMenu('preview-render-mode-wireframe'),
+        layer: () => page.getByTestId('layer-preview-back').click(),
+        camera: () => page.getByRole('button', { name: /orthographic camera/i }).click(),
+        theme: () => page.evaluate(() => void document.documentElement.classList.toggle('dark')),
+        'back from 2D': async () => {
+            await page.getByRole('button', { name: '2D image', exact: true }).click();
+            await page.setViewportSize({ width: 1300, height: 900 });
+            await page.getByRole('button', { name: '3D model', exact: true }).click();
+        },
+        rebuild: () => build3DModel(page, { timeout: 60_000 }).then(() => {}),
+    };
+    for (const [name, step] of Object.entries(steps)) {
+        await test.step(name, async () => {
+            await step();
+            // The pointer names the spot under it, which draws one pixel to find out.
+            await page.mouse.move(2, 2);
+            await settle();
+            const shown = (await canvas.screenshot()).toString('base64');
+            expect(shown === last, 'the step changes the picture').toBe(false);
+            const idle = await draws();
+            await page.waitForTimeout(500);
+            expect(await draws()).toBe(idle);
+            // This event redraws whatever the scene holds now.
+            await canvas.dispatchEvent('webglcontextrestored');
+            await expect.poll(draws).toBeGreaterThan(idle);
+            await settle();
+            last = (await canvas.screenshot()).toString('base64');
+            expect(shown === last, 'a redraw shows the same picture').toBe(true);
+        });
+    }
+});
