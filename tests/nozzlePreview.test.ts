@@ -155,11 +155,11 @@ test('sampleNozzleSource crops to faint alpha edges and reads in bounded pieces'
     // The faint corner pixel is the top-right sample, alpha intact.
     const corner = (sampled.width - 1) * 4;
     assert.deepEqual([...sampled.data.subarray(corner, corner + 4)], [200, 200, 200, 1]);
-    // No read is larger than one strip; the sampling pass reads one band of rows per sampled
-    // row, and the bands cover the crop's rows exactly once.
+    // No read is larger than one strip; the sampling pass fills its strips, not one read per
+    // sampled row, and they cover the crop's rows exactly once.
     for (const [, , w, h] of reads) assert.ok(w * h <= 1 << 20);
     const bands = reads.filter(([x, , w]) => x === 100 && w === 2851);
-    assert.equal(bands.length, sampled.height);
+    assert.equal(bands.length, 4);
     assert.equal(
         bands.reduce((rows, [, , , h]) => rows + h, 0),
         1130
