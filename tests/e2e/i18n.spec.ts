@@ -617,9 +617,11 @@ test('translated guides keep stable anchors and self-contained full-size diagram
     await expect(page).toHaveTitle(new RegExp(metadata['image-adjustments'].title));
     const diagram = article.locator('img[src^="blob:"]').first();
     await expect(diagram).toBeVisible();
-    expect(
-        await diagram.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)
-    ).toBe(true);
+    await expect
+        .poll(() =>
+            diagram.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)
+        )
+        .toBe(true);
     const svg = await diagram.evaluate(async (img: HTMLImageElement) =>
         (await fetch(img.src)).text()
     );

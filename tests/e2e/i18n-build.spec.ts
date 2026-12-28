@@ -113,11 +113,13 @@ test('localized documentation assets work under the desktop content security pol
     await page.goto('/fr/docs/image-adjustments');
     const image = page.locator('article img[src^="blob:"]').first();
     await expect(image).toBeVisible();
-    expect(
-        await image.evaluate(
-            (element: HTMLImageElement) => element.complete && element.naturalWidth > 0
+    await expect
+        .poll(() =>
+            image.evaluate(
+                (element: HTMLImageElement) => element.complete && element.naturalWidth > 0
+            )
         )
-    ).toBe(true);
+        .toBe(true);
     await page.screenshot({ path: testInfo.outputPath('localized-doc-desktop-csp.png') });
     expect(
         await page.evaluate(() => (window as Window & { cspViolations?: string[] }).cspViolations)
