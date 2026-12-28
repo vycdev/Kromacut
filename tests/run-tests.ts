@@ -42,7 +42,17 @@ if (process.argv.includes('--parallel')) {
             `--test-concurrency=${concurrency}`,
             ...testFiles,
         ],
-        { stdio: 'inherit' }
+        {
+            stdio: 'inherit',
+            // The files import much of the same code, which each process would otherwise strip of
+            // types and compile again. CI starts with an empty cache, where it saves nothing.
+            env: process.env.CI
+                ? process.env
+                : {
+                      NODE_COMPILE_CACHE: join(testsRoot, '../node_modules/.cache/node-compile'),
+                      ...process.env,
+                  },
+        }
     );
     process.exitCode = result.status ?? 1;
 } else {
