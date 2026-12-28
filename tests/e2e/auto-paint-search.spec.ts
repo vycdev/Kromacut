@@ -1,17 +1,21 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseDetail, detailPicker } from './helpers/model3d';
+import { build3DModel, chooseDetail, detailPicker } from './helpers/model3d';
+import { chooseManualPaint } from './helpers/paintMode';
 import {
     currentSize,
     FOUR_COLOR_PROFILE_PATH,
     importFilamentProfile,
     openAutoPaintTab,
+    setPrintSetting,
 } from './helpers/workspace';
 
-async function setup(page: Page, colors: number) {
+/** `answers`: let searches finish. */
+async function setup(page: Page, colors: number, answers = false) {
     // Hold only optimizer work so cancellation races are reproducible on fast CI
     // machines. Image analysis still uses its real worker.
-    await page.addInitScript(() => {
+    await page.addInitScript((answers) => {
         localStorage.clear();
+        Object.assign(window, { __KROMACUT_E2E: { buildHistory: [] } });
         const probe = { starts: 0, terminations: 0, lateProgress: () => {} };
         Object.assign(window, { autoPaintProbe: probe });
         const NativeWorker = window.Worker;
@@ -29,6 +33,7 @@ async function setup(page: Page, colors: number) {
                 }
                 this.enhanced = (message as { enhancedColorMatch: boolean }).enhancedColorMatch;
                 if (this.enhanced) probe.starts++;
+                if (answers) return super.postMessage(message, options as Transferable[]);
                 const id = (message as { id: number }).id;
                 const handler = this.onmessage;
                 probe.lateProgress = () =>
@@ -51,7 +56,7 @@ async function setup(page: Page, colors: number) {
                 super.terminate();
             }
         };
-    });
+    }, answers);
     await page.goto('/app');
     const png = await page.evaluate((count) => {
         const canvas = document.createElement('canvas');
@@ -195,4 +200,66 @@ test('@smoke quantized inputs start automatically and cancel during the debounce
     await expect(
         page.getByText('Auto-paint cancelled. Run Auto-paint to restart, or change settings.')
     ).toHaveCount(0);
+});
+
+test('@smoke settings that are put back show their finished plan without another search', async ({
+    page,
+}) => {
+    const timeout = { timeout: 90_000 };
+    await setup(page, 16, true);
+    await build3DModel(page, timeout);
+    const button = page.getByTestId('build-3d-model');
+    const outdated = page.getByTestId('model-outdated-chip');
+    await expect(button).toHaveText('Rebuild', timeout);
+    const searches = await starts(page);
+    /** The model is up to date only when the plan it was built from is back. */
+    const planIsBack = async (count: number) => {
+        await expect(button).toHaveText('Rebuild', timeout);
+        await expect(outdated).toHaveCount(0);
+        expect(await starts(page)).toBe(count);
+    };
+
+    // The image is analyzed again for another pixel size, but its colors are the same.
+    const pixelSize = await page.getByTestId('print-pixel-size').inputValue();
+    await setPrintSetting(page, 'print-pixel-size', '0.7');
+    await expect(outdated).toBeVisible(timeout);
+    await expect(button).toBeEnabled(timeout);
+    await setPrintSetting(page, 'print-pixel-size', pixelSize);
+    await planIsBack(searches);
+
+    await chooseManualPaint(page);
+    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
+    await planIsBack(searches);
+
+    // Another plan is searched for once, and shown for its own settings only.
+    const layerHeight = await page.getByTestId('print-layer-height').inputValue();
+    for (let round = 0; round < 2; round++) {
+        await setPrintSetting(page, 'print-layer-height', '0.24');
+        await expect(outdated).toBeVisible(timeout);
+        await expect(button).toHaveText('Build 3D model', timeout);
+        await setPrintSetting(page, 'print-layer-height', layerHeight);
+        await planIsBack(searches + 1);
+    }
+});
+
+test('@smoke a finished high-target plan comes back without asking to run it again', async ({
+    page,
+}) => {
+    const timeout = { timeout: 90_000 };
+    await setup(page, 1024, true);
+    await chooseDetail(page, 'Closest colors');
+    await page.getByTestId('auto-paint-search-guidance').getByRole('button').click();
+    const button = page.getByTestId('build-3d-model');
+    await expect(button).toHaveText('Run Auto-paint', timeout);
+    await button.click();
+    await expect(button).toHaveText('Build 3D model', timeout);
+    const searches = await starts(page);
+
+    await page.locator('#optimizer-algorithm').click();
+    await page.getByRole('option', { name: 'Balanced', exact: true }).click();
+    await expect(button).toHaveText('Run Auto-paint', timeout);
+    await page.locator('#optimizer-algorithm').click();
+    await page.getByRole('option', { name: 'Fast', exact: true }).click();
+    await expect(button).toHaveText('Build 3D model', timeout);
+    expect(await starts(page)).toBe(searches);
 });

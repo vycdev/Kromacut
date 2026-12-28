@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **Auto-paint remembers its last plans.** Put a setting back, change the pixel size, or switch between Manual and Auto-paint, and the finished plan returns instead of being searched for again: 0.3 seconds instead of 5.6 for an 11-megapixel photo with 12 filaments. A new search with a calibrated profile also skips fitting the calibration again when only other settings changed, which saves about 0.7 seconds.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.

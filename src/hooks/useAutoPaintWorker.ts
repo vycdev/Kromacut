@@ -7,6 +7,7 @@
  * Features:
  * - Automatic cancellation: new inputs terminate stale in-flight worker work.
  * - Loading and error state for UI feedback.
+ * - Inputs that are put back show their finished plan again without another search.
  * - Lazy worker instantiation.
  */
 
@@ -20,6 +21,7 @@ import type {
     RuntimeMessage,
     Swatch,
 } from '../types';
+import type { AppearanceRankModelV1 } from '../types/appearance';
 import type {
     AutoPaintWorkerDiagnostic,
     AutoPaintWorkerProgress,
@@ -53,6 +55,7 @@ import {
     type AutoPaintPlanRun,
     type ImportantAreaTargets,
 } from '../lib/autoPaintInputs.ts';
+import { createAutoPaintPlanStore } from '../lib/autoPaintPlans.ts';
 import type { ShadingBorders } from '../lib/shadingBorders.ts';
 import { runWorkerRequest } from '../lib/workerClient.ts';
 
@@ -121,6 +124,9 @@ export interface UseAutoPaintWorkerResult {
 
 let nextRequestId = 1;
 
+/** Outlives the 3D controls, which opening a project takes away and puts back. */
+const finishedPlans = createAutoPaintPlanStore();
+
 const createAutoPaintWorker = () =>
     new Worker(new URL('../workers/autoPaint.worker.ts', import.meta.url), { type: 'module' });
 const AUTO_PAINT_WORKER = {
@@ -161,7 +167,7 @@ function isAutoPaintWorkerDiagnostic(
 /** The filament fields a run reads. */
 function filamentListKey(filaments: readonly Filament[]): string {
     return filaments
-        .map((f) => `${f.id}:${f.color}:${f.td}:${JSON.stringify(f.calibration ?? null)}`)
+        .map((f) => JSON.stringify([f.id, f.color, String(f.td), f.calibration ?? null]))
         .join(';');
 }
 
@@ -239,6 +245,12 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
     } | null>(null);
     /** The last plan made without an important area, so marking more searches only once. */
     const plainResultRef = useRef<{ key: string; result: AutoPaintResult } | null>(null);
+    /** The last calibration fit, which most settings leave as it is. */
+    const appearanceFitRef = useRef<{
+        key: string;
+        evidence: string;
+        model: AppearanceRankModelV1;
+    } | null>(null);
     const lastDiagnosticProgressRef = useRef({ at: 0, progress: 0 });
 
     const clearTimers = useCallback(() => {
@@ -557,6 +569,16 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
             return;
         }
 
+        // A diagnostic recording needs a real run.
+        const finishedPlan =
+            isCancelled || getAutoPaintDiagnosticsEnabled()
+                ? undefined
+                : finishedPlans.take(requestKey, serializedAppearance);
+        if (finishedPlan) {
+            adopt(finishedPlan, requestKey);
+            return;
+        }
+
         if (isAwaitingStart) {
             resetWorkerRequest('awaiting-user-start', 0, true);
             return;
@@ -640,9 +662,22 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                     };
                     appendAutoPaintDiagnostic(diagnosticSession, 'run-start', diagnosticInput);
                 }
-                const knownPlain =
-                    stableImportantArea && plainResultRef.current?.key === plainRequestKey
-                        ? plainResultRef.current.result
+                const knownPlain = !stableImportantArea
+                    ? undefined
+                    : plainResultRef.current?.key === plainRequestKey
+                      ? plainResultRef.current.result
+                      : finishedPlans.take(plainRequestKey, serializedAppearance)?.result;
+                const fitKey = JSON.stringify([
+                    filamentsKey,
+                    layerHeight,
+                    slicerFirstLayerHeight,
+                    transitionOpacity,
+                ]);
+                const knownFit =
+                    !diagnosticSession &&
+                    appearanceFitRef.current?.key === fitKey &&
+                    appearanceFitRef.current.evidence === serializedAppearance
+                        ? appearanceFitRef.current.model
                         : undefined;
                 const request: Omit<AutoPaintWorkerRequest, 'id'> = {
                     filaments: stableFilaments,
@@ -666,6 +701,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                     baseFilamentId,
                     shadingBorders: stableShadingBorders,
                     appearanceJson: serializedAppearance,
+                    ...(knownFit && { appearanceModel: knownFit }),
                     diagnostics: diagnosticSession !== null,
                 };
 
@@ -689,13 +725,34 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                             workerRequestRef.current = null;
                         }
                         if ('type' in resp) return;
-                        const plain = stableImportantArea ? resp.plainResult : resp.result;
+                        const { result } = resp;
+                        const plainResult = resp.plainResult ?? knownPlain;
                         if (
-                            plain &&
+                            result &&
                             isCurrentAutoPaintWorkerResponse(id, activeRequestIdRef.current)
-                        )
-                            plainResultRef.current = { key: plainRequestKey, result: plain };
-                        finishRequest(id, undefined, resp.result, resp.plainResult ?? knownPlain);
+                        ) {
+                            const plain = stableImportantArea ? plainResult : result;
+                            if (plain) {
+                                plainResultRef.current = { key: plainRequestKey, result: plain };
+                                finishedPlans.keep(plainRequestKey, serializedAppearance, {
+                                    result: plain,
+                                });
+                            }
+                            if (stableImportantArea) {
+                                finishedPlans.keep(requestKey, serializedAppearance, {
+                                    result,
+                                    plainResult,
+                                });
+                            }
+                            if (serializedAppearance) {
+                                appearanceFitRef.current = {
+                                    key: fitKey,
+                                    evidence: serializedAppearance,
+                                    model: result.finalStack.appearanceModel,
+                                };
+                            }
+                        }
+                        finishRequest(id, undefined, result, plainResult);
                     },
                     (workerError: unknown) => {
                         if (workerRequest.signal.aborted) return;
@@ -720,7 +777,9 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         };
     }, [
         active,
+        adopt,
         isAwaitingStart,
+        isCancelled,
         requestKey,
         plainRequestKey,
         paintMode,

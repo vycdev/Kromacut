@@ -8,6 +8,7 @@
 
 import type { AutoPaintImageSwatch, AutoPaintResult } from '../lib/autoPaint';
 import type { AutoPaintRepeatLimit, Filament } from '../types';
+import type { AppearanceRankModelV1 } from '../types/appearance';
 import type { OptimizerOptions } from '../lib/optimizer';
 import { type AppearanceProfileV1 } from '../lib/appearanceProfile';
 import {
@@ -49,6 +50,8 @@ export interface AutoPaintWorkerRequest {
     appearanceJson?: string;
     /** Legacy/direct-worker input retained for compatibility with focused tests. */
     appearance?: AppearanceProfileV1;
+    /** The fit of this evidence to these filaments and heights, when an earlier run made it. */
+    appearanceModel?: AppearanceRankModelV1;
     /** Desktop-only, decision-level trace collection for this request. */
     diagnostics?: boolean;
 }
@@ -116,7 +119,8 @@ self.onmessage = (e: MessageEvent<AutoPaintWorkerRequest>) => {
             ? (JSON.parse(req.appearanceJson) as AppearanceProfileV1)
             : req.appearance;
         const fitStartedAt = performance.now();
-        const appearanceModel = fitAutoPaintAppearanceModel({ ...req, appearance });
+        const appearanceModel =
+            req.appearanceModel ?? fitAutoPaintAppearanceModel({ ...req, appearance });
         const appearanceFitMs = performance.now() - fitStartedAt;
         if (req.diagnostics) {
             const diagnostic: AutoPaintWorkerDiagnostic = {
