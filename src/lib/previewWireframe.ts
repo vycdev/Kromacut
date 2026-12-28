@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { previewSourcePosition, syncPreviewGeometryRange } from './previewLayerRange.ts';
+import { cutWithLayers, syncPreviewGeometryRange } from './previewLayerRange.ts';
 
 const FALLBACK_WIREFRAME_COLOR = 0xffffff;
 const FEATURE_EDGE_THRESHOLD_DEGREES = 15;
@@ -104,7 +104,7 @@ async function createFeatureEdgeGeometry(
     geometry: THREE.BufferGeometry,
     options: PreviewWireframeBuildOptions
 ): Promise<THREE.BufferGeometry | 'cancelled' | null> {
-    const position = previewSourcePosition(geometry);
+    const position = geometry.getAttribute('position');
     if (!position || position.itemSize < 3) return null;
 
     const index = geometry.getIndex();
@@ -293,7 +293,7 @@ export async function rebuildPreviewWireframeOverlay(
             linewidth: 1,
             toneMapped: false,
         });
-        const lines = new THREE.LineSegments(geometry, material);
+        const lines = new THREE.LineSegments(geometry, cutWithLayers(material));
         lines.matrixAutoUpdate = false;
         lines.matrix.copy(mesh.matrixWorld);
         lines.matrixWorldNeedsUpdate = true;

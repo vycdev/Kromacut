@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FLAT_PAINT_CARRIER_GROUP } from './flatPaint.ts';
+import { cutWithLayers } from './previewLayerRange.ts';
 import { renderStretched } from './reliefScale.ts';
 
 /** The spot of the built model under the pointer. */
@@ -18,7 +19,8 @@ const DEPTH_STEPS = 16777215;
 const vertexShader = `
 varying float height;
 void main() {
-    vec4 world = modelMatrix * vec4(position, 1.0);
+    #include <begin_vertex>
+    vec4 world = modelMatrix * vec4(transformed, 1.0);
     height = world.z;
     gl_Position = projectionMatrix * viewMatrix * world;
 }`;
@@ -97,14 +99,19 @@ export function createModelPicker(
     model: THREE.Object3D
 ) {
     const target = new THREE.WebGLRenderTarget(1, 1);
-    const material = new THREE.ShaderMaterial({
-        vertexShader,
-        fragmentShader,
-        uniforms: { point: { value: false }, part: { value: 0 }, top: { value: 1 } },
-        blending: THREE.NoBlending,
-    });
+    const material = cutWithLayers(
+        new THREE.ShaderMaterial({
+            vertexShader,
+            fragmentShader,
+            uniforms: { point: { value: false }, part: { value: 0 }, top: { value: 1 } },
+            blending: THREE.NoBlending,
+        })
+    );
     let parts: THREE.Mesh[] = [];
-    material.onBeforeRender = (_renderer, _scene, _camera, _geometry, object) => {
+    const cutPart = material.onBeforeRender;
+    material.onBeforeRender = (...drawn) => {
+        cutPart(...drawn);
+        const object = drawn[4];
         // The clear carrier shows the artwork behind it.
         const clear = object.userData.kromacutExportGroup === FLAT_PAINT_CARRIER_GROUP;
         material.uniforms.part.value = clear ? 0 : parts.push(object as THREE.Mesh);

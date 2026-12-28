@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **Stepping through and playing the layers of a large Flat Paint print no longer stutters.** On a 1600 × 1200 picture with 16 colors, each step held up the app for about 0.11 seconds; now it takes 0.006. The 3D view also needs about 200 MB less memory for that print.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.

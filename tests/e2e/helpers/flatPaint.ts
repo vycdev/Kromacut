@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import type * as THREE from 'three';
 import { build3DModel, downloadModelFile, read3mfModelXml, setSwitchState } from './model3d';
 import {
@@ -21,10 +22,11 @@ async function geometryState(page: Page) {
             .__KROMACUT_LAST_MESH;
         const meshes = root.children as THREE.Mesh[];
         const visible = meshes.filter((mesh) => mesh.visible);
-        const zs = visible.flatMap((mesh) => {
-            const pos = mesh.geometry.getAttribute('position');
-            return Array.from({ length: pos.count }, (_, i) => pos.getZ(i));
-        });
+        // The graphics card makes the cut, so the vertices stay whole; the bounds follow the cut.
+        const zs = visible.flatMap(({ geometry: { boundingBox } }) => [
+            boundingBox!.min.z,
+            boundingBox!.max.z,
+        ]);
         return {
             min: zs.length ? Math.min(...zs) : null,
             max: zs.length ? Math.max(...zs) : null,
@@ -37,6 +39,47 @@ async function geometryState(page: Page) {
                 ) === window.__FLAT_PAINT_TEST_EXPORT,
         };
     });
+}
+
+/** Checks that every view draws the cut, by how tall the print stands in saved pictures. */
+async function checkCutIsDrawn(page: Page, high: Locator) {
+    const clickInViewMenu = async (testId: string) => {
+        await page.getByTestId('preview-render-mode-trigger').click();
+        await page.getByTestId(testId).click({ force: true });
+        await page.keyboard.press('Escape');
+    };
+    const pictureHeight = async () => {
+        await page.getByTestId('save-3d-picture').click();
+        const saved = page.waitForEvent('download');
+        await page.getByTestId('save-picture-file').click();
+        return (await readFile(await (await saved).path())).readUInt32BE(20);
+    };
+    await page.getByTestId('save-3d-picture').click();
+    await setSwitchState(page, 'picture-transparent', true);
+    await setSwitchState(page, 'picture-bed', false);
+    await setSwitchState(page, 'picture-sizes', false);
+    await page.keyboard.press('Escape');
+    await clickInViewMenu('relief-scale-5');
+    await page.getByTestId('3d-view-front').click();
+    // The view glides there.
+    let whole = 0;
+    const polling = { intervals: [500], timeout: 60_000 };
+    await expect.poll(async () => whole === (whole = await pictureHeight()), polling).toBe(true);
+    for (let step = 0; step < 3; step++) await high.press('ArrowLeft');
+    const cut = await pictureHeight();
+    expect(cut).toBeLessThan(whole - 10);
+    for (const mode of ['color-accurate', 'transparent', 'wireframe', 'shaded']) {
+        await clickInViewMenu(`preview-render-mode-${mode}`);
+        // Wireframe lines arrive part by part.
+        await expect
+            .poll(async () => Math.abs((await pictureHeight()) - cut), {
+                message: mode,
+                ...polling,
+            })
+            .toBeLessThan(3);
+    }
+    await clickInViewMenu('relief-scale-1');
+    await high.press('End');
 }
 
 async function exportMeshes(page: Page) {
@@ -172,6 +215,7 @@ export async function checkFlatPaintLayerCuts(page: Page, strength: 'None' | 'Me
         expect(await exportMeshes(page)).toEqual(fullExport);
         await high.focus();
         await high.press('End');
+        if (!faceUp && strength === 'None') await checkCutIsDrawn(page, high);
         await low.focus();
         await low.press('ArrowRight');
         await expect.poll(async () => (await geometryState(page)).min).toBeCloseTo(0.16, 6);
