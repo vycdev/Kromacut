@@ -147,7 +147,7 @@ async function withBrowserStubs(
     }
 }
 
-const png = (bytes: Uint8Array, name = 'photo.png') =>
+const png = (bytes: Uint8Array<ArrayBuffer>, name = 'photo.png') =>
     new File([bytes], name, { type: 'image/png' });
 const svg = () =>
     new File(['<svg xmlns="http://www.w3.org/2000/svg"/>'], 'shape.svg', {

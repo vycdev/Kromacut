@@ -22,11 +22,11 @@ import { crc32 } from './crc32.ts';
  */
 export type PngDamage = 'checksum' | 'incompleteImageData' | 'invalidRowFilter';
 
-export async function findPngDamage(bytes: Uint8Array): Promise<PngDamage | null> {
+export async function findPngDamage(bytes: Uint8Array<ArrayBuffer>): Promise<PngDamage | null> {
     if (!hasPngSignature(bytes)) return null;
 
     let header: PngHeader | null = null;
-    const imageData: Uint8Array[] = [];
+    const imageData: Uint8Array<ArrayBuffer>[] = [];
     let offset = PNG_SIGNATURE.length;
     while (offset + 12 <= bytes.length) {
         const length = readUint32(bytes, offset);
@@ -130,7 +130,10 @@ function rowGroups({ width, height, bitsPerPixel, interlaced }: PngHeader) {
  * Inflates the image data and checks that it covers every row, and that each row
  * starts with a known filter type. It stops reading once every row has arrived.
  */
-async function inflateImageData(parts: Uint8Array[], header: PngHeader): Promise<PngDamage | null> {
+async function inflateImageData(
+    parts: Uint8Array<ArrayBuffer>[],
+    header: PngHeader
+): Promise<PngDamage | null> {
     const groups = rowGroups(header);
     let group = 0;
     let rowsLeft = groups[0].rows;

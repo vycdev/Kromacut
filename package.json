@@ -108,6 +108,7 @@
         "@types/react": "^19.1.10",
         "@types/react-dom": "^19.1.7",
         "@types/three": "^0.180.0",
+        "@typescript/native": "npm:typescript@^7.1.2",
         "@vitejs/plugin-react": "^5.0.0",
         "eslint": "^9.33.0",
         "eslint-plugin-react-hooks": "^5.2.0",
@@ -116,7 +117,7 @@
         "jszip": "^3.10.1",
         "prettier": "^3.6.2",
         "tailwindcss": "^4.1.15",
-        "typescript": "~5.8.3",
+        "typescript": "npm:@typescript/typescript6@^6.0.2",
         "typescript-eslint": "^8.39.1",
         "vite": "^7.1.2"
     },
