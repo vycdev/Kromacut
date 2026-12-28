@@ -118,8 +118,14 @@ test('@smoke the Projects page opens and manages the projects in the folder', as
     const changed = page.getByTestId('changed-project-dialog');
     await changed.getByRole('button', { name: 'Replace' }).click();
     await expect(changed).toHaveCount(0);
+    // The browser takes the old file away for a moment while it puts the new one in its place.
     await expect
-        .poll(async () => (await folderFile(page, 'Elk.kproj')).length)
+        .poll(() =>
+            folderFile(page, 'Elk.kproj').then(
+                ({ length }) => length,
+                () => 0
+            )
+        )
         .toBeGreaterThan(1000);
     expect(await folderFiles(page)).toEqual(['Den.kproj', 'Elk.kproj']);
 });
