@@ -109,12 +109,14 @@ export function ProjectsPage({
     const searchField = useRef<HTMLInputElement>(null);
     const grid = useRef<HTMLUListElement>(null);
     /** Gives the focus back to a card whose name field had it. */
-    const focusCard = (fileName: string) =>
+    const focusCard = (fileName: string, frames = 30) =>
         requestAnimationFrame(() => {
-            if (document.activeElement !== document.body) return;
             const card = grid.current?.querySelector<HTMLElement>(
                 `[data-file="${CSS.escape(fileName)}"] [aria-haspopup]`
             );
+            // A renamed project's new card can take a few frames to replace the old one.
+            if (!card && frames > 0) return void focusCard(fileName, frames - 1);
+            if (document.activeElement !== document.body) return;
             // The search may no longer show it.
             (card ?? searchField.current)?.focus();
         });

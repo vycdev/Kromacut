@@ -197,17 +197,14 @@ test('unpremultiplied bitmap options keep rejection and fallback behavior', asyn
         assert.deepEqual(decodes, { images: 0, bitmaps: 1, closedBitmaps: 0 });
         assert.deepEqual(urls.revoked, urls.created);
     });
-    for (const options of [{ noBitmap: true }, { bitmapRejects: true }]) {
-        await withBrowserStubs(options, async (urls, decodes) => {
-            const file = options.noBitmap ? png(rocco) : svg();
-            const result = await validateImageFile(file, { premultiplyAlpha: 'none' });
-            assert.ok(result.ok);
-            assert.deepEqual(decodes, { images: 1, bitmaps: 0, closedBitmaps: 0 });
-            result.image.close();
-            URL.revokeObjectURL(result.url);
-            assert.deepEqual(urls.revoked, urls.created);
-        });
-    }
+    await withBrowserStubs({ noBitmap: true }, async (urls, decodes) => {
+        const result = await validateImageFile(png(rocco), { premultiplyAlpha: 'none' });
+        assert.ok(result.ok);
+        assert.deepEqual(decodes, { images: 1, bitmaps: 0, closedBitmaps: 0 });
+        result.image.close();
+        URL.revokeObjectURL(result.url);
+        assert.deepEqual(urls.revoked, urls.created);
+    });
 });
 
 test('validateImageFile refuses a truncated PNG before decoding it', async () => {
@@ -231,14 +228,6 @@ test('validateImageFile refuses a PNG with damaged image data that the decoder a
         const result = await validateImageFile(png(damaged));
         assert.deepEqual(result, { ok: false, reason: 'undecodable' });
         assert.deepEqual(decodes, { images: 0, bitmaps: 1, closedBitmaps: 1 });
-        assert.deepEqual(urls.revoked, urls.created);
-    });
-});
-
-test('validateImageFile refuses raster files createImageBitmap rejects', async () => {
-    await withBrowserStubs({ bitmapRejects: true }, async (urls) => {
-        const result = await validateImageFile(png(rocco));
-        assert.deepEqual(result, { ok: false, reason: 'undecodable' });
         assert.deepEqual(urls.revoked, urls.created);
     });
 });

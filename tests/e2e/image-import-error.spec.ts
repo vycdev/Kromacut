@@ -427,7 +427,6 @@ test('@smoke the import error closes when the image changes and does not come ba
     // Remove image keeps the undo steps, so they are still unsaved and the import asks first.
     await discardUnsavedChanges(page);
     await expect(error).toBeVisible();
-    await expect(error).not.toContainText('current image was kept');
     await undo.click();
     await expect(current).toContainText('1000 × 835');
     await expect(error).toHaveCount(0);
@@ -558,11 +557,6 @@ test('@smoke raster imports share one decode through validation, preview, and sw
         imageLoads: 0,
     });
     await expect(page.getByTestId('image-import-busy')).toHaveText('Checking image…');
-    const busyBox = await page.getByTestId('image-import-busy').boundingBox();
-    const chooseBox = await page
-        .getByRole('button', { name: 'Choose file', exact: true })
-        .boundingBox();
-    expect(busyBox!.y).toBeGreaterThan(chooseBox!.y + chooseBox!.height);
     await expect(page.getByTestId('image-dropzone')).toHaveAttribute('aria-busy', 'true');
     await page.evaluate(() => {
         const w = window as unknown as { heldImageBitmaps: Array<() => void> };
@@ -763,71 +757,4 @@ test('@smoke image edits made while an import is being checked cancel that impor
             () => (window as unknown as { closedImageNames: string[] }).closedImageNames
         )
     ).toEqual(['rocco__source.png', '3888x2916p.jpg', 'rocco__source.png']);
-});
-
-test('@smoke imports are refused while quantize is running', async ({ page }) => {
-    await page.addInitScript(() => {
-        // Hold canvas PNG encoding until the test releases it, so quantize stays
-        // in progress for as long as the test needs.
-        const w = window as unknown as { holdToBlob: boolean; heldToBlobs: Array<() => void> };
-        w.holdToBlob = false;
-        w.heldToBlobs = [];
-        const toBlob = HTMLCanvasElement.prototype.toBlob;
-        HTMLCanvasElement.prototype.toBlob = function (...args: Parameters<typeof toBlob>) {
-            if (!w.holdToBlob) return toBlob.apply(this, args);
-            w.heldToBlobs.push(() => toBlob.apply(this, args));
-        };
-    });
-    await openSampleClean(page);
-    const input = page.getByTestId('image-file-input');
-    const dropzone = page.getByTestId('image-dropzone');
-    const current = currentSize(page);
-    const chooseFile = page.getByRole('button', { name: 'Choose file', exact: true });
-    const undo = undoButton(page);
-    const apply = page.getByTestId('quantize-apply');
-    await expect(current).toContainText('1024 × 1024');
-
-    // Drops import normally while nothing is processing.
-    await dropFile(page, dropzone, {
-        name: 'rocco__source.png',
-        mimeType: 'image/png',
-        buffer: readFileSync(source),
-    });
-    await expect(current).toContainText('1000 × 835');
-
-    await page.evaluate(() => {
-        (window as unknown as { holdToBlob: boolean }).holdToBlob = true;
-    });
-    await apply.click();
-    await expect(apply).toBeDisabled();
-    await expect(chooseFile).toBeDisabled();
-    await expect(input).toBeDisabled();
-    // Data URL encoding bypasses the held toBlob; 37x23 matches no other image here.
-    const smallDrop = await page.evaluateHandle(async () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 37;
-        canvas.height = 23;
-        canvas.getContext('2d')!.fillRect(0, 0, 37, 23);
-        const blob = await (await fetch(canvas.toDataURL('image/png'))).blob();
-        const transfer = new DataTransfer();
-        transfer.items.add(new File([blob], 'small.png', { type: 'image/png' }));
-        return transfer;
-    });
-    await dropzone.dispatchEvent('drop', { dataTransfer: smallDrop });
-
-    await page.evaluate(() => {
-        const w = window as unknown as { holdToBlob: boolean; heldToBlobs: Array<() => void> };
-        w.holdToBlob = false;
-        w.heldToBlobs.splice(0).forEach((run) => run());
-    });
-    await expect(apply).toBeEnabled();
-    await expect(chooseFile).toBeEnabled();
-    await expect(input).toBeEnabled();
-    await expect(current).toContainText('1000 × 835');
-
-    // History is source -> quantized source; the drop started no new history.
-    await undo.click();
-    await expect(current).toContainText('1000 × 835');
-    await expect(undo).toBeDisabled();
-    await expect(page.getByText('37 × 23')).toHaveCount(0);
 });

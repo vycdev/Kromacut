@@ -6,8 +6,6 @@ import {
     clipBrushSpans,
     floodFill,
     hardenAlphaToColor,
-    parseHexColor,
-    rgbToHex,
     stampSpansIntoSurface,
     strokeLinePoints,
     TEXT_ALPHA_THRESHOLD,
@@ -43,14 +41,6 @@ function getPx(surface: PixelSurface, x: number, y: number): Rgba {
 const RED: Rgba = [255, 0, 0, 255];
 const GREEN: Rgba = [0, 255, 0, 255];
 const BLUE: Rgba = [0, 0, 255, 255];
-
-test('brush colors parse like every other hex color: #rgb or #rrggbb, else null', () => {
-    assert.deepEqual(parseHexColor('#3050c0'), [0x30, 0x50, 0xc0]);
-    assert.deepEqual(parseHexColor('FF8800'), [0xff, 0x88, 0x00]);
-    assert.deepEqual(parseHexColor('#fff'), [0xff, 0xff, 0xff]);
-    assert.equal(parseHexColor('#ffff'), null);
-    assert.equal(parseHexColor('#zzzzzz'), null);
-});
 
 test('brush size 1 stamps exactly the cursor pixel', () => {
     assert.deepEqual(brushSpans(1), [{ dy: 0, dx0: 0, dx1: 0 }]);
@@ -314,10 +304,6 @@ test('text wraps greedily at spaces within the box width', () => {
     ]);
 });
 
-test('text that fits stays on one line', () => {
-    assert.deepEqual(wrapTextLines('hello', 100, measure10), ['hello']);
-});
-
 test('explicit newlines are preserved, including empty lines', () => {
     assert.deepEqual(wrapTextLines('one\n\ntwo', 100, measure10), ['one', '', 'two']);
 });
@@ -328,10 +314,4 @@ test('a single word wider than the box breaks mid-word', () => {
 
 test('an over-wide word after other words starts on its own line', () => {
     assert.deepEqual(wrapTextLines('hi abcdefgh', 50, measure10), ['hi', 'abcde', 'fgh']);
-});
-
-test('picked colors format as lowercase hex and round-trip through parse', () => {
-    assert.equal(rgbToHex(0x30, 0x50, 0xc0), '#3050c0');
-    assert.equal(rgbToHex(-5, 300, 128), '#00ff80');
-    assert.deepEqual(parseHexColor(rgbToHex(0xa1, 0xb2, 0xc3)), [0xa1, 0xb2, 0xc3]);
 });

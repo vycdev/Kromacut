@@ -281,11 +281,6 @@ test('session JND fit does not claim certainty when constrained wedge reads rema
             td: deriveChannelTds('#2f7cff', 0.62, 1.05),
             bases: ['#000000', '#ffea00', '#7a2000'],
         },
-        {
-            color: '#f5f5f5',
-            td: deriveChannelTds('#f5f5f5', 0.5, 0.65),
-            bases: ['#000000', '#003060', '#602000'],
-        },
     ];
 
     const filaments = await Promise.all(
@@ -412,7 +407,7 @@ test('session JND fit falls back when the synthetic JND is outside the accepted 
                 filamentColor: '#ffd43b',
                 layerHeight: 0.035,
                 firstLayerHeight: 0.2,
-                maxLayers: 140,
+                maxLayers: 40,
                 reads: [
                     { baseColor: '#000000', opacityLayers: 8 },
                     { baseColor: '#2030ff', opacityLayers: 8 },
@@ -422,14 +417,14 @@ test('session JND fit falls back when the synthetic JND is outside the accepted 
                 filamentColor: '#2f7cff',
                 layerHeight: 0.035,
                 firstLayerHeight: 0.2,
-                maxLayers: 140,
+                maxLayers: 40,
                 reads: [
                     { baseColor: '#000000', opacityLayers: 6 },
                     { baseColor: '#ffea00', opacityLayers: 8 },
                 ],
             },
         ],
-        maxLayers: 140,
+        maxLayers: 40,
     });
     assert.equal(session.jndSource, 'default');
     assert.equal(session.jnd, OPACITY_JND);

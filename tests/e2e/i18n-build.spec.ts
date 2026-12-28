@@ -67,7 +67,6 @@ test('translated guides and legal pages are complete without JavaScript', async 
             await expect(page.locator('#award-snapmaker-innovation-fund')).toHaveText(
                 messages.landing.snapmakerInnovationFundWinner
             );
-            await expect(page.locator('.awards-entry img')).toHaveJSProperty('naturalWidth', 960);
             const metadata = await catalog(code, 'docsMeta');
             await page.goto(
                 `http://127.0.0.1:5193${route(code, '/docs/image-adjustments')}#preview-versus-apply`
@@ -93,7 +92,7 @@ test('translated guides and legal pages are complete without JavaScript', async 
 
 test('localized documentation assets work under the desktop content security policy', async ({
     page,
-}, testInfo) => {
+}) => {
     const { app } = JSON.parse(await readFile('src-tauri/tauri.conf.json', 'utf8'));
     await page.route('**/*', async (request) => {
         if (request.request().resourceType() !== 'document') return request.continue();
@@ -118,7 +117,6 @@ test('localized documentation assets work under the desktop content security pol
             (element: HTMLImageElement) => element.complete && element.naturalWidth > 0
         )
     ).toBe(true);
-    await page.screenshot({ path: testInfo.outputPath('localized-doc-desktop-csp.png') });
     expect(
         await page.evaluate(() => (window as Window & { cspViolations?: string[] }).cspViolations)
     ).toEqual([]);

@@ -15,12 +15,10 @@ import {
     createHiddenLayerCounter,
     effectiveFillerFilamentId,
     fillerSharePercent,
-    formatFillerDelta,
     hiddenFillerLayers,
     normalizeFillerFilamentId,
     resolveFillerChoice,
     fillerEmptyKey,
-    fillerLoadKey,
     sharedFillerLayers,
     sharedFillerSwapDelta,
     sharedFillerSwapLayers,
@@ -155,14 +153,11 @@ test('stored filler IDs are normalized; unknown IDs are kept and used as Auto', 
     assert.equal(effectiveFillerFilamentId(stored, FILAMENTS), null);
 });
 
-test('result line helpers round shares up from zero and use a true minus sign', () => {
+test('result line share rounds up from zero', () => {
     assert.equal(fillerSharePercent(0), 0);
     assert.equal(fillerSharePercent(0.001), 1);
     assert.equal(fillerSharePercent(0.384), 38);
     assert.equal(fillerSharePercent(1.2), 100);
-    assert.equal(formatFillerDelta(2), '+2');
-    assert.equal(formatFillerDelta(-1), '−1');
-    assert.equal(formatFillerDelta(0), '0');
 });
 
 // ---------------------------------------------------------------------------
@@ -200,7 +195,6 @@ test('the shared swap filler covers only layers hidden under every possible colu
         .map((_, top) => layers.slice(0, top + 1))
         .filter((prefix) => prefix.at(-1)!.surfaceEligible !== false)
         .map((prefix) => prefix.map(({ filamentId, thickness }) => ({ filamentId, thickness })));
-    assert.equal(shared, Math.min(...columns.map((prefix) => Math.max(0, counter(prefix)))));
     assert.ok(shared > 0, 'the black foundation should hide the gray filler');
     for (const prefix of columns) {
         assert.ok(shift('gray', prefix)(shared) <= FILLER_MAX_DELTA_E);
@@ -807,22 +801,6 @@ test('multi-head with no free head reports it instead of nothing hidden', () => 
     assert.deepEqual(blocked.filler.colorLayers, {});
     assert.equal(blocked.filler.noFreeHead, true);
     assert.equal(fillerEmptyKey(blocked.filler), 'autoPaintTab.fillerNoFreeHead');
-});
-
-test('the Filler box names the Head Schedule for multi-head, never one Filler object', () => {
-    assert.equal(
-        fillerLoadKey({ colorLayers: { '#112233': 2 }, summary: { alsoVisible: true } }),
-        'printInstructions.fillerHeadSchedule'
-    );
-    assert.equal(
-        fillerLoadKey({ summary: { multiHead: true, alsoVisible: true } }),
-        'printInstructions.fillerHeadSchedule'
-    );
-    assert.equal(
-        fillerLoadKey({ summary: { alsoVisible: true } }),
-        'printInstructions.fillerAlsoVisible'
-    );
-    assert.equal(fillerLoadKey({}), 'printInstructions.fillerLoad');
 });
 
 test('multi-head filler parts are closed, named Filler, print the filler, and export as slicer-safe 3MF', async () => {

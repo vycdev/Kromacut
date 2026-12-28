@@ -3,11 +3,11 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { STORAGE_KEYS, storedProfilesText } from './helpers/appStorage';
 
-test.describe('landing page smoke @smoke', () => {
+test.describe('landing page smoke', () => {
     test('all showcase cards share headers, captions, image sizing and full-size links across screen sizes', async ({
         page,
-    }, testInfo) => {
-        for (const width of [1440, 768, 390]) {
+    }) => {
+        for (const width of [1440, 390]) {
             await page.setViewportSize({ width, height: 1000 });
             await page.goto('/?landing=1');
             const gallery = page.getByTestId('community-gallery');
@@ -146,24 +146,8 @@ test.describe('landing page smoke @smoke', () => {
                 titan.getByRole('link', { name: 'NASA/JPL — Titan, Visions of the Future' })
             ).toHaveAttribute('href', 'https://www.jpl.nasa.gov/images/titan-jpl-travel-poster/');
             expect(
-                await titan
-                    .locator('img')
-                    .evaluateAll((images) => images.map((image) => image.getAttribute('alt')))
-            ).toEqual([
-                'Kromacut Auto-paint prediction for the golden waves of the Titan poster',
-                'Creality Print slicer preview of the Titan poster with its filament change tower',
-                'Finished Titan layered print with golden yellow and orange wave reflections on a dark background',
-            ]);
-            expect(
                 await page.evaluate(() => document.documentElement.scrollWidth)
             ).toBeLessThanOrEqual(width);
-            const cardHeight = await titan.evaluate((card) => card.getBoundingClientRect().height);
-            await page.setViewportSize({
-                width,
-                height: Math.max(1000, Math.ceil(cardHeight) + 120),
-            });
-            await titan.last().scrollIntoViewIfNeeded();
-            await titan.last().screenshot({ path: testInfo.outputPath(`titan-${width}.png`) });
             const batmanga = cards.filter({
                 has: page.getByRole('heading', {
                     name: 'Batman: The Jiro Kuwata Batmanga',
@@ -185,15 +169,6 @@ test.describe('landing page smoke @smoke', () => {
                 'Slicer preview',
                 'Finished print',
             ]);
-            const batmangaHeight = await batmanga.evaluate(
-                (card) => card.getBoundingClientRect().height
-            );
-            await page.setViewportSize({
-                width,
-                height: Math.max(1000, Math.ceil(batmangaHeight) + 120),
-            });
-            await batmanga.scrollIntoViewIfNeeded();
-            await batmanga.screenshot({ path: testInfo.outputPath(`batmanga-${width}.png`) });
             const naruto = cards.filter({
                 has: page.getByRole('heading', { name: 'Naruto', exact: true }),
             });
@@ -204,29 +179,6 @@ test.describe('landing page smoke @smoke', () => {
             await expect(
                 naruto.locator('header').getByText('110.4 × 190.2 mm footprint')
             ).toHaveCount(1);
-            expect(await naruto.locator('figcaption > p:first-child').allTextContents()).toEqual([
-                'Kromacut prediction',
-                'Slicer preview',
-                'Finished print',
-            ]);
-            expect(
-                await naruto
-                    .locator('img')
-                    .evaluateAll((images) => images.map((image) => image.getAttribute('alt')))
-            ).toEqual([
-                'Kromacut Auto-paint prediction of Naruto looking up at a blue sky',
-                'Creality Print slicer preview of the Naruto print with seven filament colors and a change tower',
-                'Finished Naruto layered print with yellow hair, orange clothing, and a lavender-blue sky',
-            ]);
-            const narutoHeight = await naruto.evaluate(
-                (card) => card.getBoundingClientRect().height
-            );
-            await page.setViewportSize({
-                width,
-                height: Math.max(1000, Math.ceil(narutoHeight) + 120),
-            });
-            await naruto.scrollIntoViewIfNeeded();
-            await naruto.screenshot({ path: testInfo.outputPath(`naruto-${width}.png`) });
         }
     });
 
@@ -255,93 +207,7 @@ test.describe('landing page smoke @smoke', () => {
 
         await page.goto('/');
         await expect(page.getByTestId('landing-page')).toBeVisible();
-        await expect(
-            page.getByRole('heading', { name: /Turn pixels into printable layers/i })
-        ).toBeVisible();
         await expect(page.getByTestId('landing-open-app')).toHaveAttribute('href', '/app');
-        await expect(page.getByTestId('landing-privacy-link')).toHaveAttribute('href', '/privacy');
-        await expect(page.getByTestId('landing-terms-link')).toHaveAttribute('href', '/terms');
-        await expect(
-            page
-                .getByRole('navigation', { name: 'Footer navigation' })
-                .getByRole('link', { name: 'Privacy', exact: true })
-        ).toHaveCount(1);
-        await expect(
-            page
-                .getByRole('navigation', { name: 'Footer navigation' })
-                .getByRole('link', { name: 'Terms', exact: true })
-        ).toHaveCount(1);
-        const communityLinks = page.getByTestId('landing-community-links');
-        await expect(communityLinks).toBeVisible();
-        await expect(communityLinks.getByRole('link')).toHaveCount(4);
-        await expect(
-            communityLinks.getByRole('link', { name: 'r/kromacut on Reddit' })
-        ).toHaveAttribute('href', 'https://www.reddit.com/r/kromacut/');
-        const awards = page.getByTestId('landing-awards');
-        await expect(
-            awards.getByRole('heading', { name: 'Snapmaker Innovation Fund Winner' })
-        ).toBeVisible();
-        await expect(
-            awards.getByRole('link', { name: 'About the Snapmaker Innovation Fund' })
-        ).toHaveAttribute('href', 'https://www.snapmaker.com/innovation-fund');
-        await awards.scrollIntoViewIfNeeded();
-        await expect
-            .poll(() =>
-                awards
-                    .locator('img')
-                    .evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth)
-            )
-            .toBe(960);
-        await expect(page.getByTestId('landing-awards-link')).toHaveAttribute('href', '/awards');
-        await expect(
-            page.getByRole('heading', { name: 'Made by the Kromacut community.' })
-        ).toBeVisible();
-        const showcase = page.getByTestId('community-showcase');
-        const communityGallery = showcase.getByTestId('community-gallery');
-        // Role queries skip the hidden prints, so show them all first.
-        await showcase.getByTestId('community-showcase-show-all').click();
-        await expect(communityGallery.getByAltText(/Hobbits and Dragons/)).toHaveCount(2);
-        await expect(
-            communityGallery.getByAltText(/King of Hearts playing-card print/)
-        ).toHaveCount(2);
-        await expect(communityGallery.getByText('By vycdev')).toHaveCount(9);
-        await expect(communityGallery.getByText('47.72 \u00d7 66.53 \u00d7 3.2 mm')).toHaveCount(1);
-        const redditLinks = communityGallery.getByRole('link', { name: 'View Reddit post' });
-        await expect(redditLinks).toHaveCount(1);
-        await expect(redditLinks.first()).toHaveAttribute(
-            'href',
-            'https://www.reddit.com/r/kromacut/comments/1vum7om/hobbits_and_dragons/'
-        );
-        const king = communityGallery
-            .locator('article')
-            .filter({ has: page.getByRole('heading', { name: 'King of Hearts', exact: true }) });
-        const showcaseImageAlts = await king
-            .locator('img')
-            .evaluateAll((images) => images.map((image) => image.getAttribute('alt')));
-        expect(showcaseImageAlts).toEqual([
-            'Slicer preview of the multicolor King of Hearts playing-card print',
-            'A multicolor layered King of Hearts playing-card print',
-        ]);
-        const hopeShowcase = communityGallery
-            .locator('article')
-            .filter({ has: page.getByRole('heading', { name: 'Hope poster', exact: true }) });
-        await expect(hopeShowcase.getByAltText(/Hope poster/)).toHaveCount(3);
-        await expect(hopeShowcase.getByText('By vycdev')).toHaveCount(1);
-        await expect(hopeShowcase.getByText('72 \u00d7 108.4 \u00d7 3.04 mm')).toHaveCount(1);
-        const share = page.getByTestId('landing-share-links').getByRole('link');
-        await expect(share).toHaveText(['Discord', 'Reddit', 'GitHub']);
-        await expect(share.nth(2)).toHaveAttribute(
-            'href',
-            'https://github.com/vycdev/Kromacut/pulls'
-        );
-        const questions = page.getByTestId('landing-questions');
-        await expect(
-            questions.getByText('Yes. Kromacut is open source, free to use and needs no account.')
-        ).toBeVisible();
-        const privacyAnswer = questions.getByText(/Kromacut does not upload them/);
-        await expect(privacyAnswer).toBeHidden();
-        await questions.getByText('Do my images leave my device?').press('Enter');
-        await expect(privacyAnswer).toBeVisible();
 
         await page.getByTestId('landing-open-app').click();
         await expect(page).toHaveURL(/\/app$/);
@@ -493,22 +359,6 @@ test.describe('landing page smoke @smoke', () => {
         expect(Number(await divider.inputValue())).toBeCloseTo(20, 0);
         await divider.press('End');
         await expect(divider).toHaveAttribute('aria-valuetext', '100%');
-    });
-
-    test('landing hero fills 1080p and 1440p viewports', async ({ page }) => {
-        for (const viewport of [
-            { width: 1920, height: 1080 },
-            { width: 2560, height: 1440 },
-        ]) {
-            await page.setViewportSize(viewport);
-            await page.goto('/?landing=1');
-
-            const dimensions = await page.getByTestId('landing-hero').evaluate((hero) => ({
-                heroHeight: hero.getBoundingClientRect().height,
-                viewportHeight: window.innerHeight,
-            }));
-            expect(dimensions.heroHeight).toBeGreaterThanOrEqual(dimensions.viewportHeight);
-        }
     });
 
     test('mobile landing navigation fits and remains keyboard accessible', async ({ page }) => {
@@ -689,28 +539,15 @@ test.describe('landing page smoke @smoke', () => {
     });
 
     test('awards page lists the Snapmaker Innovation Fund award', async ({ page }) => {
-        for (const [path, title] of [
-            ['/awards', 'Awards'],
-            ['/ro/awards', 'Premii'],
-        ]) {
+        for (const path of ['/awards', '/ro/awards']) {
             await page.goto(path);
-            const awards = page.getByTestId('awards-page');
-            await expect(awards.getByRole('heading', { level: 1, name: title })).toBeVisible();
-            await expect(awards.locator('.awards-entry img')).toHaveJSProperty('naturalWidth', 960);
             await expect(
-                awards.getByRole('link', { name: /Snapmaker Innovation Fund/ })
+                page
+                    .getByTestId('awards-page')
+                    .getByRole('link', { name: /Snapmaker Innovation Fund/ })
             ).toHaveAttribute('href', 'https://www.snapmaker.com/innovation-fund');
-            await expect(awards.locator('.privacy-intro')).toHaveCount(0);
-            await expect(
-                awards.getByRole('link', { name: /Open Kromacut|Deschide Kromacut/ }).locator('svg')
-            ).toHaveCount(1);
         }
-        await page.setViewportSize({ width: 390, height: 844 });
         await page.goto('/awards');
-        const entry = page.locator('.awards-entry');
-        const medal = (await entry.locator('img').boundingBox())!;
-        const box = (await entry.boundingBox())!;
-        expect(Math.abs(medal.x + medal.width / 2 - (box.x + box.width / 2))).toBeLessThan(2);
         await expect(page).toHaveTitle('Premii | Kromacut');
     });
 

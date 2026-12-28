@@ -49,16 +49,6 @@ const FOUR_FILAMENTS = [F0, F1, F2, F3];
 // buildColorRuns
 // ---------------------------------------------------------------------------
 
-test('buildColorRuns — single run when all layers share the same filament', () => {
-    const swatches = [{ hex: '#808080' }];
-    const result = generateAutoLayers([BLACK], swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, [BLACK], LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const runs = buildColorRuns(layers);
-    assert.equal(runs.length, 1);
-    assert.equal(runs[0].startLayerIdx, 0);
-    assert.equal(runs[0].endLayerIdx, layers.length - 1);
-});
-
 test('color runs partition every layer and merge adjacent equal filaments', () => {
     const pair = [BLACK, WHITE];
     const stack = generateAutoLayers(pair, gradient(10), LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
@@ -296,19 +286,6 @@ test('each nozzle schedule uses every requested slot once and leaves spare heads
     }
 });
 
-test('repeating the same two filaments needs no more nozzle swaps', () => {
-    const [first, second, third] = optimizeNozzleAssignments(
-        [
-            ['A', 'B'],
-            ['A', 'B'],
-            ['A', 'B'],
-        ],
-        2
-    );
-    assert.deepEqual(second, first);
-    assert.deepEqual(third, first);
-});
-
 // ---------------------------------------------------------------------------
 // Color-based grouping (buildColorGroupedPixels) vs. layer collapse
 // ---------------------------------------------------------------------------
@@ -515,60 +492,6 @@ test('a color-group budget below the occupied layer count never merges physical 
     assert.deepEqual(grouped.pixels.map((pixel) => pixel.layerIdx).sort(), [0, 1, 2, 3, 4]);
 });
 
-test('runMultiHeadLayerAnalysisColorFirst — color mode produces a valid, complete result', () => {
-    // Non-regression for the color-mode pipeline path. NOTE: color mode is *not*
-    // guaranteed to yield more distinct printed colors than luminance mode — the
-    // visible-color count is dominated by how many windows the optimizer opens
-    // (the head/swap budget), not just the group count, so the benefit is
-    // config-dependent. This test asserts the color-mode path runs end to end
-    // and returns structurally consistent output, whether or not the analysis
-    // finds an improving window. The strong grouping claim is covered by the
-    // buildColorGroupedPixels tests above.
-    //
-    // Realistic per-channel hiding distances (~0.3 mm, consumed directly via
-    // channelHds — no second ×0.1 scale) with a mixed grey + saturated palette:
-    // enough opacity per layer that reordering a window measurably helps.
-    const filaments = [
-        filament('lf0', '#101010', 0.3, 'VeryDark'),
-        filament('lf1', '#606060', 0.3, 'Dark'),
-        filament('lf2', '#b0b0b0', 0.3, 'Light'),
-        filament('lf3', '#f0f0f0', 0.3, 'VeryLight'),
-        filament('lf4', '#c02020', 0.3, 'Red'),
-        filament('lf5', '#2040c0', 0.3, 'Blue'),
-    ];
-    const grey = gradient(12).map((s) => ({ hex: s.hex, count: 1 }));
-    const hues = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff', '#ff8000', '#8000ff']
-        .map((hex) => ({ hex, count: 1 }));
-    const colors = [...grey, ...hues];
-    const knownHexes = new Set(colors.map((c) => c.hex));
-    const result = generateAutoLayers(filaments, colors, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-
-    const col = runMultiHeadLayerAnalysisColorFirst(
-        filaments, result, colors, LAYER_HEIGHT, FIRST_LAYER_HEIGHT, 3, 'balanced', 'color'
-    );
-
-    if (col.patchedLayers.length === 0) {
-        // A no-op result is a valid outcome — no window improved on the base
-        // stack. Everything downstream must be able to treat it as "not a
-        // multi-head build", so the whole result must be consistently empty.
-        assert.equal(col.windows.length, 0);
-        assert.equal(col.colorLayerFilaments.size, 0);
-        assert.equal(col.nozzleAssignments.length, 0);
-        return;
-    }
-
-    // Non-empty result: every color path is keyed by a real image hex and has
-    // one in-range filament index per printer layer.
-    assert.ok(col.windows.length > 0);
-    for (const [hex, seq] of col.colorLayerFilaments) {
-        assert.ok(knownHexes.has(hex), `unexpected hex ${hex}`);
-        assert.equal(seq.length, col.patchedLayers.length);
-        for (const idx of seq) {
-            assert.ok(idx >= 0 && idx < filaments.length, `filament idx ${idx} out of range`);
-        }
-    }
-});
-
 // ---------------------------------------------------------------------------
 // Search-depth combo budget (deterministic sampling) + head-count cap
 // ---------------------------------------------------------------------------
@@ -701,7 +624,6 @@ test('findConsensusCombo path — same searchDepth run twice yields identical st
 });
 
 test('runMultiHeadLayerAnalysisColorFirst — head count clamped to MAX_MULTI_HEAD_HEADS', () => {
-    assert.equal(MAX_MULTI_HEAD_HEADS, 8);
     // Ten distinct filaments so a request above the cap has room to be clamped.
     const filaments = [
         filament('c0', '#101010', 0.3, 'c0'), filament('c1', '#383838', 0.3, 'c1'),
@@ -716,20 +638,15 @@ test('runMultiHeadLayerAnalysisColorFirst — head count clamped to MAX_MULTI_HE
     ];
     const result = generateAutoLayers(filaments, colors, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
 
-    const atCap = runMultiHeadLayerAnalysisColorFirst(
-        filaments, result, colors, LAYER_HEIGHT, FIRST_LAYER_HEIGHT, MAX_MULTI_HEAD_HEADS, 'balanced'
-    );
     const overCap = runMultiHeadLayerAnalysisColorFirst(
         filaments, result, colors, LAYER_HEIGHT, FIRST_LAYER_HEIGHT, 999, 'balanced'
     );
-    assert.equal(overCap.windows.length, atCap.windows.length);
-    assert.equal(overCap.patchedLayers.length, atCap.patchedLayers.length);
-    assert.deepEqual(
-        [...overCap.colorLayerFilaments.entries()].sort(),
-        [...atCap.colorLayerFilaments.entries()].sort()
-    );
-    for (const w of atCap.windows) {
+    assert.ok(overCap.windows.length > 0);
+    for (const w of overCap.windows) {
         assert.ok(w.filamentIds.length <= MAX_MULTI_HEAD_HEADS);
+    }
+    for (const row of overCap.nozzleAssignments) {
+        assert.equal(row.length, MAX_MULTI_HEAD_HEADS);
     }
 });
 

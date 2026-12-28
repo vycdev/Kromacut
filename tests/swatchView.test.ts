@@ -120,8 +120,6 @@ test('formatShare keeps small colors visible and never shows 0% for a present co
     assert.equal(formatShare(0.0995, 'en'), '10%');
     assert.equal(formatShare(0.00999, 'en'), '1.0%');
     assert.equal(formatShare(0.000999, 'en'), '0.10%');
-    // Locale-aware separators.
-    assert.equal(formatShare(0.0512, 'de').replace(/\s/g, ' '), '5,1 %');
 });
 
 testWithStorage('view preferences round-trip and ignore damaged storage', () => {

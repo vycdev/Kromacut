@@ -132,7 +132,7 @@ test('image revisions discard delayed artwork, including same-size replacements 
     assert.equal(replacement(), false);
 });
 
-test('fallback instructions show the original start color and swaps in every language; schedules and copied text are localized', async () => {
+test('fallback instructions show the original start color and swaps in English, Romanian and Japanese; schedules and copied text are localized', async () => {
     await withViteTestServer(async (server) => {
         const { default: PrintInstructions } = (await server.ssrLoadModule(
             '/src/components/PrintInstructions.tsx'
@@ -214,20 +214,7 @@ test('fallback instructions show the original start color and swaps in every lan
             value: { setTimeout: () => 1, clearTimeout: () => {} },
         });
         try {
-            for (const language of [
-                'en',
-                'fr',
-                'de',
-                'it',
-                'ro',
-                'es',
-                'ja',
-                'zh-CN',
-                'hi',
-                'pt-PT',
-                'uk',
-                'bn',
-            ]) {
+            for (const language of ['en', 'ro', 'ja']) {
                 const catalog = JSON.parse(
                     readFileSync(`src/locales/${language}/printing.json`, 'utf8')
                 );

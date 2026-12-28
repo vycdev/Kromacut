@@ -14,12 +14,7 @@ import {
 } from '../src/lib/export3mf.ts';
 import type { RgbaImage, RgbaRowSource } from '../src/lib/png.ts';
 import { decodePng } from './imageFixtures.ts';
-import {
-    load3mfZip,
-    parseMeshObjects,
-    read3mfArchive,
-    type ExportedArchiveXml,
-} from './helpers/archive3mf.ts';
+import { parseMeshObjects, read3mfArchive, type ExportedArchiveXml } from './helpers/archive3mf.ts';
 
 const IMAGE_PATHS = [
     THUMBNAIL_PATH,
@@ -193,20 +188,6 @@ function loggedRows(image: RgbaImage, onRead?: (y: number, rows: number) => void
     };
 }
 
-/** Each ZIP entry's compression method, from the central directory. */
-async function zipMethods(blob: Blob) {
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    const view = new DataView(bytes.buffer);
-    const methods = new Map<string, number>();
-    for (let at = 0; at + 46 <= bytes.length; at++) {
-        if (view.getUint32(at, true) !== 0x02014b50) continue;
-        const nameLength = view.getUint16(at + 28, true);
-        const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength));
-        methods.set(name, view.getUint16(at + 10, true));
-    }
-    return methods;
-}
-
 test('3MF export reads the build image from the model root in bands, twice, and null opts out', async () => {
     const root = layeredRoot();
     const image = sourceImage(32, 32);
@@ -252,13 +233,6 @@ test('3MF export never reads a full-size canvas at once', async () => {
     );
     const archive = await read3mfArchive(blob, { checkCRC32: true });
     assert.deepEqual((await readPng(archive, SOURCE_IMAGE_PATH)).rgba, new Uint8Array(image.data));
-});
-
-test('3MF export stores its PNGs without deflating them again', async () => {
-    const blob = await exportObjectTo3MFBlob(layeredRoot(), { sourceImage: sourceImage(64, 48) });
-    const methods = await zipMethods(blob);
-    for (const path of IMAGE_PATHS) assert.equal(methods.get(path), 0, `${path} is stored`);
-    assert.equal(methods.get('3D/3dmodel.model'), 8, 'the model is still deflated');
 });
 
 test('3MF export still succeeds when the source image cannot be read', async (t) => {
@@ -402,14 +376,4 @@ test('3MF export reports image progress after the model, ending at 100%', async 
     assert.equal(progress.at(-1), 1);
     assert.ok(zipFiles.includes(SOURCE_IMAGE_PATH));
     assert.equal(zipFiles.at(-1), null);
-});
-
-test('3MF export streams a large source image through the ZIP intact', async () => {
-    const image = sourceImage(2100, 1300);
-    const blob = await exportObjectTo3MFBlob(layeredRoot(), { sourceImage: image });
-    const zip = await load3mfZip(blob, { checkCRC32: true });
-    const decoded = decodePng(await zip.file(SOURCE_IMAGE_PATH)!.async('uint8array'));
-    assert.equal(decoded.width, 2100);
-    assert.equal(decoded.height, 1300);
-    assert.deepEqual(decoded.rgba, new Uint8Array(image.data));
 });

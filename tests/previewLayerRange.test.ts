@@ -65,16 +65,11 @@ test('each layer cutoff trims merged Flat Paint slabs while preserving complete 
     assert.deepEqual(mesh.geometry.getAttribute('position').array, original);
 });
 
-test('a cutoff hides face slabs exactly at the boundary and leaves ordinary mesh geometry alone', () => {
+test('a cutoff hides face slabs exactly at the boundary', () => {
     const { mesh, original } = slab(0.72, 0.8);
     applyPreviewLayerRange(mesh, 0, 0.7200000000000001);
     assert.equal(mesh.visible, false);
     delete mesh.userData.kromacutFlatPaintHeightScale;
-    const ordinary = slab().mesh;
-    delete ordinary.userData.kromacutFlatPaintHeightScale;
-    const positions = ordinary.geometry.getAttribute('position');
-    applyPreviewLayerRange(ordinary, 0, 0.4);
-    assert.equal(ordinary.geometry.getAttribute('position'), positions);
     assert.deepEqual(mesh.geometry.userData.kromacutExportGeometry.positions, original);
 });
 

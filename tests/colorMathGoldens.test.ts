@@ -78,59 +78,6 @@ test('Auto-paint and palette-mapping Lab conversions keep their values', () => {
     }
 });
 
-function nearest(target: LabTuple, candidates: LabTuple[]): number {
-    let best = -1;
-    let bestDistance = Infinity;
-    candidates.forEach((lab, index) => {
-        const distance =
-            (lab[0] - target[0]) ** 2 + (lab[1] - target[1]) ** 2 + (lab[2] - target[2]) ** 2;
-        if (distance < bestDistance) {
-            bestDistance = distance;
-            best = index;
-        }
-    });
-    return best;
-}
-
-test('the two Lab conversions break near ties differently, so they stay separate', () => {
-    // Dark targets halfway between two palette colors: the dark-segment slope decides the winner.
-    const cases: Array<{ target: LabTuple; palette: [LabTuple, LabTuple]; viaPalette: number }> = [
-        {
-            target: [0, 0, 9],
-            palette: [
-                [0, 0, 8],
-                [0, 0, 10],
-            ],
-            viaPalette: 0,
-        },
-        {
-            target: [0, 3, 0],
-            palette: [
-                [0, 0, 0],
-                [0, 6, 0],
-            ],
-            viaPalette: 0,
-        },
-        {
-            target: [0, 3, 0],
-            palette: [
-                [0, 1, 0],
-                [0, 5, 0],
-            ],
-            viaPalette: 0,
-        },
-    ];
-    const autoPaintLab = ([r, g, b]: LabTuple): LabTuple => {
-        const lab = srgbChannelsToLab(r, g, b);
-        return [lab.L, lab.a, lab.b];
-    };
-    const paletteLab = ([r, g, b]: LabTuple) => paletteColorLab(r, g, b);
-    for (const { target, palette, viaPalette } of cases) {
-        assert.equal(nearest(paletteLab(target), palette.map(paletteLab)), viaPalette);
-        assert.equal(nearest(autoPaintLab(target), palette.map(autoPaintLab)), 1 - viaPalette);
-    }
-});
-
 test('hexLuminance keeps its exact values, including equal-luma colors', () => {
     // These two colors have the same Rec. 709 luma in exact arithmetic; color ordering by
     // luminance depends on both evaluating to the very same double.

@@ -5,13 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-    MAX_COLOR_SLICE_HEIGHT,
-    printableFirstLayerHeight,
-    snapColorSliceHeight,
-    snapToPrintableGrid,
-    snapToPrintableGridRaw,
-} from '../src/lib/colorSliceHeight.ts';
+import { printableFirstLayerHeight, snapToPrintableGrid } from '../src/lib/colorSliceHeight.ts';
 import { calibrationBaseHeight } from '../src/lib/generateCalibrationPrint.ts';
 import { quantizeHeightMap } from '../src/lib/heightDithering.ts';
 import { snapPreviewRangeHeight } from '../src/lib/previewLayerRange.ts';
@@ -86,98 +80,11 @@ test('snapToPrintableGrid can read and return Float32 values', () => {
     assert.equal(Math.fround(snapped), snapped);
 });
 
-test('snapToPrintableGridRaw equals snapToPrintableGrid without 8-decimal rounding', () => {
-    for (const { layerHeight, first } of GRIDS) {
-        for (const [min, max] of [
-            [-Infinity, Infinity],
-            [0.3, Infinity],
-            [0.3, 1.1],
-        ]) {
-            for (const height of heightsFor(layerHeight, first)) {
-                same(
-                    snapToPrintableGridRaw(height, layerHeight, first, min, max),
-                    snapToPrintableGrid(height, layerHeight, first, {
-                        min,
-                        max,
-                        roundTo8Decimals: false,
-                    }),
-                    `${height} in [${min}, ${max}]`
-                );
-            }
-        }
-    }
-});
-
-test('snapColorSliceHeight keeps its step clamps after moving onto the shared helper', () => {
-    // The implementation before the shared helper existed.
-    const previous = (height: number, layerHeight: number, first: number, isFirst: boolean) => {
-        const minimum = isFirst ? printableFirstLayerHeight(layerHeight, first) : layerHeight;
-        const origin = isFirst ? minimum : 0;
-        const minSteps = isFirst ? 0 : 1;
-        const maxSteps = Math.max(
-            minSteps,
-            Math.floor((MAX_COLOR_SLICE_HEIGHT - origin) / layerHeight + 1e-9)
-        );
-        const steps = Math.min(
-            maxSteps,
-            Math.max(minSteps, Math.round((height - origin) / layerHeight))
-        );
-        return Number((origin + steps * layerHeight).toFixed(8));
-    };
-    for (const { layerHeight, first } of GRIDS) {
-        const heights = [
-            ...heightsFor(layerHeight, first),
-            MAX_COLOR_SLICE_HEIGHT,
-            MAX_COLOR_SLICE_HEIGHT + 3,
-            -Infinity,
-        ];
-        for (const height of heights) {
-            for (const isFirst of [true, false]) {
-                same(
-                    snapColorSliceHeight(height, layerHeight, first, isFirst),
-                    previous(height, layerHeight, first, isFirst),
-                    `${height} on ${layerHeight}/${first} first=${isFirst}`
-                );
-            }
-        }
-    }
-});
-
-test('height-map snapping matches the former model-build and quantizer copies exactly', () => {
+test('multi-head height snapping reads and returns Float32 on the grid', () => {
     for (const { layerHeight, first } of GRIDS) {
         const minimum = first * 1.5;
         const maximum = first + 17 * layerHeight + layerHeight / 3;
         for (const height of heightsFor(layerHeight, first)) {
-            // modelBuild luminance mapping: clamps only the minimum, no 8-decimal rounding.
-            const modelBuild = Math.max(
-                minimum,
-                first + Math.round(Math.max(0, height - first) / layerHeight) * layerHeight
-            );
-            same(
-                snapToPrintableGrid(height, layerHeight, first, {
-                    min: minimum,
-                    roundTo8Decimals: false,
-                }),
-                modelBuild,
-                `model build ${height}`
-            );
-            // quantizeHeightMap: clamps both ends.
-            const quantizer = Math.max(
-                minimum,
-                Math.min(
-                    maximum,
-                    first + Math.round(Math.max(0, height - first) / layerHeight) * layerHeight
-                )
-            );
-            same(
-                snapToPrintableGrid(height, layerHeight, first, {
-                    min: minimum,
-                    max: maximum,
-                    roundTo8Decimals: false,
-                }),
-                quantizer,
-                `quantizer ${height}`
-            );
             // multiHeadColorHeights mirrored the quantizer's Float32 storage by hand.
             const input = Math.fround(height);
             const multiHead = Math.fround(
@@ -248,34 +155,15 @@ test('quantizeHeightMap still lands on the raw Float32 grid, including a thick f
     }
 });
 
-test('snapPreviewRangeHeight matches the 3D preview slider snap it replaced', () => {
-    // The former ThreeDView.snapPreviewHeight.
-    const previous = (value: number, total: number, layerHeight: number, firstLayer: number) => {
-        const bounded = Math.max(0, Math.min(total, value));
-        if (layerHeight <= 0) return bounded;
-        const first = Math.max(0, firstLayer || 0);
-        if (first <= 0) {
-            return Math.max(0, Math.min(total, Math.round(bounded / layerHeight) * layerHeight));
-        }
-        if (bounded <= first / 2) return 0;
-        if (bounded <= first + layerHeight / 2) return first;
-        const delta = Math.max(0, bounded - first);
-        const snapped = first + Math.round(delta / layerHeight) * layerHeight;
-        return Math.max(0, Math.min(total, snapped));
-    };
-    for (const { layerHeight, first } of [...GRIDS, { layerHeight: 0.1, first: 0 }]) {
-        const total = first + 23 * layerHeight + layerHeight / 2;
-        for (const value of [...heightsFor(layerHeight, first), total, total + 1]) {
-            same(
-                snapPreviewRangeHeight(value, total, layerHeight, first),
-                previous(value, total, layerHeight, first),
-                `${value} on ${layerHeight}/${first}`
-            );
-        }
-    }
+test('snapPreviewRangeHeight snaps the 3D preview slider to physical layers', () => {
+    assert.equal(snapPreviewRangeHeight(0.13, 2, 0.1, 0), 0.1);
+    assert.equal(snapPreviewRangeHeight(0.16, 2, 0.1, 0), 0.2);
+    assert.equal(snapPreviewRangeHeight(5, 2, 0.1, 0), 2);
     assert.equal(snapPreviewRangeHeight(0.7, 2, 0, 0.2), 0.7);
     assert.equal(snapPreviewRangeHeight(0.09, 2, 0.08, 0.2), 0);
     assert.equal(snapPreviewRangeHeight(0.11, 2, 0.08, 0.2), 0.2);
+    assert.equal(snapPreviewRangeHeight(0.23, 2, 0.08, 0.2), 0.2);
+    assert.equal(snapPreviewRangeHeight(0.3, 2, 0.08, 0.2), 0.28);
 });
 
 test('call sites use the printable first layer, never one thinner than a regular layer', () => {

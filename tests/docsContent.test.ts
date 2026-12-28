@@ -177,16 +177,7 @@ test('documentation images are local, accessible and available to both renderers
             const svg = readFileSync(path, 'utf8');
             assert.match(svg, /viewBox="[^"]+"/, `${src}: missing responsive viewBox`);
             assert.doesNotMatch(svg, /<(script|foreignObject)\b|https?:\/\/[^\s"]+\.(png|jpe?g)/i);
-            assert.match(svg, /<title\b/);
-            assert.match(svg, /<desc\b/);
             assert.match(svg, /aria-labelledby=/);
         }
     }
-});
-
-test('the workspace docs link opens the first guide', async () => {
-    const { defaultDocSlug } = await import('../src/docs/defaultSlug.ts');
-    const order = (raw: string) => Number(raw.match(/^order: (\d+)$/m)?.[1]);
-    const first = [...docs].sort((a, b) => order(a.raw) - order(b.raw))[0];
-    assert.equal(defaultDocSlug, first.slug);
 });

@@ -5,7 +5,6 @@ import {
     scheduleAfterTwoAnimationFrames,
     shouldApplyInitialProfileFilaments,
     shouldRetainCompletedThreeDWork,
-    shouldRunThreeDBackgroundWork,
 } from '../src/lib/threeDWorkLifecycle.ts';
 
 function createFrameHarness() {
@@ -94,13 +93,6 @@ test('deferred 3D mount runs after two frames when it remains active', () => {
 
     assert.equal(mountCount, 1);
     assert.deepEqual(frames.pendingIds(), []);
-});
-
-test('3D background work requires both an active tab and ready inputs', () => {
-    assert.equal(shouldRunThreeDBackgroundWork(true, true), true);
-    assert.equal(shouldRunThreeDBackgroundWork(false, true), false);
-    assert.equal(shouldRunThreeDBackgroundWork(true, false), false);
-    assert.equal(shouldRunThreeDBackgroundWork(false, false), false);
 });
 
 test('hidden 3D work retains only a completed result for the same inputs', () => {

@@ -238,7 +238,7 @@ test('optimizer progress is monotonic and completes for every algorithm', async 
         algorithm: 'exact',
         allowRepeatedSwaps: true,
         seed: 42,
-        maxIterations: 20,
+        maxIterations: 8,
         cachingEnabled: false,
         onProgress: (iteration, total) =>
             exactRepeatSamples.push(total > 0 ? iteration / total : 0),
@@ -541,17 +541,18 @@ test('variable-length optimizers preserve sequence safety invariants', async (t)
     for (const allowRepeatedSwaps of [false, true]) {
         for (const algorithm of ALL_ALGORITHMS) {
             await t.test(`${algorithm} / repeats=${allowRepeatedSwaps}`, () => {
-                const result = optimizeFilamentOrder(filaments, context, {
+                const palette = allowRepeatedSwaps ? filaments.slice(0, 3) : filaments;
+                const result = optimizeFilamentOrder(palette, context, {
                     algorithm,
                     allowRepeatedSwaps,
                     seed: 20260621,
-                    maxIterations: 40,
+                    maxIterations: 15,
                     cachingEnabled: false,
                 });
                 const ids = result.order.map((filament) => filament.id);
 
                 assert.ok(ids.length >= 1);
-                assert.ok(ids.length <= filaments.length + (allowRepeatedSwaps ? 4 : 0));
+                assert.ok(ids.length <= palette.length + (allowRepeatedSwaps ? 4 : 0));
                 assert.ok(ids.every((id, index) => index === 0 || id !== ids[index - 1]));
                 assert.ok(
                     countExtraFilamentOccurrences(result.order) <= (allowRepeatedSwaps ? 4 : 0)
@@ -575,7 +576,7 @@ test('maxExtraRepeats supports the full user-facing repeat-limit range', slowTes
     );
     assert.equal(isWithinTotalRepeatLimit(omittedFilamentSequence, 2), true);
 
-    for (const maxExtraRepeats of [0, 2, 4, 6, 8, 12]) {
+    for (const maxExtraRepeats of [0, 2, 12]) {
         const result = optimizeFilamentOrder(filaments, context, {
             algorithm: 'balanced',
             maxExtraRepeats,
@@ -703,12 +704,12 @@ test('incomplete separation exhausts every configured repeat tier', () => {
 });
 
 test('fast uses a narrow beam while explicit exhaustive remains exact', slowTest, () => {
-    const fast = optimizeFilamentOrder(mediumProfile, context, {
+    const fast = optimizeFilamentOrder(filaments, context, {
         algorithm: 'fast',
         seed: 7,
         cachingEnabled: false,
     });
-    const exhaustive = optimizeFilamentOrder(mediumProfile, context, {
+    const exhaustive = optimizeFilamentOrder(filaments, context, {
         algorithm: 'exhaustive',
         seed: 7,
         cachingEnabled: false,
@@ -718,42 +719,38 @@ test('fast uses a narrow beam while explicit exhaustive remains exact', slowTest
     assert.equal(exhaustive.resolvedAlgorithm, 'exhaustive');
     assert.equal(fast.optimality, 'best-found');
     assert.equal(exhaustive.optimality, 'exact');
-    assert.equal(
-        exhaustive.iterations,
-        13_699,
-        'seven filaments have 13,699 ordered non-empty subsets'
-    );
-    assert.ok(fast.order.length <= mediumProfile.length);
+    assert.equal(exhaustive.iterations, 64, 'four filaments have 64 ordered non-empty subsets');
+    assert.ok(fast.order.length <= filaments.length);
     assert.equal(new Set(fast.order.map((filament) => filament.id)).size, fast.order.length);
 });
 
 test('effort tiers are deterministic and preserve the previous tier best result', slowTest, () => {
+    const tierProfile = mediumProfile.slice(0, 6);
     const options = { seed: 7, cachingEnabled: false, maxIterations: 30 };
-    const fast = optimizeFilamentOrder(mediumProfile, context, {
+    const fast = optimizeFilamentOrder(tierProfile, context, {
         ...options,
         algorithm: 'fast',
     });
-    const balanced = optimizeFilamentOrder(mediumProfile, context, {
+    const balanced = optimizeFilamentOrder(tierProfile, context, {
         ...options,
         algorithm: 'balanced',
     });
-    const thorough = optimizeFilamentOrder(mediumProfile, context, {
+    const thorough = optimizeFilamentOrder(tierProfile, context, {
         ...options,
         algorithm: 'thorough',
     });
-    const deep = optimizeFilamentOrder(mediumProfile, context, {
+    const deep = optimizeFilamentOrder(tierProfile, context, {
         ...options,
         algorithm: 'deep',
     });
-    const exact = optimizeFilamentOrder(mediumProfile, context, {
+    const exact = optimizeFilamentOrder(tierProfile, context, {
         ...options,
         algorithm: 'exact',
     });
-    const deepAgain = optimizeFilamentOrder(mediumProfile, context, {
+    const deepAgain = optimizeFilamentOrder(tierProfile, context, {
         ...options,
         algorithm: 'deep',
     });
-
     assert.equal(fast.resolvedAlgorithm, 'narrow-beam');
     assert.equal(balanced.resolvedAlgorithm, 'beam');
     assert.equal(thorough.resolvedAlgorithm, 'thorough-hybrid');

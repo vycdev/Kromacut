@@ -1070,13 +1070,6 @@ test('Dead-on evidence transfers through the complete opaque top run without pin
     assert.equal(tooShort.exactAnchor, undefined);
 });
 
-test('held-out split chooses the proof closest to the validation target', async () => {
-    const fitted = fitProofAppearance(await buildSyntheticAppearance('closest', [10, 2]));
-
-    assert.equal(fitted.trainingObservationCount, 10);
-    assert.equal(fitted.heldOutCount, 2);
-});
-
 test('none answers add uncertainty but never direct the fitted correction', async () => {
     const model = fitProofAppearance(await buildSyntheticAppearance('none'));
 

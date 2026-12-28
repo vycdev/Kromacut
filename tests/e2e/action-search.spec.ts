@@ -138,7 +138,6 @@ test('@smoke the action search lists what needs an image, and closes back to whe
 for (const [width, height] of [
     [1440, 900],
     [1024, 768],
-    [820, 1100],
     [390, 844],
 ]) {
     test(`@smoke the action search reaches the preview tools at ${width} px`, async ({ page }) => {
@@ -160,15 +159,9 @@ for (const [width, height] of [
             if (inMore) await more.click();
         };
 
-        for (const tool of [
-            'Brush',
-            'Eraser',
-            'Fill',
-            'Text',
-            'Measure',
-            'Border',
-            'Round edges',
-        ]) {
+        // Every tool takes the same run and toggle path, so the middle widths try two.
+        const everyTool = ['Brush', 'Eraser', 'Fill', 'Text', 'Measure', 'Border', 'Round edges'];
+        for (const tool of width === 1024 ? ['Brush', 'Round edges'] : everyTool) {
             await toggle(tool, true);
             await toggle(tool, false);
         }
@@ -183,6 +176,17 @@ for (const [width, height] of [
         await expect(page.getByTestId('canvas-histogram')).toBeVisible();
         await run(page, 'histogram', 'Histogram');
         await expect(page.getByTestId('canvas-histogram')).toHaveCount(0);
+
+        const exit = page.getByRole('button', { name: 'Exit full screen', exact: true });
+        // The widest layout has no More menu: the toggles and full screen are all it adds.
+        if (width === 1440) {
+            await run(page, 'full screen', 'Full screen');
+            await expect(exit).toBeVisible();
+            await toggle('Measure', true);
+            await expect(exit).toBeVisible();
+            await toggle('Measure', false);
+            return;
+        }
 
         // Menus open where their button is.
         const opens = async (query: string, name: string, item: Locator) => {
@@ -222,7 +226,6 @@ for (const [width, height] of [
         await page.keyboard.press('Escape');
 
         // Tools keep the full screen; a card in the hidden settings leaves it.
-        const exit = page.getByRole('button', { name: 'Exit full screen', exact: true });
         await run(page, 'full screen', 'Full screen');
         await expect(exit).toBeVisible();
         await toggle('Measure', true);

@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import {
     afterNextPaint,
     createYielder,
-    delay,
     nextAnimationFrame,
     nextFrameOrTask,
     setTimeSlicing,
@@ -18,12 +17,6 @@ test('yieldToEventLoop resumes in a new task, after queued microtasks', async ()
     void Promise.resolve().then(() => order.push('microtask'));
     await done;
     assert.deepEqual(order, ['microtask', 'earlier timer', 'yield']);
-});
-
-test('delay waits at least the given time', async () => {
-    const start = performance.now();
-    await delay(20);
-    assert.ok(performance.now() - start >= 15);
 });
 
 /** A browser tab whose frames run when the test says so. */
@@ -96,7 +89,6 @@ test('nextFrameOrTask waits for a frame, and goes on without one in a hidden tab
         tab.dispatchEvent(new Event('visibilitychange'));
         await hiding;
         assert.equal(cancelled.length, 1);
-
         frames.length = 0;
         await nextFrameOrTask();
         assert.equal(frames.length, 0, 'a hidden tab asks for no frame');

@@ -492,7 +492,7 @@ export const PALETTE_GAP_DELTA_E = 20;
  * rocco photo, the 32-color palette on a synthetic scene), and the jacket photo whose dark tones
  * the palette lacks is at 32%.
  */
-export const PALETTE_GAP_MIN_SHARE = 0.25;
+const PALETTE_GAP_MIN_SHARE = 0.25;
 /** Name a tone once at least this share of those far pixels belongs to it. */
 const PALETTE_GAP_TONE_SHARE = 0.5;
 

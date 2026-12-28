@@ -154,7 +154,7 @@ test.describe('custom 404 @not-found', () => {
         test(`static page works without JavaScript at ${viewport.name} light and dark sizes`, async ({
             browser,
             baseURL,
-        }, testInfo) => {
+        }) => {
             const backgrounds: string[] = [];
             for (const colorScheme of ['light', 'dark'] as const) {
                 const context = await browser.newContext({
@@ -174,10 +174,6 @@ test.describe('custom 404 @not-found', () => {
                         )
                     );
                     await expectUsableNotFoundLayout(page);
-                    await page.screenshot({
-                        path: testInfo.outputPath(`404-static-${viewport.name}-${colorScheme}.png`),
-                        fullPage: true,
-                    });
                     await notFound
                         .getByRole('link', { name: 'Browse documentation', exact: true })
                         .click();
@@ -210,9 +206,7 @@ test.describe('custom 404 @not-found', () => {
     });
 
     for (const viewport of visualViewports) {
-        test(`SPA 404 honors stored light and dark modes on ${viewport.name}`, async ({
-            page,
-        }, testInfo) => {
+        test(`SPA 404 honors stored light and dark modes on ${viewport.name}`, async ({ page }) => {
             await page.setViewportSize({ width: viewport.width, height: viewport.height });
             const pathname = `/missing/runtime/${viewport.name}`;
             await serveSpaShellFor(page, pathname);
@@ -233,10 +227,6 @@ test.describe('custom 404 @not-found', () => {
                         .evaluate((element) => getComputedStyle(element).backgroundColor)
                 );
                 await expectUsableNotFoundLayout(page);
-                await page.screenshot({
-                    path: testInfo.outputPath(`404-spa-${viewport.name}-${theme}.png`),
-                    fullPage: true,
-                });
             }
             expect(backgrounds[0]).not.toBe(backgrounds[1]);
         });

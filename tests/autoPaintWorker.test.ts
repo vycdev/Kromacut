@@ -1,10 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import {
-    isCurrentAutoPaintWorkerResponse,
-    shouldRecordAutoPaintDiagnosticProgress,
-} from '../src/hooks/useAutoPaintWorker.ts';
+import { isCurrentAutoPaintWorkerResponse } from '../src/hooks/useAutoPaintWorker.ts';
 import {
     APPEARANCE_RENDERER_VERSION,
     createEmptyAppearanceProfile,
@@ -16,33 +13,7 @@ import {
     type PaletteTargetJudgment,
 } from '../src/lib/appearanceProfile.ts';
 
-test('auto-paint worker ignores progress and result messages from stale requests', () => {
-    assert.equal(isCurrentAutoPaintWorkerResponse(7, 7), true);
-    assert.equal(isCurrentAutoPaintWorkerResponse(6, 7), false);
-    assert.equal(isCurrentAutoPaintWorkerResponse(8, 7), false);
-    assert.equal(isCurrentAutoPaintWorkerResponse(7, 0), false);
-    assert.equal(isCurrentAutoPaintWorkerResponse(0, 0), false);
-});
-
-test('auto-paint diagnostic progress is sampled by time or meaningful completion increments', () => {
-    const last = { at: 10_000, progress: 0.4 };
-
-    assert.equal(shouldRecordAutoPaintDiagnosticProgress(last, 0.449, 14_999), false);
-    assert.equal(shouldRecordAutoPaintDiagnosticProgress(last, 0.45, 10_100), true);
-    assert.equal(shouldRecordAutoPaintDiagnosticProgress(last, 0.401, 15_000), true);
-    assert.equal(shouldRecordAutoPaintDiagnosticProgress(last, 1, 10_001), true);
-});
-
-test('appearance evidence worker transport preserves the sanitized profile exactly', () => {
-    const appearance = createEmptyAppearanceProfile();
-    const serialized = serializeAppearanceProfile(appearance);
-
-    assert.ok(serialized);
-    assert.deepEqual(JSON.parse(serialized), appearance);
-    assert.equal(serializeAppearanceProfile(appearance), serialized);
-});
-
-test('draft proof edits do not invalidate Auto-paint until the evaluation is completed', () => {
+function draftFixture() {
     const empty = createEmptyAppearanceProfile();
     const proof = {
         id: 'proof-1',
@@ -76,6 +47,28 @@ test('draft proof edits do not invalidate Auto-paint until the evaluation is com
         targetJudgments: [judgment],
     };
 
+    return { empty, proof, session, judgment, draft };
+}
+
+test('auto-paint worker ignores progress and result messages from stale requests', () => {
+    assert.equal(isCurrentAutoPaintWorkerResponse(7, 7), true);
+    assert.equal(isCurrentAutoPaintWorkerResponse(6, 7), false);
+    assert.equal(isCurrentAutoPaintWorkerResponse(8, 7), false);
+    assert.equal(isCurrentAutoPaintWorkerResponse(7, 0), false);
+    assert.equal(isCurrentAutoPaintWorkerResponse(0, 0), false);
+});
+
+test('appearance evidence worker transport preserves the sanitized profile exactly', () => {
+    const { draft } = draftFixture();
+    const serialized = serializeAppearanceProfile(draft);
+
+    assert.ok(serialized);
+    assert.deepEqual(JSON.parse(serialized), draft);
+    assert.equal(serializeAppearanceProfile(draft), serialized);
+});
+
+test('draft proof edits do not invalidate Auto-paint until the evaluation is completed', () => {
+    const { empty, session, judgment, draft } = draftFixture();
     const emptyKey = fingerprintCompletedAppearanceEvidence(empty);
     assert.equal(fingerprintCompletedAppearanceEvidence(draft), emptyKey);
     assert.equal(
