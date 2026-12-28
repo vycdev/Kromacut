@@ -15,8 +15,11 @@ import { createYielder, nextTask } from './yield.ts';
 const TILE = 1024;
 /** Smaller images are counted here: that takes a few turns and needs no copy to the worker. */
 const WORKER_MIN_PIXELS = 512 * 512;
-/** Tiles on their way at once, so the worker never waits and large images don't pile up. */
-const TILES_IN_FLIGHT = 2;
+/**
+ * Tiles on their way at once: enough to keep the worker busy while the page draws the edit, and
+ * few enough that large images don't pile up.
+ */
+const TILES_IN_FLIGHT = 4;
 /** Rows counted between looks at the clock, and the milliseconds a turn on this thread takes. */
 const TURN_ROWS = 32;
 const TURN_MS = 8;
@@ -150,8 +153,11 @@ export function createSwatchCounter(createWorker: (() => WorkerPort) | null): Sw
         const { width, height } = source;
         const count = ++counts;
         const sent: Promise<SwatchTileResponse>[] = [];
+        let failure: { error: unknown } | undefined;
         for (const { x, y, w, h } of tilesOf(source)) {
             await (sent.at(-TILES_IN_FLIGHT) ?? nextTask());
+            // The rest would go to a new worker, which has not seen the tiles before it.
+            if (failure) throw failure.error;
             if (!isCurrent()) {
                 client!.notify({ id: 0, count });
                 return null;
@@ -168,8 +174,7 @@ export function createSwatchCounter(createWorker: (() => WorkerPort) | null): Sw
                     return response;
                 },
             });
-            // Awaited later, or not at all when the count is dropped.
-            reply.catch(() => {});
+            reply.catch((error: unknown) => (failure ??= { error }));
             sent.push(reply);
         }
         const last = await sent.at(-1);

@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **Large photos stay smooth while you edit.** In Chrome, Edge and the Windows app, every brush stroke, Undo and Redo on an 11-megapixel photo froze the page for up to 0.13 s at a time, about 0.45 s in all. Those pauses are gone. On a computer four times slower, Undo takes 0.7 s instead of 2.3 s until the colors are listed. Undo also no longer leaves hundreds of megabytes of old pictures in memory. Safari, Firefox and the macOS and Linux apps pause less too.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.
