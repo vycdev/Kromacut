@@ -7,6 +7,7 @@ All notable changes to Kromacut are documented in this file.
 ### Fixed
 
 - Renaming a project on the Projects page could lose the keyboard focus instead of returning it to the project's menu.
+- A link to the Projects page could show the workspace instead when the app was still starting.
 
 ## v4.6.0 - 2026-12-24
 

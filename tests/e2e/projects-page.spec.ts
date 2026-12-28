@@ -200,6 +200,21 @@ test('@smoke without a folder the page shows the last downloaded projects', asyn
     await expect(page.getByTestId('project-menu')).toContainText('Fox');
 });
 
+test('@smoke a Projects address opened while the app is still starting is not missed', async ({
+    page,
+}) => {
+    // The address changes just before the app begins to listen for changes.
+    await page.addInitScript(() => {
+        const add = window.addEventListener;
+        window.addEventListener = function (this: Window, ...args: Parameters<typeof add>) {
+            if (args[0] === 'hashchange') history.replaceState(null, '', '#projects');
+            return add.apply(this, args);
+        } as typeof add;
+    });
+    await openApp(page);
+    await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();
+});
+
 test('@smoke projects without a picture get one, and damaged files say so', async ({ page }) => {
     await fakeFolderPicker(page);
     await openApp(page);

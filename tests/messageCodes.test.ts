@@ -269,6 +269,24 @@ test('message codes: the command line prints the same English as before', () => 
         ].join('\n')
     );
     assert.equal(
+        buildPrintInstructionsText(printCases.flatFaceUp, ENGLISH_PRINTING)
+            .split('\n')
+            .slice(7, 13)
+            .join('\n'),
+        [
+            'Flat Paint mode (face-up, no clear layer):',
+            '- Export as 3MF: the model contains one object per filament.',
+            '- Assign each object to its filament in the slicer (multi-material printer required).',
+            '- No clear/transparent carrier is included.',
+            '- Print as-is and face-up. Do not mirror the model in the slicer.',
+            '- The artwork is exposed on the top surface.',
+        ].join('\n')
+    );
+    assert.match(
+        buildPrintInstructionsText(printCases.single, ENGLISH_PRINTING),
+        /Color swap plan:\n- No swaps — only one color configured\./
+    );
+    assert.equal(
         formatColorSeparationStatus(separationReport(), 2, englishT),
         '6/8 colors preserved within ΔE 2.5 · 3 colors dropped and merged into preserved colors · 7 printable surface colors used from 12 available · 2 image colors have no printable mapping · worst preserved ΔE unavailable · 2 additional filament runs used'
     );
@@ -281,9 +299,13 @@ test('message codes: the command line prints the same English as before', () => 
         'First-layer height must be a positive number.',
         'Too little contrast with one selected base to calibrate. Pick a base with stronger contrast for this filament.',
     ]);
+    assert.deepEqual(
+        [0, 0.6, 0.8, 1].map((value) => formatEnglishMessage(confidenceLabelMessage(value))),
+        ['Low', 'Fair', 'Good', 'Excellent']
+    );
 });
 
-test('message codes: Palette Proof instructions translate the head schedule', async () => {
+test('message codes: Palette Proof instructions keep their English text and translate the head schedule', async () => {
     await withViteTestServer(async (server) => {
         const { buildPaletteProofSpec } = (await server.ssrLoadModule(
             '/src/lib/paletteProof.ts'
@@ -296,6 +318,23 @@ test('message codes: Palette Proof instructions translate the head schedule', as
         ).i18n;
         const snapshot = buildPaletteProofSnapshot(6, 4);
         const spec = buildPaletteProofSpec(snapshot);
+        const english = buildPaletteProofPrintInstructions(snapshot, spec, 2).split('\n');
+        assert.deepEqual(english.slice(0, 6), [
+            'Kromacut Palette Proof print instructions',
+            '------------------------------------------',
+            `Proof ID: ${spec.id}`,
+            `Final stack: ${snapshot.fingerprint}`,
+            'Target color source: Original image',
+            'Coupon size: 44.0 x 36.0 mm',
+        ]);
+        assert.ok(english.includes('1. Start with #003cb4 (filament-0) at layer 1.'));
+        assert.ok(
+            english.includes('2. Change to #2f5bc7 (filament-1) before layer 2 at Z 0.160 mm.')
+        );
+        assert.ok(english.includes('Head schedule (2 heads):'));
+        assert.ok(english.includes('Before printing, load:'));
+        assert.ok(english.includes('- A1: foundation margin, prefix 1, incumbent'));
+        assert.ok(english.some((line) => /^- B1: matrix cell B1, prefix 2, /.test(line)));
         for (const namespace of NAMESPACES) {
             proofI18n.addResourceBundle(
                 'de',
@@ -453,6 +492,13 @@ test('message errors: lib errors keep the English the command line printed befor
 });
 
 test('message codes: build steps and export errors keep their English', async () => {
+    // The smooth mesher's stages were the greedy text with "mesh" read as "smooth mesh".
+    for (const stage of ['rectangles', 'caps', 'collectWalls', 'walls'] as const) {
+        assert.equal(
+            formatEnglishMessage(meshStepLabel('smooth', stage)),
+            formatEnglishMessage(meshStepLabel('greedy', stage)).replace('mesh', 'smooth mesh')
+        );
+    }
     assert.equal(
         formatEnglishMessage(meshStepLabel('greedy', 'complete')),
         'Mesh geometry complete'
