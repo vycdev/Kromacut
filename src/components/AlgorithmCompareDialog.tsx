@@ -73,7 +73,7 @@ function Comparison({ image, options, algorithm, settings, onUse }: Omit<Props, 
         if (!source) return;
         const abort = new AbortController();
         const runner = createQuantizeRunner(quantizeRunnerDeps);
-        // None can take minutes on a photo with many colors, so it doesn't hold up the others.
+        // None takes the longest on a photo with many colors, so it doesn't hold up the others.
         const order = [...options].sort(
             (a, b) => Number(a.value === 'none') - Number(b.value === 'none')
         );
