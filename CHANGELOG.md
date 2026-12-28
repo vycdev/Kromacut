@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **Reduce colors with the None algorithm is much faster on photos.** With Auto colors, an 11-megapixel photo with 38,000 colors took 15 seconds and now takes just over one, and a picture with 70,000 colors went from 38 seconds to half a second. The None preview in **Compare algorithms** appears sooner too. The result is the same, pixel for pixel.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.
