@@ -63,7 +63,7 @@ jobs:
                   # the branch tested exactly these files, and that CI ran the e2e suites and
                   # passed. On any error the e2e suites run.
                   tested_before_merge() {
-                      local repo="repos/$GITHUB_REPOSITORY" parents base head extra behind tree head_tree result e2e_passed
+                      local repo="repos/$GITHUB_REPOSITORY" parents base head extra behind tree head_tree result passed e2e_passed
                       parents=$(gh api "$repo/commits/$GITHUB_SHA" --jq '[.parents[].sha] | join(" ")') || return 1
                       read -r base head extra <<< "$parents"
                       [ -n "$head" ] && [ -z "$extra" ] || return 1
@@ -74,14 +74,21 @@ jobs:
                       [ "$tree" = "$head_tree" ] || return 1
                       result=$(gh api "$repo/commits/$head/check-runs?check_name=CI%20passed&filter=latest" \
                           --jq '[.check_runs[] | select(.app.slug == "github-actions") | .conclusion] | unique | join(" ")') || return 1
-                      # CI also passes without the e2e suites, when only documentation changed.
-                      e2e_passed=$(gh api "$repo/commits/$head/check-runs?filter=latest&per_page=100" \
-                          --jq 'any(.check_runs[]; .app.slug == "github-actions" and .conclusion == "success" and (.name | startswith("E2E (")))') || return 1
-                      echo "$head has the same files. CI result: ${result:-none}. E2E suites passed: $e2e_passed."
+                      # CI also passes without the e2e suites, when only documentation changed, and
+                      # without the Rust tests, when nothing they build changed.
+                      passed=$(gh api "$repo/commits/$head/check-runs?filter=latest&per_page=100" \
+                          --jq '.check_runs[] | select(.app.slug == "github-actions" and .conclusion == "success") | .name') || return 1
+                      e2e_passed=false
+                      rust_passed=false
+                      if grep -q '^E2E (' <<< "$passed"; then e2e_passed=true; fi
+                      if grep -q '^Rust tests (' <<< "$passed"; then rust_passed=true; fi
+                      echo "$head has the same files. CI result: ${result:-none}. E2E suites passed: $e2e_passed. Rust tests passed: $rust_passed."
                       [ "$result" = success ] && [ "$e2e_passed" = true ]
                   }
                   if [ "$EVENT" = push ] && [ "$GITHUB_REF" = refs/heads/develop ] && tested_before_merge; then
-                      echo "rust=true" >> "$GITHUB_OUTPUT"
+                      # Repeat the Rust tests only after a change to them, to save the cargo cache
+                      # that pull requests restore.
+                      echo "rust=$rust_passed" >> "$GITHUB_OUTPUT"
                       echo "e2e=false" >> "$GITHUB_OUTPUT"
                       exit 0
                   fi
