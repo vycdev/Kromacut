@@ -24,6 +24,12 @@ concurrency:
     group: ci-${{ github.event.pull_request.number || github.ref }}
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# A checkout whose download stalls gives up after 30 seconds and tries again, instead of waiting
+# up to 15 minutes for GitHub to answer.
+env:
+    GIT_HTTP_LOW_SPEED_LIMIT: 1000
+    GIT_HTTP_LOW_SPEED_TIME: 30
+
 # Runners are pinned rather than ubuntu-latest: Playwright cannot install Chromium on Ubuntu 26.04.
 jobs:
     # Decides which jobs this run needs and lists the e2e jobs. Pushes to main and manual runs need
