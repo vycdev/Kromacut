@@ -27,6 +27,8 @@ export default defineConfig({
     use: {
         baseURL,
         acceptDownloads: true,
+        // It would answer requests that specs route or fail. offline-copy.spec.ts allows it.
+        serviceWorkers: 'block',
         actionTimeout: 30 * 1000,
         navigationTimeout: 60 * 1000,
         screenshot: 'only-on-failure',

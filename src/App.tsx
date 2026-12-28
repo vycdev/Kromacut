@@ -185,6 +185,7 @@ import { appPath } from './lib/routes';
 import { isTauri } from '@tauri-apps/api/core';
 import { loadFilamentLibrary, prewarmAutoPaintProfiles } from './lib/profileManager';
 import { Loader } from 'lucide-react';
+import { keepOfflineCopy } from './lib/offlineCopy';
 import { afterNextPaint, delay } from './lib/yield';
 import { BuildSettingsContext, useBuildSettingsStore } from './hooks/useBuildSettings';
 import { useLibraryEditsWithoutControls } from './hooks/useFilamentLibrary';
@@ -511,6 +512,8 @@ function App(): React.ReactElement | null {
         },
         []
     );
+    // The desktop app has its files on disk already.
+    useEffect(() => (import.meta.env.PROD && !isTauri() ? keepOfflineCopy() : undefined), []);
     useEffect(() => {
         let cancelled = false;
         const prewarm = () => {

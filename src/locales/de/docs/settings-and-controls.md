@@ -74,6 +74,8 @@ Filamentprofile mit ihren Kalibrierungs- und Erscheinungsdaten liegen im größe
 
 **Deine Daten** in den Einstellungen zeigt, wie viel Kromacut ungefähr in diesem Browser oder der Desktop-App speichert. **Löschen…** entfernt alles: das geöffnete Bild mit seinen Rückgängig-Schritten, die Filamentbibliothek, Filamentprofile samt Kalibrierung, eigene Paletten, Druckprofile, die Browserkopien gespeicherter Projekte, die aktuellen Filamente und alle Einstellungen. Vorher kannst du Projekt, Bibliothek, alle Profile und Paletten als Dateien speichern und später wieder importieren. Schließe vor dem Löschen andere Kromacut-Tabs, denn ein offener Tab kann seine Arbeit erneut speichern. Gespeicherte und exportierte Dateien bleiben erhalten, ebenso die Slicer-Auswahl und die Diagnosedateien der Desktop-App.
 
+Die Website behält außerdem eine Kopie ihrer eigenen Dateien im Browser, damit Kromacut beim nächsten Mal schneller startet und ohne Verbindung funktioniert. Die Kopie enthält keine deiner Daten und zählt nicht zur hier angezeigten Größe. **Löschen…** entfernt auch sie, und beim Öffnen legt Kromacut eine neue an. Nach einem Update kann bei langsamer Verbindung noch einmal die vorherige Version starten, während die neue geladen wird.
+
 ## Gespeicherter Zustand der Autofärbung
 
 Die Einstellungen der Autofärbung bleiben sitzungsübergreifend erhalten, darunter:

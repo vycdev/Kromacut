@@ -2,9 +2,11 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'path';
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
 import { SUPPORTED_LANGUAGES } from './src/lib/languagePreferences';
 import { LANGUAGE_FONT_FAMILIES, selectFontFaceRules } from './src/lib/languageFonts';
+import { OFFLINE_COPY_ENABLED } from './src/lib/offlineCopyEnabled';
 
 const packageJson = JSON.parse(
     readFileSync(new URL('./package.json', import.meta.url), 'utf8')
@@ -82,10 +84,61 @@ function languageFontStylesheets(): Plugin {
     };
 }
 
+/**
+ * Write `src/serviceWorker.js` to /sw.js with the files of this build that the app needs. Files of
+ * one language are listed apart, and translated guides and diagram templates are left out: the
+ * worker keeps those once they are used. See docs/SERVICE_WORKER.md.
+ */
+function offlineCopyWorker(): Plugin {
+    return {
+        name: 'offline-copy-worker',
+        apply: 'build',
+        enforce: 'post',
+        generateBundle(_, bundle) {
+            const first: string[] = [];
+            const files = readdirSync(new URL('./public/fonts', import.meta.url))
+                .filter((name) => name.endsWith('-latin.woff2'))
+                .map((name) => `/fonts/${name}`);
+            const languages: Record<string, string[]> = {};
+            let entry = '';
+            for (const [name, output] of Object.entries(bundle)) {
+                // The logo is also the sample image of the start screen.
+                if (!/\.(js|css|wasm)$|\/logo-[^/]+\.png$/.test(name)) continue;
+                const url = `/${name}`;
+                const module = (output.type === 'chunk' && output.facadeModuleId) || '';
+                const language =
+                    module.match(/\/locales\/([^/]+)\/[^/]+\.json$/)?.[1] ??
+                    name.match(/\/language-fonts-([a-z]{2}(?:-[A-Z]{2})?)-[^/]+\.css$/)?.[1];
+                if (language) (languages[language] ??= []).push(url);
+                else if (/\?raw$|\.md\b/.test(module)) continue;
+                else if (output.type === 'chunk' && output.isEntry) entry = url;
+                else if (/\/(App|index)-[^/]+$/.test(name)) first.push(url);
+                else files.push(url);
+            }
+            if (!entry) this.error('The build has no entry for the service worker');
+            const release = { entry, files: [entry, ...first.sort(), ...files.sort()], languages };
+            const id = createHash('sha256').update(JSON.stringify(release)).digest('hex');
+            const source = readFileSync(
+                new URL('./src/serviceWorker.js', import.meta.url),
+                'utf8'
+            ).replace('__RELEASE__', () =>
+                OFFLINE_COPY_ENABLED ? JSON.stringify({ id: id.slice(0, 12), ...release }) : 'null'
+            );
+            this.emitFile({ type: 'asset', fileName: 'sw.js', source });
+        },
+    };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
     base: '/',
-    plugins: [languageFontStylesheets(), react(), tailwindcss(), localizedManifests()],
+    plugins: [
+        languageFontStylesheets(),
+        react(),
+        tailwindcss(),
+        localizedManifests(),
+        offlineCopyWorker(),
+    ],
     define: {
         __APP_VERSION__: JSON.stringify(packageJson.version),
     },

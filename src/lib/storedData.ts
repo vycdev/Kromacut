@@ -16,6 +16,7 @@ import {
     requestResult,
     transactionDone,
 } from './kromacutDb.ts';
+import { removeOfflineCopy } from './offlineCopy.ts';
 import { STORAGE_KEYS } from './storageKeys.ts';
 
 const DATABASE_STORES = [KV_STORE, IMAGE_BLOB_STORE, IMAGE_SESSION_STORE];
@@ -160,6 +161,15 @@ async function clearStores(db: IDBDatabase, names: string[]): Promise<void> {
     await done;
 }
 
+/** The app's own files hold nothing of the user's, so a failure here stops nothing. */
+async function clearOfflineCopy(): Promise<void> {
+    try {
+        await removeOfflineCopy();
+    } catch (error) {
+        console.warn('Could not remove the kept app files', error);
+    }
+}
+
 /** Rejects when a database could not be cleared. */
 async function clearDatabases(): Promise<void> {
     if (typeof indexedDB === 'undefined') return;
@@ -177,6 +187,7 @@ async function clearDatabases(): Promise<void> {
  */
 export async function deleteStoredData(restart: () => void): Promise<void> {
     await clearDatabases();
+    await clearOfflineCopy();
     clearLocalData();
     try {
         storageOrNull('sessionStorage')?.setItem(REQUEST_KEY, '1');
@@ -196,6 +207,7 @@ export async function finishRequestedDeletion(): Promise<void> {
         if (session?.getItem(REQUEST_KEY) !== '1') return;
         session.removeItem(REQUEST_KEY);
         clearLocalData();
+        await clearOfflineCopy();
         await clearDatabases();
     } catch (error) {
         console.warn('Deleting stored data did not finish', error);

@@ -64,6 +64,9 @@ geometry, slicer behavior, and print instructions at the same time.
   `http://ipc.localhost` in `connect-src`. Without them Tauri falls back to JSON for the rest of the
   session, and commands that send or return raw bytes get number arrays. The fake desktop in the
   browser tests cannot show this; `ipc-webview2.spec.ts` checks it in the real Windows app.
+- The website's service worker (`src/serviceWorker.js`, `docs/SERVICE_WORKER.md`) keeps the hashed
+  files in the browser. Never delete or rename `/sw.js`; browsers that have it could not get rid of
+  the old one. Turn it off with `OFFLINE_COPY_ENABLED`. Playwright blocks it by default.
 - Keep the repository root small. The TypeScript projects live in `config/` (the root
   `tsconfig.json` only references them), the Playwright configs in `tests/e2e/config/`, the
   Prettier and Knip settings in `package.json`, and the README, landing and badge images in

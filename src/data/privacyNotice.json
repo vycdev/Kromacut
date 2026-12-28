@@ -2,7 +2,7 @@
     "title": "Privacy & local data",
     "seoTitle": "Privacy & local data | Kromacut",
     "description": "How Kromacut handles local files, saved settings, hosting and email data, retention, and your privacy rights.",
-    "updated": "16 December 2026",
+    "updated": "28 December 2026",
     "intro": "Your images are processed on your device. Kromacut does not upload them to an image-processing server.",
     "sections": [
         {
@@ -20,7 +20,8 @@
             "paragraphs": [
                 "The app uses local storage to remember settings, themes, palettes, filament profiles, and calibration history. These saved preferences have no app-defined expiry; they remain until deleted or until your browser or device clears the app's storage.",
                 "Kromacut does not set advertising or analytics cookies. Its saved preferences use browser local storage, which is separate from cookies and is not automatically sent with website requests.",
-                "Before clearing site or app data, export any profiles and palettes you want to keep. Clearing browser storage can permanently remove saved calibration history. It does not delete files you previously exported to your device."
+                "Before clearing site or app data, export any profiles and palettes you want to keep. Clearing browser storage can permanently remove saved calibration history. It does not delete files you previously exported to your device.",
+                "The website also keeps a copy of Kromacut's own program files in your browser, so that it opens faster and works without a connection. This copy contains nothing about you or your work."
             ],
             "links": []
         },

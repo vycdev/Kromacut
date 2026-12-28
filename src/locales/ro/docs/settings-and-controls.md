@@ -74,6 +74,8 @@ Profilurile de filament, cu datele lor de calibrare și de aspect, sunt păstrat
 
 **Datele tale**, în setări, arată aproximativ cât stochează Kromacut în acest browser sau în aplicația desktop. **Șterge…** elimină totul: imaginea deschisă cu pașii ei de anulare, biblioteca de filamente, profilurile de filamente cu calibrarea lor, paletele personalizate, profilurile de imprimare, copiile proiectelor din browser, filamentele curente și toate setările. Înainte poți salva proiectul, biblioteca, toate profilurile și paletele în fișiere și le poți importa mai târziu. Închide celelalte file Kromacut înainte de ștergere, deoarece o filă deschisă își poate salva din nou munca. Fișierele salvate sau exportate rămân, la fel și alegerea slicerului și fișierele de diagnosticare ale aplicației desktop.
 
+Site-ul păstrează în browser și o copie a propriilor fișiere, ca data viitoare Kromacut să se deschidă mai repede și să funcționeze fără conexiune. Copia nu conține datele tale și nu este inclusă în dimensiunea afișată aici. **Șterge…** o elimină și pe ea, iar la deschidere Kromacut face una nouă. După o actualizare, o conexiune lentă poate deschide încă o dată versiunea anterioară, cât timp se descarcă cea nouă.
+
 ## Starea salvată a colorării automate
 
 Setările colorării automate sunt păstrate între sesiuni, inclusiv:

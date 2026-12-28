@@ -2,7 +2,7 @@
   "title": "Privacy e dati locali",
   "seoTitle": "Privacy e dati locali | Kromacut",
   "description": "Come Kromacut gestisce file locali, impostazioni salvate, dati di hosting ed email, conservazione e diritti sulla privacy.",
-  "updated": "16 dicembre 2026",
+  "updated": "28 dicembre 2026",
   "intro": "Le tue immagini vengono elaborate sul tuo dispositivo. Kromacut non le carica su un server di elaborazione immagini.",
   "sections": [
     {
@@ -20,7 +20,8 @@
       "paragraphs": [
         "L’app usa l’archiviazione locale per ricordare impostazioni, temi, tavolozze, profili filamenti e cronologia delle calibrazioni. Queste preferenze non hanno una scadenza stabilita dall’app: rimangono finché non vengono eliminate o finché il browser o il dispositivo non cancella l’archiviazione dell’app.",
         "Kromacut non imposta cookie pubblicitari o analitici. Le preferenze salvate usano l’archiviazione locale del browser, distinta dai cookie e non inviata automaticamente con le richieste al sito.",
-        "Prima di cancellare i dati del sito o dell’app, esporta i profili e le tavolozze da conservare. La cancellazione dell’archiviazione del browser può rimuovere definitivamente la cronologia delle calibrazioni. Non elimina i file già esportati sul dispositivo."
+        "Prima di cancellare i dati del sito o dell’app, esporta i profili e le tavolozze da conservare. La cancellazione dell’archiviazione del browser può rimuovere definitivamente la cronologia delle calibrazioni. Non elimina i file già esportati sul dispositivo.",
+        "Il sito conserva inoltre nel browser una copia dei file di programma di Kromacut, così si apre più in fretta e funziona senza connessione. Questa copia non contiene nulla su di te o sul tuo lavoro."
       ],
       "links": []
     },

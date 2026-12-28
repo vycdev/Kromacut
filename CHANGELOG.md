@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **Kromacut opens much faster the next time, and without a connection.** The website now keeps its own files in your browser instead of downloading them again after every update. NUMBERS A tab that was open during an update keeps working. **Delete…** under **Your data** in Settings removes these files too.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.

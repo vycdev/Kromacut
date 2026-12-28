@@ -2,7 +2,7 @@
   "title": "Datenschutz und lokale Daten",
   "seoTitle": "Datenschutz und lokale Daten | Kromacut",
   "description": "Wie Kromacut mit lokalen Dateien, gespeicherten Einstellungen, Hosting- und E-Mail-Daten, Aufbewahrung und Ihren Datenschutzrechten umgeht.",
-  "updated": "16. Dezember 2026",
+  "updated": "28. Dezember 2026",
   "intro": "Ihre Bilder werden auf Ihrem Gerät verarbeitet. Kromacut lädt sie nicht auf einen Bildverarbeitungsserver hoch.",
   "sections": [
     {
@@ -20,7 +20,8 @@
       "paragraphs": [
         "Die App verwendet lokalen Speicher für Einstellungen, Designs, Paletten, Filamentprofile und Kalibrierhistorie. Diese gespeicherten Daten haben kein von der App festgelegtes Ablaufdatum; sie bleiben erhalten, bis sie gelöscht werden oder Ihr Browser bzw. Gerät den App-Speicher leert.",
         "Kromacut setzt keine Werbe- oder Analyse-Cookies. Gespeicherte Einstellungen verwenden den lokalen Browserspeicher, der von Cookies getrennt ist und nicht automatisch mit Website-Anfragen übertragen wird.",
-        "Exportieren Sie vor dem Löschen von Website- oder App-Daten alle Profile und Paletten, die Sie behalten möchten. Das Leeren des Browserspeichers kann die gespeicherte Kalibrierhistorie dauerhaft entfernen. Zuvor auf Ihr Gerät exportierte Dateien werden dadurch nicht gelöscht."
+        "Exportieren Sie vor dem Löschen von Website- oder App-Daten alle Profile und Paletten, die Sie behalten möchten. Das Leeren des Browserspeichers kann die gespeicherte Kalibrierhistorie dauerhaft entfernen. Zuvor auf Ihr Gerät exportierte Dateien werden dadurch nicht gelöscht.",
+        "Die Website behält außerdem eine Kopie der Programmdateien von Kromacut in Ihrem Browser, damit es schneller startet und ohne Verbindung funktioniert. Diese Kopie enthält nichts über Sie oder Ihre Arbeit."
       ],
       "links": []
     },

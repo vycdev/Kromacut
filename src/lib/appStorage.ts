@@ -1,4 +1,5 @@
 import { prefetchImageSession, relieveImageStorage } from './imageSession.ts';
+import { forgetOtherReleases } from './offlineCopy.ts';
 import {
     initProfileStorage,
     listenForProfileChangesInOtherTabs,
@@ -28,6 +29,7 @@ export function prepareAppStorage(): Promise<void> {
             setProfileQuotaRelief(() => relieveImageStorage());
         }),
         prefetchImageSession(),
+        forgetOtherReleases(),
     ]).then(
         () => {},
         () => {}

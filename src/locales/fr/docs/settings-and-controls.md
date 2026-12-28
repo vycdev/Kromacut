@@ -74,6 +74,8 @@ Les profils de filament, avec leurs données de calibration et d’apparence, so
 
 **Vos données**, dans les paramètres, indique environ combien Kromacut enregistre dans ce navigateur ou l’application de bureau. **Supprimer…** efface tout : l’image ouverte et ses étapes d’annulation, la bibliothèque de filaments, les profils de filaments avec leur étalonnage, les palettes personnalisées, les profils d’impression, les copies de projets gardées par le navigateur, les filaments actuels et tous les paramètres. Vous pouvez d’abord enregistrer le projet, la bibliothèque, tous les profils et les palettes dans des fichiers, puis les importer plus tard. Fermez les autres onglets Kromacut avant de supprimer, car un onglet ouvert peut réenregistrer son travail. Les fichiers enregistrés ou exportés sont conservés, tout comme le choix du slicer et les fichiers de diagnostic de l’application de bureau.
 
+Le site conserve aussi une copie de ses propres fichiers dans le navigateur, afin que Kromacut s’ouvre plus vite la fois suivante et fonctionne sans connexion. Cette copie ne contient aucune de vos données et n’est pas comptée dans la taille affichée ici. **Supprimer…** l’efface aussi, et l’ouverture de Kromacut en crée une nouvelle. Après une mise à jour, une connexion lente peut ouvrir encore une fois la version précédente pendant le téléchargement de la nouvelle.
+
 ## État de peinture automatique enregistré
 
 Les paramètres de peinture automatique sont conservés entre sessions, notamment :

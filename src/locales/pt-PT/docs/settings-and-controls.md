@@ -74,6 +74,8 @@ Os perfis de filamento, com os dados de calibração e de aparência, são guard
 
 **Os seus dados**, nas definições, mostra aproximadamente quanto o Kromacut guarda neste navegador ou na aplicação de computador. **Eliminar…** remove tudo: a imagem aberta com os passos de anular, a biblioteca de filamentos, os perfis de filamentos com a calibração, as paletas personalizadas, os perfis de impressão, as cópias de projetos do navegador, os filamentos atuais e todas as definições. Antes, pode guardar o projeto, a biblioteca, todos os perfis e as paletas em ficheiros e importá-los mais tarde. Feche os outros separadores do Kromacut antes de eliminar, porque um separador aberto pode voltar a guardar o seu trabalho. Os ficheiros guardados ou exportados mantêm-se, tal como a escolha do slicer e os ficheiros de diagnóstico da aplicação de computador.
 
+O site guarda também no navegador uma cópia dos seus próprios ficheiros, para que o Kromacut abra mais depressa da próxima vez e funcione sem ligação. A cópia não contém dados seus e não é contada no tamanho aqui mostrado. **Eliminar…** também a remove, e ao abrir o Kromacut é criada uma nova. Depois de uma atualização, uma ligação lenta pode abrir mais uma vez a versão anterior enquanto a nova é transferida.
+
 ## Estado guardado de pintura automática
 
 As definições preservadas entre sessões incluem:

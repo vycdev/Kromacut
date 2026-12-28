@@ -74,6 +74,8 @@ Filament profiles, with their calibration and appearance evidence, are kept in t
 
 **Your data** in Settings shows about how much Kromacut stores in this browser or desktop app. **Delete…** removes all of it: the open image with its undo steps, the filament library, filament profiles with their calibration, custom palettes, print profiles, the browser's copies of saved projects, the current filaments, and every setting. You can save the project, the library, both kinds of profiles, and palettes to files first, and import them again later. Close other Kromacut tabs before you delete, because an open tab can save its work again. Files you saved or exported stay, and so do the desktop app's slicer choice and diagnostics files.
 
+The website also keeps a copy of its own files in the browser, so Kromacut opens faster the next time and works without a connection. The copy holds none of your data and is not counted in the size shown here. **Delete…** removes it too, and opening Kromacut makes a new one. After an update, a slow connection can open the previous version once more while the new one downloads.
+
 ## Saved Auto-paint state
 
 Auto-paint settings are preserved across sessions, including:

@@ -2,7 +2,7 @@
   "title": "Confidențialitate și date locale",
   "seoTitle": "Confidențialitate și date locale | Kromacut",
   "description": "Cum gestionează Kromacut fișierele locale, setările salvate, datele de găzduire și email, păstrarea datelor și drepturile tale de confidențialitate.",
-  "updated": "16 decembrie 2026",
+  "updated": "28 decembrie 2026",
   "intro": "Imaginile tale sunt procesate pe dispozitivul tău. Kromacut nu le încarcă pe un server de procesare a imaginilor.",
   "sections": [
     {
@@ -20,7 +20,8 @@
       "paragraphs": [
         "Aplicația folosește stocarea locală pentru a reține setările, temele, paletele, profilurile de filamente și istoricul calibrărilor. Aceste preferințe salvate nu au un termen de expirare definit de aplicație; rămân până când sunt șterse sau până când browserul ori dispozitivul golește stocarea aplicației.",
         "Kromacut nu setează cookie-uri de publicitate sau analiză. Preferințele salvate folosesc stocarea locală a browserului, separată de cookie-uri și netrimisă automat cu cererile către site.",
-        "Înainte de a șterge datele site-ului sau aplicației, exportă profilurile și paletele pe care vrei să le păstrezi. Golirea stocării browserului poate elimina definitiv istoricul calibrărilor. Nu șterge fișierele exportate anterior pe dispozitiv."
+        "Înainte de a șterge datele site-ului sau aplicației, exportă profilurile și paletele pe care vrei să le păstrezi. Golirea stocării browserului poate elimina definitiv istoricul calibrărilor. Nu șterge fișierele exportate anterior pe dispozitiv.",
+        "Site-ul păstrează în browser și o copie a fișierelor de program Kromacut, ca să se deschidă mai repede și să funcționeze fără conexiune. Această copie nu conține nimic despre tine sau despre munca ta."
       ],
       "links": []
     },

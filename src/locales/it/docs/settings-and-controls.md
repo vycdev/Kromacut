@@ -74,6 +74,8 @@ I profili filamento, con i dati di calibrazione e di aspetto, sono conservati ne
 
 **I tuoi dati**, nelle impostazioni, mostra all’incirca quanto Kromacut salva in questo browser o nell’app desktop. **Elimina…** rimuove tutto: l’immagine aperta con i passaggi annullabili, la libreria filamenti, i profili filamenti con la calibrazione, le tavolozze personalizzate, i profili di stampa, le copie dei progetti nel browser, i filamenti attuali e tutte le impostazioni. Prima puoi salvare progetto, libreria, tutti i profili e tavolozze in file e importarli in seguito. Chiudi le altre schede di Kromacut prima di eliminare, perché una scheda aperta può salvare di nuovo il suo lavoro. I file salvati o esportati restano, come la scelta dello slicer e i file di diagnostica dell’app desktop.
 
+Il sito conserva inoltre nel browser una copia dei propri file, così la volta successiva Kromacut si apre più in fretta e funziona senza connessione. La copia non contiene i tuoi dati e non è compresa nella dimensione mostrata qui. **Elimina…** rimuove anche questa, e aprendo Kromacut se ne crea una nuova. Dopo un aggiornamento, una connessione lenta può aprire ancora una volta la versione precedente mentre scarica quella nuova.
+
 ## Stato salvato della pittura automatica
 
 Tra le impostazioni conservate:
