@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **STL files of Standard models are ready 2 to 4 times faster.** Finding the flat faces of the solid now takes a fraction of the time and a third of the memory. In Chrome, an 11-megapixel photo in 16 colors went from about 35 seconds to 9, and a 1000-pixel image from 1.5 seconds to 0.5. The files are unchanged.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.
