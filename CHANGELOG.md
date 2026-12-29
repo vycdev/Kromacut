@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **3D models of large photos build 3 to 5 times faster.** Working out the shape of each printed layer now takes a fraction of the time and less memory. An 11-megapixel photo in 16 colors went from about 22 to 4 seconds from **Build** to the model, and in Auto-paint with 4 colors from 13 to 2.5. A 1000-pixel image in 16 colors takes about 0.9 seconds instead of 1.6. The model and its STL and 3MF files are unchanged.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.
