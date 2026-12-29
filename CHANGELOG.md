@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **Translated guide pages on the website load less.** Their pictures carried whole font files, repeated in every picture. Now they carry only the letters they use. The Auto-paint guide's pictures shrink from 4.0 to 0.5 MB in Chinese, and by about half or more in every other language. They look the same.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.

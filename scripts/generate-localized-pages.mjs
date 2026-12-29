@@ -12,9 +12,9 @@ import {
     findBuiltAsset,
     createSlugger,
 } from './generate-docs-seo-pages.mjs';
+import { createDiagramFonts } from './shrink-diagram-font.mjs';
 import { SUPPORTED_LANGUAGES } from '../src/lib/languagePreferences.ts';
 import { localizeDiagramSvg } from '../src/lib/docs/diagramLocalization.ts';
-import { selectDiagramFontFaces } from '../src/lib/docs/diagramFonts.ts';
 import { LANGUAGE_FONT_FAMILIES, languageFontStylesheetName } from '../src/lib/languageFonts.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -50,6 +50,9 @@ function fontStylesheetLink(language) {
     if (!file) throw new Error(`Missing built font stylesheet for ${language}`);
     return `<link rel="stylesheet" href="/assets/${file}">\n`;
 }
+const diagramFontCss = createDiagramFonts(fontStylesheet, (url) =>
+    readFileSync(path.join(root, 'public', url.slice(1)))
+);
 const get = (object, key) => key.split('.').reduce((value, part) => value?.[part], object);
 const interpolate = (text, values) => text.replace(/{{(\w+)}}/g, (_, key) => String(values[key]));
 
@@ -143,25 +146,10 @@ for (const { code: language } of SUPPORTED_LANGUAGES) {
     for (const file of readdirSync(path.join(root, 'src/assets/diagrams'))) {
         if (!file.endsWith('.svg')) continue;
         const messages = diagramCatalog[file.slice(0, -4)];
-        const fontCss = selectDiagramFontFaces(
-            fontStylesheet,
-            language,
-            Object.values(messages).join(' ')
-        )
-            .map((face) =>
-                face.css.replace(
-                    face.url,
-                    `data:font/woff2;base64,${readFileSync(path.join(root, 'public', face.url.slice(1))).toString('base64')}`
-                )
-            )
-            .join('\n');
-        const svg = localizeDiagramSvg(
-            readFileSync(path.join(root, 'src/assets/diagrams', file), 'utf8'),
-            messages,
-            language,
-            fontCss,
-            file.slice(0, -4)
-        );
+        const name = file.slice(0, -4);
+        const source = readFileSync(path.join(root, 'src/assets/diagrams', file), 'utf8');
+        const localize = (fontCss) => localizeDiagramSvg(source, messages, language, fontCss, name);
+        const svg = localize(diagramFontCss(language, localize('')));
         const assetPath = `/localized/${language}/diagrams/${file}`;
         write(assetPath.slice(1), svg);
         diagramUrls.set(findBuiltAsset(`${file.slice(0, -4)}-`), assetPath);
