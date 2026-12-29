@@ -154,11 +154,11 @@ for (const partialAlpha of [false, true]) {
                 (window as unknown as { imageWork: { decodes: number; encodes: number } }).imageWork
         );
         if (!partialAlpha) {
-            // Seven steps were rebuilt: one decode of the first image, one for the next step to
-            // undo, and two or three to check and show the result. A decode or a page encode
-            // per step made the first Undo slow.
-            expect(work.decodes).toBeLessThanOrEqual(5);
-            expect(work.encodes).toBe(0);
+            // Seven steps were rebuilt: one decode of the first image, two of the next step to
+            // undo, and two or three to check and show the result, which the page encodes. A
+            // decode and an encode per step made the first Undo slow.
+            expect(work.decodes).toBeLessThanOrEqual(6);
+            expect(work.encodes).toBe(1);
             // Every worker ends with the step it made.
             expect(page.workers().length).toBeLessThanOrEqual(workers);
         }
