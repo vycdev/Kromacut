@@ -192,3 +192,190 @@ test('an aborted entry leaves the archive usable', { skip }, async () => {
     const files = unzipSync(new Uint8Array(await zip.finish().arrayBuffer()));
     assert.equal(new TextDecoder().decode(files[NAME]), 'kept');
 });
+
+test('rows of any numbers read the same as JavaScript writes them', { skip }, async () => {
+    const random = seededRandom(17);
+    const wasm = await loadExportKernel();
+    // Whole coordinates of every size and sign, near the limit too, some of them round.
+    const coordinate = () => {
+        const units = Math.floor(random.next() * 10 ** (1 + random.below(15)));
+        const round = random.next() < 0.3 ? 10 ** random.below(8) : 1;
+        const value = Math.min(Math.round(units / round) * round, 1e15 - 1);
+        return random.next() < 0.4 ? -value : value;
+    };
+    const index = () => Math.floor(random.next() * 2 ** (1 + random.below(32)));
+    for (let run = 0; run < 6; run++) {
+        const rows: MeshRows[] = [
+            { kind: 'vertices', values: Float64Array.from({ length: 180_000 }, coordinate) },
+            { kind: 'triangles', values: Uint32Array.from({ length: 180_000 }, index) },
+        ];
+        const { contents, reasons } = await written(wasm, (entry) => rows.forEach(entry.writeRows));
+        assert.deepEqual(reasons, []);
+        assert.ok(contents === rows.map(meshRowsXml).join(''));
+    }
+});
+
+type Random = ReturnType<typeof seededRandom>;
+
+/** A slab with a bumpy top, a cloud of loose triangles, or a run of small boxes. */
+function randomMesh(random: Random): ExportMesh {
+    const positions: number[] = [];
+    const indices: number[] = [];
+    const size = random.next() < 0.5 ? 0.1 : random.next() * 10 ** (random.below(9) - 4);
+    const shape = random.below(3);
+    const cells = random.below(random.next() < 0.3 ? 3 : 90);
+    if (shape === 0) {
+        for (let y = 0; y <= cells; y++) {
+            for (let x = 0; x <= cells; x++) {
+                positions.push(x * size - 3, y * size, random.below(4) * 0.08);
+                const at = y * (cells + 1) + x;
+                if (x < cells && y < cells) {
+                    indices.push(
+                        at,
+                        at + 1,
+                        at + cells + 1,
+                        at + 1,
+                        at + cells + 2,
+                        at + cells + 1
+                    );
+                }
+            }
+        }
+    } else {
+        for (let i = 0; i < cells * 40; i++) {
+            const corner = [random.next(), random.next(), random.next()].map((v) => v * size);
+            const step = shape === 1 ? () => random.next() - 0.5 : () => random.below(2) * 0.2;
+            for (let j = 0; j < 3; j++) positions.push(...corner.map((v) => v + step()));
+            indices.push(3 * i, 3 * i + 1, 3 * i + 2);
+        }
+    }
+    if (random.next() < 0.3 && positions.length > 0)
+        positions[random.below(positions.length)] = NaN;
+    const group = random.next() < 0.5 ? `part ${random.below(3)}` : undefined;
+    return {
+        positions: random.next() < 0.7 ? Float32Array.from(positions) : positions,
+        indices: Uint32Array.from(indices),
+        preserveVertexIndices: random.next() < 0.5,
+        ...(group && { exportGroup: group, filamentHex: '#112233' }),
+        ...(random.next() < 0.3 && {
+            matrix: [
+                0,
+                -2,
+                0,
+                0,
+                1.5,
+                0,
+                0,
+                0,
+                0,
+                0,
+                random.next() * 10 ** random.below(8),
+                0,
+                7,
+                0,
+                0,
+                1,
+            ],
+        }),
+    } as unknown as ExportMesh;
+}
+
+async function exported(meshes: ExportMesh[], wasm: ZipEntryWasm | null) {
+    const reasons: string[] = [];
+    const onWasmFailure = (reason: string) => reasons.push(reason);
+    const blob = await exportModelTo3MFBlob({ meshes }, { wasm, onWasmFailure });
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    await JSZip.loadAsync(bytes, { checkCRC32: true });
+    const files = Object.entries(unzipSync(bytes)).map(([name, data]) => [
+        name,
+        new TextDecoder().decode(data).replace(/p:UUID="[^"]*"/g, ''),
+    ]);
+    return { files: Object.fromEntries(files) as Record<string, string>, reasons };
+}
+
+test('exports with and without the kernel hold the same files', { skip }, async () => {
+    const random = seededRandom(23);
+    const wasm = await loadExportKernel();
+    for (let run = 0; run < 60; run++) {
+        const meshes = Array.from({ length: 1 + random.below(5) }, () => randomMesh(random));
+        const expected = await exported(meshes, null);
+        const actual = await exported(meshes, wasm);
+        assert.deepEqual(actual.reasons, []);
+        assert.deepEqual(Object.keys(actual.files), Object.keys(expected.files));
+        for (const [name, contents] of Object.entries(actual.files)) {
+            assert.ok(contents === expected.files[name], `${name}, run ${run}`);
+        }
+    }
+});
+
+/** A bumpy slab of `cells` by `cells` squares, with a vertex per corner. */
+function slab(cells: number): ExportMesh {
+    const side = cells + 1;
+    const positions = Float32Array.from({ length: 3 * side * side }, (_, i) => {
+        const at = Math.floor(i / 3);
+        const point = [(at % side) * 0.1, Math.floor(at / side) * 0.1, ((at * 7919) % 5) * 0.08];
+        return point[i % 3];
+    });
+    const indices = new Uint32Array(6 * cells * cells);
+    for (let i = 0; i < cells * cells; i++) {
+        const at = i + Math.floor(i / cells);
+        indices.set([at, at + 1, at + side, at + 1, at + side + 1, at + side], 6 * i);
+    }
+    return { positions, indices } as unknown as ExportMesh;
+}
+
+test('an export compresses its rows from the numbers, not from text', { skip }, async () => {
+    const real = await loadExportKernel();
+    const counts = { vertices: 0, triangles: 0, text: 0, rowBytes: 0 };
+    class CountingEntry extends real.ZipEntry {
+        write(length: number) {
+            counts.text += length;
+            return super.write(length);
+        }
+        vertices(count: number) {
+            counts.vertices += count;
+            const length = super.vertices(count);
+            counts.rowBytes += length;
+            return length;
+        }
+        triangles(count: number) {
+            counts.triangles += count;
+            const length = super.triangles(count);
+            counts.rowBytes += length;
+            return length;
+        }
+    }
+    const wasm = { memory: real.memory, ZipEntry: CountingEntry };
+    const { files } = await exported([slab(200)], wasm);
+    assert.equal(counts.vertices, 201 * 201);
+    assert.equal(counts.triangles, 2 * 200 * 200);
+    assert.ok(counts.text < 4000, 'only the text around the rows is compressed as text');
+
+    // The general compressor, given the same model as text, makes more of it.
+    const model = new TextEncoder().encode(files[NAME]);
+    const entry = new real.ZipEntry(ZIP_INPUT_BYTES);
+    let asText = 0;
+    for (let at = 0; at < model.length; at += ZIP_INPUT_BYTES) {
+        const part = model.subarray(at, at + ZIP_INPUT_BYTES);
+        new Uint8Array(real.memory.buffer, entry.inputPtr(), part.length).set(part);
+        asText += entry.write(part.length);
+    }
+    entry.free();
+    assert.ok(counts.rowBytes < asText, `${counts.rowBytes} bytes, ${asText} as text`);
+});
+
+test('rows compress the same whatever was written before them', { skip }, async () => {
+    // A compressor that searches the text before it would make less of rows it has just seen.
+    const { memory, ZipEntry } = await loadExportKernel();
+    const entry = new ZipEntry(ZIP_INPUT_BYTES);
+    const { indices } = slab(30) as { indices: Uint32Array };
+    const compress = () => {
+        new Uint32Array(memory.buffer, entry.inputPtr(), indices.length).set(indices);
+        const length = entry.triangles(indices.length / 3);
+        return new Uint8Array(memory.buffer, entry.outputPtr(), length).slice();
+    };
+    const first = compress();
+    entry.write(3);
+    assert.deepEqual(compress(), first);
+    entry.free();
+});

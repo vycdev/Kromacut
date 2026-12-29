@@ -1,5 +1,5 @@
-//! Compresses one ZIP entry, and writes the vertex and triangle rows of a 3MF model as text on the
-//! way, a port of `meshRowsXml` in `src/lib/meshRows.ts` that must match it byte for byte.
+//! Compresses one ZIP entry of a 3MF: the vertex and triangle rows of its meshes with a compressor
+//! made for them (`row_deflate`), and the text around them with a general one.
 //!
 //! Every call ends its output on a byte boundary with a deflate sync flush. The archive so far is
 //! then valid up to that point, so if a call fails, JavaScript can compress the rest of the entry
@@ -7,20 +7,17 @@
 
 use miniz_oxide::deflate::core::{compress_to_output, CompressorOxide, TDEFLFlush, TDEFLStatus};
 
-/// The crate's probe setting at 4, a short search, with lazy matching, as raw deflate: no zlib header, no
-/// checksum. Model text repeats so regularly that this beats the crate's level 2 on size and its
-/// level 4 on speed.
+use crate::row_deflate::RowDeflater;
+use crate::row_text::RowText;
+
+/// The crate's probe setting at 4, a short search, with lazy matching, as raw deflate: no zlib
+/// header, no checksum.
 const FLAGS: u32 = 4;
 
-/// Coordinates are in hundred-thousandths. Must equal `COORD_SCALE` in TypeScript.
-const COORD_DIGITS: usize = 5;
-/// From here on, JavaScript's shortest form of a coordinate may differ from its exact decimals.
-const MAX_UNITS: f64 = 1e15;
+static CRC_TABLES: [[u32; 256]; 16] = crc_tables();
 
-const CRC_TABLES: [[u32; 256]; 8] = crc_tables();
-
-const fn crc_tables() -> [[u32; 256]; 8] {
-    let mut tables = [[0; 256]; 8];
+const fn crc_tables() -> [[u32; 256]; 16] {
+    let mut tables = [[0; 256]; 16];
     let mut n = 0;
     while n < 256 {
         let mut c = n as u32;
@@ -37,7 +34,7 @@ const fn crc_tables() -> [[u32; 256]; 8] {
         n += 1;
     }
     let mut table = 1;
-    while table < 8 {
+    while table < 16 {
         let mut n = 0;
         while n < 256 {
             let c = tables[table - 1][n];
@@ -53,17 +50,25 @@ const fn crc_tables() -> [[u32; 256]; 8] {
 pub fn crc32(bytes: &[u8], crc: u32) -> u32 {
     let t = &CRC_TABLES;
     let mut c = !crc;
-    let (blocks, rest) = bytes.as_chunks::<8>();
+    let (blocks, rest) = bytes.as_chunks::<16>();
     for b in blocks {
         c ^= u32::from_le_bytes([b[0], b[1], b[2], b[3]]);
-        c = t[7][(c & 0xff) as usize]
-            ^ t[6][(c >> 8 & 0xff) as usize]
-            ^ t[5][(c >> 16 & 0xff) as usize]
-            ^ t[4][(c >> 24) as usize]
-            ^ t[3][b[4] as usize]
-            ^ t[2][b[5] as usize]
-            ^ t[1][b[6] as usize]
-            ^ t[0][b[7] as usize];
+        c = t[15][(c & 0xff) as usize]
+            ^ t[14][(c >> 8 & 0xff) as usize]
+            ^ t[13][(c >> 16 & 0xff) as usize]
+            ^ t[12][(c >> 24) as usize]
+            ^ t[11][b[4] as usize]
+            ^ t[10][b[5] as usize]
+            ^ t[9][b[6] as usize]
+            ^ t[8][b[7] as usize]
+            ^ t[7][b[8] as usize]
+            ^ t[6][b[9] as usize]
+            ^ t[5][b[10] as usize]
+            ^ t[4][b[11] as usize]
+            ^ t[3][b[12] as usize]
+            ^ t[2][b[13] as usize]
+            ^ t[1][b[14] as usize]
+            ^ t[0][b[15] as usize];
     }
     for &b in rest {
         c = t[0][((c ^ u32::from(b)) & 0xff) as usize] ^ (c >> 8);
@@ -71,73 +76,12 @@ pub fn crc32(bytes: &[u8], crc: u32) -> u32 {
     !c
 }
 
-/// Appends `value` in decimal, with at least `digits` digits.
-fn push_integer(text: &mut Vec<u8>, mut value: u64, digits: usize) {
-    let mut buffer = [b'0'; 20];
-    let mut at = buffer.len();
-    while value > 0 || at > buffer.len() - digits {
-        at -= 1;
-        buffer[at] = b'0' + (value % 10) as u8;
-        value /= 10;
-    }
-    text.extend_from_slice(&buffer[at..]);
-}
-
-/// Appends a coordinate as `(units / 100000).toString()` would write it.
-fn push_coordinate(text: &mut Vec<u8>, units: f64) {
-    const SCALE: u64 = 10u64.pow(COORD_DIGITS as u32);
-    let magnitude = units.abs() as u64;
-    if units < 0.0 && magnitude > 0 {
-        text.push(b'-');
-    }
-    push_integer(text, magnitude / SCALE, 1);
-    let mut fraction = magnitude % SCALE;
-    if fraction == 0 {
-        return;
-    }
-    let mut digits = COORD_DIGITS;
-    while fraction.is_multiple_of(10) {
-        fraction /= 10;
-        digits -= 1;
-    }
-    text.push(b'.');
-    push_integer(text, fraction, digits);
-}
-
-/// Appends a row per vertex, `xyz` in coordinate units; false, having appended nothing, if a
-/// coordinate is not a whole number in the range this writes exactly.
-fn push_vertices(text: &mut Vec<u8>, xyz: &[f64]) -> bool {
-    if !xyz.iter().all(|u| u.abs() < MAX_UNITS && u.fract() == 0.0) {
-        return false;
-    }
-    for &[x, y, z] in xyz.as_chunks::<3>().0 {
-        text.extend_from_slice(b"   <vertex x=\"");
-        push_coordinate(text, x);
-        text.extend_from_slice(b"\" y=\"");
-        push_coordinate(text, y);
-        text.extend_from_slice(b"\" z=\"");
-        push_coordinate(text, z);
-        text.extend_from_slice(b"\" />\n");
-    }
-    true
-}
-
-/// Appends a row per triangle of three vertex indices.
-fn push_triangles(text: &mut Vec<u8>, indices: &[u32]) {
-    for &[a, b, c] in indices.as_chunks::<3>().0 {
-        text.extend_from_slice(b"   <triangle v1=\"");
-        push_integer(text, a.into(), 1);
-        text.extend_from_slice(b"\" v2=\"");
-        push_integer(text, b.into(), 1);
-        text.extend_from_slice(b"\" v3=\"");
-        push_integer(text, c.into(), 1);
-        text.extend_from_slice(b"\" />\n");
-    }
-}
-
 pub struct ZipEntry {
     compressor: Box<CompressorOxide>,
-    text: Vec<u8>,
+    /// Whether rows were written since `compressor` last ran.
+    behind: bool,
+    rows: RowText,
+    row_deflater: RowDeflater,
     /// The compressed bytes of the last call.
     pub output: Vec<u8>,
     /// The CRC-32 of everything written.
@@ -156,7 +100,9 @@ impl ZipEntry {
     pub fn new() -> Self {
         Self {
             compressor: Box::new(CompressorOxide::new(FLAGS)),
-            text: Vec::new(),
+            behind: false,
+            rows: RowText::default(),
+            row_deflater: RowDeflater::default(),
             output: Vec::new(),
             crc: 0,
             written: 0,
@@ -171,14 +117,16 @@ impl ZipEntry {
 
     /// Writes vertex rows; false, with nothing written, if JavaScript must write them.
     pub fn vertices(&mut self, xyz: &[f64]) -> bool {
-        self.rows(|text| push_vertices(text, xyz))
+        let written = self.rows.vertices(xyz);
+        if written {
+            self.write_rows();
+        }
+        written
     }
 
     pub fn triangles(&mut self, indices: &[u32]) {
-        self.rows(|text| {
-            push_triangles(text, indices);
-            true
-        });
+        self.rows.triangles(indices);
+        self.write_rows();
     }
 
     /// Ends the entry.
@@ -187,18 +135,20 @@ impl ZipEntry {
         self.deflate(&[], TDEFLFlush::Finish);
     }
 
-    fn rows(&mut self, push: impl FnOnce(&mut Vec<u8>) -> bool) -> bool {
-        let mut text = std::mem::take(&mut self.text);
-        text.clear();
-        let pushed = push(&mut text);
-        if pushed {
-            self.write(&text);
-        }
-        self.text = text;
-        pushed
+    fn write_rows(&mut self) {
+        let text = self.rows.text();
+        self.crc = crc32(text, self.crc);
+        self.written = text.len();
+        self.output.clear();
+        self.row_deflater.deflate(&self.rows, &mut self.output);
+        self.behind = true;
     }
 
     fn deflate(&mut self, input: &[u8], flush: TDEFLFlush) {
+        if std::mem::take(&mut self.behind) {
+            // It has not seen the rows, so what it could copy is not where it thinks.
+            self.compressor.reset();
+        }
         let output = &mut self.output;
         output.clear();
         // Taking the output as it comes finishes the flush before this returns. `compress` can stop
@@ -221,30 +171,6 @@ mod tests {
     use super::*;
     use miniz_oxide::inflate::decompress_to_vec;
 
-    fn coordinate(units: f64) -> String {
-        let mut text = Vec::new();
-        push_coordinate(&mut text, units);
-        String::from_utf8(text).unwrap()
-    }
-
-    #[test]
-    fn coordinates_read_as_javascript_writes_them() {
-        for (units, expected) in [
-            (0.0, "0"),
-            (-0.0, "0"),
-            (1.0, "0.00001"),
-            (-1.0, "-0.00001"),
-            (100_000.0, "1"),
-            (-150_000.0, "-1.5"),
-            (12_345_678.0, "123.45678"),
-            (1_200_300.0, "12.003"),
-            (10_000_010.0, "100.0001"),
-            (999_999_999_999_999.0, "9999999999.99999"),
-        ] {
-            assert_eq!(coordinate(units), expected);
-        }
-    }
-
     #[test]
     fn crc_matches_the_check_value_across_splits() {
         let bytes = b"123456789";
@@ -253,6 +179,10 @@ mod tests {
             let (a, b) = bytes.split_at(split);
             assert_eq!(crc32(b, crc32(a, 0)), 0xcbf4_3926);
         }
+        // Whole blocks give the same as one byte at a time.
+        let long: Vec<u8> = (0..1000u32).map(|i| (i * i % 251) as u8).collect();
+        let by_byte = long.iter().fold(0, |crc, &b| crc32(&[b], crc));
+        assert_eq!(crc32(&long, 0), by_byte);
     }
 
     #[test]

@@ -1,6 +1,6 @@
 /**
  * The vertex and triangle rows of a 3MF model as text. The WebAssembly export kernel writes the
- * same rows (wasm/kromacut-wasm/src/zip_entry.rs), byte for byte.
+ * same rows (wasm/kromacut-wasm/src/row_text.rs), byte for byte.
  */
 
 /** 3MF coordinates are written in millimeters with up to five decimals: this many units each. */
