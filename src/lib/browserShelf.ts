@@ -69,11 +69,29 @@ interface Stores {
     files: IDBObjectStore;
 }
 
+const storesOf = (transaction: IDBTransaction): Stores => ({
+    entries: transaction.objectStore(PROJECT_COPY_ENTRIES),
+    files: transaction.objectStore(FILES),
+});
+
+/** The projects with a stored start; plain names sort before the starts' array keys. */
+async function startNames({ files }: Stores): Promise<string[]> {
+    const keys = await requestResult(files.getAllKeys(IDBKeyRange.lowerBound([])));
+    return keys.map((key) => (key as [string])[0]);
+}
+
+/** The projects with a start when last listed: looking for one in vain would hold up a read. */
+let withStart: ReadonlySet<string> = new Set();
+
 async function list(): Promise<ShelfEntry[]> {
     const db = await openDb();
-    return requestResult<ShelfEntry[]>(
-        db.transaction(PROJECT_COPY_ENTRIES).objectStore(PROJECT_COPY_ENTRIES).getAll()
-    );
+    const stores = storesOf(db.transaction([PROJECT_COPY_ENTRIES, FILES]));
+    const [entries, names] = await Promise.all([
+        requestResult<ShelfEntry[]>(stores.entries.getAll()),
+        startNames(stores),
+    ]);
+    withStart = new Set(names);
+    return entries;
 }
 
 /** Runs `change` in one transaction, so its checks and writes cannot interleave. */
@@ -84,10 +102,7 @@ async function update<T>(change: (stores: Stores) => Promise<T>): Promise<T> {
     done.catch(() => undefined);
     let result: T;
     try {
-        result = await change({
-            entries: transaction.objectStore(PROJECT_COPY_ENTRIES),
-            files: transaction.objectStore(FILES),
-        });
+        result = await change(storesOf(transaction));
     } catch (error) {
         try {
             transaction.abort();
@@ -136,8 +151,8 @@ async function makeRoom(stores: Stores, name: string, bytes: number, keep?: stri
         );
     // Starts an earlier version left when it deleted or renamed their projects.
     const names = new Set(listed.map((copy) => copy.name));
-    for (const key of await requestResult(stores.files.getAllKeys(IDBKeyRange.lowerBound([])))) {
-        if (!names.has((key as [string])[0])) await requestResult(stores.files.delete(key));
+    for (const start of await startNames(stores)) {
+        if (!names.has(start)) await requestResult(stores.files.delete([start]));
     }
     let total = bytes;
     for (const [index, copy] of copies.entries()) {
@@ -179,12 +194,8 @@ const shelf: ProjectShelf = {
     list,
     read: async (name, limit = Infinity) => {
         const db = await openDb();
-        const transaction = db.transaction([PROJECT_COPY_ENTRIES, FILES]);
-        const stores: Stores = {
-            entries: transaction.objectStore(PROJECT_COPY_ENTRIES),
-            files: transaction.objectStore(FILES),
-        };
-        if (limit <= START_BYTES) {
+        const stores = storesOf(db.transaction([PROJECT_COPY_ENTRIES, FILES]));
+        if (limit <= START_BYTES && withStart.has(name)) {
             const [entry, start] = await Promise.all([find(stores, name), findStart(stores, name)]);
             if (entry && start?.modified === entry.modified && start.size === entry.size) {
                 return new Blob([start.bytes]);
