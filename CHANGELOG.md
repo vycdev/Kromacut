@@ -8,7 +8,7 @@ All notable changes to Kromacut are documented in this file.
 
 - **Smaller 3MF files, saved several times sooner.** A 3MF holds the same model in a file about 9 to
   14% smaller. Large models now use several processor cores: in Chrome, an 11-megapixel picture
-  saves in 3 s instead of 26 s on a 12-core computer, and needs less memory. Flat Paint, per-region
+  saves in 3 s instead of 27 s on a 12-core computer, and needs less memory. Flat Paint, per-region
   and **By hand** filament swap models still use one core and save a fifth to two fifths sooner.
 
 ## v4.6.0 - 2026-12-24
