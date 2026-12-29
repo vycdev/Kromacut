@@ -6,7 +6,7 @@ import { createQuantizeRunner, type QuantizeRunnerDeps } from '../lib/quantizeCl
 import { recordHistoryOp } from '../lib/historySteps';
 import { colorPassesForApply, type WasmColorPasses } from '../lib/colorPassesWasm';
 import { getWasmEnabled } from '../lib/experimentalFeatures';
-import { loadWasmKernels, retireWasmKernels } from '../lib/wasmKernels';
+import { loadWasmKernels, noteWasmMiss, retireWasmKernels, wasmExpected } from '../lib/wasmKernels';
 import type { CustomPalette, MessageCode, ProgressStep } from '../types';
 import { messageCode } from '../lib/messageCode.ts';
 import {
@@ -63,6 +63,8 @@ export function quantizeWasmPasses(): Promise<WasmColorPasses | undefined> {
 export const quantizeRunnerDeps: QuantizeRunnerDeps = {
     mainThreadWasm: quantizeWasmPasses,
     onWasmFallback: warnWasmFallback,
+    wasmExpected,
+    onWasmMiss: noteWasmMiss,
     retireMainThreadWasm: retireWasmKernels,
 };
 
