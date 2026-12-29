@@ -14,8 +14,6 @@ export interface ShelfEntry {
     /** Milliseconds since the Unix epoch. */
     modified: number;
     size: number;
-    /** The project's picture (PNG), where the listing already has it. */
-    picture?: ArrayBuffer;
 }
 
 export type ShelfProblem =

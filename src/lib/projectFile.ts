@@ -40,7 +40,6 @@ import {
     type ImportantArea,
 } from './importantArea.ts';
 import { isImageGone } from './imageFile.ts';
-import { THUMBNAIL, THUMBNAIL_HEAD_BYTES } from './projectHead.ts';
 import { StreamingZipWriter } from './zipWriter.ts';
 
 export const PROJECT_MAX_BYTES = 128 * 1024 * 1024;
@@ -48,6 +47,13 @@ const MANIFEST_MAX_BYTES = 2 * 1024 * 1024;
 const FORMAT = 'kromacut-project';
 const VERSION = 1;
 const CURRENT_IMAGE = 'image.png';
+/**
+ * A small picture of the project for the Projects page (#329). It is the archive's first entry,
+ * so a page of projects reads only the start of each file; older builds ignore it.
+ */
+const THUMBNAIL = 'thumbnail.png';
+/** Bytes from the start of a project that hold its whole thumbnail. */
+export const THUMBNAIL_HEAD_BYTES = 1024 * 1024;
 const MAX_PALETTES = 64;
 /**
  * Undo history lives in its own entry, so older builds, which read only `project.json` and
@@ -674,6 +680,29 @@ export async function encodeProject({
     const file = archive.finish('application/zip');
     if (file.size > PROJECT_MAX_BYTES) throw new Error('tooLarge');
     return file;
+}
+
+/** The thumbnail at the start of a project file, or null when it has none. */
+export function projectThumbnail(head: Uint8Array): Blob | null {
+    // A ZIP local header: signature, flags, method, sizes, then the name and the stored bytes.
+    if (head.length < 30) return null;
+    const view = new DataView(head.buffer, head.byteOffset, head.byteLength);
+    const [flags, method] = [view.getUint16(6, true), view.getUint16(8, true)];
+    const size = view.getUint32(22, true);
+    const nameLength = view.getUint16(26, true);
+    const start = 30 + nameLength + view.getUint16(28, true);
+    if (
+        view.getUint32(0, true) !== 0x04034b50 ||
+        // Bit 3 puts the sizes after the data.
+        (flags & 0x08) !== 0 ||
+        method !== 0 ||
+        size !== view.getUint32(18, true) ||
+        start + size > head.length ||
+        new TextDecoder().decode(head.subarray(30, 30 + nameLength)) !== THUMBNAIL
+    ) {
+        return null;
+    }
+    return new Blob([head.slice(start, start + size)], { type: 'image/png' });
 }
 
 const MAX_ENTRIES = 204;

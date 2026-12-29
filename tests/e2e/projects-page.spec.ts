@@ -207,7 +207,8 @@ test('@smoke pictures of browser copies show without loading the projects', asyn
         Object.assign(window, { loadedProjects: loaded });
         const get = IDBObjectStore.prototype.get;
         IDBObjectStore.prototype.get = function (key) {
-            if (this.name === 'files') loaded.push(key as IDBValidKey);
+            // Projects have a file name as their key, and their starts an array.
+            if (this.name === 'files' && typeof key === 'string') loaded.push(key);
             return get.call(this, key);
         };
     });
@@ -225,7 +226,7 @@ test('@smoke pictures of browser copies show without loading the projects', asyn
                 )
             );
     await openApp(page);
-    // Noise, so the project is much larger than its picture, like a photo.
+    // Noise, so the project is as large as that of a photo.
     const noise = await page.evaluate(() => {
         const canvas = document.createElement('canvas');
         canvas.width = canvas.height = 1600;
@@ -268,7 +269,7 @@ test('@smoke pictures of browser copies show without loading the projects', asyn
     await visit('Owl');
     expect(await loadedProjects()).toEqual([]);
 
-    // A copy from an earlier version has no picture beside it, so its project is loaded.
+    // An earlier version replaces only the project and its entry, whose picture must then show.
     await page.evaluate(
         () =>
             new Promise<void>((resolve, reject) => {
@@ -279,9 +280,8 @@ test('@smoke pictures of browser copies show without loading the projects', asyn
                     const transaction = db.transaction('entries', 'readwrite');
                     const entries = transaction.objectStore('entries');
                     entries.get('Owl.kproj').onsuccess = (event) => {
-                        const entry = (event.target as IDBRequest<{ picture?: unknown }>).result;
-                        delete entry.picture;
-                        entries.put(entry);
+                        const entry = (event.target as IDBRequest<{ modified: number }>).result;
+                        entries.put({ ...entry, modified: entry.modified + 1 });
                     };
                     transaction.oncomplete = () => {
                         db.close();

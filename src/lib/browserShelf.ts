@@ -5,7 +5,6 @@
  */
 import { requestResult, transactionDone } from './kromacutDb.ts';
 import type { ProjectFolder } from './projectFolder.ts';
-import { projectThumbnail } from './projectHead.ts';
 import { sameEntry, ShelfError, type ProjectShelf, type ShelfEntry } from './projectShelf.ts';
 
 /**
@@ -17,10 +16,20 @@ export const PROJECT_COPIES_DB = 'kromacut-projects';
 export const PROJECT_COPY_ENTRIES = 'entries';
 /** The projects' bytes: Safari cannot store a Blob in a private window. */
 const FILES = 'files';
+/**
+ * The browser loads a stored project whole even for its first bytes, so a large one has its start
+ * stored beside it, where its thumbnail is. The key is `[name]`, which no file name equals and
+ * earlier versions never read; a start those left behind no longer matches its entry.
+ */
+interface ProjectStart {
+    modified: number;
+    size: number;
+    bytes: ArrayBuffer;
+}
+const START_BYTES = 1024 * 1024;
+const MIN_BYTES_WITH_START = 4 * START_BYTES;
 const OPEN_TIMEOUT_MS = 3000;
 const MAX_COPIES = 50;
-/** A smaller project loads whole about as fast as its entry with a picture. */
-const MIN_BYTES_PER_PICTURE_BYTE = 8;
 const MAX_COPIES_BYTES = 1024 * 1024 * 1024;
 
 let opening: Promise<IDBDatabase> | null = null;
@@ -94,9 +103,26 @@ async function update<T>(change: (stores: Stores) => Promise<T>): Promise<T> {
 const find = ({ entries }: Stores, name: string) =>
     requestResult(entries.get(name) as IDBRequest<ShelfEntry | undefined>);
 
+const findStart = ({ files }: Stores, name: string) =>
+    requestResult(files.get([name]) as IDBRequest<ProjectStart | undefined>);
+
 const drop = async ({ entries, files }: Stores, name: string) => {
     await requestResult(entries.delete(name));
     await requestResult(files.delete(name));
+    await requestResult(files.delete([name]));
+};
+
+/** Stores the start of a large project, or makes sure that a small one has none. */
+const putStart = async (
+    { files }: Stores,
+    { name, modified, size }: ShelfEntry,
+    bytes: ArrayBuffer
+) => {
+    if (size < MIN_BYTES_WITH_START) await requestResult(files.delete([name]));
+    else {
+        const start: ProjectStart = { modified, size, bytes: bytes.slice(0, START_BYTES) };
+        await requestResult(files.put(start, [name]));
+    }
 };
 
 /** Deletes the oldest copies past the limits once `name` takes `bytes`, but never `keep`. */
@@ -108,6 +134,11 @@ async function makeRoom(stores: Stores, name: string, bytes: number, keep?: stri
         .sort(
             (a, b) => Number(b.name === keep) - Number(a.name === keep) || b.modified - a.modified
         );
+    // Starts an earlier version left when it deleted or renamed their projects.
+    const names = new Set(listed.map((copy) => copy.name));
+    for (const key of await requestResult(stores.files.getAllKeys(IDBKeyRange.lowerBound([])))) {
+        if (!names.has((key as [string])[0])) await requestResult(stores.files.delete(key));
+    }
     let total = bytes;
     for (const [index, copy] of copies.entries()) {
         total += copy.size;
@@ -123,11 +154,6 @@ async function write(
     keep?: string
 ): Promise<ShelfEntry> {
     const bytes = await blob.arrayBuffer();
-    // The browser can only load a stored project whole, so its entry holds its picture too: both
-    // are written, renamed and deleted as one, also by earlier versions.
-    const picture = await projectThumbnail(new Uint8Array(bytes))?.arrayBuffer();
-    const keepsPicture =
-        !!picture && picture.byteLength * MIN_BYTES_PER_PICTURE_BYTE <= bytes.byteLength;
     // One transaction, so a copy that cannot be stored costs no older one.
     return update(async (stores) => {
         const found = await find(stores, name);
@@ -140,10 +166,10 @@ async function write(
             // Always later than the copy it replaces, so a change is never missed.
             modified: Math.max(Date.now(), (found?.modified ?? 0) + 1),
             size: bytes.byteLength,
-            ...(keepsPicture ? { picture } : {}),
         };
         await requestResult(stores.entries.put(entry));
         await requestResult(stores.files.put(bytes, name));
+        await putStart(stores, entry, bytes);
         return entry;
     });
 }
@@ -151,12 +177,21 @@ async function write(
 const shelf: ProjectShelf = {
     label: '',
     list,
-    read: async (name) => {
+    read: async (name, limit = Infinity) => {
         const db = await openDb();
+        const transaction = db.transaction([PROJECT_COPY_ENTRIES, FILES]);
+        const stores: Stores = {
+            entries: transaction.objectStore(PROJECT_COPY_ENTRIES),
+            files: transaction.objectStore(FILES),
+        };
+        if (limit <= START_BYTES) {
+            const [entry, start] = await Promise.all([find(stores, name), findStart(stores, name)]);
+            if (entry && start?.modified === entry.modified && start.size === entry.size) {
+                return new Blob([start.bytes]);
+            }
+        }
         const bytes = await requestResult(
-            db.transaction(FILES).objectStore(FILES).get(name) as IDBRequest<
-                ArrayBuffer | undefined
-            >
+            stores.files.get(name) as IDBRequest<ArrayBuffer | undefined>
         );
         if (!bytes) throw new ShelfError('notFound');
         return new Blob([bytes]);
@@ -170,10 +205,12 @@ const shelf: ProjectShelf = {
             if (!sameEntry(entry, seen)) throw new ShelfError('changed');
             if (await find(stores, to)) throw new ShelfError('exists');
             const bytes: unknown = await requestResult(stores.files.get(from));
+            const start = await findStart(stores, from);
             await drop(stores, from);
             const renamed = { ...entry, name: to };
             await requestResult(stores.entries.put(renamed));
             await requestResult(stores.files.put(bytes, to));
+            if (start) await requestResult(stores.files.put(start, [to]));
             return renamed;
         }),
     remove: (entry) =>

@@ -1,6 +1,10 @@
 /** Pictures of projects for the Projects page (#329). */
-import { decodeProject, PROJECT_MAX_BYTES } from './projectFile.ts';
-import { projectThumbnail, THUMBNAIL_HEAD_BYTES } from './projectHead.ts';
+import {
+    decodeProject,
+    projectThumbnail,
+    PROJECT_MAX_BYTES,
+    THUMBNAIL_HEAD_BYTES,
+} from './projectFile.ts';
 import type { ProjectShelf, ShelfEntry } from './projectShelf.ts';
 
 /** Sharp on a card up to 260 px wide on a high-density screen. */
@@ -29,14 +33,13 @@ export async function renderThumbnail(
 }
 
 /**
- * The project's thumbnail: the one listed with it, or read from the start of its file. A project
- * saved before thumbnails is read whole and its image made smaller; null when neither works.
+ * The project's thumbnail, read from the start of its file. A project saved before thumbnails is
+ * read whole and its image made smaller; null when neither works.
  */
 export async function loadThumbnail(
     shelf: ProjectShelf,
-    { name, size, picture }: ShelfEntry
+    { name, size }: ShelfEntry
 ): Promise<Blob | null> {
-    if (picture) return new Blob([picture], { type: 'image/png' });
     const head = (await shelf.read(name, THUMBNAIL_HEAD_BYTES)).slice(0, THUMBNAIL_HEAD_BYTES);
     const saved = projectThumbnail(new Uint8Array(await head.arrayBuffer()));
     if (saved) return saved;
