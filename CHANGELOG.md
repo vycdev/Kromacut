@@ -6,7 +6,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Changed
 
-- **Faster wireframe view.** Turning on **Wireframe** for a detailed photo model (19 million triangles) takes about 1 second instead of 16, and an 11-megapixel photo about 4 seconds instead of 33. Switching between **Blended colors** and **Filament colors** there is instant instead of taking about as long again, and builds finish sooner while the view is on. The lines are the same.
+- **Faster wireframe view.** **Wireframe** opens four to five times faster on detailed photo models: about 5 seconds instead of 26 for one with 19 million triangles. Switching between **Blended colors** and **Filament colors** there is instant instead of taking as long again, and builds finish sooner while the view is on. The lines are the same.
 
 ## v4.6.0 - 2026-12-24
 
