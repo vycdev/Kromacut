@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Fixed
+
+- **3MF and STL files of very large models download again.** Chrome could stop with "Not enough memory", and Safari could close the page, when a model took more than about 1 GB.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.

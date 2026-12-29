@@ -96,6 +96,43 @@ function serveImageRows(image: RgbaRowSource): MessageChannel {
     return channel;
 }
 
+/**
+ * Copies of the parts that a worker can take over, and the buffers to transfer: the preview keeps
+ * showing the originals. Parts that share an array share its copy.
+ */
+function copyParts(parts: ModelMeshPart[]) {
+    const copies = new Map<unknown, unknown>();
+    const transfer: Transferable[] = [];
+    const copy = <T>(array: T): T => {
+        if (
+            !(array instanceof Float32Array) &&
+            !(array instanceof Uint32Array) &&
+            !(array instanceof Uint8Array)
+        ) {
+            return array;
+        }
+        if (!copies.has(array)) {
+            // Always a plain buffer of its own, also for a view into a larger or shared one.
+            const own = array.slice();
+            copies.set(array, own);
+            transfer.push(own.buffer);
+        }
+        return copies.get(array) as T;
+    };
+    const copied = parts.map(
+        (part): ModelMeshPart => ({
+            ...part,
+            positions: copy(part.positions),
+            indices: copy(part.indices),
+            exportLayer: part.exportLayer && {
+                ...part.exportLayer,
+                activePixels: copy(part.exportLayer.activePixels),
+            },
+        })
+    );
+    return { parts: copied, transfer };
+}
+
 /** Why a build stopped without a result: a newer build or {@link MeshBuildClient.cancel}. */
 const SUPERSEDED = Symbol('superseded');
 
@@ -223,22 +260,28 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
                 } else {
                     sourceImage = image;
                 }
+                // Transferred copies, like the build's pixels: a large model cannot be cloned in
+                // one message. Chrome throws somewhere between 1 and 2 GB, depending on the sizes
+                // of the arrays, and WebKit's page crashes at about 1.7 GB.
+                const { parts, transfer } = copyParts(job.parts);
+                if (sourceImage) {
+                    transfer.push(
+                        'port' in sourceImage ? sourceImage.port : sourceImage.data.buffer
+                    );
+                }
                 return await client.request<Blob>(
-                    // The parts are copied: the preview keeps showing them.
                     (id) => ({
                         type: 'export',
                         id,
                         buildId: job.buildId,
                         format: job.format,
-                        parts: job.parts,
+                        parts,
                         options,
                         sourceImage,
                         wasm: job.wasm,
                     }),
                     {
-                        transfer: sourceImage
-                            ? ['port' in sourceImage ? sourceImage.port : sourceImage.data.buffer]
-                            : [],
+                        transfer,
                         handle: (message) => {
                             switch (message.type) {
                                 case 'exportProgress':

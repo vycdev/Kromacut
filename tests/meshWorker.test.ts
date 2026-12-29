@@ -602,6 +602,73 @@ describe('mesh build client', () => {
         client.dispose();
     });
 
+    test('an export sends copies of its arrays without cloning any', async (t) => {
+        const source = (await workerBuild(await prepare('blocks.png'))).parts;
+        assert.ok(source.some((part) => part.exportLayer?.activePixels));
+        // Buffers that cannot be transferred, or not without the rest of a larger one, and an
+        // index array two parts share.
+        const parts = source.map((part): ModelMeshPart => {
+            const { length } = part.positions;
+            const positions = new Float32Array(length + 8).subarray(3, 3 + length);
+            positions.set(part.positions);
+            const indices = new Uint32Array(new SharedArrayBuffer(part.indices.length * 4));
+            indices.set(part.indices);
+            return { ...part, positions, indices };
+        });
+        parts.push(parts[0]);
+        const before = structuredClone(parts);
+
+        const requests: { message: MeshWorkerRequest; transfer: Transferable[]; bytes: number }[] =
+            [];
+        class RecordingWorker extends FakeWorker {
+            postMessage(message: MeshWorkerRequest, transfer: Transferable[] = []) {
+                const bytes = transfer.reduce(
+                    (sum: number, item) => sum + (item as ArrayBuffer).byteLength,
+                    0
+                );
+                requests.push({ message, transfer, bytes });
+                super.postMessage(message, transfer);
+            }
+        }
+        const client = createMeshBuildClient(() => new RecordingWorker() as unknown as Worker);
+        t.after(() => client.dispose());
+        // Again after the first: the page still has every array.
+        for (const [i, format] of (['3mf', 'stl', '3mf'] as const).entries()) {
+            const blob = await client.export({ buildId: 0, format, parts });
+            const cloned = await workerExport(workerHost(), {
+                id: i + 1,
+                buildId: 0,
+                format,
+                parts,
+            });
+            if (format === '3mf') {
+                assert.deepEqual(await threeMfEntries(blob), await threeMfEntries(cloned.blob));
+            } else {
+                assert.deepEqual(await blob.arrayBuffer(), await cloned.blob.arrayBuffer());
+            }
+        }
+        assert.deepEqual(parts, before);
+
+        const arraysOf = (list: ModelMeshPart[]) =>
+            new Set(
+                list.flatMap(({ positions, indices, exportLayer }) =>
+                    [positions, indices, exportLayer?.activePixels].filter((array) =>
+                        ArrayBuffer.isView(array)
+                    )
+                )
+            );
+        const own = arraysOf(parts);
+        const ownBytes = [...own].reduce((sum, array) => sum + array.byteLength, 0);
+        assert.equal(requests.length, 3);
+        for (const { message, transfer, bytes } of requests) {
+            assert.ok(message.type === 'export');
+            const sent = arraysOf(message.parts);
+            assert.equal(sent.size, own.size, 'a shared array is sent once');
+            assert.ok([...sent].every((array) => transfer.includes(array.buffer as ArrayBuffer)));
+            assert.equal(bytes, ownBytes);
+        }
+    });
+
     test('3MF requests bounded canvas bands and survives a read failure on either pass', async (t) => {
         const { parts } = await workerBuild(await prepare('blocks.png'));
         const client = createMeshBuildClient(() => new FakeWorker() as unknown as Worker);
