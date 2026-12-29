@@ -1,86 +1,74 @@
 /**
- * Keeps the last finished Auto-paint plans, so settings that are put back show their plan again
- * instead of searching for it once more. Lives in memory only: every app version starts empty.
- * React-free.
+ * Keeps the plan in place and the one before it, so a setting that is put back shows its plan
+ * again instead of searching for it once more. React-free.
  */
 import type { AutoPaintPlanRun } from './autoPaintInputs.ts';
-import type { FinalPrintableStackSnapshot } from '../types/appearance.ts';
 
-const MAX_PLANS = 8;
-/** Room for one plan of an unreduced photo with 137,000 colors, or eight usual ones. */
-const MAX_BYTES = 128e6;
-
-/** What one color, and one piece of calibration evidence, of a plan takes; measured in V8. */
-const BYTES_PER_COLOR = 750;
-const BYTES_PER_EVIDENCE = 1_000;
-
-/** Roughly what a plan's stack takes in memory. The rest of a plan is tiny. */
-export function planStackBytes({
-    targetMappings,
-    palette,
-    appearanceModel: { exactAnchors, localEvidence, empiricalLuts },
-}: FinalPrintableStackSnapshot): number {
-    const evidence = empiricalLuts.reduce(
-        (sum, { samples }) => sum + samples.length,
-        exactAnchors.length + localEvidence.length
-    );
-    return (
-        (targetMappings.length + palette.length) * BYTES_PER_COLOR + evidence * BYTES_PER_EVIDENCE
-    );
-}
-
-interface AutoPaintPlanStore {
-    /** The plan of a run with exactly these inputs, if it is still kept. */
-    take(key: string, evidence: string | undefined): AutoPaintPlanRun | undefined;
-    /** Keeps a finished plan and drops the ones unused for longest. */
-    keep(key: string, evidence: string | undefined, plan: AutoPaintPlanRun): void;
-}
+/** Most image colors the kept plans hold together: about 80 MB in Chromium. */
+const MAX_COLORS = 160_000;
 
 /**
- * `key` names every input of a run but the calibration evidence, which it only fingerprints:
- * `evidence` is that evidence itself, as the run gets it.
+ * Whether two values made of plain objects, arrays, maps and number arrays hold the same content.
+ * Anything else only equals itself.
  */
-export function createAutoPaintPlanStore(
-    maxPlans = MAX_PLANS,
-    maxBytes = MAX_BYTES
-): AutoPaintPlanStore {
-    interface KeptPlan {
-        key: string;
-        evidence: string | undefined;
-        plan: AutoPaintPlanRun;
+function sameContent(left: unknown, right: unknown): boolean {
+    if (Object.is(left, right)) return true;
+    if (typeof left !== 'object' || typeof right !== 'object' || !left || !right) return false;
+    const kind = Object.getPrototypeOf(left);
+    if (kind !== Object.getPrototypeOf(right)) return false;
+    if (left instanceof Map && right instanceof Map) {
+        if (left.size !== right.size) return false;
+        const others = right.entries();
+        for (const [key, value] of left) {
+            const [otherKey, otherValue] = others.next().value as [unknown, unknown];
+            if (!sameContent(key, otherKey) || !sameContent(value, otherValue)) return false;
+        }
+        return true;
     }
-    /** The one used last comes last. */
-    let kept: KeptPlan[] = [];
+    if (Array.isArray(left) || left instanceof Float64Array) {
+        const [a, b] = [left, right] as [ArrayLike<unknown>, ArrayLike<unknown>];
+        if (a.length !== b.length) return false;
+        for (let index = 0; index < a.length; index++) {
+            if (!sameContent(a[index], b[index])) return false;
+        }
+        return true;
+    }
+    if (kind !== Object.prototype) return false;
+    const [a, b] = [left, right] as Record<string, unknown>[];
+    const keys = Object.keys(a);
+    return (
+        keys.length === Object.keys(b).length &&
+        keys.every((key) => Object.hasOwn(b, key) && sameContent(a[key], b[key]))
+    );
+}
 
-    const bytes = (plans: readonly KeptPlan[]) => {
-        // The plan with an important area and the one without it can share their stack.
-        const stacks = new Set(
-            plans.flatMap(({ plan: { result, plainResult } }) => [
-                result.finalStack,
-                ...(plainResult ? [plainResult.finalStack] : []),
-            ])
+const colorCount = ({ result, plainResult }: AutoPaintPlanRun) =>
+    result.finalStack.targetMappings.length + (plainResult?.finalStack.targetMappings.length ?? 0);
+
+/**
+ * `Request` is all a search gets, so the same content always finds the same plan. `key` sums the
+ * request up: another key saves the comparison, and the same one decides nothing.
+ */
+export function createFinishedPlans<Request extends object>(maxColors = MAX_COLORS) {
+    let plans: { key: string; request: Request; plan: AutoPaintPlanRun }[] = [];
+    const keep = (key: string, request: Request, plan: AutoPaintPlanRun) => {
+        plans = [{ key, request, plan }, ...plans.filter((entry) => entry.plan !== plan)].slice(
+            0,
+            2
         );
-        return (
-            plans.reduce((sum, { key }) => sum + key.length, 0) +
-            [...stacks].reduce((sum, stack) => sum + planStackBytes(stack), 0)
-        );
+        while (plans.reduce((sum, entry) => sum + colorCount(entry.plan), 0) > maxColors) {
+            plans.pop();
+        }
     };
-    const find = (key: string, evidence: string | undefined) =>
-        kept.find((entry) => entry.key === key && entry.evidence === evidence);
-
     return {
-        take(key, evidence) {
-            const found = find(key, evidence);
-            if (found) kept = [...kept.filter((entry) => entry !== found), found];
+        keep,
+        /** The plan a search with this content already found, which is then the latest again. */
+        find(key: string, request: Request): AutoPaintPlanRun | undefined {
+            const found = plans.find(
+                (entry) => entry.key === key && sameContent(entry.request, request)
+            );
+            if (found) keep(key, found.request, found.plan);
             return found?.plan;
-        },
-        keep(key, evidence, plan) {
-            const entry = { key, evidence, plan };
-            // One that never fits must not push out the ones that do.
-            if (bytes([entry]) > maxBytes) return;
-            const old = find(key, evidence);
-            kept = [...kept.filter((other) => other !== old), entry];
-            while (kept.length > maxPlans || bytes(kept) > maxBytes) kept.shift();
         },
     };
 }

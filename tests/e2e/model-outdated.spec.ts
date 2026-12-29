@@ -77,6 +77,13 @@ test('@smoke a setting the plan does not depend on marks the model until it is p
 
 test('@smoke a model stays marked while there is no plan for the settings', async ({ page }) => {
     await openWithBuild(page);
+    const maxHeight = page.getByTestId('autopaint-max-height');
+    // The last two plans come back without a search, so two others take the built one's place.
+    for (const height of ['0.8', '1']) {
+        await maxHeight.fill(height);
+        await maxHeight.press('Tab');
+        await expect(page.getByTestId('build-3d-model')).toHaveText('Build 3D model', TIMEOUT);
+    }
     // From here on Auto-paint never answers, so its search can be canceled at leisure.
     await page.evaluate(() => {
         const send = Worker.prototype.postMessage;
@@ -86,7 +93,6 @@ test('@smoke a model stays marked while there is no plan for the settings', asyn
         } as typeof send;
     });
 
-    const maxHeight = page.getByTestId('autopaint-max-height');
     await maxHeight.fill('0.6');
     await maxHeight.press('Tab');
     const cancel = page.getByTestId('cancel-auto-paint');
@@ -97,16 +103,15 @@ test('@smoke a model stays marked while there is no plan for the settings', asyn
     await expect(changes(page)).toHaveText('Max height');
     await expect(page.getByTestId('model-outdated-rebuild')).toBeDisabled();
 
-    // The settings it was built with are not outdated: their finished plan is back at once.
+    // The settings it was built with are not outdated, with a plan or without one.
     await page.getByRole('button', { name: 'Auto', exact: true }).click();
-    await expect(page.getByTestId('build-3d-model')).toHaveText('Rebuild', TIMEOUT);
-    await expect(cancel).toHaveCount(0);
+    await expect(cancel).toBeVisible(TIMEOUT);
+    await expect(chip(page)).toHaveCount(0);
+    await cancel.click();
+    await expect(page.getByTestId('build-3d-model')).toHaveText('Run Auto-paint');
     await expect(chip(page)).toHaveCount(0);
 
     // A Manual model never matches Auto-paint settings.
-    await maxHeight.fill('0.6');
-    await maxHeight.press('Tab');
-    await expect(cancel).toBeVisible(TIMEOUT);
     await chooseManualPaint(page);
     await build3DModel(page, TIMEOUT);
     await expect(chip(page)).toHaveCount(0);

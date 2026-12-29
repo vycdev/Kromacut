@@ -242,7 +242,7 @@ test('@smoke settings that are put back show their finished plan without another
     }
 });
 
-test('@smoke a finished high-target plan comes back without asking to run it again', async ({
+test('@smoke a finished high-target plan still asks first, but is not searched for again', async ({
     page,
 }) => {
     const timeout = { timeout: 90_000 };
@@ -260,6 +260,8 @@ test('@smoke a finished high-target plan comes back without asking to run it aga
     await expect(button).toHaveText('Run Auto-paint', timeout);
     await page.locator('#optimizer-algorithm').click();
     await page.getByRole('option', { name: 'Fast', exact: true }).click();
+    await expect(button).toHaveText('Run Auto-paint', timeout);
+    await button.click();
     await expect(button).toHaveText('Build 3D model', timeout);
     expect(await starts(page)).toBe(searches);
 });
