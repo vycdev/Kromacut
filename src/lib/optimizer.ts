@@ -30,6 +30,7 @@ import {
 import { BoundedCache } from './boundedCache.ts';
 import { MessageError } from './messageError.ts';
 import { activeFrontlitCalibration, channelHds } from './calibration.ts';
+import { createPaletteMatcher } from './paletteMatcher.ts';
 
 // ============================================================================
 // Type Definitions
@@ -534,6 +535,10 @@ export function createSequenceScorer(
           )
         : undefined;
     const scoringWorkspace = createSequenceScoringWorkspace();
+    // Preserve separation matches all colors at once, so nothing carries over between candidates.
+    const matcher = context.preserveSeparation
+        ? undefined
+        : createPaletteMatcher(context.imageColors);
 
     const evaluate = (filaments: Filament[]): SequenceScoreEvaluation => {
         if (filaments.length === 0) return { score: Infinity, printableLayerCount: 0 };
@@ -572,6 +577,7 @@ export function createSequenceScorer(
                 exactAnchorTargets,
                 exactAnchorTargetSet,
                 workspace: scoringWorkspace,
+                matcher,
             }),
             filamentOccurrenceCount: filaments.length,
         };
@@ -971,6 +977,8 @@ function optimizeBeamSearch(
     for (let depth = 1; depth < maximumLength && beam.length > 0; depth++) {
         const candidates = new Map<string, ScoredSequence>();
 
+        // Orders that start alike come one after another, so the scorer can share their layers.
+        beam.sort((left, right) => compareSequenceKeys(left.order, right.order));
         for (const state of beam) {
             for (const filament of filaments) {
                 if (state.order.at(-1)?.id === filament.id) continue;

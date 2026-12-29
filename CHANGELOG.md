@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **Auto-paint finds its plan faster.** With 8 filaments the search takes a little over half the time it did, and with 16 about a third with **Closest colors**. It no longer matches every color of the image again for each filament order it tries. The plans are exactly the same as before.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.
