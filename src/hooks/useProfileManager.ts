@@ -30,6 +30,7 @@ import {
     profileFileName,
     loadLastProfileId,
     saveLastProfileId,
+    appearanceForFilaments,
     profileFilamentsEqual,
     buildProfileExportSnapshot,
 } from '../lib/profileManager';
@@ -111,6 +112,11 @@ export function useProfileManager({
     );
     // Another tab can delete the selected profile; its filaments then belong to none.
     const activeProfileId = activeProfile?.id ?? null;
+    const appearanceFor = useCallback(
+        (working: Filament[]) => appearanceForFilaments(activeProfile, working),
+        [activeProfile]
+    );
+    const appearance = useMemo(() => appearanceFor(filaments), [appearanceFor, filaments]);
     const [saveProfileName, setSaveProfileName] = useState('');
     const [renameProfileName, setRenameProfileName] = useState('');
     const [importFeedback, setImportFeedback] = useState<RuntimeMessage | null>(null);
@@ -519,15 +525,8 @@ export function useProfileManager({
         library,
         profiles,
         activeProfileId,
-        appearance: isDirty ? undefined : activeProfile?.appearance,
-        /** The appearance evidence a working list uses: the profile's, for its own filaments. */
-        appearanceFor: useCallback(
-            (working: Filament[]) =>
-                activeProfile && profileFilamentsEqual(activeProfile.filaments, working)
-                    ? activeProfile.appearance
-                    : undefined,
-            [activeProfile]
-        ),
+        appearance,
+        appearanceFor,
         isDirty,
         showSaveNewPopover,
         setShowSaveNewPopover,
