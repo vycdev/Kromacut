@@ -4,7 +4,7 @@ import { growableFloat64, growableInt32, PagedInt32 } from './growable.ts';
 import { THREE_MF_COORD_SCALE } from './meshing.ts';
 
 /** Pieces end at the sides of square tiles this many cells wide, so each takes little time. */
-export const PIECE_TILE = 64;
+const PIECE_TILE = 64;
 /**
  * Tiles past this many outline points per grid vertex stay unmerged. Dithers of single pixels have
  * more, so merging would take them longer than it saves.
