@@ -356,3 +356,19 @@ test('the edge search offers a pause every few thousand vertices and triangles',
     assert.ok(pauses >= (4 * 150_000) / 8192, `${pauses} pauses`);
     geometry.dispose();
 });
+
+test('a model of many small layers pauses as often as one large layer', async (t) => {
+    // A clock that moves 1 ms each time it is read.
+    let now = 0;
+    t.mock.method(performance, 'now', () => now++);
+    const model = new THREE.Group();
+    for (let layer = 0; layer < 40; layer++) model.add(createLayerMesh(0x112233));
+    let yields = 0;
+    await rebuildPreviewWireframeOverlay(model, new THREE.Group(), {
+        yieldIntervalMs: 20,
+        onYield: async () => {
+            yields++;
+        },
+    });
+    assert.ok(yields >= 5, `${yields} pauses`);
+});

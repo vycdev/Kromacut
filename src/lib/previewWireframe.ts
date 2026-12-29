@@ -103,20 +103,21 @@ function isBuildCurrent(options: PreviewWireframeBuildOptions): boolean {
  */
 async function createFeatureEdgeGeometry(
     geometry: THREE.BufferGeometry,
-    options: PreviewWireframeBuildOptions
+    options: PreviewWireframeBuildOptions,
+    /** Shared by the whole model, so many small layers in a row still pause. */
+    turn: { startedAt: number }
 ): Promise<THREE.BufferGeometry | 'cancelled' | null> {
     const mesh = featureEdgeMesh(geometry);
     if (!mesh) return null;
 
     const yieldIntervalMs = options.yieldIntervalMs ?? DEFAULT_YIELD_INTERVAL_MS;
     const steps = featureEdgeSteps(mesh);
-    let lastYieldAt = performance.now();
     let step = steps.next();
     for (; !step.done; step = steps.next()) {
-        if (performance.now() - lastYieldAt < yieldIntervalMs) continue;
+        if (performance.now() - turn.startedAt < yieldIntervalMs) continue;
         await options.onYield?.();
         if (!isBuildCurrent(options)) return 'cancelled';
-        lastYieldAt = performance.now();
+        turn.startedAt = performance.now();
     }
     if (step.value.length === 0) return null;
 
@@ -163,6 +164,7 @@ export async function rebuildPreviewWireframeOverlay(
     const meshes = collectMeshes(modelGroup);
     modelGroup.updateMatrixWorld(true);
     const linesBuiltByThisRun: THREE.LineSegments[] = [];
+    const turn = { startedAt: performance.now() };
     let layerIndex = 0;
 
     for (const mesh of meshes) {
@@ -171,7 +173,7 @@ export async function rebuildPreviewWireframeOverlay(
             return 'cancelled';
         }
 
-        const geometry = await createFeatureEdgeGeometry(mesh.geometry, options);
+        const geometry = await createFeatureEdgeGeometry(mesh.geometry, options, turn);
         if (geometry === 'cancelled' || !isBuildCurrent(options)) {
             if (geometry instanceof THREE.BufferGeometry) geometry.dispose();
             clearOwnedWireframeLines(overlay, linesBuiltByThisRun);
