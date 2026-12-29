@@ -187,6 +187,8 @@ export interface SequenceScorer {
     cacheSize(): number;
     /** Retained evidence-aware prefix predictions. */
     appearanceCacheSize(): number;
+    /** Retained zone thicknesses. */
+    thicknessCacheSize(): number;
 }
 
 /**
@@ -407,6 +409,8 @@ function canonicalOptimizerInput(
 
 export const MAX_CACHED_SEQUENCE_SCORES = 8_192;
 export const MAX_CACHED_APPEARANCE_PREDICTIONS = 512;
+/** Every stack has a color of its own to print over, so a long search would never stop adding. */
+export const MAX_CACHED_TRANSITION_THICKNESSES = 32_768;
 
 class BoundedAppearancePredictionCache implements AppearancePredictionCache {
     private readonly layerTokens = new Map<string, Map<string, Map<number, number>>>();
@@ -503,7 +507,8 @@ class BoundedAppearancePredictionCache implements AppearancePredictionCache {
 export function createSequenceScorer(
     context: ScoringContext,
     maxCachedScores: number = MAX_CACHED_SEQUENCE_SCORES,
-    maxCachedAppearancePredictions: number = MAX_CACHED_APPEARANCE_PREDICTIONS
+    maxCachedAppearancePredictions: number = MAX_CACHED_APPEARANCE_PREDICTIONS,
+    maxCachedThicknesses: number = MAX_CACHED_TRANSITION_THICKNESSES
 ): SequenceScorer {
     // Retaining a rich palette for every Exact/Deep candidate can consume
     // hundreds of megabytes. Retain only compact ranking metrics and let each
@@ -559,6 +564,8 @@ export function createSequenceScorer(
         }
         const cached = evaluationCache.get(sequenceKey);
         if (cached !== undefined) return cached;
+        // Each entry is worked out from its key alone, so starting over only costs a little time.
+        if (transitionThicknessCache.size >= maxCachedThicknesses) transitionThicknessCache.clear();
         const palette = buildAchievableColorPalette(
             filaments,
             context.layerHeight,
@@ -606,6 +613,7 @@ export function createSequenceScorer(
     score.evaluate = evaluate;
     score.cacheSize = () => evaluationCache.size;
     score.appearanceCacheSize = () => appearancePredictionCache?.size ?? 0;
+    score.thicknessCacheSize = () => transitionThicknessCache.size;
     return score;
 }
 
