@@ -51,6 +51,8 @@ test('@smoke a large 3MF is written by several workers, or by one when they cann
     // The first one is the mesh worker's, to have the script ready.
     expect(writers > 1).toBe(seesWriters);
 
+    // A rebuilt model is written again, also once an unchanged one is saved from its last file.
+    await build3DModel(page);
     let blocked = 0;
     await page.route(/objectWriter/, (route) => {
         blocked++;
