@@ -27,6 +27,9 @@ export class VertexWelder {
     /** Vertex indices by the text of their points: slower, but not for some points only. */
     private readonly named = new Map<string, number>();
     private readonly hash: typeof hashPoint;
+    /** For {@link expect}: the first slots of its points, and what it read, so the reads stay. */
+    private homes = new Int32Array(0);
+    protected lastRead = 0;
 
     /** `points` is about how many different points to expect; `hash` is for tests. */
     constructor(points = 0, hash = hashPoint) {
@@ -65,6 +68,29 @@ export class VertexWelder {
                 return this.findNamed(x, y, z, next);
             }
         }
+    }
+
+    /**
+     * Reads the places {@link find} will look at for the next `count` points, so that the processor
+     * fetches these from a large table together instead of waiting for one after the other. Changes
+     * nothing else.
+     */
+    expect(coords: Float64Array, points: Float64Array, count: number) {
+        const { slots } = this;
+        if (slots.length === 0) return;
+        if (this.homes.length < count) this.homes = new Int32Array(count);
+        const { homes } = this;
+        const mask = slots.length - 1;
+        let read = 0;
+        for (let i = 0; i < count; i++) {
+            homes[i] = this.hash(points[3 * i], points[3 * i + 1], points[3 * i + 2]) & mask;
+            read ^= slots[homes[i]];
+        }
+        for (let i = 0; i < count; i++) {
+            const vertex = slots[homes[i]] - 1;
+            if (vertex >= 0) read ^= coords[3 * vertex];
+        }
+        this.lastRead = read;
     }
 
     private findNamed(x: number, y: number, z: number, next: number): number {

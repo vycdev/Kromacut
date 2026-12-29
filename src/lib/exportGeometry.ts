@@ -7,6 +7,8 @@ import { VertexWelder } from './vertexWelder.ts';
 
 /** Indices per chunk of triangles. */
 const CHUNK_INDICES = 300_000;
+/** Most vertices whose points are worked out at once. */
+const AHEAD = 256;
 
 export type ToCoordUnits = (value: number) => number;
 
@@ -20,6 +22,8 @@ export interface IndexedSource {
     welder: VertexWelder | null;
     /** For each vertex of the mesh, the exported one plus one; 0 not met yet, -1 left out. */
     exported: Int32Array;
+    /** The points of the mesh's vertices `from` to `to` in export units, and room for one more. */
+    ahead: { from: number; to: number; points: Float64Array };
 }
 
 export class ExportGeometry {
@@ -66,6 +70,7 @@ export class ExportGeometry {
             matrix,
             welder: keepIndices ? null : new VertexWelder(most),
             exported: new Int32Array(vertices),
+            ahead: { from: 0, to: 0, points: new Float64Array(3 * (AHEAD + 1)) },
         };
     }
 
@@ -83,22 +88,50 @@ export class ExportGeometry {
 
     /** The exported vertex for a mesh's vertex, plus one, or -1 to leave it out. */
     private addVertex(source: IndexedSource, index: number): number {
-        const { positions, itemSize, matrix: m, exported } = source;
+        const { exported, ahead, welder } = source;
         if (exported[index] === undefined) return -1;
+        // Triangles mostly use a mesh's vertices in order. No vertex is worked out ahead twice, so
+        // ones used in another order cost little.
+        if (welder && index >= ahead.to && index < ahead.to + AHEAD) {
+            this.workAhead(source, welder, index);
+        }
+        let at = index - ahead.from;
+        if (at < 0 || index >= ahead.to) {
+            at = AHEAD;
+            this.workOut(source, index, at);
+        }
+        if (exported[index] < 0) return -1;
+        const { points } = ahead;
+        const vertex =
+            this.addPoint(welder, points[3 * at], points[3 * at + 1], points[3 * at + 2]) + 1;
+        exported[index] = vertex;
+        return vertex;
+    }
+
+    /** Works out the points of a mesh's vertices from `index` on, so they can be looked up together. */
+    private workAhead(source: IndexedSource, welder: VertexWelder, index: number) {
+        const { exported, ahead } = source;
+        const count = Math.min(AHEAD, exported.length - index);
+        for (let i = 0; i < count; i++) this.workOut(source, index + i, i);
+        ahead.from = index;
+        ahead.to = index + count;
+        welder.expect(this.coords, ahead.points, count);
+    }
+
+    /** Puts a vertex's point `at` that place, or leaves the vertex out if it is not finite. */
+    private workOut(source: IndexedSource, index: number, at: number) {
+        const { positions, itemSize, matrix: m, exported } = source;
+        const { points } = source.ahead;
         const x = positions[index * itemSize];
         const y = positions[index * itemSize + 1];
         const z = positions[index * itemSize + 2];
-        const vertex =
-            Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z)
-                ? this.addPoint(
-                      source.welder,
-                      this.toUnits(m[0] * x + m[4] * y + m[8] * z + m[12]),
-                      this.toUnits(m[1] * x + m[5] * y + m[9] * z + m[13]),
-                      this.toUnits(m[2] * x + m[6] * y + m[10] * z + m[14])
-                  ) + 1
-                : -1;
-        exported[index] = vertex;
-        return vertex;
+        if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z))) {
+            exported[index] = -1;
+            return;
+        }
+        points[3 * at] = this.toUnits(m[0] * x + m[4] * y + m[8] * z + m[12]);
+        points[3 * at + 1] = this.toUnits(m[1] * x + m[5] * y + m[9] * z + m[13]);
+        points[3 * at + 2] = this.toUnits(m[2] * x + m[6] * y + m[10] * z + m[14]);
     }
 
     /** The vertex at a point in export units: a new one, or the welder's. */

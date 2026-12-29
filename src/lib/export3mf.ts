@@ -63,7 +63,7 @@ import { applySlicerPresetLinks } from './slicerPresetLinks.ts';
 import type { ZipEntryWasm } from './zipEntryWasm.ts';
 import type { ZipEntryWriter } from './zipWriter.ts';
 import { VertexWelder } from './vertexWelder.ts';
-import { yieldToEventLoop } from './yield.ts';
+import { createYielder } from './yield.ts';
 
 export {
     KROMACUT_BUILD_EXPORT_MESHES,
@@ -567,8 +567,10 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
 
     write(header);
 
-    // Yield every N vertices/triangles to allow GC and UI updates
+    // Look every N vertices/triangles whether it is time to yield, to allow GC and UI updates. Not
+    // each time: a yield can cost 5 ms, more than writing that many takes.
     const YIELD_EVERY = 100000;
+    const pause = createYielder(50);
     let opsSinceYield = 0;
 
     // Progress tracking
@@ -696,7 +698,7 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                         if (opsSinceYield > YIELD_EVERY) {
                             opsSinceYield = 0;
                             reportCollect(j / sourceTriangleCount);
-                            await yieldToEventLoop();
+                            await pause();
                         }
                     }
                 } else {
@@ -737,7 +739,7 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                             if (opsSinceYield > YIELD_EVERY) {
                                 opsSinceYield = 0;
                                 reportCollect((j + 3) / elementCount);
-                                await yieldToEventLoop();
+                                await pause();
                             }
                         }
                     } else {
@@ -748,7 +750,7 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                             if (opsSinceYield > YIELD_EVERY) {
                                 opsSinceYield = 0;
                                 reportCollect((j + 3) / elementCount);
-                                await yieldToEventLoop();
+                                await pause();
                             }
                         }
                     }
@@ -779,7 +781,7 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                             end / coordCount
                         )
                     );
-                    await yieldToEventLoop();
+                    await pause();
                 }
             }
             reportMeshProgress(i, VERTEX_WRITE_END);
@@ -806,7 +808,7 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                                 trianglesWritten / triangleCount
                             )
                         );
-                        await yieldToEventLoop();
+                        await pause();
                     }
                 }
             }

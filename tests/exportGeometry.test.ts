@@ -146,11 +146,15 @@ test('collected meshes have the vertices and triangles their definition gives', 
                     ? [NaN, Infinity][random.below(2)]
                     : (random.below(12) - 4) * step
             );
-            const indices = Array.from({ length: random.below(6 * count + 3) }, () =>
-                random.next() < 0.01
-                    ? [-1, count, 0.5, NaN, 2 ** 32][random.below(5)]
-                    : random.below(count)
-            );
+            // Vertices used in any order, or one after the other with a few jumps.
+            const inOrder = random.next() < 0.5;
+            let next = 0;
+            const indices = Array.from({ length: random.below(6 * count + 3) }, () => {
+                if (random.next() < 0.01) return [-1, count, 0.5, NaN, 2 ** 32][random.below(5)];
+                if (!inOrder || random.next() < 0.01) next = random.below(count);
+                else next = Math.max(0, next + random.below(4) - 1) % count;
+                return next;
+            });
             return {
                 positions: random.next() < 0.5 ? Float32Array.from(values) : values,
                 indices: random.next() < 0.5 ? Uint32Array.from(indices) : indices,
@@ -158,7 +162,9 @@ test('collected meshes have the vertices and triangles their definition gives', 
                 matrix:
                     random.next() < 0.5
                         ? IDENTITY_MATRIX
-                        : Array.from({ length: 16 }, () => random.next() * 4 - 2),
+                        : Array.from({ length: 16 }, () =>
+                              random.next() < 0.01 ? Infinity : random.next() * 4 - 2
+                          ),
                 keep: random.next() < 0.4,
             };
         });
@@ -178,6 +184,23 @@ test('collected meshes have the vertices and triangles their definition gives', 
         assert.deepEqual(triangles, expected.triangles, `run ${run}`);
         assert.equal(geometry.triangleCount, triangles.length / 3);
     }
+});
+
+test('points used in order are looked up together', (t) => {
+    const expect = t.mock.method(VertexWelder.prototype, 'expect');
+    const positions = Float32Array.from({ length: 3 * 1000 }, (_, i) => (i * i) % 1013);
+    const collect = (indices: number[]) => {
+        expect.mock.resetCalls();
+        const geometry = new ExportGeometry(toUnits);
+        geometry.addIndexed(geometry.source(positions, indices, 3, IDENTITY_MATRIX, false), 0, 333);
+        return expect.mock.calls.map(({ arguments: [, , count] }) => count);
+    };
+    const inOrder = Array.from({ length: 999 }, (_, i) => i);
+    assert.deepEqual(collect(inOrder), [256, 256, 256, 232]);
+    // Backwards, or jumping about: never one twice.
+    assert.deepEqual(collect(inOrder.reverse()), [256]);
+    const jumping = inOrder.map((i) => (i * 499) % 1000);
+    assert.ok(collect(jumping).reduce((sum, count) => sum + count, 0) <= 1000);
 });
 
 test('triangles fill more than one chunk in order', () => {
