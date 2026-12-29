@@ -6,7 +6,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Fixed
 
-- **3MF and STL files of very large models download again.** Chrome could stop with "Not enough memory", and Safari could close the page, when a model took more than about 1 GB.
+- **Very large models can be downloaded.** With photos of about 12 megapixels and some large Multi-head models, a 3MF or STL download could fail with "Not enough memory" in Chrome or crash the page in Safari.
 
 ## v4.6.0 - 2026-12-24
 
