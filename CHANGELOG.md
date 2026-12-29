@@ -6,7 +6,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Changed
 
-- The Projects page shows its pictures much sooner without a projects folder, as always in Firefox and Safari. It loaded every project whole just for its picture. With 40 large photo projects the first screen now takes about 0.1 instead of 0.8 seconds or more in Firefox, and less than half as long in Safari and Chrome. A project you saved before this update gets faster the next time you save it. Searching hundreds of projects is quicker too.
+- The Projects page shows its pictures at once when you open it again. Without a projects folder, as always in Firefox and Safari, it loaded every project whole again for its picture, and it made new pictures for projects from before v4.6.0 every time. The first visit after you start Kromacut takes as long as before. Searching hundreds of projects is quicker too.
 
 ## v4.6.0 - 2026-12-24
 
