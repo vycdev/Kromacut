@@ -825,7 +825,12 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 originalCanvasRef.current = document.createElement('canvas');
                 originalCanvasRef.current.width = iw;
                 originalCanvasRef.current.height = ih;
-                const octx = originalCanvasRef.current.getContext('2d');
+                // Says `false`, though that is the default: without it Chrome moves a canvas off the
+                // graphics card after its second readback, and every stroke reads the image once.
+                // From then on each pointer move of a stroke uploaded the whole image again.
+                const octx = originalCanvasRef.current.getContext('2d', {
+                    willReadFrequently: false,
+                });
                 if (octx) {
                     octx.imageSmoothingEnabled = false;
                     octx.drawImage(img, 0, 0, iw, ih);
