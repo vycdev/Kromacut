@@ -200,82 +200,103 @@ test('@smoke without a folder the page shows the last downloaded projects', asyn
     await expect(page.getByTestId('project-menu')).toContainText('Fox');
 });
 
-test('@smoke pictures of browser copies load without the whole projects', async ({ page }) => {
+test('@smoke pictures of browser copies show without loading the projects', async ({ page }) => {
     await page.addInitScript(() => {
         delete (window as { showDirectoryPicker?: unknown }).showDirectoryPicker;
-        // Whole projects have a file name as their key, and pictures an array.
-        const reads: string[] = [];
-        Object.assign(window, { wholeReads: reads });
+        const loaded: IDBValidKey[] = [];
+        Object.assign(window, { loadedProjects: loaded });
         const get = IDBObjectStore.prototype.get;
         IDBObjectStore.prototype.get = function (key) {
-            if (this.name === 'files' && typeof key === 'string') reads.push(key);
+            if (this.name === 'files') loaded.push(key as IDBValidKey);
             return get.call(this, key);
         };
     });
-    const wholeReads = () =>
-        page.evaluate(() => (window as unknown as { wholeReads: string[] }).wholeReads);
-    const storedFiles = () =>
-        page.evaluate(
-            () =>
-                new Promise<number>((resolve, reject) => {
-                    const request = indexedDB.open('kromacut-projects');
-                    request.onerror = () => reject(request.error);
-                    request.onsuccess = () => {
-                        const files = request.result.transaction('files').objectStore('files');
-                        files.count().onsuccess = (event) => {
-                            request.result.close();
-                            resolve((event.target as IDBRequest<number>).result);
-                        };
-                    };
-                })
-        );
+    const loadedProjects = () =>
+        page.evaluate(() => (window as unknown as { loadedProjects: string[] }).loadedProjects);
+    const pictures = () =>
+        cards(page)
+            .locator('img')
+            .evaluateAll((images) =>
+                Promise.all(
+                    images.map(async (image) => {
+                        const file = await fetch((image as HTMLImageElement).src);
+                        return [...new Uint8Array(await file.arrayBuffer())].join();
+                    })
+                )
+            );
     await openApp(page);
-    await trySample(page);
+    // Noise, so the project is much larger than its picture, like a photo.
+    const noise = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 1600;
+        const pixels = new ImageData(1600, 1600);
+        for (let at = 0; at < pixels.data.length; at += 65536) {
+            crypto.getRandomValues(pixels.data.subarray(at, at + 65536));
+        }
+        for (let at = 3; at < pixels.data.length; at += 4) pixels.data[at] = 255;
+        canvas.getContext('2d')!.putImageData(pixels, 0, 0);
+        return canvas.toDataURL('image/png').split(',')[1];
+    });
+    await page.getByTestId('image-file-input').setInputFiles({
+        name: 'noise.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from(noise, 'base64'),
+    });
+    await expect(page.getByText('1600 × 1600 px').first()).toBeVisible();
+    const download = page.waitForEvent('download');
     await saveAs(page, 'Fox');
-    const visit = async (reads: string[]) => {
-        await page.goto('/app');
+    const file = await JSZip.loadAsync(await readFile(await (await download).path()));
+    const picture = (await file.file('thumbnail.png')!.async('uint8array')).join();
+
+    const visit = async (name: string) => {
         await page.goto('/app#projects');
         await page.reload();
         await expect(cards(page).locator('img')).toBeVisible();
-        expect(await wholeReads()).toEqual(reads);
+        expect(await cardNames(page)).toEqual([name]);
+        expect(await pictures()).toEqual([picture]);
     };
-    // The project and its picture, which is stored a moment later.
-    await expect.poll(storedFiles).toBe(2);
-    await visit([]);
+    await visit('Fox');
+    expect(await loadedProjects()).toEqual([]);
 
-    // An earlier version keeps no pictures: the first visit after it reads the project once.
+    // Renaming moves the project, which loads it once, and its picture with it.
+    await cardAction(page, 'Fox', 'Rename');
+    await page.getByRole('textbox', { name: 'Project name' }).fill('Owl');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => cardNames(page)).toEqual(['Owl']);
+    await expect(cards(page).locator('img')).toBeVisible();
+    expect(await loadedProjects()).toEqual(['Fox.kproj']);
+    await visit('Owl');
+    expect(await loadedProjects()).toEqual([]);
+
+    // A copy from an earlier version has no picture beside it, so its project is loaded.
     await page.evaluate(
         () =>
             new Promise<void>((resolve, reject) => {
                 const request = indexedDB.open('kromacut-projects');
                 request.onerror = () => reject(request.error);
                 request.onsuccess = () => {
-                    const transaction = request.result.transaction('files', 'readwrite');
-                    transaction.objectStore('files').delete(IDBKeyRange.lowerBound([]));
+                    const db = request.result;
+                    const transaction = db.transaction('entries', 'readwrite');
+                    const entries = transaction.objectStore('entries');
+                    entries.get('Owl.kproj').onsuccess = (event) => {
+                        const entry = (event.target as IDBRequest<{ picture?: unknown }>).result;
+                        delete entry.picture;
+                        entries.put(entry);
+                    };
                     transaction.oncomplete = () => {
-                        request.result.close();
+                        db.close();
                         resolve();
                     };
                 };
             })
     );
-    await visit(['Fox.kproj']);
-    await expect.poll(storedFiles).toBe(2);
-    await visit([]);
+    await visit('Owl');
+    expect(await loadedProjects()).toEqual(['Owl.kproj']);
 });
 
 test('@smoke projects without a picture get one, and damaged files say so', async ({ page }) => {
     await fakeFolderPicker(page);
     await openApp(page);
-    // Making a picture decodes the project's image.
-    await page.addInitScript(() => {
-        const decode = window.createImageBitmap;
-        Object.assign(window, { decodes: 0 });
-        window.createImageBitmap = ((...args: Parameters<typeof decode>) => {
-            (window as unknown as { decodes: number }).decodes++;
-            return decode(...args);
-        }) as typeof decode;
-    });
     const { buffer } = await makeRectsPngFile(page, 'a.png', 30, 30, [[0, 0, 30, 30, '#00ff00']]);
     const zip = new JSZip();
     zip.file(
@@ -302,14 +323,6 @@ test('@smoke projects without a picture get one, and damaged files say so', asyn
     await page.getByTestId('projects-folder').click();
     await expect(cards(page).filter({ hasText: 'Old' }).locator('img')).toBeVisible();
     await expect(cards(page).filter({ hasText: 'Broken' }).locator('img')).toHaveCount(0);
-    // The picture is made once, not on every visit.
-    await expect
-        .poll(async () => {
-            await page.reload();
-            await expect(cards(page).filter({ hasText: 'Old' }).locator('img')).toBeVisible();
-            return page.evaluate(() => (window as unknown as { decodes: number }).decodes);
-        })
-        .toBe(0);
     await page.getByRole('button', { name: 'Open Broken' }).click();
     await expect(page.getByTestId('projects-page').getByRole('alert')).toContainText(
         "This file isn't a Kromacut project"

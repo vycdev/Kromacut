@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { browserProjects, dropPictures } from '../lib/browserShelf';
+import { browserProjects } from '../lib/browserShelf';
 import { messageCode } from '../lib/messageCode';
 import type { ProjectFolder } from '../lib/projectFolder';
 import { projectProblem, type ProjectProblem } from '../lib/projectProblem';
@@ -107,8 +107,6 @@ export function useProjectList(chosen: ProjectFolder | null, saves: number, onAc
         }
     };
 
-    const listed = useRef(entries);
-    listed.current = entries;
     const thumbnails = useRef(new Map<ShelfEntry, Promise<string | null>>());
     const waiting = useRef<(() => void)[]>([]);
     const running = useRef(0);
@@ -128,7 +126,7 @@ export function useProjectList(chosen: ProjectFolder | null, saves: number, onAc
                 }
                 running.current++;
                 try {
-                    const blob = await loadThumbnail(folder.shelf, entry, () => listed.current);
+                    const blob = await loadThumbnail(folder.shelf, entry);
                     return blob && URL.createObjectURL(blob);
                 } catch {
                     // Not a readable project; opening it says why.
@@ -170,8 +168,6 @@ export function useProjectList(chosen: ProjectFolder | null, saves: number, onAc
         remove: async (entry: ShelfEntry) =>
             (await act(async () => {
                 await folder.shelf.remove(entry);
-                // Browser copies take their pictures along.
-                if (chosen) void dropPictures(entry.name).catch(() => undefined);
                 return true;
             })) === true,
         reveal: (entry: ShelfEntry) => act(async () => folder.shelf.reveal?.(entry.name)),
