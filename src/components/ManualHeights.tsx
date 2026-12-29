@@ -1,0 +1,135 @@
+import { memo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
+import { Sortable, SortableContent, SortableOverlay } from '@/components/ui/sortable';
+import ThreeDColorRow from './ThreeDColorRow';
+import { SliceSortMenu } from './SliceSortMenu';
+import { AllColorLayers } from './AllColorLayers';
+import { printableFirstLayerHeight } from '../lib/colorSliceHeight';
+import type { SliceSort } from '../lib/colorSliceReconciliation';
+import type { Swatch } from '../types';
+
+interface ManualHeightsProps {
+    /** The Manual tab is selected. */
+    shown: boolean;
+    filtered: Swatch[];
+    /** Indices into `filtered`, first printed color first. */
+    order: number[];
+    heights: number[];
+    layerHeight: number;
+    firstLayerHeight: number;
+    isResetState: boolean;
+    onReset: () => void;
+    onRowChange: (index: number, height: number) => void;
+    onOrderChange: (order: string[]) => void;
+    onSort: (sort: SliceSort) => void;
+    onAllLayersChange: (layers: number) => void;
+}
+
+/**
+ * The tab stays mounted while Auto-paint is selected, so switching to it is quick. Behind it, new
+ * heights would redraw every color for nobody to see on each key typed in the print settings, so
+ * only a new palette does. Showing the tab brings the heights up to date in the same render.
+ */
+function canSkipRender(before: ManualHeightsProps, now: ManualHeightsProps): boolean {
+    if (!now.shown) return before.filtered === now.filtered && before.order === now.order;
+    return (Object.keys(now) as (keyof ManualHeightsProps)[]).every(
+        (key) => before[key] === now[key]
+    );
+}
+
+/** The Manual tab: the height and the print order of every image color. */
+export const ManualHeights = memo(function ManualHeights({
+    filtered,
+    order,
+    heights,
+    layerHeight,
+    firstLayerHeight,
+    isResetState,
+    onReset,
+    onRowChange,
+    onOrderChange,
+    onSort,
+    onAllLayersChange,
+}: ManualHeightsProps) {
+    const { t } = useTranslation('printing');
+    return (
+        <CollapsibleCard
+            id="color-slice-heights"
+            title={t('threeDControls.colorSliceHeights')}
+            subtitle={t('threeDControls.dragToReorderAdjustSlidersToCustomize')}
+            headingLevel={4}
+            collapsedSummary={
+                !isResetState ? (
+                    <DirtyDot title={t('threeDControls.colorHeightsOrOrderModified')} />
+                ) : undefined
+            }
+            actions={
+                <>
+                    <ResetButton
+                        onClick={onReset}
+                        disabled={isResetState}
+                        title={t('threeDControls.resetAllHeightsAndSortByLuminance')}
+                        ariaLabel={t('threeDControls.resetAllHeightsAndSorting')}
+                    />
+                    <span className="px-2 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">
+                        {t('threeDControls.colorCount', { count: filtered.length })}
+                    </span>
+                </>
+            }
+        >
+            {order.length > 1 && order.length <= 256 && (
+                <AllColorLayers
+                    heights={heights}
+                    order={order}
+                    layerHeight={layerHeight}
+                    firstLayerHeight={firstLayerHeight}
+                    onChange={onAllLayersChange}
+                >
+                    <SliceSortMenu onSort={onSort} disabled={filtered.length < 2} />
+                </AllColorLayers>
+            )}
+            <Sortable value={order.map(String)} onValueChange={onOrderChange}>
+                <SortableContent asChild>
+                    <div className="@container">
+                        {order.length > 256 ? (
+                            <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-md text-sm text-destructive-foreground">
+                                <p className="font-semibold mb-2">
+                                    {t('threeDControls.tooManyColors', {
+                                        count: order.length,
+                                    })}
+                                </p>
+                                <p>{t('threeDControls.theImageHasMoreThan64UniqueColorsPlease')}</p>
+                            </div>
+                        ) : (
+                            order.map((fi, idx) => {
+                                const { hex } = filtered[fi];
+                                return (
+                                    <ThreeDColorRow
+                                        key={`${hex}-${fi}`}
+                                        fi={fi}
+                                        hex={hex}
+                                        value={heights[fi] ?? layerHeight}
+                                        layerHeight={layerHeight}
+                                        minHeight={
+                                            idx === 0
+                                                ? printableFirstLayerHeight(
+                                                      layerHeight,
+                                                      firstLayerHeight
+                                                  )
+                                                : layerHeight
+                                        }
+                                        onChange={onRowChange}
+                                    />
+                                );
+                            })
+                        )}
+                    </div>
+                </SortableContent>
+                <SortableOverlay>
+                    <div className="rounded-lg bg-primary/10 h-11" />
+                </SortableOverlay>
+            </Sortable>
+        </CollapsibleCard>
+    );
+}, canSkipRender);
