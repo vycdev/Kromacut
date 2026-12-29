@@ -943,6 +943,8 @@ function bytesToMiB(bytes: number) {
 }
 
 function isIgnorableBrowserConsoleMessage(message: string) {
+    // The config's `serviceWorkers: 'block'` logs this when the app starts keeping its files.
+    if (message === 'Service Worker registration blocked by Playwright') return true;
     return message.includes('GL Driver Message') && message.includes('GPU stall due to ReadPixels');
 }
 
