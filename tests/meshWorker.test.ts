@@ -625,6 +625,40 @@ describe('mesh build client', () => {
         client.dispose();
     });
 
+    test('an index list that parts share goes to the worker once', async (t) => {
+        const { parts } = await workerBuild(await prepare('blocks.png'));
+        const [part] = parts;
+        const above = {
+            ...part,
+            positions: part.positions.map((v, i) => (i % 3 === 2 ? v + 9 : v)),
+        };
+        const transfers: number[] = [];
+        const received: ModelMeshPart[][] = [];
+        class RecordingWorker extends FakeWorker {
+            postMessage(message: MeshWorkerRequest, transfer: Transferable[] = []) {
+                transfers.push(transfer.length);
+                const data = send(message, transfer);
+                if (data.type === 'export') received.push(data.parts);
+                super.postMessage(data);
+            }
+        }
+        const client = createMeshBuildClient(() => new RecordingWorker() as unknown as Worker);
+        t.after(() => client.dispose());
+        const write = async (indices: ModelMeshPart['indices']) =>
+            threeMfEntries(
+                await client.export({
+                    buildId: 1,
+                    format: '3mf',
+                    parts: [part, { ...above, indices }],
+                })
+            );
+        const shared = await write(part.indices);
+        assert.deepEqual(shared, await write(Uint32Array.from(part.indices)));
+        assert.deepEqual(transfers, [3, 4]);
+        assert.equal(received[0][0].indices, received[0][1].indices);
+        assert.ok(part.indices.length > 0, 'the preview keeps its list');
+    });
+
     /** A client that takes a new worker for every 3MF after a build, and the workers it started. */
     function replacingClient(loadWasm: () => Promise<ZipEntryWasm | null>) {
         const workers: FakeWorker[] = [];

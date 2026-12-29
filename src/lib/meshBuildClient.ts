@@ -78,23 +78,26 @@ export interface MeshBuildClient {
 }
 
 /**
- * The parts with copies of their buffers to transfer: the preview keeps showing its own. Cloned with
- * the message instead, they would be in memory twice more, in the message and unpacked from it.
+ * The parts with copies of their arrays to transfer: the preview keeps showing its own. Cloned with
+ * the message instead, they would be in memory twice more, in the message and unpacked from it. An
+ * array that several parts share, as layers with the same outline can, is copied once for all.
  */
 function copyParts(parts: readonly ModelMeshPart[]): {
     parts: ModelMeshPart[];
     transfer: Transferable[];
 } {
-    const transfer: Transferable[] = [];
-    const copies = parts.map((part) => {
-        const positions = new Float32Array(part.positions);
-        transfer.push(positions.buffer);
-        if (Array.isArray(part.indices)) return { ...part, positions };
-        const indices = new Uint32Array(part.indices);
-        transfer.push(indices.buffer);
-        return { ...part, positions, indices };
+    const copies = new Map<object, Float32Array | Uint32Array>();
+    const copyOf = <T extends Float32Array | Uint32Array>(values: T, copy: () => T): T => {
+        if (!copies.has(values)) copies.set(values, copy());
+        return copies.get(values) as T;
+    };
+    const copied = parts.map((part) => {
+        const { indices } = part;
+        const positions = copyOf(part.positions, () => new Float32Array(part.positions));
+        if (Array.isArray(indices)) return { ...part, positions };
+        return { ...part, positions, indices: copyOf(indices, () => new Uint32Array(indices)) };
     });
-    return { parts: copies, transfer };
+    return { parts: copied, transfer: [...copies.values()].map((values) => values.buffer) };
 }
 
 /** Each message is one request for a bounded band, never a queue of the whole canvas. */
