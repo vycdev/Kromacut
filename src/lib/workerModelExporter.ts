@@ -3,7 +3,7 @@ import type * as THREE from 'three';
 import type { ModelMeshPart } from '../types/modelMesh';
 import { getWasmEnabled } from './experimentalFeatures';
 import { exportObjectTo3MFBlob } from './export3mf';
-import { createExportFileCache, exportFileKey } from './exportFileCache';
+import { rememberLastFile } from './lastExportedFile';
 import { exportObjectToStlBlob } from './exportStl';
 import {
     MeshWorkerUnavailableError,
@@ -39,9 +39,9 @@ export function canvasSourceImage(canvas: HTMLCanvasElement): RgbaRowSource {
 /**
  * Exports a model the mesh worker built, in the worker. If the worker is gone, a model with
  * preview parts only is written on the page from its meshes instead. The worker's last file is
- * kept for the next export with the same options; it depends on nothing else, because the parts,
- * the worker's solids and the canvas never change. A file written on the page is not kept: it
- * reads the preview's meshes, whose colors and placement can.
+ * reused for the same options; it depends on nothing else, because a build's parts, solids and
+ * canvas never change. A file written on the page is not kept: it reads the preview's meshes,
+ * whose colors and placement can.
  */
 export function workerModelExporter(
     client: MeshBuildClient,
@@ -59,12 +59,12 @@ export function workerModelExporter(
             return local();
         }
     };
-    const files = createExportFileCache();
+    const reuseOrWrite = rememberLastFile();
     return {
         stl: (onProgress) =>
             onPage(
                 () =>
-                    files.file(exportFileKey({ format: 'stl' }), () =>
+                    reuseOrWrite({ format: 'stl' }, () =>
                         client.export({ buildId: build.buildId, format: 'stl', parts, onProgress })
                     ),
                 () => exportObjectToStlBlob(modelGroup, onProgress)
@@ -74,7 +74,7 @@ export function workerModelExporter(
             const wasm = getWasmEnabled();
             return onPage(
                 () =>
-                    files.file(exportFileKey({ format: '3mf', wasm, inputs }), () =>
+                    reuseOrWrite({ format: '3mf', wasm, inputs }, () =>
                         client.export({
                             buildId: build.buildId,
                             format: '3mf',
@@ -91,10 +91,6 @@ export function workerModelExporter(
                 () => exportObjectTo3MFBlob(modelGroup, options)
             );
         },
-        dropFile: () => files.drop(),
-        release: () => {
-            files.drop();
-            client.release(build.buildId);
-        },
+        release: () => client.release(build.buildId),
     };
 }

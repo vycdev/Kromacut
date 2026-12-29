@@ -97,7 +97,7 @@ test('@smoke downloading an unchanged model again saves the same file until it i
     expect(automatic).toEqual(await read3mfProjectSettings(first));
     expect(await workerExports(page)).toEqual(['3mf', 'stl', '3mf', '3mf']);
 
-    // A build drops the file, also when it is canceled and the model comes back.
+    // A canceled build brings the same model back, with its file; a new model has none.
     const holdBuilds = (held: boolean) =>
         page.evaluate((held) => Object.assign(window, { holdBuilds: held }), held);
     await page.keyboard.press('Escape');
@@ -105,8 +105,8 @@ test('@smoke downloading an unchanged model again saves the same file until it i
     await holdBuilds(true);
     await page.getByTestId('build-3d-model').click();
     await page.getByTestId('progress-cancel').click();
-    await download('3mf');
-    expect(await workerExports(page)).toHaveLength(5);
+    expect(await read3mfProjectSettings(await download('3mf'))).toEqual(automatic);
+    expect(await workerExports(page)).toHaveLength(4);
 
     await holdBuilds(false);
     await page.keyboard.press('Escape');
@@ -114,7 +114,7 @@ test('@smoke downloading an unchanged model again saves the same file until it i
     const rebuiltStl = await download('stl');
     expect(rebuiltStl.byteLength).toBe(stl.byteLength);
     expect(rebuiltStl.equals(stl)).toBe(false);
-    expect(await workerExports(page)).toHaveLength(6);
+    expect(await workerExports(page)).toHaveLength(5);
     expect(errors).toEqual([]);
 });
 

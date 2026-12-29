@@ -6,8 +6,8 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import type { Export3MFOptions } from '../src/lib/export3mf.ts';
-import { createExportFileCache, exportFileKey } from '../src/lib/exportFileCache.ts';
 import { saveWasmEnabled } from '../src/lib/experimentalFeatures.ts';
+import { rememberLastFile } from '../src/lib/lastExportedFile.ts';
 import type { MeshWorkerExport } from '../src/lib/meshBuildClient.ts';
 import type { MeshWorker3mfOptions } from '../src/lib/meshWorkerProtocol.ts';
 import { loadViteModule } from './helpers/viteModule.ts';
@@ -17,8 +17,6 @@ import { seededRandom } from './helpers/randomShapes.ts';
 interface ModelExporter {
     stl(onProgress?: (progress: number) => void): Promise<Blob>;
     threeMf(options?: Export3MFOptions): Promise<Blob>;
-    dropFile(): void;
-    release(): void;
 }
 interface ExporterModule {
     workerModelExporter: (
@@ -72,23 +70,6 @@ function createExporter(write?: (job: MeshWorkerExport) => Promise<Blob>) {
     const build = { buildId: 7, exportsSolids: true };
     const exporter = workerModelExporter(client, build, [], {}, { width: 4, height: 4 });
     return { exporter, jobs };
-}
-
-/** Exports begun with `start` finish when told to; any other writes "at once". */
-function heldExporter() {
-    let hold: ((finish: (name: string) => void) => void) | null = null;
-    const created = createExporter(async () => {
-        const started = hold;
-        hold = null;
-        const name = started ? await new Promise<string>((resolve) => started(resolve)) : 'at once';
-        return new Blob([name]);
-    });
-    const start = async (options?: Export3MFOptions) => {
-        const started = new Promise<(name: string) => void>((resolve) => (hold = resolve));
-        const file = created.exporter.threeMf(options);
-        return { file, finish: await Promise.race([started, file.then(() => null)]) };
-    };
-    return { ...created, start };
 }
 
 /** The app makes new callbacks and options for every export. */
@@ -188,7 +169,6 @@ describe('downloading a model again', () => {
         let requests = 0;
         for (let step = 0; step < 600; step++) {
             const roll = random.next();
-            if (roll < 0.03) exporter.dropFile();
             const stl = roll > 0.85;
             // Mostly the same options, so some of the exports can reuse a file.
             const changed = names[random.below(2 * names.length)];
@@ -232,87 +212,93 @@ describe('downloading a model again', () => {
         assert.equal(jobs.length, 4);
     });
 
-    for (const how of ['dropFile', 'release'] as const) {
-        test(`${how} forgets the file, also one still being written`, async () => {
-            const { exporter, jobs, start } = heldExporter();
-            const running = await start();
-            exporter[how]();
-            running.finish!('before');
-            assert.equal(await (await running.file).text(), 'before');
-
-            const next = await start();
-            next.finish!('after');
-            const file = await next.file;
-            assert.equal(await file.text(), 'after');
-            assert.equal(await exporter.threeMf(), file);
-            assert.equal(jobs.length, 2);
-
-            exporter[how]();
-            assert.equal(await (await exporter.threeMf()).text(), 'at once');
-            assert.equal(jobs.length, 3);
+    test('exports that overlap never leave a file under the options of another', async () => {
+        const random = seededRandom(20261229);
+        const { exporter } = createExporter(async (job) => {
+            // Finish in any order, and sometimes fail.
+            const turns = random.below(6);
+            for (let turn = 0; turn < turns; turn++) await Promise.resolve();
+            if (random.next() < 0.2) throw new Error('Out of memory');
+            return new Blob([requestText(job)]);
         });
-    }
+        let files = 0;
+        await Promise.all(
+            Array.from({ length: 8 }, async () => {
+                for (let step = 0; step < 100; step++) {
+                    const options = { ...base, layerHeight: random.below(3) + 1 };
+                    const text = requestText({
+                        buildId: 7,
+                        parts: [],
+                        format: '3mf',
+                        wasm: true,
+                        options,
+                    });
+                    const file = await exporter.threeMf(appOptions(options)).catch(() => null);
+                    if (!file) continue;
+                    assert.equal(await file.text(), text);
+                    files++;
+                }
+            })
+        );
+        assert.ok(files > 400);
+    });
 
-    test('two exports at once each get their own file, and the newer one is kept', async () => {
-        const { exporter, jobs, start } = heldExporter();
-        const thin = await start({ layerHeight: 0.08 });
-        const thick = await start({ layerHeight: 0.2 });
-        thick.finish!('thick');
-        thin.finish!('thin');
-        assert.equal(await (await thin.file).text(), 'thin');
-        assert.equal(await (await thick.file).text(), 'thick');
-        assert.equal(await (await exporter.threeMf({ layerHeight: 0.2 })).text(), 'thick');
+    test('options changed in place after an export write a new file', async () => {
+        const { exporter, jobs } = createExporter();
+        const options = structuredClone(base);
+        await exporter.threeMf(options);
+        options.printProfile!.walls = 9;
+        const file = await exporter.threeMf(options);
         assert.equal(jobs.length, 2);
-        assert.equal(await (await exporter.threeMf({ layerHeight: 0.08 })).text(), 'at once');
-        assert.equal(jobs.length, 3);
+        assert.equal(await file.text(), requestText({ ...jobs[1], options }));
+    });
+
+    test('every build has a file of its own', async () => {
+        const [first, second] = [createExporter(), createExporter()];
+        await first.exporter.threeMf(base);
+        await second.exporter.threeMf(base);
+        assert.equal(second.jobs.length, 1);
     });
 });
 
 describe('the kept file', () => {
-    test('has no key when an input cannot be compared as text', () => {
-        const plain = { a: [1, 'x', null, true, { b: undefined }] };
-        assert.equal(typeof exportFileKey(plain), 'string');
+    const text = (name: string) => async () => new Blob([name]);
+
+    test('is not reused for inputs that text cannot hold', async () => {
         class Settings {
             layer = 1;
         }
         const odd: unknown[] = [NaN, Infinity, new Map([[1, 2]]), new Set([1]), new Date(0)];
         odd.push(new Uint8Array(2), new Settings(), () => 1, Symbol('x'), [undefined], 1n);
         for (const value of odd) {
-            assert.equal(exportFileKey({ value }), null, String(value));
-            assert.equal(exportFileKey({ nested: [{ value }] }), null, String(value));
+            for (const inputs of [{ value }, { nested: [{ value }] }]) {
+                const reuseOrWrite = rememberLastFile();
+                await reuseOrWrite(inputs, text('first'));
+                const file = await reuseOrWrite(inputs, text('second'));
+                assert.equal(await file.text(), 'second', String(value));
+            }
         }
     });
 
-    test('is never reused without a key', async () => {
-        const cache = createExportFileCache();
-        const first = await cache.file(null, async () => new Blob(['1']));
-        assert.notEqual(await cache.file(null, async () => new Blob(['2'])), first);
-    });
-
     test('is not kept above the size limit', async () => {
-        const cache = createExportFileCache(3);
-        let writes = 0;
-        const write = (text: string) => async () => {
-            writes++;
-            return new Blob([text]);
-        };
-        await cache.file('fits', write('123'));
-        await cache.file('fits', write('123'));
-        assert.equal(writes, 1);
-        await cache.file('too large', write('1234'));
-        await cache.file('too large', write('1234'));
-        assert.equal(writes, 3);
+        const reuseOrWrite = rememberLastFile(3);
+        const saved = async (name: string, content: string) =>
+            (await reuseOrWrite({ name }, text(content))).text();
+        assert.equal(await saved('fits', '123'), '123');
+        assert.equal(await saved('fits', 'new'), '123');
+        assert.equal(await saved('too large', '1234'), '1234');
+        assert.equal(await saved('too large', '5678'), '5678');
     });
 
     test('is written again when the browser can no longer read it', async () => {
-        const cache = createExportFileCache();
+        const reuseOrWrite = rememberLastFile();
         const lost = new Blob(['lost']);
         lost.slice = () => {
             throw new DOMException('The file could not be read', 'NotReadableError');
         };
-        assert.equal(await cache.file('a', async () => lost), lost);
-        const again = await cache.file('a', async () => new Blob(['new']));
+        assert.equal(await reuseOrWrite({}, async () => lost), lost);
+        const again = await reuseOrWrite({}, text('new'));
         assert.equal(await again.text(), 'new');
-        assert.equal(await cache.file('a', async () => lost), again);
+        assert.equal(await reuseOrWrite({}, text('newer')), again);
     });
 });

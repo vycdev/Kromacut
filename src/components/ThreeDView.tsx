@@ -34,11 +34,7 @@ import { modelPartMesh } from '../lib/modelPartMesh';
 import { MeshWorkerUnavailableError } from '../lib/meshBuildClient';
 import { canvasSourceImage, workerModelExporter } from '../lib/workerModelExporter';
 import { collectMeshStats, updateE2EBuild, type E2EBuildMetrics } from '../lib/e2eBuildMetrics';
-import {
-    dropExportedFile,
-    KROMACUT_MODEL_EXPORTER,
-    releaseModelExporter,
-} from '../lib/modelExport';
+import { KROMACUT_MODEL_EXPORTER, releaseModelExporter } from '../lib/modelExport';
 import type { ModelMeshPart } from '../types/modelMesh';
 import { useMeshBuildWorker } from '../hooks/useMeshBuildWorker';
 import { clampProgress } from '../lib/progress';
@@ -605,8 +601,6 @@ export default function ThreeDView({
             modelGroup.children.length > 0 &&
             modelByteLength(modelGroup) <= SET_ASIDE_MAX_BYTES;
         if (keep) {
-            // The build needs the memory more than a repeated download does.
-            dropExportedFile(modelGroup);
             const model = new THREE.Group();
             moveModel(modelGroup, model);
             const fillerSummary = fillerSummaryRef.current;
