@@ -6,7 +6,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Changed
 
-- **Auto-paint finds its plan faster.** With 8 filaments the search takes a little over half the time it did, and with 16 about a third with **Closest colors**. It no longer matches every color of the image again for each filament order it tries. The plans are exactly the same as before.
+- **Auto-paint finds its plan sooner.** With the default settings and 8 filaments, the search takes about a third less time. With **Closest colors** it takes less than half the time with 8 filaments and about a quarter with 16. The plans are exactly the same as before.
 
 ## v4.6.0 - 2026-12-24
 
