@@ -12,9 +12,9 @@ import {
     findBuiltAsset,
     createSlugger,
 } from './generate-docs-seo-pages.mjs';
-import { createDiagramFonts } from './shrink-diagram-font.mjs';
 import { SUPPORTED_LANGUAGES } from '../src/lib/languagePreferences.ts';
 import { localizeDiagramSvg } from '../src/lib/docs/diagramLocalization.ts';
+import { selectDiagramFontFaces } from '../src/lib/docs/diagramFonts.ts';
 import { LANGUAGE_FONT_FAMILIES, languageFontStylesheetName } from '../src/lib/languageFonts.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -50,9 +50,27 @@ function fontStylesheetLink(language) {
     if (!file) throw new Error(`Missing built font stylesheet for ${language}`);
     return `<link rel="stylesheet" href="/assets/${file}">\n`;
 }
-const diagramFontCss = createDiagramFonts(fontStylesheet, (url) =>
-    readFileSync(path.join(root, 'public', url.slice(1)))
-);
+
+/**
+ * Draws a guide's diagrams in the page itself, with fonts the page loads once for all of them. As
+ * pictures they would each need their own copy, because a browser loads nothing else for a picture.
+ * A shadow root keeps the ids and styles of a diagram to itself. A browser too old for one shows the
+ * description, linked to the picture, until the app opens. (Without JavaScript, browsers would
+ * download a picture there even while it is not shown.)
+ */
+function drawDiagrams(html, drawings) {
+    const faces = new Set();
+    html = html.replace(/<img src="([^"]+)" alt="([^"]*)"[^>]*>/g, (picture, url, alt) => {
+        const drawing = drawings.get(url);
+        if (!drawing) return picture;
+        drawing.faces.forEach(({ css }) => faces.add(css));
+        const styles =
+            ':host{all:initial;display:block;cursor:pointer}svg{display:block;max-width:100%;height:auto}';
+        return `<span><template shadowrootmode="open"><style>${styles}</style>${drawing.svg}</template>${alt}</span>`;
+    });
+    if (faces.size === 0) return html;
+    return html.replace('</head>', () => `<style>${[...faces].join('\n')}</style>\n</head>`);
+}
 const get = (object, key) => key.split('.').reduce((value, part) => value?.[part], object);
 const interpolate = (text, values) => text.replace(/{{(\w+)}}/g, (_, key) => String(values[key]));
 
@@ -143,15 +161,22 @@ for (const { code: language } of SUPPORTED_LANGUAGES) {
     const catalog = readJson(path.join(dir, 'public.json'));
     const diagramCatalog = readJson(path.join(dir, 'diagrams.json'));
     const diagramUrls = new Map();
+    const drawings = new Map();
     for (const file of readdirSync(path.join(root, 'src/assets/diagrams'))) {
         if (!file.endsWith('.svg')) continue;
         const messages = diagramCatalog[file.slice(0, -4)];
-        const name = file.slice(0, -4);
+        const faces = selectDiagramFontFaces(
+            fontStylesheet,
+            language,
+            Object.values(messages).join(' ')
+        );
         const source = readFileSync(path.join(root, 'src/assets/diagrams', file), 'utf8');
-        const localize = (fontCss) => localizeDiagramSvg(source, messages, language, fontCss, name);
-        const svg = localize(diagramFontCss(language, localize('')));
+        const localize = (css) =>
+            localizeDiagramSvg(source, messages, language, css, file.slice(0, -4));
         const assetPath = `/localized/${language}/diagrams/${file}`;
-        write(assetPath.slice(1), svg);
+        // Opened at full size, the picture loads its fonts itself. In a guide the page does.
+        write(assetPath.slice(1), localize(faces.map((face) => face.css).join('\n')));
+        drawings.set(assetPath, { svg: localize(' '), faces });
         diagramUrls.set(findBuiltAsset(`${file.slice(0, -4)}-`), assetPath);
     }
     const docs = parseDocs(path.join(dir, 'docs'));
@@ -186,7 +211,7 @@ for (const { code: language } of SUPPORTED_LANGUAGES) {
         for (const [original, translated] of diagramUrls)
             if (original) html = html.replaceAll(original, translated);
         html = localeHead(
-            html,
+            drawDiagrams(html, drawings),
             language,
             `/docs/${doc.slug}`,
             interpolate(catalog.seo.docTitle, { title: doc.title }),

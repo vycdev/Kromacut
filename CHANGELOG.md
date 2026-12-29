@@ -6,7 +6,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Changed
 
-- **Translated guide pages on the website load less.** Their pictures carried whole font files, repeated in every picture. Now they carry only the letters they use. The Auto-paint guide's pictures shrink from 4.0 to 0.5 MB in Chinese, and by about half or more in every other language. They look the same.
+- **Translated guide pages on the website load less.** Every diagram carried its own copy of the fonts it uses. Now a page loads each font once, and the diagrams show right away. The Chinese Auto-paint guide loads 2.6 MB instead of 6.6 MB, and slow connections open it up to twice as fast.
 
 ## v4.6.0 - 2026-12-24
 
