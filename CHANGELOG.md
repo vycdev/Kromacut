@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **Faster Auto-paint plans for pictures with many colors.** Planning a photo you have not reduced to fewer colors takes about half as long: 0.5 instead of 1 second for an 11-megapixel photo, and 1.6 instead of 3 seconds for a picture with 137,000 colors. It also needs less memory, so a picture with 1.4 million colors gets a plan instead of stopping with **Not enough memory**. The plans stay the same.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.
