@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **Smaller, faster files for logos and flat art in Flat Paint, Multi-head and per-region models.** Flat areas and straight edges take only the triangles they need, as in Standard. With large plain areas, a 1000 px picture's 3MF is about 10 times smaller, saves 5 times faster and slices in less than half the time. The printed shape is the same. Photos gain less, and fine dithering stays as it was.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.

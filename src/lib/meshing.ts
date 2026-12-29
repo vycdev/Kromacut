@@ -84,7 +84,7 @@ export const SMOOTH_PRESETS = {
     medium: { maxMove: 0.49, iterations: 10, relaxation: 0.75, finalRelaxation: 0.75 },
     aggressive: { maxMove: 0.49, iterations: 11, relaxation: 0.75, finalRelaxation: 0.5 },
 } as const;
-const THREE_MF_COORD_SCALE = 100_000;
+export const THREE_MF_COORD_SCALE = 100_000;
 // One region's cap is triangulated without yielding. Photo regions stay well
 // below this (about 20 ms for 20,000 vertices); dithered or lattice-like
 // regions above it keep their rectangle caps, which yield as they go.

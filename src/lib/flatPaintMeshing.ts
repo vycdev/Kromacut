@@ -1,5 +1,12 @@
 import type { MessageCode, SmoothMeshingStrength } from '../types/index.ts';
 import {
+    IN_PIECE,
+    mergePieces,
+    STARTS_PIECE,
+    UNMERGED,
+    type PieceLayout,
+} from './flatPaintPieces.ts';
+import {
     createFlatPaintTessellation,
     createYield,
     MAX_CAP_BOUNDARY_VERTICES,
@@ -33,12 +40,13 @@ export interface FlatPaintMaskOptions extends MeshYieldOptions {
 }
 
 /**
- * Caps regions of cells: a special cell by itself, and otherwise the largest rectangle of plain
- * cells starting at the first one left. Add a region's cells, then cap each one still open, in
- * row-major order.
+ * Caps the cells outside merged pieces: a special cell by itself, and otherwise the largest
+ * rectangle of plain cells starting at the first one left. Add a region's cells, then cap each one
+ * still open, in row-major order.
  */
 function createCapper(
     { specialCells, outlineRectangle, emitSpecialCell }: FlatPaintTessellation,
+    { roles }: PieceLayout,
     width: number,
     height: number,
     outline: Outline
@@ -51,15 +59,17 @@ function createCapper(
             open[cell] = specialCells[cell] + 1;
         },
         /**
-         * Adds the set cells of a mask, from one index up to another, and lists where each run of
-         * them starts and ends. Returns how many there are.
+         * Adds the set cells of a mask outside merged pieces, from one index up to another, and
+         * lists where each run of set cells starts and ends. Returns how many are set.
          */
         addSet(mask: Uint8Array, from: number, to: number, runs: Growable<Int32Array>) {
             let count = 0;
             for (let cell = from; cell < to; cell++) {
                 if (!mask[cell]) continue;
                 const start = cell;
-                for (; cell < to && mask[cell]; cell++) open[cell] = specialCells[cell] + 1;
+                for (; cell < to && mask[cell]; cell++) {
+                    if (roles[cell] === UNMERGED) open[cell] = specialCells[cell] + 1;
+                }
                 if (runs.length > 0 && runs.data[runs.length - 1] === start) {
                     runs.data[runs.length - 1] = cell;
                 } else {
@@ -145,6 +155,7 @@ function createCapper(
  * is reused at every Z level, so color interfaces and the carrier meet exactly.
  * None keeps grid vertices fixed, but shares corner repairs too: repairing
  * each binary mask independently can expand neighboring colors into each other.
+ * A mask holds every cell of a class or none, as classes are capped in pieces.
  */
 export async function createFlatPaintMesher(
     layerCounts: Uint32Array | Uint16Array | Uint8Array,
@@ -162,7 +173,16 @@ export async function createFlatPaintMesher(
         strength,
         options
     );
-    const { gridPointCount, pointCount } = tessellation;
+    const { stride, gridPointCount, pointCount, touchesAt } = tessellation;
+    const pieces = await mergePieces(
+        tessellation,
+        layerCounts,
+        undefined,
+        width,
+        height,
+        pixelSize,
+        createYield(options)
+    );
     const mesher = strength === 'none' ? 'greedy' : 'smooth';
     const triangulateCap = outlineTriangulator(pixelSize);
 
@@ -173,11 +193,13 @@ export async function createFlatPaintMesher(
         const outline = new Outline();
         return {
             outline,
-            capper: createCapper(tessellation, width, height, outline),
+            capper: createCapper(tessellation, pieces, width, height, outline),
             /** Each point's top vertex plus one. East copies of grid points come after all points. */
             topAt: new PagedInt32(pointCount + gridPointCount),
             /** The outline's top vertices. */
             tops: new Int32Array(MAX_CAP_BOUNDARY_VERTICES),
+            /** The same for a merged piece, which can have more. */
+            pieceTops: growableInt32(),
             positions: new Growable((length) => new Float32Array(length)),
             indices: growableInt32(),
             /** The bottom vertex below each top one. */
@@ -194,7 +216,8 @@ export async function createFlatPaintMesher(
         const yieldMesh = createYield(meshOptions);
         const scratch = idle ?? createScratch();
         idle = undefined;
-        const { outline, capper, topAt, tops, positions, indices, bottoms, walls, runs } = scratch;
+        const { outline, capper, topAt, tops, pieceTops, positions, indices } = scratch;
+        const { bottoms, walls, runs } = scratch;
         outline.contacts = mask;
         let vertexCount = 0;
         const cells = meshOptions.cells;
@@ -253,6 +276,52 @@ export async function createFlatPaintMesher(
             }
             return true;
         };
+        /** The same for a merged piece, with its points and faces ready. */
+        const emitPiece = (cell: number) => {
+            const { from, to, facesFrom, facesTo } = pieces.pieceAt(cell);
+            const { ids, xs, ys, nexts, across, easts, faces } = pieces;
+            pieceTops.length = 0;
+            for (let i = from; i < to; i++) {
+                let id = ids.data[i];
+                if (easts.data[i]) {
+                    const x = id % stride;
+                    if (touchesAt(mask, x, (id - x) / stride)) id += pointCount;
+                }
+                let top = topAt.get(id);
+                if (top === 0) {
+                    top = vertexCount + 1;
+                    topAt.set(id, top);
+                    bottoms.reserve(2);
+                    bottoms.data[vertexCount] = vertexCount + 1;
+                    bottoms.length += 2;
+                    vertexCount += 2;
+                    for (const z of [1, 0]) {
+                        positions.push(xs.data[i]);
+                        positions.push(ys.data[i]);
+                        positions.push(z);
+                    }
+                }
+                pieceTops.push(top - 1);
+            }
+            const above = pieceTops.data;
+            const below = bottoms.data;
+            for (let i = facesFrom; i < facesTo; i += 3) {
+                const a = above[faces.data[i]];
+                const b = above[faces.data[i + 1]];
+                const c = above[faces.data[i + 2]];
+                indices.push(a);
+                indices.push(b);
+                indices.push(c);
+                indices.push(below[a]);
+                indices.push(below[c]);
+                indices.push(below[b]);
+            }
+            for (let i = from; i < to; i++) {
+                if (across.data[i] >= 0 && mask[across.data[i]]) continue;
+                walls.push(above[i - from]);
+                walls.push(above[nexts.data[i]]);
+            }
+        };
         const onPart = (part: Rect, rectangle: Rect) => {
             completedCapCells += part.w * part.h;
             if (2 * (rectangle.w + rectangle.h) > MAX_CAP_BOUNDARY_VERTICES) {
@@ -285,14 +354,18 @@ export async function createFlatPaintMesher(
         for (let run = 0; run < runs.length; run += 2) {
             const end = runs.data[run + 1];
             for (let cell = runs.data[run]; cell < end; cell++) {
-                // Dense rows may contain many small special-cell caps.
-                if (visited++ % 128 === 0) await yieldMesh();
+                // Dense rows may contain many small caps.
+                if (++visited % 128 === 0) {
+                    reportCapsProgress((cell / width / height) * 0.9);
+                    await yieldMesh();
+                }
                 if (cell >= rowEnd) {
                     if (rowEnd > 0) reportCapsProgress((rowEnd / width / height) * 0.9);
                     rowEnd = (Math.floor(cell / width) + 1) * width;
                     await yieldMesh();
                 }
-                if (capper.open[cell]) await cap(cell);
+                if (pieces.roles[cell] === STARTS_PIECE) emitPiece(cell);
+                else if (capper.open[cell]) await cap(cell);
             }
         }
         reportCapsProgress(0.9);
@@ -328,7 +401,7 @@ export async function createFlatPaintMesher(
         };
         outline.contacts = undefined;
         topAt.clear();
-        for (const buffer of [positions, indices, bottoms, walls, runs]) buffer.clear();
+        for (const buffer of [pieceTops, positions, indices, bottoms, walls, runs]) buffer.clear();
         idle = scratch;
         return mesh;
     };
@@ -400,18 +473,39 @@ export async function createFlatPaintSolidMesher(
         strength,
         options
     );
-    const { stride, pointCount, specialCells, outlineCell } = tessellation;
+    const { stride, gridPointCount, pointCount, specialCells, outlineCell, pointFrom } =
+        tessellation;
     const triangulateCap = outlineTriangulator(pixelSize);
-    const edgeCache = new WeakMap<Int32Array, ProfileEdges>();
-    const profileEdges = async (profiles: Int32Array, maybeYield: () => Promise<void>) => {
-        const cached = edgeCache.get(profiles);
+    const layoutCache = new WeakMap<Int32Array, { pieces: PieceLayout; edges: ProfileEdges }>();
+    const profileLayout = async (profiles: Int32Array, maybeYield: () => Promise<void>) => {
+        const cached = layoutCache.get(profiles);
         if (cached) return cached;
+        const pieces = await mergePieces(
+            tessellation,
+            layerCounts,
+            profiles,
+            width,
+            height,
+            pixelSize,
+            maybeYield
+        );
+        const { dropped } = pieces;
         const outline = new Outline();
         const edges = growableInt32();
         const add = (cell: number, a: number, b: number, across: number) => {
             const right = across < 0 ? -1 : Math.max(-1, profiles[across]);
-            // The cell that comes first adds the edge they share.
+            // The cell that comes first adds the edge they share, and the edge that leaves a point
+            // of the outline goes on past the vertices left out, along the same two classes.
             if (right === profiles[cell] || (right >= 0 && across < cell)) return;
+            if (a < gridPointCount && dropped[a]) return;
+            if (b < gridPointCount && dropped[b]) {
+                const nw = cell + Math.floor(cell / width);
+                // Which way the edge runs to that corner of the cell: up, left, down or right.
+                const way = [nw, nw + stride, nw + stride + 1, nw + 1].indexOf(b);
+                const step = [-stride, -1, stride, 1][way];
+                while (dropped[b]) b += step;
+                b = pointFrom(b, [2, 1, 0, 3][way]);
+            }
             edges.push(a);
             edges.push(b);
             edges.push(profiles[cell]);
@@ -438,18 +532,19 @@ export async function createFlatPaintSolidMesher(
             }
             await maybeYield();
         }
-        const result = edges.data.slice(0, edges.length);
-        edgeCache.set(profiles, result);
+        const result = { pieces, edges: edges.data.slice(0, edges.length) };
+        layoutCache.set(profiles, result);
         return result;
     };
 
     // Whole-image buffers, kept clear for the next filament. A second solid
-    // made meanwhile gets its own.
-    const createScratch = () => {
+    // made meanwhile gets its own, and so do other profiles.
+    const createScratch = (pieces: PieceLayout) => {
         const outline = new Outline();
         return {
+            pieces,
             outline,
-            capper: createCapper(tessellation, width, height, outline),
+            capper: createCapper(tessellation, pieces, width, height, outline),
             /** Each point's latest vertex, counted from one, or 0. */
             vertexAt: new PagedInt32(pointCount),
         };
@@ -459,7 +554,7 @@ export async function createFlatPaintSolidMesher(
     /** The solid's caps and walls, with one vertex per point and level. */
     const buildSurface = async (
         { levels, profiles, runs }: SolidColumns,
-        edges: ProfileEdges,
+        { pieces, edges }: { pieces: PieceLayout; edges: ProfileEdges },
         yieldMesh: () => Promise<void>,
         report: (phase: MeshProgress['phase'], label: MessageCode, progress: number) => void
     ) => {
@@ -473,7 +568,8 @@ export async function createFlatPaintSolidMesher(
         // then where they end (facing up).
         const capStarts = new Int32Array(levels.length * 2 + 1);
         let activePixelCount = 0;
-        /** Where each run of covered cells starts and ends, in runs short enough for one step. */
+        const { roles } = pieces;
+        /** Where each run of cells to cap starts and ends, in runs short enough for one step. */
         const covered = growableInt32();
         const cellCount = width * height;
         // Both passes stop after a bounded number of cells and caps, and return where.
@@ -482,10 +578,12 @@ export async function createFlatPaintSolidMesher(
                 if (profiles[cell] < 0) continue;
                 const cellRuns = runs[profiles[cell]];
                 if (cellRuns.length === 0) continue;
+                activePixelCount++;
+                // A piece is capped where it starts.
+                if (roles[cell] === IN_PIECE) continue;
                 work += cellRuns.length;
                 for (let i = 0; i < cellRuns.length; i++)
                     capStarts[cellRuns[i] * 2 + (i & 1) + 1]++;
-                activePixelCount++;
                 if (cell % 256 > 0 && covered.data[covered.length - 1] === cell) {
                     covered.data[covered.length - 1] = cell + 1;
                 } else {
@@ -518,7 +616,7 @@ export async function createFlatPaintSolidMesher(
             await yieldMesh();
         }
 
-        const scratch = idle ?? createScratch();
+        const scratch = idle?.pieces === pieces ? idle : createScratch(pieces);
         idle = undefined;
         const { outline, capper, vertexAt } = scratch;
         // A number up to this one is a vertex on a lower level.
@@ -552,6 +650,34 @@ export async function createFlatPaintSolidMesher(
             }
             return true;
         };
+        /** The same for a merged piece, with its points and faces ready. */
+        const pieceCorners = growableInt32();
+        const emitPiece = (cell: number) => {
+            const { from, to, facesFrom, facesTo } = pieces.pieceAt(cell);
+            const { ids, xs, ys, faces } = pieces;
+            pieceCorners.length = 0;
+            for (let i = from; i < to; i++) {
+                const id = ids.data[i];
+                let vertex = vertexAt.get(id);
+                if (vertex <= lowerVertices) {
+                    positions.push(xs.data[i]);
+                    positions.push(ys.data[i]);
+                    positions.push(levels[level]);
+                    vertexPoints.push(id);
+                    vertexLevels.push(level);
+                    vertex = vertexPoints.length;
+                    vertexAt.set(id, vertex);
+                }
+                pieceCorners.push(vertex - 1);
+            }
+            const vertices = pieceCorners.data;
+            for (let i = facesFrom; i < facesTo; i += 3) {
+                indices.push(vertices[faces.data[i]]);
+                indices.push(vertices[faces.data[up ? i + 1 : i + 2]]);
+                indices.push(vertices[faces.data[up ? i + 2 : i + 1]]);
+                capSides.push(up ? 1 : -1);
+            }
+        };
         for (let capIndex = 0; capIndex < levels.length * 2; capIndex++) {
             level = capIndex >> 1;
             up = capIndex % 2 === 1;
@@ -560,7 +686,7 @@ export async function createFlatPaintSolidMesher(
             const to = capStarts[capIndex + 1];
             if (from === to) continue;
             for (let k = from; k < to; k++) {
-                capper.add(capCells[k]);
+                if (roles[capCells[k]] === UNMERGED) capper.add(capCells[k]);
                 if (k % YIELD_CHECK_EVERY === 0) await yieldMesh();
             }
             for (let k = from; k < to; k++) {
@@ -574,7 +700,8 @@ export async function createFlatPaintSolidMesher(
                     );
                     await yieldMesh();
                 }
-                if (capper.open[capCells[k]]) await capper.cap(capCells[k], emit, yieldMesh);
+                if (roles[capCells[k]] === STARTS_PIECE) emitPiece(capCells[k]);
+                else if (capper.open[capCells[k]]) await capper.cap(capCells[k], emit, yieldMesh);
             }
         }
 
@@ -702,11 +829,11 @@ export async function createFlatPaintSolidMesher(
         const yieldMesh = createYield(meshOptions);
         const report = (phase: MeshProgress['phase'], label: MessageCode, progress: number) =>
             meshOptions.onProgress?.({ phase, label, progress });
-        const edges = await profileEdges(columns.profiles, yieldMesh);
+        const layout = await profileLayout(columns.profiles, yieldMesh);
         report('topology', SOLID_STEPS.edges, SOLID_PROGRESS.edges);
         // Everything made here but the mesh itself is garbage before the
         // topology pass allocates its own buffers.
-        const surface = await buildSurface(columns, edges, yieldMesh, report);
+        const surface = await buildSurface(columns, layout, yieldMesh, report);
 
         report('topology', SOLID_STEPS.contacts, SOLID_PROGRESS.wallSplits);
         const split = await splitPinchedVertices(

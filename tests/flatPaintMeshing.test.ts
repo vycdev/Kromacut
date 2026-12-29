@@ -138,12 +138,12 @@ test('None keeps staircase grid vertices fixed away from diagonal contacts', asy
     }
 });
 
-test('chunked Flat Paint relaxation preserves the geometry from before the responsiveness fix', async () => {
+test('chunked Flat Paint relaxation keeps its exact geometry', async () => {
     const baselines = [
         [
             0,
             [
-                '689a241b8f132b5d9c9e14092045173cd8821478a2a5b0e0d630219c8aaddad2',
+                '50a0e781c80cea84c9289c65759919d99be3b8320e2c5bd366b63f3039dbf871',
                 '2c253722907fa9d32d620901067d975f83a3fc48b89e6d719e4edba00eaea1bc',
                 'b76943a4d2f850acc02fda4e860ca48c03831f185988e842d868ff14ad869a44',
             ],
@@ -458,7 +458,7 @@ test('Flat Paint masks stay exact when meshed at once or after a stopped mask (#
     }
 });
 
-test('random layouts keep the exact meshes they had before the typed-array meshers', async () => {
+test('random layouts keep their exact meshes', async () => {
     const random = seededRandom(68);
     const hash = createHash('sha256');
     const add = (mesh: MeshData) =>
@@ -511,6 +511,6 @@ test('random layouts keep the exact meshes they had before the typed-array meshe
     }
     assert.equal(
         hash.digest('hex'),
-        '69ce81b8673e3c0301993597f2f85e9c045200e5a1c25ee2b34540da44a36d92'
+        '78de8af8d61ed40d833a8eeb7486f06e03b206c9b62bb75880db90c1636ba56d'
     );
 });

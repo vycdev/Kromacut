@@ -1,12 +1,10 @@
 {
     "STL (Standard, medium)": {
-        "order": [
-            "model.stl"
-        ],
+        "order": ["model.stl"],
         "files": {
             "model.stl": {
-                "bytes": 36384,
-                "sha256": "2cf63893590cce46fb6cfda10da02fe5237e7bd2bc099553a12c7e27d84e1b42"
+                "bytes": 21184,
+                "sha256": "669d659bd10067b664eddab253060e3d65cc6806943b2b734d0fff11b08287cc"
             }
         }
     },
@@ -146,9 +144,9 @@
                 "dir": true
             },
             "3D/3dmodel.model": {
-                "bytes": 91168,
-                "sha256": "bee8c7b62dea9e561f7937976e7acc6a4805d7ba3194ee70e51839a77fbfe8b0",
-                "counts": "objects 6, vertices 730, triangles 1432"
+                "bytes": 54500,
+                "sha256": "8d344379c18870b7bc4e17e58f06bd3b9e0d1074639f9d176ddce76538d56449",
+                "counts": "objects 6, vertices 426, triangles 824"
             },
             "Metadata/": {
                 "dir": true
@@ -195,9 +193,9 @@
                 "dir": true
             },
             "3D/3dmodel.model": {
-                "bytes": 130244,
-                "sha256": "5ce5d4255e6c0bca2df0fc3898578e5990c87219a779c857378b905076a20b87",
-                "counts": "objects 7, vertices 1041, triangles 2050"
+                "bytes": 79943,
+                "sha256": "3bd2a2eaa518d3b83cec6b3da91525f2e9fb5a3e068a902c2bf2a74b9def5153",
+                "counts": "objects 7, vertices 624, triangles 1216"
             },
             "Metadata/": {
                 "dir": true
@@ -244,9 +242,9 @@
                 "dir": true
             },
             "3D/3dmodel.model": {
-                "bytes": 254365,
-                "sha256": "621df3302c7ed9f1c63e55b03cebbea6e150741629c2ec36ce2db9995a4f6b28",
-                "counts": "objects 7, vertices 2022, triangles 3984"
+                "bytes": 136033,
+                "sha256": "305bbec1f77fed893db67fa3a3e43d223923487d552dab7d645c9b607aafa887",
+                "counts": "objects 7, vertices 1062, triangles 2064"
             },
             "Metadata/": {
                 "dir": true
