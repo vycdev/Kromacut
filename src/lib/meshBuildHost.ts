@@ -342,6 +342,16 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
         }
     }
 
+    /** An export that asked for this finds its kernels loaded; without them it would be slow. */
+    async function warm(id: number) {
+        try {
+            if (!(await options.loadWasm?.())) throw new Error('this build has no kernels');
+            post({ type: 'warm', id });
+        } catch (error) {
+            post({ type: 'error', id, ...workerErrorFields(error) });
+        }
+    }
+
     return {
         handle(request: MeshWorkerRequest): Promise<void> {
             switch (request.type) {
@@ -357,6 +367,8 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
                 case 'release':
                     retained.delete(request.buildId);
                     return Promise.resolve();
+                case 'warm':
+                    return warm(request.id);
             }
         },
     };

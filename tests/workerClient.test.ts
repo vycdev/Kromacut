@@ -166,7 +166,7 @@ test('aborting a per-request job terminates its worker and rejects with the reas
     // Nothing is sent to a per-request worker on cancel; it is terminated instead.
     assert.equal(workers[0].posted.length, 1);
     // A late reply changes nothing.
-    workers[0].reply({ id: 1, type: 'done', value: 1 });
+    workers[0].reply({ id: workers[0].posted[0].message.id, type: 'done', value: 1 });
 });
 
 test('an already aborted signal rejects without starting a worker', async () => {

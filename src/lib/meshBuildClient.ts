@@ -119,17 +119,30 @@ function serveImageRows(image: RgbaRowSource): MessageChannel {
 /** The workers sharing an export failed; the mesh worker alone can still write it. */
 class WritersFailedError extends Error {}
 
+/**
+ * A 3MF this large starts in a new worker after a build. The build leaves the old one with far more
+ * memory in use than the model needs, and the browser may not collect it before the export is done.
+ */
+const FRESH_WORKER_TRIANGLES = 1_000_000;
+
 /** Why a build stopped without a result: a newer build or {@link MeshBuildClient.cancel}. */
 const SUPERSEDED = Symbol('superseded');
 
-export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClient {
-    const client = createWorkerClient<MeshWorkerRequest, MeshWorkerResponse>({
-        create: createWorker,
-        label: 'The mesh worker',
-        unreadableMessage: 'The mesh worker sent an unreadable message',
-        lifetime: 'shared',
-        cancelMessage: (id) => ({ type: 'cancel', id }),
-    });
+export function createMeshBuildClient(
+    createWorker: () => Worker,
+    { freshWorkerTriangles = FRESH_WORKER_TRIANGLES, freshWorkerWaitMs = 500 } = {}
+): MeshBuildClient {
+    const startClient = () =>
+        createWorkerClient<MeshWorkerRequest, MeshWorkerResponse>({
+            create: createWorker,
+            label: 'The mesh worker',
+            unreadableMessage: 'The mesh worker sent an unreadable message',
+            lifetime: 'shared',
+            cancelMessage: (id) => ({ type: 'cancel', id }),
+        });
+    let client = startClient();
+    /** How often the client was closed; what was running then must not go on. */
+    let closed = 0;
     /** Errors the worker reported for a job, as opposed to the worker being unable to run it. */
     const jobErrors = new WeakSet<object>();
     const jobError = (error: unknown): Error => {
@@ -151,6 +164,37 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
     let activeBuild: AbortController | null = null;
     /** Off once the workers sharing an export failed, so later ones do not fail first too. */
     let useWriters = true;
+    /** Whether the worker ran a build since it started. */
+    let builtHere = false;
+    /** Builds whose export solids the worker keeps. */
+    const solids = new Set<number>();
+    let exporting = 0;
+    let freshStart: AbortController | null = null;
+
+    /** Moves to a new worker, unless the old one is still needed or no other starts promptly. */
+    const startFreshWorker = async ({ format, parts, wasm }: MeshWorkerExport) => {
+        const triangles = parts.reduce((sum, part) => sum + part.indices.length / 3, 0);
+        const replaceable = () => builtHere && !activeBuild && exporting === 0 && solids.size === 0;
+        if (format !== '3mf' || !wasm || triangles < freshWorkerTriangles || !replaceable()) return;
+        const fresh = startClient();
+        const start = new AbortController();
+        freshStart = start;
+        const timer = setTimeout(() => start.abort(), freshWorkerWaitMs);
+        const ready = await fresh
+            .request<boolean>((id) => ({ type: 'warm', id }), {
+                signal: start.signal,
+                handle: (message) => message.type === 'warm',
+            })
+            .catch(() => false);
+        clearTimeout(timer);
+        if (!ready || start.signal.aborted || !replaceable()) {
+            fresh.dispose();
+            return;
+        }
+        client.dispose();
+        client = fresh;
+        builtHere = false;
+    };
 
     const cancel = () => {
         activeBuild?.abort(SUPERSEDED);
@@ -169,6 +213,7 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
             cancel();
             const controller = new AbortController();
             activeBuild = controller;
+            builtHere = true;
             let buildId = 0;
             try {
                 // The pixels go over as a transferred copy: the page keeps its own for a build
@@ -208,6 +253,7 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
                                     }
                                     return undefined;
                                 case 'built':
+                                    if (message.summary.exportsSolids) solids.add(buildId);
                                     return { buildId, ...message.summary };
                                 case 'cancelled':
                                     return null;
@@ -239,7 +285,11 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
                   ) as MeshWorker3mfOptions)
                 : undefined;
             let progress = 0;
+            const closedBefore = closed;
             const run = async (writers: boolean): Promise<Blob> => {
+                if (closed !== closedBefore) {
+                    throw new MeshWorkerUnavailableError('The mesh worker was closed');
+                }
                 let channel: MessageChannel | undefined;
                 let sourceImage: MeshImagePort | RgbaImage | null | undefined;
                 try {
@@ -308,6 +358,8 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
                     channel?.port2.close();
                 }
             };
+            await startFreshWorker(job);
+            exporting++;
             try {
                 // A second attempt needs the image again, and whole pixels move to the worker.
                 const image = job.sourceImage;
@@ -317,12 +369,17 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
                 useWriters = false;
                 console.warn(`3MF export starts again in one worker: ${error.message}`);
                 return await run(false).catch(unavailable);
+            } finally {
+                exporting--;
             }
         },
         release(buildId) {
+            solids.delete(buildId);
             client.notify({ type: 'release', buildId });
         },
         dispose() {
+            closed++;
+            freshStart?.abort();
             cancel();
             client.dispose(new MeshWorkerUnavailableError('The mesh worker was closed'));
         },
