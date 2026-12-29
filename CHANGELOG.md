@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **Long jobs in a background tab.** Work keeps going when you switch to another tab. Resizing an 11 MP photo takes about 4 seconds there, where it could still be waiting after 20 minutes, and a 3MF with 5.4 million triangles about 12 seconds instead of 30.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.
