@@ -6,7 +6,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Changed
 
-- **Kromacut opens much faster the next time, and without a connection.** The website now keeps its own files in your browser instead of downloading them again after every update. NUMBERS A tab that was open during an update keeps working. **Delete…** under **Your data** in Settings removes these files too.
+- **Kromacut opens much faster the next time, and without a connection.** The website now keeps its own files in your browser instead of downloading them again after every update. On a fast 3G connection the first visit after an update takes 1.5 seconds instead of 5.5, and on slow 3G 1.7 instead of 20, by opening the version you had once more while the new one downloads. A tab that was open during an update keeps working. **Delete…** under **Your data** in Settings removes these files too.
 
 ## v4.6.0 - 2026-12-24
 

@@ -165,6 +165,42 @@ test('@smoke The previous release opens only once, even when the new one never f
     expect(files(requests).filter((url) => /\/(App|index)-/.test(url))).toEqual([]);
 });
 
+test('@smoke A download that stalls holds nothing back and is tried again', async ({ page }) => {
+    await open(page);
+    await waitForCopy(page, 1);
+
+    site.release = 2;
+    const worker = site.file('/sw.js')!.toString('utf8');
+    expect(worker).toContain('STALLED_MS = 60_000');
+    site.serves.set('/sw.js', worker.replace('STALLED_MS = 60_000', 'STALLED_MS = 15_000'));
+    let stalled = 0;
+    // The worker's own request for the page, the last one it makes.
+    site.stalls = (url, opens) => url === '/app/' && !opens && ++stalled > 0;
+    await open(page);
+    await expect.poll(() => stalled, { timeout: 60_000 }).toBe(1);
+    for (let visit = 0; visit < 3; visit++) {
+        const start = Date.now();
+        // The address of the stalled request. Browsers let requests for one address wait for each
+        // other, up to 20 seconds in Chrome.
+        await open(page, '/app/');
+        expect(Date.now() - start).toBeLessThan(5000);
+        expect(await running(page)).toBe(2);
+    }
+    expect(await complete(page)).toEqual([]);
+
+    site.stalls = () => false;
+    await expect
+        .poll(
+            async () => {
+                await open(page);
+                await page.waitForTimeout(3000);
+                return complete(page);
+            },
+            { timeout: 60_000 }
+        )
+        .toEqual([2]);
+});
+
 test('@smoke A tab that was open during a deploy keeps working', async ({ page, context }) => {
     test.setTimeout(180_000);
     await open(page);

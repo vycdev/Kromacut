@@ -47,6 +47,8 @@ export async function startReleaseServer(dist = path.resolve('dist'), maxAge = 0
         requests: [] as string[],
         /** Drops the connection for these paths. */
         drops: (() => false) as (path: string) => boolean,
+        /** Never answers these paths. `opens` is true when a tab opens them. */
+        stalls: (() => false) as (path: string, opens: boolean) => boolean,
         /** Milliseconds before an answer starts. */
         delay: (() => 0) as (path: string) => number,
         /** Replaces what a path serves. */
@@ -89,6 +91,8 @@ export async function startReleaseServer(dist = path.resolve('dist'), maxAge = 0
     async function answer(request: IncomingMessage, response: ServerResponse) {
         const pathname = decodeURIComponent(new URL(request.url!, 'http://site').pathname);
         site.requests.push(pathname);
+        const opens = Boolean(request.headers.accept?.includes('text/html'));
+        if (site.stalls(pathname, opens)) return;
         const delay = site.delay(pathname);
         if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
         if (site.drops(pathname)) return void request.socket.destroy();

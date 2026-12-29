@@ -20,13 +20,19 @@ const OUTDATED = '/outdated';
 const WAIT_MS = 1000;
 /** Free space to leave for projects and profiles. */
 const SPARE_BYTES = 200e6;
+/** After this long a download has stalled. A later visit tries again. */
+const STALLED_MS = 60_000;
 /** Code, styles and fonts are kept once used, also those that are not in the release's list. */
 const KEPT_FILE = /^\/(assets|fonts)\/.+\.(js|css|wasm|woff2)$/;
 
+/** Downloads behind everything else, and gives up on a connection that stalled. */
+const download = (url, cache) =>
+    fetch(url, { cache, priority: 'low', signal: AbortSignal.timeout?.(STALLED_MS) });
+
 /** Puts one file in `cache`, from another release's cache when it is there. */
-async function keep(cache, url, options) {
+async function keep(cache, url) {
     if (await cache.match(url)) return;
-    const response = (await caches.match(url)) ?? (await fetch(url, options));
+    const response = (await caches.match(url)) ?? (await download(url, 'force-cache'));
     if (response.status !== 200) throw new Error(`${url}: ${response.status}`);
     // Rejects when the connection drops midway, so half a file is never kept.
     await cache.put(url, response);
@@ -46,9 +52,10 @@ async function install() {
     const language = new URL(self.location.href).searchParams.get('language');
     // One at a time and behind everything else, in the order the app itself asks for them.
     for (const url of [...RELEASE.files, ...(RELEASE.languages[language] ?? [])]) {
-        await keep(cache, url, { cache: 'force-cache', priority: 'low' });
+        await keep(cache, url);
     }
-    const page = await fetch(PAGE, { cache: 'no-cache' });
+    // Past the browser's own cache, where every tab that opens Kromacut would wait for this answer.
+    const page = await download(PAGE, 'no-store');
     if (!page.ok || !(await page.clone().text()).includes(RELEASE.entry)) {
         throw new Error('The site serves another release');
     }
