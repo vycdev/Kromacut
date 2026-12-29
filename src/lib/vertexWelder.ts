@@ -3,8 +3,6 @@
  * coordinates are written the same: -0 is 0, and NaN is NaN.
  */
 
-import { freeBuffer } from './freeBuffer.ts';
-
 /** Slots of a new table; always a power of two, and at most half of them in use. */
 const MIN_SLOTS = 1 << 10;
 /**
@@ -67,11 +65,6 @@ export class VertexWelder {
                 return this.findNamed(x, y, z, next);
             }
         }
-    }
-
-    /** Frees the table; the welder cannot be used afterwards. */
-    free() {
-        freeBuffer(this.slots);
     }
 
     private findNamed(x: number, y: number, z: number, next: number): number {

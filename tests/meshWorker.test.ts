@@ -41,8 +41,6 @@ import { MessageError } from '../src/lib/messageError.ts';
 import { formatEnglishMessage } from '../src/lib/i18n.ts';
 import type { ModelMeshPart } from '../src/types/modelMesh.ts';
 import type { ModelBuildStep } from '../src/lib/modelBuild.ts';
-import type { ZipEntryWasm } from '../src/lib/zipEntryWasm.ts';
-import { objectWriters } from './helpers/objectWriters.ts';
 import { loadExportKernel, skipWithoutWasm } from './helpers/wasmPackage.ts';
 
 let dir = '';
@@ -294,15 +292,12 @@ describe('mesh worker matches the page', () => {
                 assert.ok(modelBuildSettingsFromState(build.state).multiHeadPlan, 'routed');
             }
             const page = await pageBuild(build);
-            const writers = objectWriters();
             const { worker, parts, done } = await workerBuild(
                 build,
                 workerHost({
                     loadWasm: loadExportKernel,
                     wasmMinTriangles: 0,
                     wasmWaitMs: 60_000,
-                    objectWriters: { ...writers, cores: 4, pieceTriangles: 1 },
-                    writersMinTriangles: 0,
                 })
             );
             assert.equal(done?.type, 'built');
@@ -317,11 +312,10 @@ describe('mesh worker matches the page', () => {
             const image = build.source.image;
             const pageThreeMf = await seeded(() => exportObjectTo3MFBlob(page.root, options));
             const pageEntries = await threeMfEntries(pageThreeMf);
-            const ways = [{ wasm: false }, { wasm: true }, { wasm: true, writers: true }];
-            for (const [i, way] of (skipWithoutWasm ? ways.slice(0, 1) : ways).entries()) {
+            for (const wasm of skipWithoutWasm ? [false] : [false, true]) {
                 const exported: Awaited<ReturnType<typeof workerExport>> = await seeded(() =>
                     workerExport(worker, {
-                        id: 4 + i,
+                        id: wasm ? 4 : 2,
                         buildId: 1,
                         format: '3mf',
                         parts: done.summary.exportsSolids ? [] : parts,
@@ -331,16 +325,11 @@ describe('mesh worker matches the page', () => {
                             height: image.height,
                             data: image.data.slice(),
                         },
-                        ...way,
+                        wasm,
                     })
                 );
                 assert.equal(exported.fallbackReason, undefined);
                 assert.deepEqual(await threeMfEntries(exported.blob), pageEntries);
-            }
-            if (!skipWithoutWasm) {
-                // Export solids are made while they are written, and swap pauses need one object.
-                const shared = !done.summary.exportsSolids && !argv.includes('by-hand');
-                assert.equal(writers.started.length > 0, shared);
             }
 
             if (stl) {
@@ -563,31 +552,19 @@ describe('mesh worker builds', () => {
     });
 });
 
-/** Kernels that are never asked to write such a small model. */
-const loadStub = async (): Promise<ZipEntryWasm> => ({
-    memory: new WebAssembly.Memory({ initial: 1 }),
-});
-
 /** A Worker stand-in that runs the host in-process, cloning messages both ways. */
 class FakeWorker {
     onmessage: ((event: MessageEvent<MeshWorkerResponse>) => void) | null = null;
     onerror: ((event: ErrorEvent) => void) | null = null;
     onmessageerror: (() => void) | null = null;
     terminated = false;
-    readonly received: string[] = [];
-    private readonly host: ReturnType<typeof createMeshBuildHost>;
-    constructor(options: Parameters<typeof createMeshBuildHost>[1] = {}) {
-        this.host = createMeshBuildHost((message, transfer) => {
-            const data = send(message, transfer);
-            queueMicrotask(() => {
-                if (!this.terminated) {
-                    this.onmessage?.({ data } as MessageEvent<MeshWorkerResponse>);
-                }
-            });
-        }, options);
-    }
+    private host = createMeshBuildHost((message, transfer) => {
+        const data = send(message, transfer);
+        queueMicrotask(() => {
+            if (!this.terminated) this.onmessage?.({ data } as MessageEvent<MeshWorkerResponse>);
+        });
+    });
     postMessage(message: MeshWorkerRequest, transfer: Transferable[] = []) {
-        this.received.push(message.type);
         void this.host.handle(send(message, transfer));
     }
     terminate() {
@@ -623,130 +600,6 @@ describe('mesh build client', () => {
         // The preview keeps its buffers after the export copied them.
         assert.ok(parts.every((part) => part.positions.length > 0));
         client.dispose();
-    });
-
-    test('an index list that parts share goes to the worker once', async (t) => {
-        const { parts } = await workerBuild(await prepare('blocks.png'));
-        const [part] = parts;
-        const above = {
-            ...part,
-            positions: part.positions.map((v, i) => (i % 3 === 2 ? v + 9 : v)),
-        };
-        const transfers: number[] = [];
-        const received: ModelMeshPart[][] = [];
-        class RecordingWorker extends FakeWorker {
-            postMessage(message: MeshWorkerRequest, transfer: Transferable[] = []) {
-                transfers.push(transfer.length);
-                const data = send(message, transfer);
-                if (data.type === 'export') received.push(data.parts);
-                super.postMessage(data);
-            }
-        }
-        const client = createMeshBuildClient(() => new RecordingWorker() as unknown as Worker);
-        t.after(() => client.dispose());
-        const write = async (indices: ModelMeshPart['indices']) =>
-            threeMfEntries(
-                await client.export({
-                    buildId: 1,
-                    format: '3mf',
-                    parts: [part, { ...above, indices }],
-                })
-            );
-        const shared = await write(part.indices);
-        assert.deepEqual(shared, await write(Uint32Array.from(part.indices)));
-        assert.deepEqual(transfers, [3, 4]);
-        assert.equal(received[0][0].indices, received[0][1].indices);
-        assert.ok(part.indices.length > 0, 'the preview keeps its list');
-    });
-
-    /** A client that takes a new worker for every 3MF after a build, and the workers it started. */
-    function replacingClient(loadWasm: () => Promise<ZipEntryWasm | null>) {
-        const workers: FakeWorker[] = [];
-        const client = createMeshBuildClient(
-            () => {
-                const worker = new FakeWorker({ loadWasm });
-                workers.push(worker);
-                return worker as unknown as Worker;
-            },
-            { freshWorkerTriangles: 0, freshWorkerWaitMs: 50 }
-        );
-        const build = async (input: string, ...argv: string[]) => {
-            const prepared = await prepare(input, ...argv);
-            const parts: ModelMeshPart[] = [];
-            const result = await client.build(
-                {
-                    data: prepared.buildPixels,
-                    width: prepared.source.image.width,
-                    height: prepared.source.image.height,
-                },
-                prepared.bounds,
-                modelBuildSettingsFromState(prepared.state),
-                { onPart: (part) => parts.push(part) }
-            );
-            assert.ok(result);
-            return { buildId: result.buildId, parts: result.exportsSolids ? [] : parts };
-        };
-        const threeMf = async (job: Awaited<ReturnType<typeof build>>) =>
-            threeMfEntries(await client.export({ ...job, format: '3mf', wasm: true }));
-        return { client, workers, build, threeMf };
-    }
-
-    test('a large 3MF moves to a new worker, which frees what the build used', async (t) => {
-        const { client, workers, build, threeMf } = replacingClient(loadStub);
-        t.after(() => client.dispose());
-        const model = await build('blocks.png');
-        const first = await threeMf(model);
-        assert.deepEqual(
-            workers.map((worker) => [worker.terminated, worker.received]),
-            [
-                [true, ['build']],
-                [false, ['warm', 'export']],
-            ]
-        );
-        assert.deepEqual(await threeMf(model), first);
-        assert.equal(workers.length, 2, 'that worker has built nothing');
-
-        // A slab build keeps its export solids in the worker, so its worker stays.
-        const slab = await build('auto.kproj', '--mode', 'flat-paint');
-        assert.notEqual(slab.buildId, model.buildId);
-        await threeMf(slab);
-        assert.deepEqual(await threeMf(model), first);
-        assert.equal(workers.length, 2);
-        client.release(slab.buildId);
-        assert.deepEqual(await threeMf(model), first);
-        assert.deepEqual(
-            workers.map((worker) => worker.terminated),
-            [true, true, false]
-        );
-    });
-
-    test('the old worker writes a large 3MF when a new one is not ready', async (t) => {
-        for (const loadWasm of [
-            () => new Promise<null>(() => {}),
-            () => Promise.reject(new Error('404')),
-            async () => null,
-        ]) {
-            const { client, workers, build, threeMf } = replacingClient(loadWasm);
-            t.after(() => client.dispose());
-            assert.ok((await threeMf(await build('blocks.png')))['3D/3dmodel.model']);
-            assert.deepEqual(
-                workers.map((worker) => worker.terminated),
-                [false, true]
-            );
-            assert.ok(workers[0].received.includes('export'));
-        }
-    });
-
-    test('closing the client leaves no new worker behind', async () => {
-        const { client, workers, build, threeMf } = replacingClient(() => new Promise(() => {}));
-        const model = await build('blocks.png');
-        const exported = threeMf(model);
-        client.dispose();
-        await assert.rejects(exported, MeshWorkerUnavailableError);
-        assert.deepEqual(
-            workers.map((worker) => worker.terminated),
-            [true, true]
-        );
     });
 
     test('3MF requests bounded canvas bands and survives a read failure on either pass', async (t) => {

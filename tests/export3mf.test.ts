@@ -821,13 +821,11 @@ test('3MF export streams generated model XML without FileReader', async () => {
 });
 
 test('3MF export compresses model XML chunk by chunk instead of keeping it whole', () => {
-    const source = ['export3mf', 'exportObject']
-        .map((name) => readFileSync(resolve(process.cwd(), `src/lib/${name}.ts`), 'utf8'))
-        .join('');
+    const source = readFileSync(resolve(process.cwd(), 'src/lib/export3mf.ts'), 'utf8');
 
     assert.doesNotMatch(source, /xmlParts/);
     assert.doesNotMatch(source, /jszip/i);
-    assert.match(source, /output\.write\(this\.encoder\.encode\(/);
+    assert.match(source, /modelXml\.write\(xmlEncoder\.encode\(/);
 });
 
 test('3MF export keeps a model XML that spans several chunks intact', async () => {

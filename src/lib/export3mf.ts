@@ -11,6 +11,7 @@ import {
     exportBuildSpan,
     exportMeshProgress,
     exportZipProgress,
+    progressInSpan,
 } from './progress.ts';
 import { toHex6 } from './colorUtils.ts';
 import {
@@ -25,6 +26,7 @@ import {
 import { MessageError } from './messageError.ts';
 import { escapeXmlAttribute } from './xml.ts';
 import {
+    addPlatePoint,
     applyGenericPrinterSettings,
     applySingleHeadFilamentSettings,
     baseProjectSettings,
@@ -48,24 +50,19 @@ import {
     type RgbaPixels,
     type RgbaRowSource,
 } from './png.ts';
-import {
-    WorkPace,
-    writeExportObject,
-    XmlWriter,
-    type ExportObject,
-    type ExportObjectTotals,
-} from './exportObject.ts';
+import { ExportGeometry } from './exportGeometry.ts';
+import { applyMatrix4ToPoint, meshMatrix } from './exportMesh.ts';
 import { exportModelFromObject } from './exportObjectModel.ts';
 import type * as THREE from 'three';
 import type { Filament, PrintProfileSettings, SmoothMeshingStrength } from '../types';
 import { applyFilamentSlicerSettings, slicerSettingsForSlots } from './filamentSlicerSettings.ts';
-import { COORD_SCALE } from './meshRows.ts';
-import { canShareObjects, type WrittenObjects } from './objectWriters.ts';
+import { COORD_SCALE, meshRowsXml, type MeshRows } from './meshRows.ts';
 import { applyPrintProfile } from './printProfileSlicerSettings.ts';
 import { FLAT_PAINT_CARRIER_GROUP } from './flatPaint.ts';
 import { applySlicerPresetLinks } from './slicerPresetLinks.ts';
 import type { ZipEntryWasm } from './zipEntryWasm.ts';
-import { StreamingZipWriter, type CompressedPiece, type ZipEntryWriter } from './zipWriter.ts';
+import type { ZipEntryWriter } from './zipWriter.ts';
+import { VertexWelder } from './vertexWelder.ts';
 import { yieldToEventLoop } from './yield.ts';
 
 export {
@@ -142,14 +139,6 @@ export interface Export3MFOptions {
     /** The WebAssembly kernel that writes the model faster; JavaScript takes over if it fails. */
     wasm?: ZipEntryWasm | null;
     onWasmFailure?: (reason: string) => void;
-    /**
-     * Writes the objects elsewhere, several at once, or answers null with the objects untouched.
-     * Not used for a model with one object or one whose geometry is made while writing.
-     */
-    writeObjects?: (
-        objects: readonly ExportObject[],
-        onProgress: (fraction: number) => void
-    ) => Promise<WrittenObjects[] | null>;
 }
 
 /**
@@ -487,20 +476,56 @@ async function writeModelPackage(
         if (!presetLinks.process) projectSettings.print_settings_id = 'Kromacut';
     }
 
+    // Build object resources in chunks: each chunk is encoded and compressed
+    // into the package as soon as it fills, then dropped.
     const modelXml = pkg.beginModel();
     onModelEntry(modelXml);
-    const xml = new XmlWriter(modelXml);
-    const write = (text: string) => xml.write(text);
+    const xmlEncoder = new TextEncoder();
+    let currentChunkParts: string[] = [];
+    let currentChunkLength = 0;
+    const XML_CHUNK_SIZE = 8 * 1024 * 1024;
+
+    const flushXmlChunk = () => {
+        if (currentChunkLength === 0) return;
+        modelXml.write(xmlEncoder.encode(currentChunkParts.join('')));
+        currentChunkParts = [];
+        currentChunkLength = 0;
+    };
+
+    const write = (str: string) => {
+        currentChunkParts.push(str);
+        currentChunkLength += str.length;
+        if (currentChunkLength >= XML_CHUNK_SIZE) {
+            flushXmlChunk();
+        }
+    };
+
+    // A long run of mesh rows goes to the package as numbers; a short one joins the text around it.
+    const ROWS_PER_WRITE = 16384;
+    const MIN_ROWS = 256;
+    const writeRows = (rows: MeshRows) => {
+        if (rows.values.length < 3 * MIN_ROWS) {
+            write(meshRowsXml(rows));
+            return;
+        }
+        flushXmlChunk();
+        modelXml.writeRows(rows);
+    };
 
     // IDs: 1 = BaseMaterials, 2..N = Objects
     const baseMatId = 1;
     let nextId = 2;
 
-    const totals: ExportObjectTotals = {
-        plateBounds: emptyPlateBounds(),
-        top: 0,
-        triangles: 0,
-    };
+    const toCoordUnits = (n: number) => Math.round(n * COORD_SCALE);
+    // XY extent of every written vertex, in coordinate units, to place the model on the plate.
+    const plateBounds = emptyPlateBounds();
+
+    // Transformed attribute vertex
+    const v = new Float64Array(3);
+
+    // The model's top, in coordinate units, and its triangles.
+    let modelTop = 0;
+    let modelTriangles = 0;
 
     // Store IDs of generated mesh objects to group them later
     const componentIds: number[] = [];
@@ -542,6 +567,10 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
 
     write(header);
 
+    // Yield every N vertices/triangles to allow GC and UI updates
+    const YIELD_EVERY = 100000;
+    let opsSinceYield = 0;
+
     // Progress tracking
     const totalGroups = groups.length;
     // Mesh serialization and its compression own the first 80%, after any
@@ -552,7 +581,8 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
         reportProgress(exportMeshProgress(groupIdx, totalGroups, meshFrac, meshProgressStart));
     };
 
-    const objects: ExportObject[] = groups.map((group, i) => {
+    for (let i = 0; i < groups.length; i++) {
+        const group = groups[i];
         const overrideHex = group.overrideHex;
         const matIdx = getMaterialIndex(group.meshes[0], overrideHex, group.materialKey);
         const objectId = nextId++;
@@ -573,37 +603,224 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
             colorIdx: nozzleIdx,
         });
 
-        return {
-            startTag: `<object id="${objectId}" p:UUID="${randomUuid()}" pid="${baseMatId}" pindex="${matIdx}" type="model" name="${escapeXmlAttribute(objectName)}">
-`,
-            meshes: group.meshes,
-        };
-    });
+        const writeMeshGroupObject = async (
+            groupMeshes: ExportMesh[],
+            meshObjectId: number,
+            meshName: string,
+            progressStart: number,
+            progressSpan: number
+        ) => {
+            write(`<object id="${meshObjectId}" p:UUID="${randomUuid()}" pid="${baseMatId}" pindex="${matIdx}" type="model" name="${escapeXmlAttribute(meshName)}">
+`);
+            write(` <mesh>
+`);
+            const phaseProgress = (value: number) =>
+                progressInSpan(progressStart, progressSpan, value);
+            // Geometry made at export takes about as long as writing it.
+            const LOAD_SHARE = groupMeshes.some((mesh) => mesh.loadGeometry) ? 0.5 : 0;
+            const writePhase = (value: number) =>
+                phaseProgress(LOAD_SHARE + (1 - LOAD_SHARE) * value);
+            const COLLECT_START = phaseProgress(0);
+            const COLLECT_END = writePhase(0.42);
+            const VERTEX_WRITE_END = writePhase(0.68);
+            const TRIANGLE_WRITE_END = writePhase(1);
 
-    let written: WrittenObjects[] | null = null;
-    let sourcePng: Promise<CompressedPiece | null> | undefined;
-    if (options?.writeObjects && canShareObjects(objects)) {
-        // This thread has nothing else to do meanwhile, so it compresses the image.
-        if (thumbnails && imageRows) sourcePng = writeSourceImage(imageRows, thumbnails.opaque);
-        written = await options.writeObjects(objects, (fraction) =>
-            reportProgress(exportMeshProgress(0, 1, fraction, meshProgressStart))
-        );
-    }
-    if (written) {
-        xml.flush();
-        for (const piece of written) {
-            modelXml.append(piece);
-            mergeTotals(totals, piece.totals);
-        }
-    } else {
-        const pace = new WorkPace();
-        for (const [i, object] of objects.entries()) {
-            await writeExportObject(object, xml, totals, {
-                pace,
-                yieldNow: yieldToEventLoop,
-                onProgress: (fraction) => reportMeshProgress(i, fraction),
-            });
-        }
+            // Shared by the whole object. Vertex welding is reset per member
+            // mesh so each member stays an independent closed shell inside
+            // the exported object.
+            const geometry = new ExportGeometry(toCoordUnits);
+
+            const memberCount = groupMeshes.length;
+            const collectSpan = COLLECT_END - COLLECT_START;
+
+            for (let memberIdx = 0; memberIdx < memberCount; memberIdx++) {
+                const mesh = groupMeshes[memberIdx];
+                const memberStart = COLLECT_START + (collectSpan * memberIdx) / memberCount;
+                // A member made at export loads in the first part of its span.
+                const load = mesh.loadGeometry;
+                const memberLoadSpan = load ? (LOAD_SHARE * progressSpan) / memberCount : 0;
+                const memberCollectStart = memberStart + memberLoadSpan;
+                const memberCollectSpan = collectSpan / memberCount - memberLoadSpan;
+                const reportCollect = (fraction: number) => {
+                    reportMeshProgress(
+                        i,
+                        progressInSpan(memberCollectStart, memberCollectSpan, fraction)
+                    );
+                };
+                const source: {
+                    positions: ArrayLike<number>;
+                    indices?: ArrayLike<number>;
+                    itemSize?: number;
+                } | null = load
+                    ? {
+                          ...(await load((fraction) =>
+                              reportMeshProgress(
+                                  i,
+                                  progressInSpan(memberStart, memberLoadSpan, fraction)
+                              )
+                          )),
+                          itemSize: 3,
+                      }
+                    : mesh.attribute || !mesh.positions
+                      ? null
+                      : {
+                            positions: mesh.positions,
+                            indices: mesh.indices,
+                            itemSize: mesh.itemSize,
+                        };
+                const matrix = meshMatrix(mesh.matrix);
+                if (load && !source?.indices) {
+                    throw new Error('Export geometry loader returned no indices');
+                }
+
+                if (source?.indices) {
+                    const sourceTriangleCount = Math.floor(source.indices.length / 3);
+                    // Multi-head and merged slab meshes keep their mesher's vertex
+                    // indexing: voxel surfaces retain their indexed fans even when
+                    // separate sheets touch at identical coordinates.
+                    const indexed = geometry.source(
+                        source.positions,
+                        source.indices,
+                        source.itemSize ?? 3,
+                        matrix,
+                        mesh.preserveVertexIndices === true
+                    );
+                    for (let j = 0; j < sourceTriangleCount; ) {
+                        const end = Math.min(
+                            sourceTriangleCount,
+                            j + YIELD_EVERY + 1 - opsSinceYield
+                        );
+                        geometry.addIndexed(indexed, j, end);
+                        opsSinceYield += end - j;
+                        j = end;
+                        if (opsSinceYield > YIELD_EVERY) {
+                            opsSinceYield = 0;
+                            reportCollect(j / sourceTriangleCount);
+                            await yieldToEventLoop();
+                        }
+                    }
+                } else {
+                    // A plain geometry, read through its attributes as three.js would.
+                    const pos = mesh.positions ?? [];
+                    const index = mesh.indices;
+                    const welder = new VertexWelder();
+                    const getExportVertex = (vertexIndex: number) => {
+                        const offset = vertexIndex * 3;
+                        applyMatrix4ToPoint(
+                            matrix,
+                            pos[offset],
+                            pos[offset + 1],
+                            pos[offset + 2],
+                            v
+                        );
+                        return geometry.addPoint(
+                            welder,
+                            toCoordUnits(v[0]),
+                            toCoordUnits(v[1]),
+                            toCoordUnits(v[2])
+                        );
+                    };
+
+                    const addAttributeTriangle = (a: number, b: number, c: number) => {
+                        geometry.addTriangle(
+                            getExportVertex(a),
+                            getExportVertex(b),
+                            getExportVertex(c)
+                        );
+                    };
+
+                    if (index) {
+                        const elementCount = index.length;
+                        for (let j = 0; j < elementCount; j += 3) {
+                            addAttributeTriangle(index[j], index[j + 1], index[j + 2]);
+                            opsSinceYield++;
+                            if (opsSinceYield > YIELD_EVERY) {
+                                opsSinceYield = 0;
+                                reportCollect((j + 3) / elementCount);
+                                await yieldToEventLoop();
+                            }
+                        }
+                    } else {
+                        const elementCount = Math.floor(pos.length / 3);
+                        for (let j = 0; j < elementCount; j += 3) {
+                            addAttributeTriangle(j, j + 1, j + 2);
+                            opsSinceYield++;
+                            if (opsSinceYield > YIELD_EVERY) {
+                                opsSinceYield = 0;
+                                reportCollect((j + 3) / elementCount);
+                                await yieldToEventLoop();
+                            }
+                        }
+                    }
+                }
+            }
+
+            const { coords, length: coordCount, triangleCount } = geometry;
+            reportMeshProgress(i, COLLECT_END);
+
+            write(`  <vertices>
+`);
+
+            for (let j = 0; j < coordCount; j += 3) {
+                addPlatePoint(plateBounds, coords[j], coords[j + 1]);
+                if (coords[j + 2] > modelTop) modelTop = coords[j + 2];
+            }
+            for (let j = 0; j < coordCount; j += 3 * ROWS_PER_WRITE) {
+                const end = Math.min(coordCount, j + 3 * ROWS_PER_WRITE);
+                writeRows({ kind: 'vertices', values: coords.subarray(j, end) });
+                opsSinceYield += (end - j) / 3;
+                if (opsSinceYield > YIELD_EVERY) {
+                    opsSinceYield = 0;
+                    reportMeshProgress(
+                        i,
+                        progressInSpan(
+                            COLLECT_END,
+                            VERTEX_WRITE_END - COLLECT_END,
+                            end / coordCount
+                        )
+                    );
+                    await yieldToEventLoop();
+                }
+            }
+            reportMeshProgress(i, VERTEX_WRITE_END);
+            write(`  </vertices>
+`);
+            write(`  <triangles>
+`);
+            modelTriangles += triangleCount;
+
+            let trianglesWritten = 0;
+            for (const chunk of geometry.triangleChunks()) {
+                for (let j = 0; j < chunk.length; j += 3 * ROWS_PER_WRITE) {
+                    const end = Math.min(chunk.length, j + 3 * ROWS_PER_WRITE);
+                    writeRows({ kind: 'triangles', values: chunk.subarray(j, end) });
+                    trianglesWritten += (end - j) / 3;
+                    opsSinceYield += (end - j) / 3;
+                    if (opsSinceYield > YIELD_EVERY) {
+                        opsSinceYield = 0;
+                        reportMeshProgress(
+                            i,
+                            progressInSpan(
+                                VERTEX_WRITE_END,
+                                TRIANGLE_WRITE_END - VERTEX_WRITE_END,
+                                trianglesWritten / triangleCount
+                            )
+                        );
+                        await yieldToEventLoop();
+                    }
+                }
+            }
+            reportMeshProgress(i, TRIANGLE_WRITE_END);
+
+            write(`  </triangles>
+`);
+            write(` </mesh>
+`);
+            write(`</object>
+`);
+        };
+
+        await writeMeshGroupObject(group.meshes, objectId, objectName, 0, 1);
     }
 
     // Assembly Object
@@ -628,10 +845,10 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
     write(` <build p:UUID="${randomUuid()}">
 `);
     const placement = platePlacement({
-        minX: totals.plateBounds.minX / COORD_SCALE,
-        maxX: totals.plateBounds.maxX / COORD_SCALE,
-        minY: totals.plateBounds.minY / COORD_SCALE,
-        maxY: totals.plateBounds.maxY / COORD_SCALE,
+        minX: plateBounds.minX / COORD_SCALE,
+        maxX: plateBounds.maxX / COORD_SCALE,
+        minY: plateBounds.minY / COORD_SCALE,
+        maxY: plateBounds.maxY / COORD_SCALE,
     });
     write(`<item objectid="${assemblyId}" p:UUID="${randomUuid()}" transform="${translationTransform(placement.x, placement.y)}" />
 `);
@@ -639,7 +856,7 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
 `);
     write(`</model>`);
 
-    xml.flush();
+    flushXmlChunk();
     modelXml.close();
     reportProgress(exportZipProgress(0));
     options?.onZipProgress?.({ percent: 0, currentFile: null });
@@ -690,14 +907,14 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
         // A swap above the model has no layer to stop at; slicers would stop at the top one.
         const swaps = swapPauses.swaps.filter(
             ({ layer }) =>
-                layer >= 2 && layerPrintZ(layer - 1, lhVal, flVal) < totals.top / COORD_SCALE - 1e-4
+                layer >= 2 && layerPrintZ(layer - 1, lhVal, flVal) < modelTop / COORD_SCALE - 1e-4
         );
         const pausesXml = orcaPausesXml(swaps, lhVal, flVal);
         if (pausesXml) pkg.addMetadata('custom_gcode_per_layer.xml', pausesXml);
         pkg.addMetadata(PRUSA_CONFIG, '');
         pkg.addMetadata(
             PRUSA_MODEL_CONFIG,
-            prusaModelConfigXml(componentIds[0], 'Kromacut Model', totals.triangles, lhVal)
+            prusaModelConfigXml(componentIds[0], 'Kromacut Model', modelTriangles, lhVal)
         );
         pkg.addMetadata(PRUSA_SWAPS, prusaColorChangesXml(swaps, lhVal, flVal));
     }
@@ -709,20 +926,10 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
         pkg.addMetadata(metadataName(PLATE_SMALL_THUMBNAIL_PATH), thumbnails.small, {
             store: true,
         });
-        // The image isn't a relationship target, so the 3MF is whole without it.
-        const png = await (sourcePng ??
-            writeSourceImage(imageRows, thumbnails.opaque, (fraction) => {
-                reportProgress(exportZipProgress(0.95 * fraction));
-                options?.onZipProgress?.({
-                    percent: 95 * fraction,
-                    currentFile: SOURCE_IMAGE_PATH,
-                });
-            }));
-        if (png) {
-            const entry = pkg.beginMetadata(metadataName(SOURCE_IMAGE_PATH), { store: true });
-            entry.append(png);
-            entry.close();
-        }
+        await writeSourceImage(pkg, imageRows, thumbnails.opaque, (fraction) => {
+            reportProgress(exportZipProgress(0.95 * fraction));
+            options?.onZipProgress?.({ percent: 95 * fraction, currentFile: SOURCE_IMAGE_PATH });
+        });
     }
 
     const blob = pkg.finish();
@@ -731,35 +938,24 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
     return blob;
 }
 
-function mergeTotals(
-    totals: ExportObjectTotals,
-    { plateBounds, top, triangles }: ExportObjectTotals
-) {
-    const bounds = totals.plateBounds;
-    bounds.minX = Math.min(bounds.minX, plateBounds.minX);
-    bounds.maxX = Math.max(bounds.maxX, plateBounds.maxX);
-    bounds.minY = Math.min(bounds.minY, plateBounds.minY);
-    bounds.maxY = Math.max(bounds.maxY, plateBounds.maxY);
-    totals.top = Math.max(totals.top, top);
-    totals.triangles += triangles;
-}
-
 /**
- * Compresses the full-size image, read again a band at a time so the pixels aren't held while the
- * geometry is written. Null if it fails part-way: the 3MF then goes without it.
+ * Streams the full-size image into the archive, read again a band at a time
+ * so the pixels aren't held while the geometry is written. The image isn't a
+ * relationship target, so if it fails part-way the entry is dropped and the
+ * rest of the 3MF is kept as it is.
  */
 async function writeSourceImage(
+    pkg: Package3mfWriter,
     source: RgbaRowSource,
     opaque: boolean,
-    onProgress?: (fraction: number) => void
-): Promise<CompressedPiece | null> {
-    const entry = new StreamingZipWriter().beginFile(SOURCE_IMAGE_PATH, { store: true });
+    onProgress: (fraction: number) => void
+) {
+    const entry = pkg.beginMetadata(metadataName(SOURCE_IMAGE_PATH), { store: true });
     try {
         await writePng(source, (bytes) => entry.write(bytes), { opaque, onProgress });
-        return entry.detach();
+        entry.close();
     } catch (err) {
         entry.abort();
         console.warn('3MF export: left out the full-size source image', err);
-        return null;
     }
 }

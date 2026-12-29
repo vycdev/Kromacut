@@ -90,9 +90,6 @@ interface Connection {
     closed: boolean;
 }
 
-/** Shared by all clients, so a request id kept from one client never means another's request. */
-let nextId = 0;
-
 export function createWorkerClient<Request, Response extends { id: number }>(
     options: WorkerClientOptions<Request, Response>
 ): WorkerClient<Request, Response> {
@@ -102,6 +99,7 @@ export function createWorkerClient<Request, Response extends { id: number }>(
         options.unreadableMessage ?? `${options.label} returned an unreadable result`;
     const pending = new Map<number, Pending<Response>>();
     let sharedConnection: Connection | undefined;
+    let nextId = 0;
 
     function close(connection: Connection) {
         if (connection.closed) return;

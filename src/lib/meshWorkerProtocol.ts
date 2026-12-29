@@ -31,7 +31,7 @@ export type MeshWorkerSettings = Omit<ModelBuildSettings, 'filler'> & {
 /** 3MF options without callbacks, source image or kernel, which the worker gets separately. */
 export type MeshWorker3mfOptions = Omit<
     Export3MFOptions,
-    'onProgress' | 'onZipProgress' | 'sourceImage' | 'wasm' | 'onWasmFailure' | 'writeObjects'
+    'onProgress' | 'onZipProgress' | 'sourceImage' | 'wasm' | 'onWasmFailure'
 >;
 
 export interface MeshWorkerBuildSummary {
@@ -74,11 +74,7 @@ export type MeshWorkerRequest =
           sourceImage?: RgbaImage | MeshImagePort | null;
           /** Write a 3MF with the WebAssembly kernel if it loads. */
           wasm?: boolean;
-          /** Write a large 3MF in more workers, which may answer `writersFailed`. */
-          writers?: boolean;
       }
-    /** Load the kernels, before this worker takes over a large export. */
-    | { type: 'warm'; id: number }
     /** Drop what the worker keeps for a build's export. */
     | { type: 'release'; buildId: number };
 
@@ -87,12 +83,8 @@ export type MeshWorkerResponse =
     | { type: 'part'; id: number; part: ModelMeshPart }
     | { type: 'built'; id: number; summary: MeshWorkerBuildSummary }
     | { type: 'cancelled'; id: number }
-    /** The kernels are loaded. */
-    | { type: 'warm'; id: number }
     /** The job failed: its English text, and its message code when it has one. */
     | ({ type: 'error'; id: number } & WorkerErrorFields)
-    /** A worker helping with the export failed, and the parts are lost: ask again without them. */
-    | { type: 'writersFailed'; id: number; reason: string }
     | {
           type: 'exportProgress';
           id: number;

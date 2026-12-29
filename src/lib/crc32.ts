@@ -38,25 +38,3 @@ export function crc32(bytes: Uint8Array, crc = 0): number {
     for (; i < bytes.length; i++) c = t[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
     return ~c >>> 0;
 }
-
-/** The product of two polynomials over GF(2), modulo the CRC's, lowest power in the top bit. */
-function multiplyModulo(a: number, b: number): number {
-    let product = 0;
-    for (let bit = 0x80000000; bit !== 0; bit >>>= 1) {
-        if (a & bit) product ^= b;
-        b = b & 1 ? (b >>> 1) ^ 0xedb88320 : b >>> 1;
-    }
-    return product >>> 0;
-}
-
-/** The CRC-32 of two runs of bytes in a row, from the CRC of each and the length of the second. */
-export function crc32Combine(first: number, second: number, secondLength: number): number {
-    // x to the power of 8 * secondLength, by squaring; x^8 is one byte.
-    let shift = 0x80000000;
-    let power = 0x00800000;
-    for (let left = secondLength; left > 0; left = Math.floor(left / 2)) {
-        if (left % 2 === 1) shift = multiplyModulo(shift, power);
-        power = multiplyModulo(power, power);
-    }
-    return (multiplyModulo(shift, first) ^ second) >>> 0;
-}
