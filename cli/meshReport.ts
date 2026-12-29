@@ -4,12 +4,15 @@
  * degenerate or duplicate triangles. Used by `inspect` and by the export self-check.
  */
 import { CliError } from './errors.ts';
+import { countTopologyByVertex, type TopologyCounts } from './topologyCounts.ts';
 import {
     readZipDirectory,
     readZipEntry,
     readZipEntryBytes,
+    readZipEntryNative,
     ZipFormatError,
     type ZipEntry,
+    type ZipEntryReader,
 } from './zipReader.ts';
 
 export interface TopologyReport {
@@ -43,14 +46,16 @@ function countRuns(sorted: Float64Array, limit: number): { single: number; over:
     return { single, over };
 }
 
-export function inspectTopology(
-    positions: ArrayLike<number>,
-    indices: ArrayLike<number>
-): TopologyReport {
-    const vertexCount = positions.length / 3;
-    const triangleCount = Math.floor(indices.length / 3);
-    // Edges become numeric keys from*V+to (exact below 2^53, i.e. up to ~94M vertices) and are
-    // counted by sorting, which is far faster than string-keyed maps on million-triangle models.
+/**
+ * Counts by sorting every edge. Slow and large on big models, but it also takes indices that are
+ * not the number of a vertex, as damaged files have; `countTopologyByVertex` counts the others.
+ */
+function countTopologyOfAnyIndices(
+    indices: ArrayLike<number>,
+    vertexCount: number,
+    triangleCount: number
+): TopologyCounts {
+    // Edges become numeric keys from*V+to (exact below 2^53, i.e. up to ~94M vertices).
     const V = Math.max(1, vertexCount);
     const undirected = new Float64Array(triangleCount * 3);
     const directed = new Float64Array(triangleCount * 3);
@@ -84,9 +89,24 @@ export function inspectTopology(
     }
     const undirectedRuns = countRuns(undirected.subarray(0, edgeCount).sort(), 2);
     const directedRuns = countRuns(directed.subarray(0, edgeCount).sort(), 1);
-    const boundaryEdges = undirectedRuns.single;
-    const nonManifoldEdges = undirectedRuns.over;
-    const inconsistentWindingEdges = directedRuns.over;
+    return {
+        boundaryEdges: undirectedRuns.single,
+        nonManifoldEdges: undirectedRuns.over,
+        inconsistentWindingEdges: directedRuns.over,
+        degenerateTriangles,
+        duplicateTriangles,
+    };
+}
+
+export function inspectTopology(
+    positions: ArrayLike<number>,
+    indices: ArrayLike<number>
+): TopologyReport {
+    const vertexCount = positions.length / 3;
+    const triangleCount = Math.floor(indices.length / 3);
+    const counts =
+        countTopologyByVertex(indices, vertexCount, triangleCount) ??
+        countTopologyOfAnyIndices(indices, vertexCount, triangleCount);
 
     let bounds: TopologyReport['bounds'] = null;
     if (vertexCount > 0) {
@@ -104,18 +124,8 @@ export function inspectTopology(
     return {
         vertexCount,
         triangleCount,
-        boundaryEdges,
-        nonManifoldEdges,
-        inconsistentWindingEdges,
-        degenerateTriangles,
-        duplicateTriangles,
-        watertight:
-            triangleCount > 0 &&
-            boundaryEdges === 0 &&
-            nonManifoldEdges === 0 &&
-            inconsistentWindingEdges === 0 &&
-            degenerateTriangles === 0 &&
-            duplicateTriangles === 0,
+        ...counts,
+        watertight: triangleCount > 0 && Object.values(counts).every((count) => count === 0),
         bounds,
     };
 }
@@ -188,13 +198,40 @@ function tagName(inner: string): string {
     return inner.slice(0, end);
 }
 
-function hasOddQuotes(source: string, from: number, to: number): boolean {
-    let odd = false;
-    for (let at = source.indexOf('"', from); at >= 0 && at < to; at = source.indexOf('"', at + 1)) {
-        odd = !odd;
+const LESS = 60;
+const GREATER = 62;
+const QUOTE = 34;
+const SLASH = 47;
+const SPACE = 32;
+
+/** The first ">" outside quotes at or after `at`, which is outside quotes itself; or -1. */
+function tagEnd(bytes: Uint8Array, at: number): number {
+    let quoted = false;
+    for (; at < bytes.length; at++) {
+        const code = bytes[at];
+        if (code === QUOTE) quoted = !quoted;
+        else if (code === GREATER && !quoted) return at;
     }
-    return odd;
+    return -1;
 }
+
+const ascii = (text: string) => Uint8Array.from(text, (char) => char.charCodeAt(0));
+
+function startsWith(bytes: Uint8Array, at: number, text: Uint8Array): boolean {
+    for (let i = 0; i < text.length; i++) if (bytes[at + i] !== text[i]) return false;
+    return true;
+}
+
+const COMMENT = ascii('<!--');
+const CDATA = ascii('<![CDATA[');
+const VERTEX_ROW = ['<vertex x="', '" y="', '" z="'].map(ascii);
+const TRIANGLE_ROW = ['<triangle v1="', '" v2="', '" v3="'].map(ascii);
+
+/** More bytes than a row the row reader takes can have, up to its last quote and "/>". */
+const ROW_BYTES = 128;
+/** Integers of this many digits, and powers of ten up to it, are exact: so is their quotient. */
+const MAX_DIGITS = 15;
+const POWERS_OF_TEN = Float64Array.from({ length: MAX_DIGITS + 1 }, (_, power) => 10 ** power);
 
 interface ModelScan {
     objects: ThreeMfObjectReport[];
@@ -203,11 +240,14 @@ interface ModelScan {
 }
 
 /**
- * Scans 3D/3dmodel.model as a stream of text chunks: tags may be split anywhere between
- * chunks, and only one partial tag is held at a time.
+ * Scans 3D/3dmodel.model as a stream of UTF-8 chunks: tags may be split anywhere between
+ * chunks, and only one partial tag is held at a time. Vertex and triangle rows written the usual
+ * way are read straight from their bytes; every other tag is read as text.
  */
 export class ModelXmlScanner {
-    private carry = '';
+    private carry = new Uint8Array(0);
+    /** Where the row reader stopped. */
+    private cursor = 0;
     private object: { attributes: string; hasMesh: boolean } | null = null;
     private positions = new NumberBuffer();
     private indices = new NumberBuffer();
@@ -218,55 +258,102 @@ export class ModelXmlScanner {
         this.extruders = extruders;
     }
 
-    push(text: string) {
-        const source = this.carry ? this.carry + text : text;
+    push(chunk: Uint8Array) {
+        let bytes = chunk;
+        if (this.carry.length > 0) {
+            bytes = new Uint8Array(this.carry.length + chunk.length);
+            bytes.set(this.carry);
+            bytes.set(chunk, this.carry.length);
+        }
+        const text = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length);
+        const lastRow = bytes.length - ROW_BYTES;
         let at = 0;
         for (;;) {
-            const open = source.indexOf('<', at);
-            if (open < 0) {
-                at = source.length;
-                break;
+            while (at < bytes.length && bytes[at] !== LESS) at++;
+            if (at === bytes.length) break;
+            if (this.object && at <= lastRow && this.row(bytes, at)) {
+                at = this.cursor;
+                continue;
             }
-            let close: number;
-            if (source.startsWith('<!--', open)) {
-                close = source.indexOf('-->', open + 4);
-                if (close < 0) {
-                    at = open;
-                    break;
-                }
+            const comment = startsWith(bytes, at, COMMENT);
+            if (comment || startsWith(bytes, at, CDATA)) {
+                const close = comment ? text.indexOf('-->', at + 4) : text.indexOf(']]>', at + 9);
+                if (close < 0) break;
                 at = close + 3;
                 continue;
             }
-            if (source.startsWith('<![CDATA[', open)) {
-                close = source.indexOf(']]>', open + 9);
-                if (close < 0) {
-                    at = open;
-                    break;
-                }
-                at = close + 3;
-                continue;
-            }
-            close = source.indexOf('>', open + 1);
-            while (close >= 0 && hasOddQuotes(source, open, close)) {
-                close = source.indexOf('>', close + 1);
-            }
-            if (close < 0) {
-                at = open;
-                break;
-            }
-            this.tag(source.slice(open + 1, close));
+            const close = tagEnd(bytes, at + 1);
+            if (close < 0) break;
+            this.tag(text.toString('utf8', at + 1, close));
             at = close + 1;
         }
-        this.carry = at < source.length ? source.slice(at) : '';
+        this.carry = bytes.slice(at);
         if (this.carry.length > MAX_TAG_LENGTH) {
             throw new ZipFormatError('3D/3dmodel.model has a tag longer than 16 MiB');
         }
     }
 
     finish(): ModelScan {
-        if (this.carry.includes('<')) throw new ZipFormatError('3D/3dmodel.model ends mid-tag');
+        if (this.carry.length > 0) throw new ZipFormatError('3D/3dmodel.model ends mid-tag');
         if (this.object) throw new ZipFormatError('3D/3dmodel.model ends inside an object');
         return this.scan;
+    }
+
+    /**
+     * Reads the vertex or triangle row at `at`, if it is one with plain numbers in the usual
+     * order, and moves the cursor past it. Anything else is left to `tag`.
+     */
+    private row(bytes: Uint8Array, at: number): boolean {
+        const vertex = bytes[at + 1] === 118; /* v */
+        const parts = vertex ? VERTEX_ROW : TRIANGLE_ROW;
+        this.cursor = at;
+        const a = this.number(bytes, parts[0], vertex);
+        if (a !== a) return false;
+        const b = this.number(bytes, parts[1], vertex);
+        if (b !== b) return false;
+        const c = this.number(bytes, parts[2], vertex);
+        if (c !== c || bytes[this.cursor] !== QUOTE) return false;
+        let end = this.cursor + 1;
+        if (bytes[end] === SPACE) end++;
+        if (bytes[end] === SLASH) end++;
+        if (bytes[end] !== GREATER) {
+            // Triangles may have more attributes, such as materials, which the check ignores.
+            end = vertex ? -1 : tagEnd(bytes, this.cursor + 1);
+            if (end < 0) return false;
+        }
+        this.cursor = end + 1;
+        (vertex ? this.positions : this.indices).push3(a, b, c);
+        return true;
+    }
+
+    /** The number after `prefix` at the cursor, which it moves past both; NaN if it is not plain. */
+    private number(bytes: Uint8Array, prefix: Uint8Array, signed: boolean): number {
+        if (!startsWith(bytes, this.cursor, prefix)) return NaN;
+        let at = this.cursor + prefix.length;
+        const negative = signed && bytes[at] === 45; /* - */
+        if (negative) at++;
+        const limit = at + MAX_DIGITS;
+        let value = 0;
+        let digits = at;
+        let digit: number;
+        while (at < limit && (digit = bytes[at] - 48) >= 0 && digit <= 9) {
+            value = value * 10 + digit;
+            at++;
+        }
+        if (at === digits) return NaN;
+        if (signed && bytes[at] === 46 /* . */) {
+            digits = ++at;
+            // The point took a place, so this many digits or fewer in all.
+            while (at < limit && (digit = bytes[at] - 48) >= 0 && digit <= 9) {
+                value = value * 10 + digit;
+                at++;
+            }
+            if (at === digits) return NaN;
+            value /= POWERS_OF_TEN[at - digits];
+        }
+        // A number with more digits stops here before its closing quote, so its row is no match.
+        this.cursor = at;
+        return negative ? -value : value;
     }
 
     private tag(inner: string) {
@@ -331,14 +418,13 @@ export class ModelXmlScanner {
 }
 
 export interface Inspect3mfOptions {
-    /** Compressed bytes inflated per step; small values exercise tags split across chunks. */
+    /** Bytes read per step; small values exercise tags split across chunks. */
     chunkSize?: number;
 }
 
 /**
- * Read a 3MF back without holding its model XML as one string: entries are inflated in
- * chunks and the model is scanned tag by tag. A file that is not a readable 3MF is
- * INVALID_INPUT.
+ * Read a 3MF back without holding its model XML at once: entries are inflated in chunks and the
+ * model is scanned tag by tag. A file that is not a readable 3MF is INVALID_INPUT.
  */
 export async function inspect3mf(
     bytes: Uint8Array,
@@ -346,7 +432,13 @@ export async function inspect3mf(
     options: Inspect3mfOptions = {}
 ): Promise<ThreeMfReport> {
     try {
-        return read3mf(bytes, options.chunkSize);
+        return await read3mf(bytes, readZipEntryNative, options.chunkSize);
+    } catch {
+        // zlib and fflate word damage differently, and may not agree on what is damaged. fflate
+        // reads the file again to say what is wrong.
+    }
+    try {
+        return await read3mf(bytes, readZipEntry, options.chunkSize);
     } catch (error) {
         if (error instanceof CliError) throw error;
         const reason = error instanceof Error ? error.message : String(error);
@@ -354,7 +446,11 @@ export async function inspect3mf(
     }
 }
 
-function read3mf(bytes: Uint8Array, chunkSize?: number): ThreeMfReport {
+async function read3mf(
+    bytes: Uint8Array,
+    readModel: ZipEntryReader,
+    chunkSize?: number
+): Promise<ThreeMfReport> {
     let entries: ZipEntry[];
     try {
         entries = readZipDirectory(bytes);
@@ -388,14 +484,7 @@ function read3mf(bytes: Uint8Array, chunkSize?: number): ThreeMfReport {
         if (extruder) extruders.set(match[1], Number(extruder[1]));
     }
     const scanner = new ModelXmlScanner(extruders);
-    const decoder = new TextDecoder();
-    readZipEntry(
-        bytes,
-        modelEntry,
-        (chunk) => scanner.push(decoder.decode(chunk, { stream: true })),
-        chunkSize
-    );
-    scanner.push(decoder.decode());
+    await readModel(bytes, modelEntry, (chunk) => scanner.push(chunk), chunkSize);
     const { objects, materials, buildItems } = scanner.finish();
 
     const numberSetting = (key: string) => {
@@ -436,50 +525,71 @@ export interface StlReport extends TopologyReport {
 }
 
 /** Welds corners with exactly equal float32 coordinates (−0 equals 0) into shared vertices. */
-function createWelder(cornerCapacity: number) {
-    let size = 1;
-    while (size < cornerCapacity * 2) size <<= 1;
-    const mask = size - 1;
-    const slots = new Int32Array(size).fill(-1);
-    const bits = new Uint32Array(cornerCapacity * 3);
-    const positions: number[] = [];
-    const indices: number[] = [];
-    const scratch = new Float32Array(3);
-    const scratchBits = new Uint32Array(scratch.buffer);
-    return {
-        positions,
-        indices,
-        corner(x: number, y: number, z: number) {
-            scratch[0] = x;
-            scratch[1] = y;
-            scratch[2] = z;
-            for (let k = 0; k < 3; k++) if (scratchBits[k] === 0x80000000) scratchBits[k] = 0;
-            const bx = scratchBits[0];
-            const by = scratchBits[1];
-            const bz = scratchBits[2];
-            let slot =
-                (Math.imul(bx, 73856093) ^ Math.imul(by, 19349663) ^ Math.imul(bz, 83492791)) &
-                mask;
-            for (;;) {
-                const id = slots[slot];
-                if (id < 0) {
-                    const next = positions.length / 3;
-                    slots[slot] = next;
-                    bits[next * 3] = bx;
-                    bits[next * 3 + 1] = by;
-                    bits[next * 3 + 2] = bz;
-                    positions.push(scratch[0], scratch[1], scratch[2]);
-                    indices.push(next);
-                    return;
-                }
-                if (bits[id * 3] === bx && bits[id * 3 + 1] === by && bits[id * 3 + 2] === bz) {
-                    indices.push(id);
-                    return;
-                }
-                slot = (slot + 1) & mask;
+class CornerWelder {
+    private count = 0;
+    private corners = 0;
+    private readonly indices: Uint32Array;
+    /** Coordinates of the vertices so far, and the same as bits. */
+    private coordinates = new Float32Array(3 * 1024);
+    private bits = new Uint32Array(this.coordinates.buffer);
+    /** Vertices plus one by the hash of their coordinates, at most half full; 0 is free. */
+    private slots = new Uint32Array(2 * 1024);
+
+    constructor(cornerCount: number) {
+        this.indices = new Uint32Array(cornerCount);
+    }
+
+    private slot(x: number, y: number, z: number): number {
+        // Round coordinates end in zero bits, so the high bits have to reach the low ones.
+        let hash = Math.imul(x, 0x9e3779b1) ^ Math.imul(y, 0x85ebca77) ^ Math.imul(z, 0xc2b2ae3d);
+        hash = Math.imul(hash ^ (hash >>> 15), 0x2c1b3c6d);
+        return (hash ^ (hash >>> 13)) & (this.slots.length - 1);
+    }
+
+    private grow() {
+        const coordinates = new Float32Array(2 * this.coordinates.length);
+        const bits = new Uint32Array(coordinates.buffer);
+        bits.set(this.bits);
+        this.coordinates = coordinates;
+        this.bits = bits;
+        this.slots = new Uint32Array(2 * this.slots.length);
+        const { slots } = this;
+        for (let id = 0; id < this.count; id++) {
+            let slot = this.slot(bits[id * 3], bits[id * 3 + 1], bits[id * 3 + 2]);
+            while (slots[slot] !== 0) slot = (slot + 1) & (slots.length - 1);
+            slots[slot] = id + 1;
+        }
+    }
+
+    /** Adds a corner by the bits of its float32 coordinates. */
+    corner(x: number, y: number, z: number) {
+        if (x === 0x80000000) x = 0;
+        if (y === 0x80000000) y = 0;
+        if (z === 0x80000000) z = 0;
+        if (2 * this.count >= this.slots.length) this.grow();
+        const { slots, bits } = this;
+        let slot = this.slot(x, y, z);
+        for (;;) {
+            const id = slots[slot] - 1;
+            if (id < 0) break;
+            if (bits[id * 3] === x && bits[id * 3 + 1] === y && bits[id * 3 + 2] === z) {
+                this.indices[this.corners++] = id;
+                return;
             }
-        },
-    };
+            slot = (slot + 1) & (slots.length - 1);
+        }
+        bits[this.count * 3] = x;
+        bits[this.count * 3 + 1] = y;
+        bits[this.count * 3 + 2] = z;
+        this.indices[this.corners++] = this.count;
+        slots[slot] = ++this.count;
+    }
+
+    inspect(): TopologyReport {
+        // The table is not needed any more, and counting needs room.
+        this.slots = new Uint32Array(0);
+        return inspectTopology(this.coordinates.subarray(0, this.count * 3), this.indices);
+    }
 }
 
 /** Weld STL corners by exact coordinates, then check the closed surface. */
@@ -487,20 +597,20 @@ export function inspectStl(bytes: Uint8Array, label: string): StlReport {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const binaryCount = bytes.length >= 84 ? view.getUint32(80, true) : -1;
     if (binaryCount >= 0 && 84 + binaryCount * 50 === bytes.length) {
-        const welder = createWelder(binaryCount * 3);
+        const welder = new CornerWelder(binaryCount * 3);
         for (let t = 0; t < binaryCount; t++) {
             const base = 84 + t * 50 + 12;
             for (let v = 0; v < 3; v++) {
                 const at = base + v * 12;
                 welder.corner(
-                    view.getFloat32(at, true),
-                    view.getFloat32(at + 4, true),
-                    view.getFloat32(at + 8, true)
+                    view.getUint32(at, true),
+                    view.getUint32(at + 4, true),
+                    view.getUint32(at + 8, true)
                 );
             }
         }
         const header = new TextDecoder().decode(bytes.subarray(0, 80)).replace(/\0+$/, '').trim();
-        return { format: 'binary', header, ...inspectTopology(welder.positions, welder.indices) };
+        return { format: 'binary', header, ...welder.inspect() };
     }
     const text = new TextDecoder().decode(bytes);
     if (!/^\s*solid\b/.test(text)) {
@@ -510,9 +620,12 @@ export function inspectStl(bytes: Uint8Array, label: string): StlReport {
     if (corners.length % 3 !== 0) {
         throw new CliError('INVALID_INPUT', `${label}: STL facets must have three vertices`);
     }
-    const welder = createWelder(corners.length);
+    const welder = new CornerWelder(corners.length);
+    const point = new Float32Array(3);
+    const pointBits = new Uint32Array(point.buffer);
     for (const match of corners) {
-        welder.corner(Number(match[1]), Number(match[2]), Number(match[3]));
+        for (let axis = 0; axis < 3; axis++) point[axis] = Number(match[axis + 1]);
+        welder.corner(pointBits[0], pointBits[1], pointBits[2]);
     }
-    return { format: 'ascii', ...inspectTopology(welder.positions, welder.indices) };
+    return { format: 'ascii', ...welder.inspect() };
 }

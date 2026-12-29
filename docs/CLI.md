@@ -23,6 +23,10 @@ The command line has no separate build step. Node runs the TypeScript directly w
 `cli/kromacut.mjs` starts Node with `--experimental-strip-types`, forwards Ctrl+C and termination
 signals to it, and passes the exit code through.
 
+Run `npm run build:wasm` once if you export or reduce large images; the README lists what it needs.
+`export` to 3MF and `process` with `--colors` or `--palette` then use the app's WebAssembly kernels
+and finish sooner. The models and images are the same without them.
+
 Run `kromacut --help`, `kromacut <command> --help` or `kromacut schema --json` to see every option.
 
 ## Conventions for agents

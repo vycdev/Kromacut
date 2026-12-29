@@ -9,6 +9,9 @@ All notable changes to Kromacut are documented in this file.
 - **Smaller 3MF files, saved sooner.** A 3MF holds the same model in a file about 9 to 14% smaller,
   and saves a fifth to two fifths sooner: in Chrome, 15 s instead of 24 s for an 11-megapixel
   picture. It also needs less memory.
+- **Faster command line exports.** `kromacut export` checks the file it wrote, and `kromacut inspect`
+  a model, several times faster and with less memory. 3MF exports and `kromacut process` also use the
+  app's WebAssembly kernels once you have run `npm run build:wasm`.
 
 ## v4.6.0 - 2026-12-24
 
