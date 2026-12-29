@@ -77,6 +77,26 @@ export interface MeshBuildClient {
     dispose(): void;
 }
 
+/**
+ * The parts with copies of their buffers to transfer: the preview keeps showing its own. Cloned with
+ * the message instead, they would be in memory twice more, in the message and unpacked from it.
+ */
+function copyParts(parts: readonly ModelMeshPart[]): {
+    parts: ModelMeshPart[];
+    transfer: Transferable[];
+} {
+    const transfer: Transferable[] = [];
+    const copies = parts.map((part) => {
+        const positions = new Float32Array(part.positions);
+        transfer.push(positions.buffer);
+        if (Array.isArray(part.indices)) return { ...part, positions };
+        const indices = new Uint32Array(part.indices);
+        transfer.push(indices.buffer);
+        return { ...part, positions, indices };
+    });
+    return { parts: copies, transfer };
+}
+
 /** Each message is one request for a bounded band, never a queue of the whole canvas. */
 function serveImageRows(image: RgbaRowSource): MessageChannel {
     const channel = new MessageChannel();
@@ -234,27 +254,26 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
                     } else {
                         sourceImage = image;
                     }
+                    const { parts, transfer } = copyParts(job.parts);
+                    if (sourceImage) {
+                        transfer.push(
+                            'port' in sourceImage ? sourceImage.port : sourceImage.data.buffer
+                        );
+                    }
                     return await client.request<Blob>(
-                        // The parts are copied: the preview keeps showing them.
                         (id) => ({
                             type: 'export',
                             id,
                             buildId: job.buildId,
                             format: job.format,
-                            parts: job.parts,
+                            parts,
                             options,
                             sourceImage,
                             wasm: job.wasm,
                             writers,
                         }),
                         {
-                            transfer: sourceImage
-                                ? [
-                                      'port' in sourceImage
-                                          ? sourceImage.port
-                                          : sourceImage.data.buffer,
-                                  ]
-                                : [],
+                            transfer,
                             handle: (message) => {
                                 switch (message.type) {
                                     case 'exportProgress':
