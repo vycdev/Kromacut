@@ -8,7 +8,7 @@ All notable changes to Kromacut are documented in this file.
 
 - **Smaller 3MF files, saved about three times sooner.** A 3MF holds the same model in a file about
   9 to 14% smaller and saves sooner: in Chrome, 11 s instead of 34 s for an 11-megapixel picture and
-  0.8 s instead of 2 s for a 750-thousand-pixel one. It also needs less memory.
+  0.8 s instead of 2 s for a 750-thousand-pixel one.
 
 ## v4.6.0 - 2026-12-24
 
