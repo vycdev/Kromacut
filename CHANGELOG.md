@@ -10,7 +10,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Fixed
 
-- **Long Auto-paint searches in the Mac app.** A search goes on while the window is minimized or the screen is locked. macOS could stop it after about four minutes, until you came back. This needs macOS 14 or later.
+- **Long Auto-paint searches in the Mac app.** A search goes on while the window is minimized. macOS could stop it after about four minutes, until you came back. This needs macOS 14 or later.
 
 ## v4.6.0 - 2026-12-24
 

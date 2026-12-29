@@ -30,7 +30,7 @@ test('no desktop window is suspended while it is hidden', () => {
     const config = JSON.parse(readFileSync(resolve('src-tauri/tauri.conf.json'), 'utf8'));
     assert.ok(config.app.windows.length > 0);
     // Without this, macOS stops the whole page, workers included, about four minutes after its
-    // window is minimized or the screen locks. A long Auto-paint search then never finishes.
+    // window is minimized. A long Auto-paint search then never finishes.
     for (const window of config.app.windows) assert.equal(window.backgroundThrottling, 'disabled');
 });
 
