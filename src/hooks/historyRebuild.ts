@@ -60,7 +60,7 @@ function checksumOf(canvas: HTMLCanvasElement) {
  * Rebuilds the first of `steps`, in order, from `source`. `sourceImage` is the image `source` was
  * decoded from. Returns what it rebuilt: fewer steps than asked, or none, when the image is small,
  * has half-transparent pixels (a PNG round trip can change those), or something failed. Nothing it
- * started is still running when it returns. `source` is released once it made a step.
+ * started is still running when it returns. The caller keeps `source`.
  */
 export async function rebuildInMemory(
     source: HTMLCanvasElement,
@@ -85,7 +85,7 @@ export async function rebuildInMemory(
     };
     let canvas = source;
     const moveTo = (next: HTMLCanvasElement) => {
-        release(canvas);
+        if (canvas !== source) release(canvas);
         canvas = next;
     };
     try {
