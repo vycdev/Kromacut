@@ -6,7 +6,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Changed
 
-- **Auto-paint remembers its last two plans.** Put a setting back, change the pixel size, or switch between Manual and Auto-paint, and the finished plan returns instead of being searched for again: 0.3 seconds instead of 7.3 for putting back a setting with an 11-megapixel photo and 12 filaments.
+- **Auto-paint remembers its last two plans.** Put a setting back, change the pixel size, or switch between Manual and Auto-paint, and the finished plan returns instead of being searched for again: 0.3 seconds instead of 7.4 for putting back a setting with an 11-megapixel photo and 12 filaments.
 
 ## v4.6.0 - 2026-12-24
 
