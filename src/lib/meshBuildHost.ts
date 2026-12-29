@@ -11,6 +11,11 @@ import { buildModelParts, type ModelBuildStep } from './modelBuild.ts';
 import { workerErrorFields } from './messageError.ts';
 import { exportMeshFromPart } from './modelPartMesh.ts';
 import {
+    ObjectWriterError,
+    writeObjectsInWorkers,
+    type ObjectWritersOptions,
+} from './objectWriters.ts';
+import {
     modelBuildSettings,
     type MeshImagePort,
     type MeshWorkerRequest,
@@ -53,6 +58,12 @@ export interface MeshBuildHostOptions {
     wasmMinTriangles?: number;
     /** How long an export waits for kernels that are still loading. */
     wasmWaitMs?: number;
+    /** Workers that write a large 3MF's objects at once; none without this. */
+    objectWriters?: ObjectWritersOptions;
+    /** Gets the workers' script ready once a build large enough for them is finished. */
+    preloadObjectWriter?: () => void;
+    /** Models with fewer triangles than this are written in this worker alone. */
+    writersMinTriangles?: number;
 }
 
 /**
@@ -66,6 +77,12 @@ const WASM_MIN_TRIANGLES = 50_000;
  * is downloaded. On a stalled connection the export starts in JavaScript instead of waiting.
  */
 const WASM_WAIT_MS = 100;
+
+/**
+ * Starting more workers takes as long as it saves on a model of 50,000 triangles. From here on it is
+ * faster even with one extra worker, which needs no pauses for messages.
+ */
+const WRITERS_MIN_TRIANGLES = 150_000;
 
 /**
  * A part with buffers of its own to transfer. Meshers may share index arrays between parts,
@@ -120,8 +137,14 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
         }
     >();
 
+    /** One export at a time has writers, so a second one cannot double their memory. */
+    let writersBusy = false;
+
     const largeEnoughForWasm = (triangles: number) =>
         triangles >= (options.wasmMinTriangles ?? WASM_MIN_TRIANGLES);
+
+    const largeEnoughForWriters = (triangles: number) =>
+        triangles >= (options.writersMinTriangles ?? WRITERS_MIN_TRIANGLES);
 
     /** The kernels, null when this build has none, or undefined while they are still loading. */
     async function promptWasm(loadWasm: () => Promise<ZipEntryWasm | null>) {
@@ -212,6 +235,9 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
             if (request.wasm && largeEnoughForWasm(triangles)) {
                 // An export reports a failure; until then nothing needs the kernels.
                 options.loadWasm?.().catch(() => {});
+                if (largeEnoughForWriters(triangles) && !result.buildExportMeshes) {
+                    options.preloadObjectWriter?.();
+                }
             }
         } catch (error) {
             post({ type: 'error', id, ...workerErrorFields(error) });
@@ -266,9 +292,27 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
                         fallbackReason = error instanceof Error ? error.message : String(error);
                     }
                 }
+                const { objectWriters } = options;
+                const useWriters = request.writers && wasm && largeEnoughForWriters(triangles);
                 blob = await exportModelTo3MFBlob(model, {
                     ...request.options,
                     wasm,
+                    writeObjects:
+                        objectWriters && useWriters
+                            ? async (objects, onProgress) => {
+                                  if (writersBusy) return null;
+                                  writersBusy = true;
+                                  try {
+                                      return await writeObjectsInWorkers(
+                                          objects,
+                                          objectWriters,
+                                          onProgress
+                                      );
+                                  } finally {
+                                      writersBusy = false;
+                                  }
+                              }
+                            : undefined,
                     onWasmFailure: (reason) => {
                         fallbackReason = reason;
                         options.retireWasm?.(reason);
@@ -288,6 +332,10 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
                 ...(fallbackReason ? { fallbackReason } : {}),
             });
         } catch (error) {
+            if (error instanceof ObjectWriterError) {
+                post({ type: 'writersFailed', id, reason: error.message });
+                return;
+            }
             post({ type: 'error', id, ...workerErrorFields(error) });
         } finally {
             if (sourceImage && 'port' in sourceImage) sourceImage.port.close();

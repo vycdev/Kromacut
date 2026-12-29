@@ -96,6 +96,9 @@ function serveImageRows(image: RgbaRowSource): MessageChannel {
     return channel;
 }
 
+/** The workers sharing an export failed; the mesh worker alone can still write it. */
+class WritersFailedError extends Error {}
+
 /** Why a build stopped without a result: a newer build or {@link MeshBuildClient.cancel}. */
 const SUPERSEDED = Symbol('superseded');
 
@@ -126,6 +129,8 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
         );
     };
     let activeBuild: AbortController | null = null;
+    /** Off once the workers sharing an export failed, so later ones do not fail first too. */
+    let useWriters = true;
 
     const cancel = () => {
         activeBuild?.abort(SUPERSEDED);
@@ -213,62 +218,86 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
                       )
                   ) as MeshWorker3mfOptions)
                 : undefined;
-            let channel: MessageChannel | undefined;
-            let sourceImage: MeshImagePort | RgbaImage | null | undefined;
-            try {
-                const image = job.sourceImage;
-                if (image && 'readRows' in image) {
-                    channel = serveImageRows(image);
-                    sourceImage = { width: image.width, height: image.height, port: channel.port2 };
-                } else {
-                    sourceImage = image;
-                }
-                return await client.request<Blob>(
-                    // The parts are copied: the preview keeps showing them.
-                    (id) => ({
-                        type: 'export',
-                        id,
-                        buildId: job.buildId,
-                        format: job.format,
-                        parts: job.parts,
-                        options,
-                        sourceImage,
-                        wasm: job.wasm,
-                    }),
-                    {
-                        transfer: sourceImage
-                            ? ['port' in sourceImage ? sourceImage.port : sourceImage.data.buffer]
-                            : [],
-                        handle: (message) => {
-                            switch (message.type) {
-                                case 'exportProgress':
-                                    if (message.progress !== undefined) {
-                                        job.onProgress?.(message.progress);
-                                    }
-                                    if (message.zip) job.onZipProgress?.(message.zip);
-                                    return undefined;
-                                case 'exported':
-                                    if (message.stlStats) publishStlStats(message.stlStats);
-                                    if (message.fallbackReason && !warnedFallback) {
-                                        warnedFallback = true;
-                                        console.warn(
-                                            `3MF export used JavaScript instead of WebAssembly: ${message.fallbackReason}`
-                                        );
-                                    }
-                                    return message.blob;
-                                case 'error':
-                                    throw jobError(errorFromWorker(message));
-                                default:
-                                    return undefined;
-                            }
-                        },
+            let progress = 0;
+            const run = async (writers: boolean): Promise<Blob> => {
+                let channel: MessageChannel | undefined;
+                let sourceImage: MeshImagePort | RgbaImage | null | undefined;
+                try {
+                    const image = job.sourceImage;
+                    if (image && 'readRows' in image) {
+                        channel = serveImageRows(image);
+                        sourceImage = {
+                            width: image.width,
+                            height: image.height,
+                            port: channel.port2,
+                        };
+                    } else {
+                        sourceImage = image;
                     }
-                );
+                    return await client.request<Blob>(
+                        // The parts are copied: the preview keeps showing them.
+                        (id) => ({
+                            type: 'export',
+                            id,
+                            buildId: job.buildId,
+                            format: job.format,
+                            parts: job.parts,
+                            options,
+                            sourceImage,
+                            wasm: job.wasm,
+                            writers,
+                        }),
+                        {
+                            transfer: sourceImage
+                                ? [
+                                      'port' in sourceImage
+                                          ? sourceImage.port
+                                          : sourceImage.data.buffer,
+                                  ]
+                                : [],
+                            handle: (message) => {
+                                switch (message.type) {
+                                    case 'exportProgress':
+                                        if (message.progress !== undefined) {
+                                            // A second attempt goes on from where the first got to.
+                                            progress = Math.max(progress, message.progress);
+                                            job.onProgress?.(progress);
+                                        }
+                                        if (message.zip) job.onZipProgress?.(message.zip);
+                                        return undefined;
+                                    case 'exported':
+                                        if (message.stlStats) publishStlStats(message.stlStats);
+                                        if (message.fallbackReason && !warnedFallback) {
+                                            warnedFallback = true;
+                                            console.warn(
+                                                `3MF export used JavaScript instead of WebAssembly: ${message.fallbackReason}`
+                                            );
+                                        }
+                                        return message.blob;
+                                    case 'writersFailed':
+                                        throw new WritersFailedError(message.reason);
+                                    case 'error':
+                                        throw jobError(errorFromWorker(message));
+                                    default:
+                                        return undefined;
+                                }
+                            },
+                        }
+                    );
+                } finally {
+                    channel?.port1.close();
+                    channel?.port2.close();
+                }
+            };
+            try {
+                // A second attempt needs the image again, and whole pixels move to the worker.
+                const image = job.sourceImage;
+                return await run(useWriters && (!image || 'readRows' in image));
             } catch (error) {
-                return unavailable(error);
-            } finally {
-                channel?.port1.close();
-                channel?.port2.close();
+                if (!(error instanceof WritersFailedError)) return unavailable(error);
+                useWriters = false;
+                console.warn(`3MF export starts again in one worker: ${error.message}`);
+                return await run(false).catch(unavailable);
             }
         },
         release(buildId) {

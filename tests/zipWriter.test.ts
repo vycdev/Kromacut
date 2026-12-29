@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { unzipSync } from 'fflate';
 import JSZip from 'jszip';
+import { crc32Combine } from '../src/lib/crc32.ts';
 import { StreamingZipWriter, crc32, endZip64, entryZip64 } from '../src/lib/zipWriter.ts';
 
 const DATE = new Date(Date.UTC(2026, 10, 28, 12, 30, 10));
@@ -39,6 +40,50 @@ test('crc32 matches the standard check value and continues across chunks', () =>
     assert.equal(crc32(bytes), 0xcbf43926);
     assert.equal(crc32(bytes.subarray(4), crc32(bytes.subarray(0, 4))), 0xcbf43926);
     assert.equal(crc32(new Uint8Array(0)), 0);
+});
+
+test('the CRC-32 of two parts makes that of the whole', () => {
+    const bytes = patternBytes(100_000, 3);
+    for (const at of [0, 1, 7, 4096, 65_537, 99_999, 100_000]) {
+        const [first, second] = [bytes.subarray(0, at), bytes.subarray(at)];
+        assert.equal(crc32Combine(crc32(first), crc32(second), second.length), crc32(bytes));
+    }
+    // Lengths past 32 bits, against the same zeros taken in steps.
+    const zeros = new Uint8Array(1 << 20);
+    let step = { crc: crc32(zeros), length: zeros.length };
+    const whole = { ...step };
+    while (step.length < 2 ** 33) {
+        step = { crc: crc32Combine(step.crc, step.crc, step.length), length: 2 * step.length };
+        whole.crc = crc32Combine(whole.crc, step.crc, step.length);
+        whole.length += step.length;
+    }
+    assert.equal(
+        crc32Combine(step.crc, whole.crc, whole.length),
+        crc32Combine(whole.crc, step.crc, step.length)
+    );
+});
+
+test('stored pieces join into one entry', async () => {
+    const bytes = patternBytes(50_000, 5);
+    const piece = (from: number, to?: number) => {
+        const entry = new StreamingZipWriter().beginFile('piece', { store: true });
+        entry.write(bytes.subarray(from, to));
+        return entry.detach();
+    };
+    const zip = new StreamingZipWriter({ date: DATE });
+    const entry = zip.beginFile('whole.bin', { store: true });
+    entry.write(bytes.subarray(0, 10));
+    entry.append(piece(10, 30_000));
+    entry.append(piece(30_000));
+    entry.close();
+    const read = await JSZip.loadAsync(await bytesOf(zip.finish()), { checkCRC32: true });
+    assert.deepEqual(await read.file('whole.bin')!.async('uint8array'), bytes);
+
+    // fflate leaves a block open between writes, so nothing can follow it.
+    const deflated = new StreamingZipWriter().beginFile('text');
+    deflated.write(bytes);
+    assert.throws(() => deflated.append(piece(0)), /open deflate block/);
+    assert.throws(() => deflated.detach(), /stored/);
 });
 
 for (const forceZip64 of [false, true]) {

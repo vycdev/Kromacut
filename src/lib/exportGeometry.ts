@@ -3,6 +3,7 @@
  * order the triangles first use them, welded by coordinate within each mesh unless it asks to keep
  * its own indexing, without the triangles that have no area.
  */
+import { freeBuffer } from './freeBuffer.ts';
 import { VertexWelder } from './vertexWelder.ts';
 
 /** Indices per chunk of triangles. */
@@ -67,6 +68,12 @@ export class ExportGeometry {
             welder: keepIndices ? null : new VertexWelder(most),
             exported: new Int32Array(vertices),
         };
+    }
+
+    /** Frees what adding an indexed mesh needed, once its triangles are added. */
+    closeSource({ exported, welder }: IndexedSource) {
+        freeBuffer(exported);
+        welder?.free();
     }
 
     /** Adds triangles `from` to `to` of an indexed mesh. */
@@ -141,6 +148,11 @@ export class ExportGeometry {
         this.chunk[this.chunkLength++] = b;
         this.chunk[this.chunkLength++] = c;
         this.triangleCount++;
+    }
+
+    /** Frees the vertices and triangles once they are written. */
+    free() {
+        for (const values of [this.coords, this.chunk, ...this.chunks]) freeBuffer(values);
     }
 
     /** The vertex indices of the triangles, three each. */

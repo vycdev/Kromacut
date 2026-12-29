@@ -41,6 +41,7 @@ import { MessageError } from '../src/lib/messageError.ts';
 import { formatEnglishMessage } from '../src/lib/i18n.ts';
 import type { ModelMeshPart } from '../src/types/modelMesh.ts';
 import type { ModelBuildStep } from '../src/lib/modelBuild.ts';
+import { objectWriters } from './helpers/objectWriters.ts';
 import { loadExportKernel, skipWithoutWasm } from './helpers/wasmPackage.ts';
 
 let dir = '';
@@ -292,12 +293,15 @@ describe('mesh worker matches the page', () => {
                 assert.ok(modelBuildSettingsFromState(build.state).multiHeadPlan, 'routed');
             }
             const page = await pageBuild(build);
+            const writers = objectWriters();
             const { worker, parts, done } = await workerBuild(
                 build,
                 workerHost({
                     loadWasm: loadExportKernel,
                     wasmMinTriangles: 0,
                     wasmWaitMs: 60_000,
+                    objectWriters: { ...writers, cores: 4, pieceTriangles: 1 },
+                    writersMinTriangles: 0,
                 })
             );
             assert.equal(done?.type, 'built');
@@ -312,10 +316,11 @@ describe('mesh worker matches the page', () => {
             const image = build.source.image;
             const pageThreeMf = await seeded(() => exportObjectTo3MFBlob(page.root, options));
             const pageEntries = await threeMfEntries(pageThreeMf);
-            for (const wasm of skipWithoutWasm ? [false] : [false, true]) {
+            const ways = [{ wasm: false }, { wasm: true }, { wasm: true, writers: true }];
+            for (const [i, way] of (skipWithoutWasm ? ways.slice(0, 1) : ways).entries()) {
                 const exported: Awaited<ReturnType<typeof workerExport>> = await seeded(() =>
                     workerExport(worker, {
-                        id: wasm ? 4 : 2,
+                        id: 4 + i,
                         buildId: 1,
                         format: '3mf',
                         parts: done.summary.exportsSolids ? [] : parts,
@@ -325,11 +330,16 @@ describe('mesh worker matches the page', () => {
                             height: image.height,
                             data: image.data.slice(),
                         },
-                        wasm,
+                        ...way,
                     })
                 );
                 assert.equal(exported.fallbackReason, undefined);
                 assert.deepEqual(await threeMfEntries(exported.blob), pageEntries);
+            }
+            if (!skipWithoutWasm) {
+                // Export solids are made while they are written, and swap pauses need one object.
+                const shared = !done.summary.exportsSolids && !argv.includes('by-hand');
+                assert.equal(writers.started.length > 0, shared);
             }
 
             if (stl) {
