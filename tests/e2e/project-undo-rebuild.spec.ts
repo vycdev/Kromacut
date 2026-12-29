@@ -197,9 +197,9 @@ test('@smoke a damaged undo step goes with the steps after it, and the ones befo
     page,
 }) => {
     await page.goto('/app');
-    const { buffer } = await makeRectsPngFile(page, 'base.png', 40, 30, [
-        [0, 0, 40, 30, '#8848B1'],
-        [0, 0, 10, 10, '#30A060'],
+    const { buffer } = await makeRectsPngFile(page, 'base.png', WIDTH, HEIGHT, [
+        [0, 0, WIDTH, HEIGHT, '#8848B1'],
+        [0, 0, 300, 300, '#30A060'],
     ]);
     const op = (value: object) => ({ kind: 'op', op: value, checksum: '0'.repeat(32) });
     const project = (past: object[]) => {
@@ -227,22 +227,25 @@ test('@smoke a damaged undo step goes with the steps after it, and the ones befo
         page,
         await project([
             op({ type: 'rotateRight' }),
-            op({ type: 'crop', x: 0, y: 0, width: 30, height: 20 }),
-            op({ type: 'crop', x: 25, y: 0, width: 30, height: 20 }),
+            op({ type: 'crop', x: 0, y: 0, width: 900, height: 1150 }),
+            op({ type: 'crop', x: 25, y: 0, width: 900, height: 1150 }),
             op({ type: 'flipVertical' }),
         ])
     );
     await undoButton(page).click();
     await expect(notice).toHaveText(/\(2\)/);
-    await expect(canvasSize(page, '30 × 20 px')).toBeVisible();
+    await expect(canvasSize(page, '900 × 1150 px')).toBeVisible();
     await undoButton(page).click();
-    await expect(canvasSize(page, '30 × 40 px')).toBeVisible();
+    await expect(canvasSize(page, '900 × 1200 px')).toBeVisible();
     await undoButton(page).click();
     await expect(undoButton(page)).toBeDisabled();
 
     // Steps that rebuild to other pixels than the saved ones are kept, with a warning.
-    await openProject(page, await project([op({ type: 'rotateRight' })]));
+    await openProject(
+        page,
+        await project([op({ type: 'rotateRight' }), op({ type: 'flipVertical' })])
+    );
     await undoButton(page).click();
-    await expect(canvasSize(page, '30 × 40 px')).toBeVisible();
+    await expect(canvasSize(page, '900 × 1200 px')).toBeVisible();
     await expect(notice).toContainText('9.0.0');
 });
