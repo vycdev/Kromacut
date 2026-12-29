@@ -261,8 +261,8 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
                     sourceImage = image;
                 }
                 // Transferred copies, like the build's pixels: a large model cannot be cloned in
-                // one message. Chrome throws somewhere between 1 and 2 GB, depending on the sizes
-                // of the arrays, and WebKit's page crashes at about 1.7 GB.
+                // one message. From somewhere between 1 and 2 GB on, depending on the sizes of the
+                // arrays, Chrome throws and WebKit crashes the page.
                 const { parts, transfer } = copyParts(job.parts);
                 if (sourceImage) {
                     transfer.push(
