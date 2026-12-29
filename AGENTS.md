@@ -17,7 +17,7 @@ geometry, slicer behavior, and print instructions at the same time.
   Beer-Lambert-style optical simulation. `filament.td` stores the frontlit hiding distance in mm
   (introduced in profile schema v2; v3 adds appearance evidence); the field keeps its historical
   `td` name for data compatibility. Conventional
-  backlit/lithophane Transmission Distance values are an *input format* only — converted ×0.1
+  backlit/lithophane Transmission Distance values are an _input format_ only — converted ×0.1
   (`FRONTLIT_TD_SCALE`) at entry or during the one-time v1→v2 migration, never stored. HD is not
   just a display value; changing how it is stored or rounded can change generated layer stacks.
 - **Auto-paint layers:** Auto-paint chooses physical filament stacks for target image colors. The
@@ -64,6 +64,9 @@ geometry, slicer behavior, and print instructions at the same time.
   `http://ipc.localhost` in `connect-src`. Without them Tauri falls back to JSON for the rest of the
   session, and commands that send or return raw bytes get number arrays. The fake desktop in the
   browser tests cannot show this; `ipc-webview2.spec.ts` checks it in the real Windows app.
+- The code of the 3D tab, with Three.js, loads after the start screen
+  (`src/lib/loadThreeDWorkspace.ts`). `App.tsx` and what it imports may only take types from it; one
+  other import puts 300 KB back into what every first visit waits for.
 - Keep the repository root small. The TypeScript projects live in `config/` (the root
   `tsconfig.json` only references them), the Playwright configs in `tests/e2e/config/`, the
   Prettier and Knip settings in `package.json`, and the README, landing and badge images in

@@ -11,10 +11,9 @@ import React, {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { referenceFilamentsFromPalettes } from './lib/filamentMatch';
-import ThreeDControls, { type AutoPaintPaneStatus } from './components/ThreeDControls';
+import type { AutoPaintPaneStatus } from './components/ThreeDControls';
 import ModelImageInset from './components/ModelImageInset';
 import ModelOutdatedChip from './components/ModelOutdatedChip';
-import CompareResults from './components/CompareResults';
 import { KeepResultChip, RestoredResultChip } from './components/KeepResultChip';
 import PreviewPaneSwitch from './components/PreviewPaneSwitch';
 import { PREVIEW_PANE_IDS, PREVIEW_TAB_IDS, type PreviewPaneView } from './lib/previewPane';
@@ -32,7 +31,7 @@ import {
 import { messageCode, type MessageTranslator } from './lib/messageCode.ts';
 import type { PictureOptions } from './lib/pictureOptions';
 import { failureText } from './lib/failureMessage.ts';
-import ThreeDView, { type ThreeDViewHandle } from './components/ThreeDView';
+import type { ThreeDViewHandle } from './components/ThreeDView';
 import ImageStartScreen from './components/ImageStartScreen';
 // The Kromacut logo doubles as the start screen's sample image; sessions refer to it but never store its bytes.
 import sampleImage from './assets/logo.png';
@@ -129,7 +128,7 @@ import { ModeTabs } from './components/ModeTabs';
 import { PreviewActions } from './components/PreviewActions';
 import { useImagePaste, usePreventFileNavigation, useWindowFileDrop } from './hooks/useDropzone';
 import { kromacutDataFileKind } from './lib/imageFile';
-import { exportBuiltModel3mf, exportBuiltModelStl } from './lib/modelExport';
+import { loadThreeDWorkspace } from './lib/loadThreeDWorkspace';
 import { followLibrary } from './lib/filamentLibrary';
 import { export3mfOptionsFromState, modelBuildSettingsFromState } from './lib/headlessBuild';
 import { effectiveFilamentSwaps } from './lib/swapPauses';
@@ -472,6 +471,11 @@ function App(): React.ReactElement | null {
     if (canvasFullScreen && awaitingImage) setCanvasFullScreen(false);
     const threeDViewRef = useRef<ThreeDViewHandle | null>(null);
     const [hasMountedThreeDControls, setHasMountedThreeDControls] = useState(false);
+    const [threeDWorkspace, setThreeDWorkspace] = useState<Awaited<
+        ReturnType<typeof loadThreeDWorkspace>
+    > | null>(null);
+    // Ahead of the first click on 3D model, which asks again if this fails.
+    useEffect(() => void loadThreeDWorkspace().catch(() => {}), []);
     const [, startThreeDControlsTransition] = useTransition();
     const cancelThreeDMountRef = useRef<CancelDeferredWork | null>(null);
     // Set below, once the image actions exist.
@@ -496,10 +500,29 @@ function App(): React.ReactElement | null {
             }
 
             if (!hasMountedThreeDControls && !cancelThreeDMountRef.current) {
-                cancelThreeDMountRef.current = scheduleAfterTwoAnimationFrames(() => {
-                    cancelThreeDMountRef.current = null;
-                    startThreeDControlsTransition(() => setHasMountedThreeDControls(true));
+                let cancelled = false;
+                const cancelFrames = scheduleAfterTwoAnimationFrames(() => {
+                    loadThreeDWorkspace()
+                        .then((workspace) => {
+                            if (cancelled) return;
+                            cancelThreeDMountRef.current = null;
+                            startThreeDControlsTransition(() => {
+                                setThreeDWorkspace(workspace);
+                                setHasMountedThreeDControls(true);
+                            });
+                        })
+                        .catch((error: unknown) => {
+                            // Its download failed: the crash screen offers Reload.
+                            if (cancelled) return;
+                            setThreeDWorkspace(() => {
+                                throw error;
+                            });
+                        });
                 });
+                cancelThreeDMountRef.current = () => {
+                    cancelled = true;
+                    cancelFrames();
+                };
             }
         },
         [hasMountedThreeDControls]
@@ -1621,9 +1644,10 @@ function App(): React.ReactElement | null {
         exportingSTL,
         threeDBuildBusy,
         stlUnavailable: builtModelStlUnavailable,
-        exportObjectToStlBlob: exportBuiltModelStl,
-        exportObjectTo3MFBlob: (obj, onProgress, onZipProgress) =>
-            exportBuiltModel3mf(obj, {
+        exportObjectToStlBlob: async (obj, onProgress) =>
+            (await loadThreeDWorkspace()).exportBuiltModelStl(obj, onProgress),
+        exportObjectTo3MFBlob: async (obj, onProgress, onZipProgress) =>
+            (await loadThreeDWorkspace()).exportBuiltModel3mf(obj, {
                 ...export3mfOptionsFromState(
                     builtModelState,
                     effectiveFilamentSwaps(buildSettings),
@@ -2137,9 +2161,9 @@ function App(): React.ReactElement | null {
                                         {t('app.preparingControls')}
                                     </div>
                                 )}
-                                {hasMountedThreeDControls && (
+                                {hasMountedThreeDControls && threeDWorkspace && (
                                     <div className={mode === '3d' ? undefined : 'hidden'}>
-                                        <ThreeDControls
+                                        <threeDWorkspace.ThreeDControls
                                             active={mode === '3d'}
                                             swatches={swatches}
                                             swatchesLoading={swatchesLoading}
@@ -2368,7 +2392,7 @@ function App(): React.ReactElement | null {
                                         )}
                                     </>
                                 )}
-                                {hasMountedThreeDControls && (
+                                {hasMountedThreeDControls && threeDWorkspace && (
                                     <div
                                         className={`absolute inset-0 flex-col ${mode === '3d' ? 'flex' : 'hidden'}`}
                                     >
@@ -2409,7 +2433,7 @@ function App(): React.ReactElement | null {
                                                 inert={reportShown}
                                                 aria-hidden={reportShown || undefined}
                                             >
-                                                <ThreeDView
+                                                <threeDWorkspace.ThreeDView
                                                     {...builtModelSettings}
                                                     handleRef={threeDViewRef}
                                                     // Manual mode has no header row for the toolbar.
@@ -2508,7 +2532,7 @@ function App(): React.ReactElement | null {
                                                     aria-labelledby={PREVIEW_TAB_IDS.compare}
                                                     className="absolute inset-0 z-30 overflow-y-auto bg-background"
                                                 >
-                                                    <CompareResults
+                                                    <threeDWorkspace.CompareResults
                                                         kept={keptResults.kept}
                                                         selected={selectedKept}
                                                         onSelect={keptResults.select}

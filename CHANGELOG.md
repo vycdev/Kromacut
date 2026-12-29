@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **Kromacut opens sooner on slow connections.** The start screen no longer waits for the code of the 3D tab, which now downloads right after it. The first visit, and the first one after an update, takes about 4 seconds instead of 5.6 on fast 3G and 14 instead of 20 on slow 3G.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.
