@@ -6,7 +6,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Changed
 
-- **The first Undo after opening a project is faster.** Kromacut rebuilds the project's saved undo steps when you first press Undo. With an 11-megapixel photo and 30 steps of turns and flips that took about 15 seconds in Chrome and now takes about 4. On a computer with a slow processor it can be 10 times faster. The rebuilt steps are the same as before, pixel for pixel.
+- **The first Undo after opening a project is faster.** Kromacut rebuilds the project's saved undo steps when you first press Undo. With an 11-megapixel photo and 30 steps of turns and flips that took about 16 seconds in Chrome and now takes about 5. The rebuilt steps are the same as before, pixel for pixel. Images under 1 megapixel or with half-transparent pixels take as long as they did.
 
 ## v4.6.0 - 2026-12-24
 
