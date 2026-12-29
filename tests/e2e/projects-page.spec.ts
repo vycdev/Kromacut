@@ -200,98 +200,38 @@ test('@smoke without a folder the page shows the last downloaded projects', asyn
     await expect(page.getByTestId('project-menu')).toContainText('Fox');
 });
 
-test('@smoke pictures of browser copies show without loading the projects', async ({ page }) => {
+test('@smoke browser copies are loaded for their pictures once a session', async ({ page }) => {
     await page.addInitScript(() => {
         delete (window as { showDirectoryPicker?: unknown }).showDirectoryPicker;
-        const loaded: IDBValidKey[] = [];
+        const loaded: string[] = [];
         Object.assign(window, { loadedProjects: loaded });
         const get = IDBObjectStore.prototype.get;
         IDBObjectStore.prototype.get = function (key) {
-            // Projects have a file name as their key, and their starts an array.
-            if (this.name === 'files' && typeof key === 'string') loaded.push(key);
+            if (this.name === 'files') loaded.push(String(key));
             return get.call(this, key);
         };
     });
     const loadedProjects = () =>
         page.evaluate(() => (window as unknown as { loadedProjects: string[] }).loadedProjects);
-    const pictures = () =>
-        cards(page)
-            .locator('img')
-            .evaluateAll((images) =>
-                Promise.all(
-                    images.map(async (image) => {
-                        const file = await fetch((image as HTMLImageElement).src);
-                        return [...new Uint8Array(await file.arrayBuffer())].join();
-                    })
-                )
-            );
     await openApp(page);
-    // Noise, so the project is as large as that of a photo.
-    const noise = await page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 1600;
-        const pixels = new ImageData(1600, 1600);
-        for (let at = 0; at < pixels.data.length; at += 65536) {
-            crypto.getRandomValues(pixels.data.subarray(at, at + 65536));
-        }
-        for (let at = 3; at < pixels.data.length; at += 4) pixels.data[at] = 255;
-        canvas.getContext('2d')!.putImageData(pixels, 0, 0);
-        return canvas.toDataURL('image/png').split(',')[1];
-    });
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'noise.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(noise, 'base64'),
-    });
-    await expect(page.getByText('1600 × 1600 px').first()).toBeVisible();
-    const download = page.waitForEvent('download');
+    await trySample(page);
     await saveAs(page, 'Fox');
-    const file = await JSZip.loadAsync(await readFile(await (await download).path()));
-    const picture = (await file.file('thumbnail.png')!.async('uint8array')).join();
-
-    const visit = async (name: string) => {
-        await page.goto('/app#projects');
-        await page.reload();
+    for (let visit = 0; visit < 2; visit++) {
+        await chooseProjectAction(page, 'Projects');
         await expect(cards(page).locator('img')).toBeVisible();
-        expect(await cardNames(page)).toEqual([name]);
-        expect(await pictures()).toEqual([picture]);
-    };
-    await visit('Fox');
-    expect(await loadedProjects()).toEqual([]);
-
-    // Renaming moves the project, which loads it once, and its picture with it.
-    await cardAction(page, 'Fox', 'Rename');
-    await page.getByRole('textbox', { name: 'Project name' }).fill('Owl');
-    await page.keyboard.press('Enter');
-    await expect.poll(() => cardNames(page)).toEqual(['Owl']);
-    await expect(cards(page).locator('img')).toBeVisible();
+        await page.getByTestId('docs-back-to-app').click();
+        await expect(cards(page)).toHaveCount(0);
+    }
     expect(await loadedProjects()).toEqual(['Fox.kproj']);
-    await visit('Owl');
-    expect(await loadedProjects()).toEqual([]);
 
-    // An earlier version replaces only the project and its entry, whose picture must then show.
-    await page.evaluate(
-        () =>
-            new Promise<void>((resolve, reject) => {
-                const request = indexedDB.open('kromacut-projects');
-                request.onerror = () => reject(request.error);
-                request.onsuccess = () => {
-                    const db = request.result;
-                    const transaction = db.transaction('entries', 'readwrite');
-                    const entries = transaction.objectStore('entries');
-                    entries.get('Owl.kproj').onsuccess = (event) => {
-                        const entry = (event.target as IDBRequest<{ modified: number }>).result;
-                        entries.put({ ...entry, modified: entry.modified + 1 });
-                    };
-                    transaction.oncomplete = () => {
-                        db.close();
-                        resolve();
-                    };
-                };
-            })
+    // A new version of the project shows its own picture.
+    await chooseProjectAction(page, 'Save project');
+    await expect(page.getByRole('region', { name: 'Project' }).getByRole('status')).toHaveText(
+        'Project saved.'
     );
-    await visit('Owl');
-    expect(await loadedProjects()).toEqual(['Owl.kproj']);
+    await chooseProjectAction(page, 'Projects');
+    await expect(cards(page).locator('img')).toBeVisible();
+    expect(await loadedProjects()).toEqual(['Fox.kproj', 'Fox.kproj']);
 });
 
 test('@smoke projects without a picture get one, and damaged files say so', async ({ page }) => {

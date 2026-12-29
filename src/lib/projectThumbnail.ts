@@ -1,4 +1,5 @@
 /** Pictures of projects for the Projects page (#329). */
+import { browserProjects } from './browserShelf.ts';
 import {
     decodeProject,
     projectThumbnail,
@@ -33,21 +34,41 @@ export async function renderThumbnail(
 }
 
 /**
+ * Thumbnails that took loading a whole project: made ones, and those of browser copies, which the
+ * browser cannot read in part. Held in memory, so the page shows them at once when opened again.
+ */
+const held = new Map<string, Blob>();
+/** As many as there can be browser copies. */
+const MAX_HELD = 50;
+
+/**
  * The project's thumbnail, read from the start of its file. A project saved before thumbnails is
  * read whole and its image made smaller; null when neither works.
  */
 export async function loadThumbnail(
     shelf: ProjectShelf,
-    { name, size }: ShelfEntry
+    { name, modified, size }: ShelfEntry
 ): Promise<Blob | null> {
+    // A changed project has another time or size.
+    const key = JSON.stringify([name, modified, size]);
+    const known = held.get(key);
+    if (known) return known;
+    const hold = (thumbnail: Blob | null) => {
+        if (thumbnail) held.set(key, thumbnail);
+        for (const oldest of held.keys()) {
+            if (held.size <= MAX_HELD) break;
+            held.delete(oldest);
+        }
+        return thumbnail;
+    };
     const head = (await shelf.read(name, THUMBNAIL_HEAD_BYTES)).slice(0, THUMBNAIL_HEAD_BYTES);
     const saved = projectThumbnail(new Uint8Array(await head.arrayBuffer()));
-    if (saved) return saved;
+    if (saved) return shelf === browserProjects.shelf ? hold(saved) : saved;
     if (size > PROJECT_MAX_BYTES) return null;
     const { image } = await decodeProject(await shelf.read(name), { history: false });
     const bitmap = await createImageBitmap(image);
     try {
-        return await renderThumbnail(bitmap);
+        return hold(await renderThumbnail(bitmap));
     } finally {
         bitmap.close();
     }
