@@ -6,7 +6,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Changed
 
-- **Large photos stay smooth while you edit.** In Chrome, Edge and the Windows app, every brush stroke, Undo and Redo on an 11-megapixel photo froze the page for up to 0.13 s at a time, about 0.45 s in all. Those pauses are gone. On a computer four times slower, Undo takes 0.7 s instead of 2.3 s until the colors are listed. Undo also no longer leaves hundreds of megabytes of old pictures in memory. Safari, Firefox and the macOS and Linux apps pause less too.
+- **Large photos stay smooth while you edit.** In Chrome, Edge and the Windows app, every brush stroke, Undo and Redo on an 11-megapixel photo froze the page for up to 0.15 s at a time, about 0.5 s in all. Those pauses are gone, apart from a very short one after a stroke. On a computer four times slower, Undo freezes the page for 0.4 s in all instead of 2.3 s, and the colors are listed after 1.8 s instead of 3.1 s. Undo also no longer leaves hundreds of megabytes of old pictures in memory. Safari, Firefox and the macOS and Linux apps pause less too.
 
 ## v4.6.0 - 2026-12-24
 

@@ -371,9 +371,9 @@ const TURN_ROWS = 32;
 const TURN_MS = 8;
 
 /**
- * Scan an image tile by tile, letting the page take a turn every few milliseconds. The pixels of
- * an image of a single tile are read in one go, which is short. `read` returns the RGBA bytes of a part of the image. Resolves
- * null once `isCurrent` says the scan is no longer wanted.
+ * Scan an image tile by tile, letting the page take a turn every few milliseconds. An image of a
+ * single tile is counted in one go, which is short. `read` returns the RGBA bytes of a part of the
+ * image. Resolves null once `isCurrent` says the scan is no longer wanted.
  */
 export async function scanSwatchesInTurns(
     width: number,
