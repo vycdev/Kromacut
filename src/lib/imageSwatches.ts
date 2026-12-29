@@ -6,7 +6,7 @@
 import { rgbToHsl } from './color.ts';
 import { deltaE76Squared, formatHexRgb, parseHexRgb, rgbToLab, type Lab } from './colorSpace.ts';
 import { createCenterEdgeWeight } from './regionWeighting.ts';
-import { createYielder, nextTask } from './yield.ts';
+import { createYielder } from './yield.ts';
 import type { ImageSwatchEntry, Swatch } from '../types/index.ts';
 
 /** Defined in src/types so the shared types module never imports from lib. */
@@ -370,6 +370,18 @@ const SCAN_TILE = 1024;
 const TURN_ROWS = 32;
 const TURN_MS = 8;
 
+/** Resolves in a new task. Timers would hold a loop back: 4 ms each once they nest. */
+function nextTurn(): Promise<void> {
+    return new Promise<void>((resolve) => {
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = () => {
+            port1.close();
+            resolve();
+        };
+        port2.postMessage(null);
+    });
+}
+
 /**
  * Scan an image tile by tile, letting the page take a turn every few milliseconds. An image of a
  * single tile is counted in one go, which is short. `read` returns the RGBA bytes of a part of the
@@ -383,7 +395,7 @@ export async function scanSwatchesInTurns(
 ): Promise<ImageSwatchScan | null> {
     const scanner = createImageSwatchScanner(width, height);
     const isSingleTile = width <= SCAN_TILE && height <= SCAN_TILE;
-    const takeTurns = createYielder(TURN_MS, nextTask);
+    const takeTurns = createYielder(TURN_MS, nextTurn);
     for (let y = 0; y < height; y += SCAN_TILE) {
         for (let x = 0; x < width; x += SCAN_TILE) {
             const w = Math.min(SCAN_TILE, width - x);
@@ -399,7 +411,7 @@ export async function scanSwatchesInTurns(
         }
     }
     // Sorting the colors is the longest single step, so it gets a turn of its own.
-    await nextTask();
+    await nextTurn();
     return isCurrent() ? scanner.finish() : null;
 }
 
