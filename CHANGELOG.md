@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **Much smaller desktop downloads.** The macOS installer is about a fifth of its old size. It no longer packs pictures and pages that only the website shows. The guides still work offline in every language.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.
