@@ -601,6 +601,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         // The worker algorithm is synchronous. Recreate the worker when inputs change so
         // stale optimizations cannot keep the only worker busy and block the latest request.
         cancelWorker('superseded-by-new-request');
+        finishedPlans.makeRoom(stableImageSwatches.length);
         const id = nextRequestId++;
         activeRequestIdRef.current = id;
         activeRequestKeyRef.current = requestKey;

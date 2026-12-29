@@ -145,6 +145,13 @@ test('only the last two plans are kept, and large ones make room', () => {
 
     plans.keep('key', request(5), plan(60));
     assert.deepEqual(found(plans, 5), [4, 5]);
+    // A search for one that will not fit beside them makes room first, the oldest going first.
+    plans.makeRoom(30);
+    assert.deepEqual(found(plans, 5), [4, 5]);
+    plans.makeRoom(31);
+    assert.deepEqual(found(plans, 5), [5]);
+    plans.makeRoom(101);
+    assert.deepEqual(found(plans, 5), []);
     // Two that do not fit together leave the latest, and one that never fits is not kept.
     plans.keep('key', request(6), plan(30, 30));
     assert.deepEqual(found(plans, 6), [6]);

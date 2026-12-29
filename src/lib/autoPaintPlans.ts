@@ -51,17 +51,22 @@ const colorCount = ({ result, plainResult }: AutoPaintPlanRun) =>
  */
 export function createFinishedPlans<Request extends object>(maxColors = MAX_COLORS) {
     let plans: { key: string; request: Request; plan: AutoPaintPlanRun }[] = [];
+    /** Drops the plans that would not fit beside one of this many colors, before it is made. */
+    const makeRoom = (colors: number) => {
+        while (plans.reduce((sum, entry) => sum + colorCount(entry.plan), colors) > maxColors) {
+            if (!plans.pop()) return;
+        }
+    };
     const keep = (key: string, request: Request, plan: AutoPaintPlanRun) => {
         plans = [{ key, request, plan }, ...plans.filter((entry) => entry.plan !== plan)].slice(
             0,
             2
         );
-        while (plans.reduce((sum, entry) => sum + colorCount(entry.plan), 0) > maxColors) {
-            plans.pop();
-        }
+        makeRoom(0);
     };
     return {
         keep,
+        makeRoom,
         /** The plan a search with this content already found, which is then the latest again. */
         find(key: string, request: Request): AutoPaintPlanRun | undefined {
             const found = plans.find(
