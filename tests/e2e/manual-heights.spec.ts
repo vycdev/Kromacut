@@ -86,22 +86,33 @@ const heights = (page: Page) =>
         .locator('input')
         .evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value));
 
-test('@smoke typing a layer height behind Auto-paint redraws no Manual row, and Manual shows it', async ({
+test('@smoke typing a layer height behind Auto-paint redraws the hidden Manual rows once, afterwards', async ({
     page,
 }) => {
     const rowRenders = await openControls(page, 'autopaint');
     await expect(rows(page).first()).toBeHidden();
 
-    const layerHeight = page.getByTestId('print-layer-height');
-    for (const typed of ['0.1', '0.16']) {
-        await layerHeight.fill(typed);
-        expect(await rowRenders()).toBe(0);
-    }
-    await page.getByTestId('print-first-layer-height').fill('0.24');
-    expect(await rowRenders()).toBe(0);
+    // Type without letting a timer run, so a slow machine cannot reach the catch-up in between.
+    const whileTyping = await page.getByTestId('print-layer-height').evaluate(async (input) => {
+        const counter = (window as unknown as { __rowRenders: { rows: number } }).__rowRenders;
+        const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+        for (const typed of ['0.1', '0.14', '0.1', '0.16']) {
+            setValue.call(input, typed);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            for (let i = 0; i < 20; i++) await Promise.resolve();
+        }
+        return counter.rows;
+    });
+    expect(whileTyping).toBe(0);
 
+    // The hidden rows then follow once, so the switch has nothing left to redraw.
+    const expected = ['0.20', ...COLORS.slice(1).map(() => '0.16')];
+    await expect.poll(() => heights(page)).toEqual(expected);
+    await expect(rows(page).first()).toBeHidden();
+    expect(await rowRenders()).toBe(COLORS.length);
     await page.getByRole('tab', { name: 'Manual', exact: true }).click();
-    expect(await heights(page)).toEqual(['0.24', ...COLORS.slice(1).map(() => '0.16')]);
+    expect(await heights(page)).toEqual(expected);
+    expect(await rowRenders()).toBe(0);
 
     // Heights set by hand are still there after a look at Auto-paint.
     await rows(page).nth(2).locator('input').fill('0.48');

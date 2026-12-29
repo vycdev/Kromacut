@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, startTransition, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
 import { Sortable, SortableContent, SortableOverlay } from '@/components/ui/sortable';
@@ -26,20 +26,22 @@ interface ManualHeightsProps {
     onAllLayersChange: (layers: number) => void;
 }
 
-/**
- * The tab stays mounted while Auto-paint is selected, so switching to it is quick. Behind it, new
- * heights would redraw every color for nobody to see on each key typed in the print settings, so
- * only a new palette does. Showing the tab brings the heights up to date in the same render.
- */
-function canSkipRender(before: ManualHeightsProps, now: ManualHeightsProps): boolean {
-    if (!now.shown) return before.filtered === now.filtered && before.order === now.order;
-    return (Object.keys(now) as (keyof ManualHeightsProps)[]).every(
-        (key) => before[key] === now[key]
-    );
+interface HeightsCardProps extends ManualHeightsProps {
+    /** The heights the hidden tab may show. */
+    settledHeights: number[];
 }
 
-/** The Manual tab: the height and the print order of every image color. */
-export const ManualHeights = memo(function ManualHeights({
+/** How long the heights stay the same before the hidden tab follows. */
+const SETTLE_MS = 300;
+
+function canSkipRender(before: HeightsCardProps, now: HeightsCardProps): boolean {
+    const keys = now.shown
+        ? (Object.keys(now) as (keyof HeightsCardProps)[])
+        : (['filtered', 'order', 'settledHeights'] as const);
+    return keys.every((key) => before[key] === now[key]);
+}
+
+const HeightsCard = memo(function HeightsCard({
     filtered,
     order,
     heights,
@@ -51,7 +53,7 @@ export const ManualHeights = memo(function ManualHeights({
     onOrderChange,
     onSort,
     onAllLayersChange,
-}: ManualHeightsProps) {
+}: HeightsCardProps) {
     const { t } = useTranslation('printing');
     return (
         <CollapsibleCard
@@ -133,3 +135,24 @@ export const ManualHeights = memo(function ManualHeights({
         </CollapsibleCard>
     );
 }, canSkipRender);
+
+/**
+ * The Manual tab: the height and the print order of every image color.
+ *
+ * It stays mounted while Auto-paint is selected, so switching to it is quick. Behind it, every key
+ * typed in the print settings would redraw every color for nobody to see, so the hidden tab
+ * follows once, after the typing. Showing it sooner brings it up to date in the same render.
+ */
+export function ManualHeights(props: ManualHeightsProps) {
+    const { shown, heights } = props;
+    const [settledHeights, setSettledHeights] = useState(heights);
+    useEffect(() => {
+        if (shown) return;
+        const timer = window.setTimeout(
+            () => startTransition(() => setSettledHeights(heights)),
+            SETTLE_MS
+        );
+        return () => window.clearTimeout(timer);
+    }, [shown, heights]);
+    return <HeightsCard {...props} settledHeights={settledHeights} />;
+}
