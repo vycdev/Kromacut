@@ -19,8 +19,7 @@
                 "minHeight": 700,
                 "resizable": true,
                 "fullscreen": false,
-                "dragDropEnabled": false,
-                "backgroundThrottling": "disabled"
+                "dragDropEnabled": false
             }
         ],
         "security": {
