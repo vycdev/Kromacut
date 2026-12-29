@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
     concealPrintableFeatureBuffers,
-    type PrintableFeatureSimulation,
+    printableFingerprint,
+    type AnalyzedPicture,
+    type PrintablePicture,
+    type PrintableWarnings,
 } from '../lib/printableFeatures.ts';
 import {
     shouldRetainCompletedThreeDWork,
@@ -36,8 +39,11 @@ interface UsePrintableFeatureSimulationOptions {
 }
 
 interface UsePrintableFeatureSimulationResult {
-    simulation?: PrintableFeatureSimulation;
+    simulation?: AnalyzedPicture;
+    /** The warnings for the current print size. They can come later than the simulation. */
+    warnings?: PrintableWarnings;
     printableSwatches: Swatch[];
+    /** There is no simulation for the current inputs yet. */
     isComputing: boolean;
     /** The simulation or the error is for the current inputs, not the ones before them. */
     isSettled: boolean;
@@ -53,7 +59,15 @@ const PRINTABLE_DETAIL_WORKER = {
     failedCode: messageCode('messages:workers.detailFailed'),
     unreadableCode: messageCode('messages:workers.detailUnreadable'),
 };
-let lastCompletedSimulation: { key: string; simulation: PrintableFeatureSimulation } | undefined;
+
+interface PrintableAnalysis {
+    key: string;
+    imageSrc: string;
+    omitAtRiskPixels: boolean;
+    simulation: AnalyzedPicture;
+    warnings?: PrintableWarnings;
+}
+let lastCompletedAnalysis: PrintableAnalysis | undefined;
 
 function simulationKey(
     imageSrc: string,
@@ -79,13 +93,17 @@ export function usePrintableFeatureSimulation(
         importantArea = null,
         measureShading = false,
     } = options;
-    const [simulation, setSimulation] = useState<PrintableFeatureSimulation | undefined>();
+    const [analysis, setAnalysis] = useState<PrintableAnalysis | undefined>();
+    const shownRef = useRef<PrintableAnalysis | undefined>(undefined);
     const [isComputing, setIsComputing] = useState(false);
     const [error, setError] = useState<RuntimeMessage | undefined>();
-    const completedKeyRef = useRef<string | null>(null);
     const [settledKey, setSettledKey] = useState<string | null>(null);
 
     useEffect(() => {
+        const show = (next: PrintableAnalysis | undefined) => {
+            shownRef.current = next;
+            setAnalysis(next);
+        };
         const ready = enabled && Boolean(imageSrc) && Boolean(imageCanvas);
         if (!shouldRunThreeDBackgroundWork(active, ready)) {
             // The cleanup from the previous effect terminates any in-flight worker.
@@ -93,10 +111,11 @@ export function usePrintableFeatureSimulation(
             const hiddenKey = imageSrc
                 ? simulationKey(imageSrc, pixelSizeMm, lineWidthMm, omitAtRiskPixels)
                 : null;
-            if (!shouldRetainCompletedThreeDWork(active, completedKeyRef.current, hiddenKey)) {
-                setSimulation(undefined);
+            if (
+                !shouldRetainCompletedThreeDWork(active, shownRef.current?.key ?? null, hiddenKey)
+            ) {
+                show(undefined);
                 setError(undefined);
-                completedKeyRef.current = null;
             }
             setIsComputing(false);
             return;
@@ -106,27 +125,52 @@ export function usePrintableFeatureSimulation(
         if (!imageSrc || !imageCanvas) return;
 
         const cacheKey = simulationKey(imageSrc, pixelSizeMm, lineWidthMm, omitAtRiskPixels);
-        if (
-            lastCompletedSimulation?.key === cacheKey &&
-            (!measureShading || lastCompletedSimulation.simulation.shadingBorders)
-        ) {
-            completedKeyRef.current = cacheKey;
-            setSimulation(lastCompletedSimulation.simulation);
+        const publish = (simulation: AnalyzedPicture, warnings?: PrintableWarnings) => {
+            const next = { key: cacheKey, imageSrc, omitAtRiskPixels, simulation, warnings };
+            if (warnings) lastCompletedAnalysis = next;
+            show(next);
             setSettledKey(cacheKey);
             setIsComputing(false);
             setError(undefined);
+        };
+        const isUsable = (known: PrintableAnalysis | undefined): known is PrintableAnalysis =>
+            known?.imageSrc === imageSrc &&
+            (!measureShading || known.simulation.shadingBorders !== undefined);
+        if (isUsable(lastCompletedAnalysis) && lastCompletedAnalysis.key === cacheKey) {
+            publish(lastCompletedAnalysis.simulation, lastCompletedAnalysis.warnings);
             return;
         }
 
         const controller = new AbortController();
         const { signal } = controller;
 
-        setSimulation(undefined);
-        setSettledKey(null);
-        setIsComputing(true);
-        setError(undefined);
+        const withFingerprint = (picture: PrintablePicture): AnalyzedPicture =>
+            concealPrintableFeatureBuffers({
+                ...picture,
+                data: picture.data,
+                fingerprint: printableFingerprint(
+                    picture,
+                    { pixelSizeMm, lineWidthMm },
+                    omitAtRiskPixels
+                ),
+            });
+        // Unless specks are omitted, the print size only decides which pixels get a warning.
+        const known = [shownRef.current, lastCompletedAnalysis].find(
+            (last) =>
+                isUsable(last) &&
+                (last.key === cacheKey || (!omitAtRiskPixels && !last.omitAtRiskPixels))
+        );
+        let simulation =
+            known?.key === cacheKey ? known.simulation : known && withFingerprint(known.simulation);
+        if (simulation) publish(simulation);
+        else {
+            show(undefined);
+            setSettledKey(null);
+            setIsComputing(true);
+            setError(undefined);
+        }
 
-        const analyze = async (): Promise<PrintableFeatureSimulation> => {
+        const analyze = async (): Promise<PrintableWarnings> => {
             signal.throwIfAborted();
             // Read the same immutable pixels as the 2D swatches and 3D build.
             // Transferring getImageData's copy never changes the shared canvas.
@@ -141,7 +185,7 @@ export function usePrintableFeatureSimulation(
                     return await runWorkerRequest<
                         PrintableFeatureWorkerRequest,
                         PrintableFeatureWorkerResponse,
-                        PrintableFeatureSimulation
+                        PrintableWarnings
                     >(
                         createPrintableFeatureWorker,
                         PRINTABLE_DETAIL_WORKER,
@@ -155,6 +199,7 @@ export function usePrintableFeatureSimulation(
                             omitAtRiskPixels,
                             importantArea,
                             measureShading,
+                            pictureKnown: simulation !== undefined,
                         }),
                         {
                             signal,
@@ -166,10 +211,14 @@ export function usePrintableFeatureSimulation(
                                         errorCode: response.errorCode,
                                     });
                                 }
-                                if (!response.result) {
+                                if (response.picture) {
+                                    simulation = withFingerprint(response.picture);
+                                }
+                                if (!simulation) {
                                     throw new MessageError('messages:workers.detailFailed');
                                 }
-                                return response.result;
+                                if (!response.warnings) publish(simulation);
+                                return response.warnings;
                             },
                         }
                     );
@@ -186,22 +235,13 @@ export function usePrintableFeatureSimulation(
         void Promise.resolve()
             .then(analyze)
             .then(
-                (result) => {
-                    if (signal.aborted) return;
-                    const simulation = concealPrintableFeatureBuffers(result);
-                    lastCompletedSimulation = {
-                        key: cacheKey,
-                        simulation,
-                    };
-                    completedKeyRef.current = cacheKey;
-                    setSimulation(simulation);
-                    setSettledKey(cacheKey);
-                    setIsComputing(false);
-                    setError(undefined);
+                (warnings) => {
+                    if (signal.aborted || !simulation) return;
+                    publish(simulation, concealPrintableFeatureBuffers(warnings));
                 },
                 (analysisError: unknown) => {
                     if (signal.aborted) return;
-                    setSimulation(undefined);
+                    show(undefined);
                     setSettledKey(cacheKey);
                     setIsComputing(false);
                     setError(errorMessage(analysisError));
@@ -221,14 +261,23 @@ export function usePrintableFeatureSimulation(
         pixelSizeMm,
     ]);
 
+    // Another print size keeps the colors, and with them everything Auto-paint reads.
+    const colorStats = analysis?.simulation.colorStats;
     const printableSwatches = useMemo(
-        () => (simulation ? printableSwatchesFromSimulation(simulation, sourceSwatches) : []),
-        [simulation, sourceSwatches]
+        () => (colorStats ? printableSwatchesFromSimulation({ colorStats }, sourceSwatches) : []),
+        [colorStats, sourceSwatches]
     );
 
     const isSettled =
         enabled &&
         imageSrc !== null &&
         settledKey === simulationKey(imageSrc, pixelSizeMm, lineWidthMm, omitAtRiskPixels);
-    return { simulation, printableSwatches, isComputing, isSettled, error };
+    return {
+        simulation: analysis?.simulation,
+        warnings: analysis?.warnings,
+        printableSwatches,
+        isComputing,
+        isSettled,
+        error,
+    };
 }

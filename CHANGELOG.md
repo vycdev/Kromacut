@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **Another pixel size or line width keeps the Auto-paint plan.** **Build 3D model** stays ready instead of waiting for the same plan again, up to several seconds with a large photo. The first plan of a photo is also ready sooner. Only **Omit isolated color specks** still needs a new plan for another size.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.

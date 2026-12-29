@@ -343,6 +343,7 @@ export default function ThreeDControls({
     // --- Printable-feature simulation (shared by scoring, preview, and geometry) ---
     const {
         simulation: printableFeatureSimulation,
+        warnings: printableWarnings,
         printableSwatches,
         isComputing: isPrintableFeatureComputing,
         isSettled: isPrintableFeatureSettled,
@@ -1454,6 +1455,7 @@ export default function ThreeDControls({
                     progress={autoPaintProgress}
                     error={autoPaintError}
                     printableFeatureSimulation={printableFeatureSimulation}
+                    printableWarnings={printableWarnings}
                     printableFeatureIsComputing={isPrintableFeatureComputing}
                     filteredCount={printableSwatches.length}
                     hasImportantArea={!!importantArea}

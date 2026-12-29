@@ -5,6 +5,9 @@ import {
     PRINTABLE_FEATURE_NEIGHBOR_TAKEOVER,
     PRINTABLE_FEATURE_NO_SUPPORT,
     concealPrintableFeatureBuffers,
+    describePrintablePicture,
+    findPrintableWarnings,
+    printableFingerprint,
     simulatePrintableFeatures,
 } from '../src/lib/printableFeatures.ts';
 
@@ -444,4 +447,46 @@ test('omission diagnostics distinguish eligible specks from retained risks witho
     assert.notEqual(off.fingerprint, on.fingerprint);
     assert.notEqual(on.fingerprint, simulate(data, 21, 21, 0.41).fingerprint);
     assert.notEqual(on.fingerprint, simulate(data, 21, 21, 0.4, 0.11).fingerprint);
+});
+
+test('the picture found once and the warnings of each print size add up to a full analysis', () => {
+    // Specks, stripes, blocks and holes in a fixed pattern.
+    const data = image(40, 30, (x, y) => {
+        if ((x * 7 + y * 13) % 41 === 0) return CLEAR;
+        if ((x * 5 + y * 11) % 37 === 0) return [(x * 6) & 255, 250, 20, 255];
+        if (x % 9 === 4) return RED;
+        return (x >> 3) + (y >> 3) === 4 ? GREEN : BLUE;
+    });
+    const base = {
+        data,
+        width: 40,
+        height: 30,
+        measureShading: true,
+        importantArea: { width: 40, height: 30, runs: new Uint32Array([45, 20, 410, 9]) },
+    };
+    const picture = describePrintablePicture(base);
+    const masks = new Set<string>();
+    for (const pixelSizeMm of [0.05, 0.1, 0.2, 0.42, 0, Number.NaN]) {
+        for (const lineWidthMm of [0.2, 0.42, 0.8]) {
+            const size = { pixelSizeMm, lineWidthMm };
+            const warnings = findPrintableWarnings({ ...base, ...size });
+            assert.deepEqual(
+                {
+                    ...picture,
+                    ...warnings,
+                    fingerprint: printableFingerprint(picture, size, false),
+                },
+                simulatePrintableFeatures({ ...base, ...size })
+            );
+            masks.add(warnings.changeMask.join(''));
+        }
+    }
+    assert.ok(masks.size > 3, 'the sizes must differ in their warnings');
+});
+
+test('fingerprints stay the ones earlier versions made', () => {
+    const data = image(9, 9, (x, y) => (x === 4 && y === 4 ? RED : BLUE));
+    assert.equal(simulate(data, 9, 9, 0.42, 0.1, false).fingerprint, 'printable-v1-4752cd82');
+    assert.equal(simulate(data, 9, 9, 0.42, 0.3, false).fingerprint, 'printable-v1-37676b8c');
+    assert.equal(simulate(data, 9, 9, 0.42, 0.1, true).fingerprint, 'printable-v1-142976e5');
 });
