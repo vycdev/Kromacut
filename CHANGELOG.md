@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Fixed
+
+- **Long jobs in the Mac app.** Auto-paint searches, builds and exports go on while the window is minimized or the screen is locked. macOS stopped them after about four minutes, until you came back. This needs macOS 14 or later.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.

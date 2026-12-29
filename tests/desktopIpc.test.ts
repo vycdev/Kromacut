@@ -26,6 +26,14 @@ test('the desktop CSP allows the IPC protocol and no other new addresses', () =>
     assert.deepEqual(directives.get('default-src'), ["'self'"]);
 });
 
+test('no desktop window is suspended while it is hidden', () => {
+    const config = JSON.parse(readFileSync(resolve('src-tauri/tauri.conf.json'), 'utf8'));
+    assert.ok(config.app.windows.length > 0);
+    // Without this, macOS stops the whole page, workers included, about four minutes after its
+    // window is minimized or the screen locks. A long Auto-paint search then never finishes.
+    for (const window of config.app.windows) assert.equal(window.backgroundThrottling, 'disabled');
+});
+
 test('projects are read from raw bytes and from the number array of the JSON fallback', async () => {
     const bytes = [80, 75, 3, 4, 0, 255];
     let answer: unknown;
