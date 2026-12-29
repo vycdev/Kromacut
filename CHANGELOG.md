@@ -6,7 +6,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Changed
 
-- **Multi-head models with many heads build much faster.** A model with 6 heads and 200 colors built in 9 seconds and now takes under 2. The more heads and colors, the bigger the difference; small models build as fast as before. The printed layers are exactly the same.
+- **Multi-head models with many heads build much faster.** A model with 6 heads and 200 colors builds about 5 times faster. The more heads and colors, the bigger the difference; small models build as fast as before. The printed layers are exactly the same.
 
 ## v4.6.0 - 2026-12-24
 
