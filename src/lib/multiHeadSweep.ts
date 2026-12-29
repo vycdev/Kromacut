@@ -8,9 +8,9 @@
  * each run once.
  *
  * The result decides what is printed, so it is exactly the ranking of a plain loop over
- * `windowComboIndices` with `appendColorStackLayer`: the same floating-point errors, and the
- * first visited order wins a tie. Errors are first estimated in linear light. Every order whose
- * estimate comes within `ESTIMATE_MARGIN` of the shortlist gets the exact arithmetic.
+ * `windowComboIndices` with `appendColorStackLayer`. Nothing is estimated or skipped: every order
+ * gets the same floating-point operations in the same order, only the repeated ones are shared,
+ * and the first visited order wins a tie.
  */
 
 import type { AppearanceEffectiveOpticsModelV1 } from '../types/appearance';
@@ -65,18 +65,8 @@ interface WindowSweepInput {
     rankShared: boolean;
 }
 
-/**
- * Largest difference between an estimated and an exact ΔE, with room to spare. The estimate
- * skips the round trip through sRGB. That moves a channel by rounding, or by up to 3e-9 where
- * the two published sRGB thresholds disagree. It can also land on the other side of the Lab
- * threshold, where f jumps by 3e-7. Together that is below 4e-4.
- */
-const ESTIMATE_MARGIN = 1e-3;
-
 /** The best orders by error, then by visiting position. */
 class Shortlist {
-    /** Error of the last kept order once the list is full. A larger one cannot enter. */
-    limit = Infinity;
     private readonly errors: number[] = [];
     private readonly ranks: number[] = [];
     private readonly size: number;
@@ -101,7 +91,6 @@ class Shortlist {
             errors.pop();
             ranks.pop();
         }
-        if (errors.length === this.size) this.limit = errors[this.size - 1];
     }
 
     orders(entryAt: (rank: number) => number[]): RankedOrder[] {
@@ -214,8 +203,6 @@ interface Step {
     next: (Step | undefined)[];
 }
 
-const labF = (value: number) => (value > 0.008856 ? Math.cbrt(value) : (903.3 * value + 16) / 116);
-
 /**
  * Rank the orders of a window by CIE76 error, per target and for all targets together. Orders
  * that differ only above a target's surface print it the same, so they count once.
@@ -230,11 +217,9 @@ export function sweepWindowOrders(input: WindowSweepInput): {
 
     const targetsAt = new Map<number, number[]>();
     let lastLayer = wStart - 1;
-    let totalCount = 0;
     targets.forEach((target, t) => {
         if (target.layerIdx < wStart) return;
         lastLayer = Math.max(lastLayer, target.layerIdx);
-        totalCount += target.count;
         const bucket = targetsAt.get(target.layerIdx);
         if (bucket) bucket.push(t);
         else targetsAt.set(target.layerIdx, [t]);
@@ -335,104 +320,35 @@ export function sweepWindowOrders(input: WindowSweepInput): {
     /** Color at the top of each level. */
     const top = new Float64Array(background.length);
     const topLinear = new Float64Array(background.length);
-    [below.runBackground, input.baseColor].forEach((color, i) => {
-        const [srgb, linear] = i === 0 ? [background, backgroundLinear] : [top, topLinear];
-        [color.r, color.g, color.b].forEach((channel, c) => {
-            srgb[c] = channel;
-            linear[c] = srgbChannelToLinear(channel);
-        });
-    });
-    /** Summed error below each level: estimated, and exact up to `exactLevels`. */
-    const estimatedSum = new Float64Array(sections.length + 1);
-    const exactSum = new Float64Array(sections.length + 1);
-    let exactLevels = 0;
+    const { runBackground } = below;
+    const { baseColor } = input;
+    background.set([runBackground.r, runBackground.g, runBackground.b]);
+    top.set([baseColor.r, baseColor.g, baseColor.b]);
+    for (let c = 0; c < 3; c++) {
+        backgroundLinear[c] = srgbChannelToLinear(background[c]);
+        topLinear[c] = srgbChannelToLinear(top[c]);
+    }
+    /** Summed error of the targets up to each level, added bottom up. */
+    const errorSum = new Float64Array(sections.length + 1);
 
-    /** Linear light of the last evaluated transfer. */
-    const light = new Float64Array(3);
-    const evaluate = (transfer: Transfer, level: number) => {
-        const { factors, fixed } = transfer;
+    /** sRGB color of the last evaluated transfer. */
+    const color = new Float64Array(3);
+    const evaluate = ({ factors, fixed }: Transfer, level: number) => {
         if (fixed) {
-            light[0] = srgbChannelToLinear(fixed.r);
-            light[1] = srgbChannelToLinear(fixed.g);
-            light[2] = srgbChannelToLinear(fixed.b);
+            color[0] = fixed.r;
+            color[1] = fixed.g;
+            color[2] = fixed.b;
             return;
         }
         for (let c = 0; c < 3; c++) {
-            let channel = backgroundLinear[level * 3 + c];
+            const at = level * 3 + c;
+            let channel = background[at];
             for (let i = c; i < factors.length; i += 6) {
-                if (i > c) channel = srgbChannelToLinear(linearChannelToSrgb(channel));
-                channel = factors[i] + channel * factors[i + 3];
+                const under = i === c ? backgroundLinear[at] : srgbChannelToLinear(channel);
+                channel = linearChannelToSrgb(factors[i] + under * factors[i + 3]);
             }
-            light[c] = channel;
+            color[c] = channel;
         }
-    };
-    /** Exact Lab of the last evaluated transfer. */
-    const exactLab = (transfer: Transfer, level: number): Lab => {
-        if (transfer.fixed) {
-            return srgbChannelsToLab(transfer.fixed.r, transfer.fixed.g, transfer.fixed.b);
-        }
-        if (transfer.factors.length === 0) {
-            const at = level * 3;
-            return srgbChannelsToLab(background[at], background[at + 1], background[at + 2]);
-        }
-        return srgbChannelsToLab(
-            linearChannelToSrgb(light[0]),
-            linearChannelToSrgb(light[1]),
-            linearChannelToSrgb(light[2])
-        );
-    };
-
-    const targetL = Float64Array.from(targets, (target) => target.lab.L);
-    const targetA = Float64Array.from(targets, (target) => target.lab.a);
-    const targetB = Float64Array.from(targets, (target) => target.lab.b);
-    const counts = Float64Array.from(targets, (target) => target.count);
-    /** Squared estimate up to which a target's shortlist may still change. */
-    const limits = new Float64Array(targets.length).fill(Infinity);
-
-    const scoreStep = (step: Step, level: number, rank: number) => {
-        let sum = estimatedSum[level - 1];
-        for (const { transfer, targets: bucket } of step.surfaces) {
-            evaluate(transfer, level);
-            const red = light[0];
-            const green = light[1];
-            const blue = light[2];
-            const x = labF((red * 0.4124564 + green * 0.3575761 + blue * 0.1804375) / 0.95047);
-            const y = labF(red * 0.2126729 + green * 0.7151522 + blue * 0.072175);
-            const z = labF((red * 0.0193339 + green * 0.119192 + blue * 0.9503041) / 1.08883);
-            const L = 116 * y - 16;
-            const a = 500 * (x - y);
-            const b = 200 * (y - z);
-            let exact: Lab | undefined;
-            for (let i = 0; i < bucket.length; i++) {
-                const t = bucket[i];
-                const dL = targetL[t] - L;
-                const da = targetA[t] - a;
-                const db = targetB[t] - b;
-                const squared = dL * dL + da * da + db * db;
-                if (rankShared) sum += Math.sqrt(squared) * counts[t];
-                if (squared > limits[t]) continue;
-                exact ??= exactLab(transfer, level);
-                const shortlist = regional[t];
-                shortlist.add(deltaE76(targets[t].lab, exact), rank);
-                limits[t] = (shortlist.limit + ESTIMATE_MARGIN) ** 2;
-            }
-        }
-        estimatedSum[level] = sum;
-    };
-
-    /** Exact summed error of the current path, adding the targets bottom up. */
-    const exactTotal = (): number => {
-        for (; exactLevels < sections.length; exactLevels++) {
-            const level = exactLevels + 1;
-            let sum = exactSum[exactLevels];
-            for (const { transfer, targets: bucket } of steps[level].surfaces) {
-                evaluate(transfer, level);
-                const exact = exactLab(transfer, level);
-                for (const t of bucket) sum += deltaE76(targets[t].lab, exact) * counts[t];
-            }
-            exactSum[level] = sum;
-        }
-        return exactSum[sections.length];
     };
 
     /** Move the path to `choice` at `level` (1-based) and score the section's targets. */
@@ -447,39 +363,34 @@ export function sweepWindowOrders(input: WindowSweepInput): {
                 ? topLinear[at - 3 + c]
                 : backgroundLinear[at - 3 + c];
         }
-        exactLevels = Math.min(exactLevels, level - 1);
-        scoreStep(step, level, rank);
-        if (level === sections.length) return;
-        const { fixed, factors } = step.top;
-        if (fixed) {
-            top[at] = fixed.r;
-            top[at + 1] = fixed.g;
-            top[at + 2] = fixed.b;
-        } else if (factors.length === 0) {
-            top[at] = background[at];
-            top[at + 1] = background[at + 1];
-            top[at + 2] = background[at + 2];
-        } else {
-            evaluate(step.top, level);
-            top[at] = linearChannelToSrgb(light[0]);
-            top[at + 1] = linearChannelToSrgb(light[1]);
-            top[at + 2] = linearChannelToSrgb(light[2]);
+
+        let sum = errorSum[level - 1];
+        for (const { transfer, targets: bucket } of step.surfaces) {
+            evaluate(transfer, level);
+            const lab = srgbChannelsToLab(color[0], color[1], color[2]);
+            for (const t of bucket) {
+                const error = deltaE76(targets[t].lab, lab);
+                sum += error * targets[t].count;
+                regional[t].add(error, rank);
+            }
         }
-        for (let c = 0; c < 3; c++) topLinear[at + c] = srgbChannelToLinear(top[at + c]);
+        errorSum[level] = sum;
+
+        if (level === sections.length) return;
+        evaluate(step.top, level);
+        for (let c = 0; c < 3; c++) {
+            top[at + c] = color[c];
+            topLinear[at + c] = srgbChannelToLinear(color[c]);
+        }
     };
 
-    const sharedMargin = ESTIMATE_MARGIN * totalCount;
     for (let node = 0; node < tree.size; node++) {
         const rank = tree.rank[node];
         const level = tree.run[node] + 1;
         enter(level, tree.filament[node], rank);
         if (level < depth) continue;
         for (let above = depth + 1; above <= sections.length; above++) enter(above, 0, rank);
-        if (!rankShared) continue;
-        const estimate = estimatedSum[sections.length];
-        // The relative part covers the rounding of a long sum.
-        if (estimate <= shared.limit + sharedMargin + estimate * 1e-9)
-            shared.add(exactTotal(), rank);
+        if (rankShared) shared.add(errorSum[sections.length], rank);
     }
 
     return {
