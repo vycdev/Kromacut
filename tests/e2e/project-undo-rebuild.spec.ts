@@ -142,6 +142,7 @@ for (const partialAlpha of [false, true]) {
         await expectShown(-1);
 
         await countImageWork(page);
+        const workers = page.workers().length;
         // Clicks during the rebuild do nothing, so this undoes one step.
         await undoButton(page).evaluate((button: HTMLButtonElement) => {
             for (let i = 0; i < 5; i++) button.click();
@@ -153,10 +154,13 @@ for (const partialAlpha of [false, true]) {
                 (window as unknown as { imageWork: { decodes: number; encodes: number } }).imageWork
         );
         if (!partialAlpha) {
-            // Seven steps were rebuilt: one decode of the first image, and two or three to check
-            // and show the result. A decode or a page encode per step made the first Undo slow.
-            expect(work.decodes).toBeLessThanOrEqual(4);
+            // Seven steps were rebuilt: one decode of the first image, one for the next step to
+            // undo, and two or three to check and show the result. A decode or a page encode
+            // per step made the first Undo slow.
+            expect(work.decodes).toBeLessThanOrEqual(5);
             expect(work.encodes).toBe(0);
+            // Every worker ends with the step it made.
+            expect(page.workers().length).toBeLessThanOrEqual(workers);
         }
 
         // Every other step is ready too, so no more is rebuilt, and each shows what the edit did.

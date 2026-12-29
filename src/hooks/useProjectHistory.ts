@@ -216,8 +216,9 @@ export function useProjectHistory({
                             }
                         }
                         const url = createHistoryImageUrl(blob);
-                        // The image about to be shown is always read back, which also gets it ready.
-                        if (known && (!ready || i < index)) rememberChecksum(url, known);
+                        // Reading an image back also gets it ready to be shown, so the one Undo
+                        // moves to and the next one always are.
+                        if (known && (!ready || i < index - 1)) rememberChecksum(url, known);
                         let actual: string;
                         try {
                             actual = await checksumOf(url);
