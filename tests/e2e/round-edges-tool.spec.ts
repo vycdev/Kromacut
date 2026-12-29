@@ -34,8 +34,6 @@ test('@smoke Round edges previews on the canvas and applies in one Undo step', a
     await expect(options(page)).toHaveCount(0);
     await expect(page.getByTestId('swatch-canvas-caption')).toHaveCount(0);
     await expect.poll(() => swatchTitles(page)).not.toEqual(before);
-    // The list is empty while the new image is counted.
-    await expect(page.locator('button[title*="count:"]').first()).toBeVisible();
     // Pixels are removed or copied, never blended: every color was already in the image.
     for (const color of await swatchColors(page)) expect(beforeColors.has(color)).toBe(true);
     await expect(canvasSize(page, '1024 × 1024 px')).toBeVisible();

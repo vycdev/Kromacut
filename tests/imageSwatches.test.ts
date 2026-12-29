@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 import {
     commonImageColors,
     createImageSwatchScanner,
     printedSwatches,
     restoreSoftEdgeColors,
     scanImageSwatches,
+    scanSwatchesInTurns,
 } from '../src/lib/imageSwatches.ts';
 import { formatHexRgb } from '../src/lib/colorSpace.ts';
 import { createCenterEdgeWeight } from '../src/lib/regionWeighting.ts';
@@ -80,6 +82,85 @@ for (const [name, levels, cap] of [
         assert.equal(clear[0]?.count, width * height - counted);
     });
 }
+
+/** Noise in thousands of colors, some see-through, and the parts of it that were read. */
+function noiseImage(width: number, height: number, seed = 1) {
+    const pixels = new Uint32Array(width * height);
+    for (let i = 0; i < pixels.length; i++) {
+        seed = Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) + i;
+        pixels[i] = seed & (i % 7 ? 0xff1f1f1f : 0x7f0f0f0f);
+    }
+    const reads: string[] = [];
+    const read = (x: number, y: number, w: number, h: number) => {
+        reads.push(`${x},${y} ${w}x${h}`);
+        const tile = new Uint32Array(w * h);
+        for (let row = 0; row < h; row++) {
+            const start = (y + row) * width + x;
+            tile.set(pixels.subarray(start, start + w), row * w);
+        }
+        return new Uint8ClampedArray(tile.buffer);
+    };
+    return { width, height, read, reads };
+}
+
+test('a scan in turns counts exactly what whole tiles in one go count', async () => {
+    const { width, height, read, reads } = noiseImage(2100, 1100);
+    const scanner = createImageSwatchScanner(width, height);
+    for (let y = 0; y < height; y += 1024) {
+        for (let x = 0; x < width; x += 1024) {
+            const [w, h] = [Math.min(1024, width - x), Math.min(1024, height - y)];
+            scanner.addTile(read(x, y, w, h), x, y, w);
+        }
+    }
+    const expected = scanner.finish();
+    assert.ok(expected.swatches.length > 1000);
+    const whole = reads.splice(0);
+    const scan = await scanSwatchesInTurns(width, height, read, () => true);
+    // Not deepEqual: its message for thousands of colors takes minutes.
+    assert.ok(isDeepStrictEqual(scan, expected));
+    assert.deepEqual(reads, whole);
+});
+
+test('the page gets turns all through a large scan, and only before the end of a small one', async () => {
+    // A clock that says every look at it took 9 ms makes the turns countable.
+    const { now } = performance;
+    let clock = 0;
+    performance.now = () => (clock += 9);
+    try {
+        const turnsOf = async (width: number, height: number) => {
+            const { read } = noiseImage(width, height);
+            let turns = 0;
+            let done = false;
+            const count = () => {
+                if (done) return;
+                turns++;
+                setImmediate(count);
+            };
+            setImmediate(count);
+            await scanSwatchesInTurns(width, height, read, () => true);
+            done = true;
+            return turns;
+        };
+        const fewest = await turnsOf(1024, 1024);
+        assert.ok(fewest <= 2, `${fewest} turns`);
+        const turns = await turnsOf(1024, 2048);
+        assert.ok(turns >= 32, `${turns} turns`);
+    } finally {
+        performance.now = now;
+    }
+});
+
+test('a scan that is no longer wanted stops at its next turn', async () => {
+    const image = noiseImage(1024, 9000);
+    let wanted = true;
+    const read: typeof image.read = (...part) => {
+        // A new image arrives while the third tile is counted.
+        if (image.reads.length === 2) wanted = false;
+        return image.read(...part);
+    };
+    assert.equal(await scanSwatchesInTurns(1024, 9000, read, () => wanted), null);
+    assert.equal(image.reads.length, 3);
+});
 
 test('common image colors rank by pixels and keep every color of a small palette', () => {
     const colors = [

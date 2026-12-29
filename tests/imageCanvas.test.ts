@@ -133,15 +133,15 @@ test('an obsolete URL decode does not allocate or draw another full-size canvas'
     });
 });
 
-/** The start of a PNG: 8-bit RGBA and the chunks named, without their contents. */
-function pngBlob(...chunks: string[]): Blob {
+/** The start of a PNG: a header and the chunks named, without their contents. */
+function pngBlob(chunks: string[], bitDepth = 8, colorType = 6): Blob {
     const chunk = (type: string, data: number[] = []) => [
         ...[0, 0, 0, data.length],
         ...[...type].map((letter) => letter.charCodeAt(0)),
         ...data,
         ...[0, 0, 0, 0],
     ];
-    const header = chunk('IHDR', [0, 0, 0, 4, 0, 0, 0, 3, 8, 6, 0, 0, 0]);
+    const header = chunk('IHDR', [0, 0, 0, 4, 0, 0, 0, 3, bitDepth, colorType, 0, 0, 0]);
     const bytes = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...header];
     for (const type of chunks) bytes.push(...chunk(type));
     return new Blob([new Uint8Array(bytes)], { type: 'image/png' });
@@ -149,8 +149,8 @@ function pngBlob(...chunks: string[]): Blob {
 
 test('an edited image decodes off the page, and its pixels are released once drawn', async () => {
     await withBrowser(null, async (counts) => {
-        for (const blob of [pngBlob('IDAT'), pngBlob('sRGB', 'eXIf', 'IDAT')]) {
-            const url = createHistoryImageUrl(blob);
+        for (const colorType of [2, 6]) {
+            const url = createHistoryImageUrl(pngBlob(['IDAT'], 8, colorType));
             const canvas = await loadImageCanvas(url);
             assert.deepEqual([canvas?.width, canvas?.height], [4, 3]);
             revokeHistoryImageUrl(url);
@@ -160,21 +160,33 @@ test('an edited image decodes off the page, and its pixels are released once dra
     });
 });
 
-test('an edited image that is not a plain canvas PNG keeps its <img> pixels', async () => {
+test('an edited image that is not a plain PNG keeps its <img> pixels', async () => {
+    const chunks = 'iCCP gAMA cHRM sRGB cICP eXIf tRNS PLTE sBIT bKGD pHYs tEXt acTL IEND'.split(
+        ' '
+    );
+    const others = [
+        ...chunks.map((chunk) => pngBlob([chunk, 'IDAT'])),
+        ...[0, 3, 4].map((colorType) => pngBlob(['IDAT'], 8, colorType)),
+        pngBlob(['IDAT'], 16),
+        pngBlob([]),
+        new Blob(['not a PNG, but long enough to have a header and data']),
+        new Blob([]),
+    ];
     await withBrowser(null, async (counts) => {
-        for (const blob of [pngBlob('iCCP', 'IDAT'), pngBlob('gAMA', 'IDAT'), new Blob(['x'])]) {
+        for (const blob of others) {
             const url = createHistoryImageUrl(blob);
             assert.ok(await loadImageCanvas(url));
             revokeHistoryImageUrl(url);
         }
-        assert.deepEqual(counts, { bitmaps: 0, images: 3, closes: 0, draws: 3 });
+        assert.equal(counts.bitmaps, 0);
+        assert.equal(counts.images, others.length);
     });
 });
 
 test('an edited image that createImageBitmap refuses still loads in an <img>', async () => {
     await withBrowser(null, async (counts) => {
         globalThis.createImageBitmap = () => Promise.reject(new Error('decode failed'));
-        const url = createHistoryImageUrl(pngBlob('IDAT'));
+        const url = createHistoryImageUrl(pngBlob(['IDAT']));
         assert.ok(await loadImageCanvas(url));
         revokeHistoryImageUrl(url);
         assert.deepEqual(counts, { bitmaps: 0, images: 1, closes: 0, draws: 1 });
@@ -196,7 +208,7 @@ test('a run of quick undos holds at most two decodes and skips the images it pas
             running--;
             return decode(...args);
         }) as typeof createImageBitmap;
-        const urls = Array.from({ length: 12 }, () => createHistoryImageUrl(pngBlob('IDAT')));
+        const urls = Array.from({ length: 12 }, () => createHistoryImageUrl(pngBlob(['IDAT'])));
         let shown = 0;
         const loads = [loadImageCanvas(urls[0], () => shown < 2)];
         loads.push(loadImageCanvas(urls[1], () => shown < 2));

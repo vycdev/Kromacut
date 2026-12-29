@@ -7,7 +7,7 @@ import {
     type ImageFileValidation,
 } from './imageFile.ts';
 import { historyImageBlob } from './historyImageBlobs.ts';
-import { isCanvasPng } from './pngIntegrity.ts';
+import { isPlainPng, PLAIN_PNG_START } from './pngIntegrity.ts';
 
 const BITMAP_OPTIONS = { premultiplyAlpha: 'none' } as const;
 
@@ -48,16 +48,13 @@ export function createImageCanvas(image: DecodedImage): HTMLCanvasElement {
     }
 }
 
-/** Enough of an edited PNG to reach its image data. */
-const PNG_START_BYTES = 4096;
-
 /** The decodes that have to end before the next two may start. */
 const editDecodes: Promise<unknown>[] = [Promise.resolve(), Promise.resolve()];
 
 /**
  * Decodes an edited image away from the page's own thread where the browser can (Chromium), and
- * without the copy of its pixels that Chromium keeps for every `<img>`. Only for PNGs a canvas
- * wrote, whose pixels are the same either way. Null when the `<img>` has to decode it instead.
+ * without the copy of its pixels that Chromium keeps for every `<img>`. Only for plain
+ * PNGs, whose pixels are the same either way. Null when the `<img>` has to decode it instead.
  *
  * Two at a time: an `<img>` decodes only when it is drawn, but this decodes at once, so a run of
  * quick undos would otherwise hold the pixels of every image it passes.
@@ -70,8 +67,8 @@ function decodeEditedImage(
     const previous = editDecodes.shift();
     const decode = (async () => {
         await previous;
-        const start = new Uint8Array(await blob.slice(0, PNG_START_BYTES).arrayBuffer());
-        if (!isCurrent() || !isCanvasPng(start)) return null;
+        const start = new Uint8Array(await blob.slice(0, PLAIN_PNG_START).arrayBuffer());
+        if (!isCurrent() || !isPlainPng(start)) return null;
         return decodeImageBlob(blob, src);
     })().catch(() => null);
     editDecodes.push(decode);

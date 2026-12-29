@@ -1,20 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { createSwatchCounter } from '../lib/imageSwatchCount';
+import { scanSwatchesInTurns } from '../lib/imageSwatches';
 import { yieldToEventLoop } from '../lib/yield';
 import type { ImageDimensions, SwatchEntry } from '../types/workspace';
 
 /** Defined in src/types so components never import types from hooks. */
 export type { ImageDimensions, SwatchEntry };
-
-const createCounter = () =>
-    createSwatchCounter(
-        typeof Worker === 'undefined'
-            ? null
-            : () =>
-                  new Worker(new URL('../workers/imageSwatches.worker.ts', import.meta.url), {
-                      type: 'module',
-                  })
-    );
 
 // Manages swatch computation with cancellation & immediate override
 export function useSwatches(imageCanvas: HTMLCanvasElement | null, imageLoading: boolean) {
@@ -22,8 +12,6 @@ export function useSwatches(imageCanvas: HTMLCanvasElement | null, imageLoading:
     const [loading, setLoading] = useState(false);
     const [imageDimensions, setImageDimensions] = useState<ImageDimensions | null>(null);
     const runRef = useRef(0);
-    const [counter] = useState(createCounter);
-    useEffect(() => () => counter.dispose(), [counter]);
 
     const invalidate = () => {
         runRef.current++;
@@ -68,13 +56,10 @@ export function useSwatches(imageCanvas: HTMLCanvasElement | null, imageLoading:
                     setLoading(false);
                     return;
                 }
-                const scan = await counter.count(
-                    {
-                        width: w,
-                        height: h,
-                        read: (x, y, width, height) =>
-                            context.getImageData(x, y, width, height).data,
-                    },
+                const scan = await scanSwatchesInTurns(
+                    w,
+                    h,
+                    (x, y, width, height) => context.getImageData(x, y, width, height).data,
                     () => runId === runRef.current && !cancelled
                 );
                 if (scan) {
@@ -100,7 +85,7 @@ export function useSwatches(imageCanvas: HTMLCanvasElement | null, imageLoading:
         return () => {
             cancelled = true;
         };
-    }, [imageCanvas, imageLoading, counter]);
+    }, [imageCanvas, imageLoading]);
 
     return {
         swatches,

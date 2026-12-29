@@ -6,6 +6,7 @@
 import { rgbToHsl } from './color.ts';
 import { deltaE76Squared, formatHexRgb, parseHexRgb, rgbToLab, type Lab } from './colorSpace.ts';
 import { createCenterEdgeWeight } from './regionWeighting.ts';
+import { createYielder, nextTask } from './yield.ts';
 import type { ImageSwatchEntry, Swatch } from '../types/index.ts';
 
 /** Defined in src/types so the shared types module never imports from lib. */
@@ -361,6 +362,45 @@ export function scanImageSwatches(
     const scanner = createImageSwatchScanner(width, height, cap);
     scanner.addTile(data, 0, 0, width);
     return scanner.finish();
+}
+
+/** Side of the tiles a large image is read in; the weight sums depend on their order. */
+const SCAN_TILE = 1024;
+/** Rows counted between looks at the clock, and the milliseconds a turn takes. */
+const TURN_ROWS = 32;
+const TURN_MS = 8;
+
+/**
+ * Scan an image tile by tile, letting the page take a turn every few milliseconds. The pixels of
+ * an image of a single tile are read in one go, which is short. `read` returns the RGBA bytes of a part of the image. Resolves
+ * null once `isCurrent` says the scan is no longer wanted.
+ */
+export async function scanSwatchesInTurns(
+    width: number,
+    height: number,
+    read: (x: number, y: number, width: number, height: number) => Uint8ClampedArray,
+    isCurrent: () => boolean
+): Promise<ImageSwatchScan | null> {
+    const scanner = createImageSwatchScanner(width, height);
+    const isSingleTile = width <= SCAN_TILE && height <= SCAN_TILE;
+    const takeTurns = createYielder(TURN_MS, nextTask);
+    for (let y = 0; y < height; y += SCAN_TILE) {
+        for (let x = 0; x < width; x += SCAN_TILE) {
+            const w = Math.min(SCAN_TILE, width - x);
+            const h = Math.min(SCAN_TILE, height - y);
+            const pixels = read(x, y, w, h);
+            for (let row = 0; row < h; row += TURN_ROWS) {
+                const rows = pixels.subarray(row * w * 4, (row + TURN_ROWS) * w * 4);
+                scanner.addTile(rows, x, y + row, w);
+                if (isSingleTile) continue;
+                await takeTurns();
+                if (!isCurrent()) return null;
+            }
+        }
+    }
+    // Sorting the colors is the longest single step, so it gets a turn of its own.
+    await nextTask();
+    return isCurrent() ? scanner.finish() : null;
 }
 
 /** Shades this close (CIE76) count as one color among the most common ones. */
