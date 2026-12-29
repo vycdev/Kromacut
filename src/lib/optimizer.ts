@@ -30,6 +30,7 @@ import {
 import { BoundedCache } from './boundedCache.ts';
 import { MessageError } from './messageError.ts';
 import { activeFrontlitCalibration, channelHds } from './calibration.ts';
+import { createPaletteMatcher } from './paletteMatcher.ts';
 
 // ============================================================================
 // Type Definitions
@@ -186,6 +187,8 @@ export interface SequenceScorer {
     cacheSize(): number;
     /** Retained evidence-aware prefix predictions. */
     appearanceCacheSize(): number;
+    /** Retained zone thicknesses. */
+    thicknessCacheSize(): number;
 }
 
 /**
@@ -406,6 +409,8 @@ function canonicalOptimizerInput(
 
 export const MAX_CACHED_SEQUENCE_SCORES = 8_192;
 export const MAX_CACHED_APPEARANCE_PREDICTIONS = 512;
+/** Every stack has a color of its own to print over, so a long search would never stop adding. */
+export const MAX_CACHED_TRANSITION_THICKNESSES = 32_768;
 
 class BoundedAppearancePredictionCache implements AppearancePredictionCache {
     private readonly layerTokens = new Map<string, Map<string, Map<number, number>>>();
@@ -502,7 +507,8 @@ class BoundedAppearancePredictionCache implements AppearancePredictionCache {
 export function createSequenceScorer(
     context: ScoringContext,
     maxCachedScores: number = MAX_CACHED_SEQUENCE_SCORES,
-    maxCachedAppearancePredictions: number = MAX_CACHED_APPEARANCE_PREDICTIONS
+    maxCachedAppearancePredictions: number = MAX_CACHED_APPEARANCE_PREDICTIONS,
+    maxCachedThicknesses: number = MAX_CACHED_TRANSITION_THICKNESSES
 ): SequenceScorer {
     // Retaining a rich palette for every Exact/Deep candidate can consume
     // hundreds of megabytes. Retain only compact ranking metrics and let each
@@ -534,6 +540,10 @@ export function createSequenceScorer(
           )
         : undefined;
     const scoringWorkspace = createSequenceScoringWorkspace();
+    // Preserve separation matches all colors at once, so nothing carries over between candidates.
+    const matcher = context.preserveSeparation
+        ? undefined
+        : createPaletteMatcher(context.imageColors);
 
     const evaluate = (filaments: Filament[]): SequenceScoreEvaluation => {
         if (filaments.length === 0) return { score: Infinity, printableLayerCount: 0 };
@@ -554,6 +564,8 @@ export function createSequenceScorer(
         }
         const cached = evaluationCache.get(sequenceKey);
         if (cached !== undefined) return cached;
+        // Each entry is worked out from its key alone, so starting over only costs a little time.
+        if (transitionThicknessCache.size >= maxCachedThicknesses) transitionThicknessCache.clear();
         const palette = buildAchievableColorPalette(
             filaments,
             context.layerHeight,
@@ -572,6 +584,7 @@ export function createSequenceScorer(
                 exactAnchorTargets,
                 exactAnchorTargetSet,
                 workspace: scoringWorkspace,
+                matcher,
             }),
             filamentOccurrenceCount: filaments.length,
         };
@@ -600,6 +613,7 @@ export function createSequenceScorer(
     score.evaluate = evaluate;
     score.cacheSize = () => evaluationCache.size;
     score.appearanceCacheSize = () => appearancePredictionCache?.size ?? 0;
+    score.thicknessCacheSize = () => transitionThicknessCache.size;
     return score;
 }
 
@@ -971,6 +985,8 @@ function optimizeBeamSearch(
     for (let depth = 1; depth < maximumLength && beam.length > 0; depth++) {
         const candidates = new Map<string, ScoredSequence>();
 
+        // Orders that start alike come one after another, so the scorer can share their layers.
+        beam.sort((left, right) => compareSequenceKeys(left.order, right.order));
         for (const state of beam) {
             for (const filament of filaments) {
                 if (state.order.at(-1)?.id === filament.id) continue;

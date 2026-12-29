@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **Auto-paint finds its plan sooner.** With the default settings and 8 filaments, the search takes about a third less time. With **Closest colors** it takes less than half the time with 8 filaments and about a quarter with 16. An **Exact** search with 10 filaments no longer uses more and more memory while it runs. The plans are exactly the same as before.
+
 ### Fixed
 
 - **Long jobs in the Mac app.** Auto-paint searches, builds and exports go on while the window is minimized or the screen is locked. macOS stopped them after about four minutes, until you came back. This needs macOS 14 or later.

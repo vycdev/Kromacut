@@ -95,6 +95,27 @@ test('sequence scoring retains only bounded scalar results without changing scor
     assert.equal(bounded.cacheSize(), 2);
 });
 
+test('zone thicknesses stay bounded in a long search without changing scores', () => {
+    const unbounded = createSequenceScorer(context, 0, 0, Infinity);
+    const bounded = createSequenceScorer(context, 0, 0, 3);
+    const order: typeof filaments = [];
+    const visit = () => {
+        if (order.length > 0) assert.equal(bounded(order), unbounded(order));
+        for (const filament of filaments) {
+            if (order.includes(filament)) continue;
+            order.push(filament);
+            visit();
+            order.pop();
+        }
+    };
+    visit();
+    visit();
+    // One stack may still add a few before the next one starts over.
+    const most = 3 + filaments.length;
+    assert.ok(unbounded.thicknessCacheSize() > most);
+    assert.ok(bounded.thicknessCacheSize() <= most);
+});
+
 test('separation candidate comparison follows the explicit lexicographic priorities', () => {
     const evaluation = (
         preserved: number,
@@ -565,7 +586,6 @@ test('variable-length optimizers preserve sequence safety invariants', async (t)
 });
 
 test('maxExtraRepeats supports the full user-facing repeat-limit range', slowTest, () => {
-
     const omittedFilamentSequence = [filaments[0], filaments[1], filaments[0], filaments[1]];
     assert.equal(countExtraFilamentOccurrences(omittedFilamentSequence), 2);
     assert.equal(
