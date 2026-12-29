@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Fixed
+
+- **Large files in the Mac app.** Saving a file over about 100 MB, such as an STL or 3MF of a detailed photo, stopped with "export failed" in the Mac desktop app. **Open in slicer** failed for the same models, and a good project over 100 MB was called damaged. All three work now; a 350 MB file takes about a second to write.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.
