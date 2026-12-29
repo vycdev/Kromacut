@@ -13,7 +13,7 @@ import { resampleImage } from '../lib/resample';
 import { turnPixels } from '../lib/turnImage';
 import { runPixelJob, type PixelJob } from '../lib/workerClient';
 import { yieldToEventLoop } from '../lib/yield';
-import { canvasToPngBlob, decodeBlobPixels, readCanvasPixels } from './canvasTools';
+import { canvasToPngBlob, decodeBlobPixels, pixelsToCanvas, readCanvasPixels } from './canvasTools';
 import { colorCleanupJob } from './useColorCleanupWorker';
 import { deditherJob } from './useDeditherWorker';
 import { quantizeRunnerDeps } from './useQuantize';
@@ -28,7 +28,7 @@ export interface ReplaySession {
     quantizer?: ReturnType<typeof createQuantizeRunner>;
 }
 
-export interface StepPixels {
+interface StepPixels {
     data: Uint8ClampedArray;
     width: number;
     height: number;
@@ -76,6 +76,18 @@ async function exportedImageData(source: HTMLCanvasElement): Promise<ImageData> 
     return decodeBlobPixels(blob);
 }
 
+async function encode({ data, width, height }: StepPixels): Promise<Blob> {
+    const buffer = new Uint8ClampedArray(data).buffer;
+    const canvas = pixelsToCanvas(buffer, width, height);
+    try {
+        const blob = await canvasToPngBlob(canvas);
+        if (!blob) throw new Error('Cannot encode history image');
+        return blob;
+    } finally {
+        canvas.width = canvas.height = 1;
+    }
+}
+
 async function render(
     session: ReplaySession,
     source: HTMLCanvasElement | Blob,
@@ -114,10 +126,18 @@ async function runJob<Request, Response extends { id: number }, Result>(
     return runPixelJob(pixels, job, session.signal);
 }
 
-/**
- * Builds the step made from `previous`: its pixels, or a PNG where the edit itself made one.
- */
+/** Builds the step made from `previous` and returns it as a PNG. */
 export async function replayHistoryStep(
+    previous: HTMLCanvasElement,
+    step: StepDescriptor,
+    session: ReplaySession
+): Promise<Blob> {
+    const result = await replayStepPixels(previous, step, session);
+    return result instanceof Blob ? result : encode(result);
+}
+
+/** Builds the step made from `previous`: its pixels, or a PNG where the edit itself made one. */
+export async function replayStepPixels(
     previous: HTMLCanvasElement,
     step: StepDescriptor,
     session: ReplaySession

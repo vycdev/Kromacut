@@ -128,3 +128,15 @@ export type ImageEditResponse =
     | { id: number; kind: 'adjust-pixels'; data: Uint8ClampedArray }
     | { id: number; kind: 'unsupported' }
     | { id: number; kind: 'error'; message: string };
+
+/** One rebuilt history step for its worker. The buffer holds its RGBA pixels. */
+export interface HistoryImageRequest {
+    id: number;
+    buffer: ArrayBuffer;
+    width: number;
+    height: number;
+}
+
+export type HistoryImageResponse =
+    | { id: number; image: Blob; checksum: string }
+    | { id: number; error: string };

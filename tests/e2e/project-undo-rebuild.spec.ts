@@ -10,7 +10,7 @@ import {
     undoButton,
 } from './helpers/workspace';
 
-// Large enough that every step below is encoded by a worker.
+// Large enough to be rebuilt in memory, with workers encoding the steps.
 const WIDTH = 1200;
 const HEIGHT = 900;
 const TURNS = [
@@ -125,7 +125,7 @@ const countImageWork = (page: Page) =>
     });
 
 for (const partialAlpha of [false, true]) {
-    test(`@smoke saved undo steps rebuild exactly from pixels in memory (${partialAlpha ? 'half-transparent' : 'opaque'})`, async ({
+    test(`@smoke saved undo steps rebuild exactly (${partialAlpha ? 'half-transparent' : 'opaque'})`, async ({
         page,
         browserName,
     }) => {
@@ -152,8 +152,8 @@ for (const partialAlpha of [false, true]) {
                 (window as unknown as { imageWork: { decodes: number; encodes: number } }).imageWork
         );
         if (!partialAlpha) {
-            // Seven steps were rebuilt: one decode of the first image, and one or two to show the
-            // result. A decode or a page encode per step is what made the first Undo slow.
+            // Seven steps were rebuilt: one decode of the first image, and two or three to check
+            // and show the result. A decode or a page encode per step made the first Undo slow.
             expect(work.decodes).toBeLessThanOrEqual(4);
             expect(work.encodes).toBe(0);
         }

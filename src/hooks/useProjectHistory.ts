@@ -34,8 +34,8 @@ import {
     type ProjectStep,
 } from '../lib/projectFile';
 import { canvasToPngBlob, pixelsToCanvas, readCanvasPixels } from './canvasTools';
-import { rebuildHistorySteps } from './historyRebuild';
-import { createReplaySession } from './historyReplay';
+import { rebuildInMemory } from './historyRebuild';
+import { createReplaySession, replayHistoryStep } from './historyReplay';
 import type { useImageHistory } from './useImageHistory';
 
 type History = ReturnType<typeof useImageHistory>;
@@ -172,50 +172,73 @@ export function useProjectHistory({
             const session = createReplaySession(new AbortController().signal);
             let mismatch = false;
             let failedAt = -1;
+            let baseCanvas: HTMLCanvasElement | null = null;
             try {
-                // What the fast way could not rebuild is tried again one step at a time, which
-                // needs the least memory, before a step counts as lost.
-                for (const oneByOne of [false, true]) {
-                    const next = start + rebuilt.size;
-                    if (next > index) break;
-                    const urlBefore = (i: number) => {
-                        const src = i > 0 ? sequence[i - 1] : null;
-                        return src && (rebuilt.get(src) ?? src);
-                    };
-                    const source = urlBefore(next);
-                    if (!source) {
-                        failedAt = next;
+                // A long run is made in memory as far as that goes; the rest goes step by step.
+                const base = total > 1 && start > 0 ? sequence[start - 1] : null;
+                if (base) baseCanvas = await loadCanvas(base).catch(() => null);
+                let inMemory = 0;
+                const made =
+                    base && baseCanvas
+                        ? await rebuildInMemory(
+                              baseCanvas,
+                              historyImageBlob(base),
+                              sequence.slice(start, index + 1).map(pendingStep),
+                              session,
+                              () => setProgress({ done: ++inMemory, total })
+                          )
+                        : [];
+                for (let i = start; i <= index; i++) {
+                    const id = sequence[i];
+                    const previous =
+                        i > 0 ? (rebuilt.get(sequence[i - 1]) ?? sequence[i - 1]) : null;
+                    const entry = pendingStep(id);
+                    const ready = made.at(i - start);
+                    try {
+                        if (!entry || !previous) throw new Error('History step unavailable');
+                        // Marking changes no pixels, so its image is the one before it.
+                        let blob = ready?.image;
+                        blob ??=
+                            entry.step.kind === 'patch' &&
+                            entry.step.mark &&
+                            (await checksumOf(previous)) === entry.checksum
+                                ? historyImageBlob(previous)
+                                : undefined;
+                        const known = ready ? ready.checksum : blob && entry.checksum;
+                        if (!blob) {
+                            const source =
+                                i === start && baseCanvas ? baseCanvas : await loadCanvas(previous);
+                            if (!source) throw new Error('Cannot decode history image');
+                            try {
+                                blob = await replayHistoryStep(source, entry.step, session);
+                            } finally {
+                                release(source);
+                            }
+                        }
+                        const url = createHistoryImageUrl(blob);
+                        // The image about to be shown is always read back, which also gets it ready.
+                        if (known && (!ready || i < index)) rememberChecksum(url, known);
+                        let actual: string;
+                        try {
+                            actual = await checksumOf(url);
+                        } catch (error) {
+                            // Never reaches history, so nothing else would release it.
+                            revokeHistoryImageUrl(url);
+                            throw error;
+                        }
+                        recordHistoryStep(url, previous, entry.step);
+                        recordImportantArea(url, importantAreaOf(id));
+                        if (actual !== entry.checksum) mismatch = true;
+                        rebuilt.set(id, url);
+                    } catch (error) {
+                        console.warn('Undo step could not be rebuilt', error);
+                        failedAt = i;
                         break;
                     }
-                    const steps = sequence.slice(next, index + 1).map(pendingStep);
-                    let done = next - start;
-                    setProgress({ done, total });
-                    const result = await rebuildHistorySteps(
-                        {
-                            load: () => loadCanvas(source),
-                            checksum: () => checksumOf(source),
-                            image: historyImageBlob(source),
-                        },
-                        steps,
-                        session,
-                        { oneByOne, onStep: () => setProgress({ done: ++done, total }) }
-                    );
-                    for (const [offset, { image, checksum }] of result.rebuilt.entries()) {
-                        const i = next + offset;
-                        const { step, checksum: saved } = steps[offset]!;
-                        const url = createHistoryImageUrl(image);
-                        rememberChecksum(url, checksum);
-                        recordHistoryStep(url, urlBefore(i)!, step);
-                        recordImportantArea(url, importantAreaOf(sequence[i]));
-                        if (checksum !== saved) mismatch = true;
-                        rebuilt.set(sequence[i], url);
-                    }
-                    if (oneByOne && result.error !== undefined) {
-                        console.warn('Undo step could not be rebuilt', result.error);
-                        failedAt = start + rebuilt.size;
-                    }
+                    if (!ready) setProgress({ done: i - start + 1, total });
                 }
             } finally {
+                release(baseCanvas);
                 session.dispose();
                 replayingRef.current = false;
                 setProgress(null);
