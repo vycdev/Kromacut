@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import JSZip from 'jszip';
+import { pixelChecksum } from '../../src/lib/historySteps';
 import { makeRectsPngFile } from './helpers/testImages';
 import {
     canvasSize,
@@ -193,6 +194,66 @@ test('@smoke undo steps still rebuild when their encoding worker cannot run', as
     await expect(page.getByTestId('history-notice')).toHaveCount(0);
 });
 
+/** A project whose undo steps are `images[0]` and then `steps`. */
+function projectWith(images: Buffer[], steps: object[]) {
+    const archive = new JSZip();
+    archive.file(
+        'project.json',
+        JSON.stringify({ format: 'kromacut-project', version: 1, state: { name: 'Undo' } })
+    );
+    archive.file('image.png', images[0]);
+    images.forEach((image, index) => archive.file(`images/${index}.png`, image));
+    archive.file(
+        'history.json',
+        JSON.stringify({
+            format: 'kromacut-history',
+            version: 1,
+            appVersion: '9.0.0',
+            past: [{ kind: 'image', image: 0 }, ...steps],
+            future: [],
+        })
+    );
+    return archive.generateAsync({ type: 'nodebuffer' });
+}
+
+test('@smoke rebuilt marks keep the image before them', async ({ page }) => {
+    await page.goto('/app');
+    const plain = await makeRectsPngFile(page, 'plain.png', WIDTH, HEIGHT, [
+        [0, 0, WIDTH, HEIGHT, '#8848B1'],
+    ]);
+    // A mark's own pixels are not used, so another color here would show if they were.
+    const patch = await makeRectsPngFile(page, 'patch.png', 1, 1, [[0, 0, 1, 1, '#30A060']]);
+    const checksum = (width: number, height: number) => {
+        const data = new Uint8ClampedArray(width * height * 4);
+        new Uint32Array(data.buffer).fill(0xffb14888);
+        return pixelChecksum({ data, width, height });
+    };
+    const [upright, turned] = [await checksum(WIDTH, HEIGHT), await checksum(HEIGHT, WIDTH)];
+    const mark = { kind: 'patch', x: 0, y: 0, image: 1, mark: true };
+    await openProject(
+        page,
+        await projectWith(
+            [plain.buffer, patch.buffer],
+            [
+                { ...mark, checksum: upright },
+                { kind: 'op', op: { type: 'rotateRight' }, checksum: turned },
+                { ...mark, checksum: turned },
+                { ...mark, checksum: turned },
+                { kind: 'op', op: { type: 'flipVertical' }, checksum: turned },
+            ]
+        )
+    );
+    await undoButton(page).click();
+    await expect(canvasSize(page, `${HEIGHT} × ${WIDTH} px`)).toBeVisible();
+    for (let i = 0; i < 5; i++) {
+        await expect(undoButton(page)).toBeEnabled();
+        await undoButton(page).click();
+    }
+    await expect(undoButton(page)).toBeDisabled();
+    await expect(canvasSize(page, `${WIDTH} × ${HEIGHT} px`)).toBeVisible();
+    await expect(page.getByTestId('history-notice')).toHaveCount(0);
+});
+
 test('@smoke a damaged undo step goes with the steps after it, and the ones before stay', async ({
     page,
 }) => {
@@ -202,35 +263,18 @@ test('@smoke a damaged undo step goes with the steps after it, and the ones befo
         [0, 0, 300, 300, '#30A060'],
     ]);
     const op = (value: object) => ({ kind: 'op', op: value, checksum: '0'.repeat(32) });
-    const project = (past: object[]) => {
-        const archive = new JSZip();
-        archive.file(
-            'project.json',
-            JSON.stringify({ format: 'kromacut-project', version: 1, state: { name: 'Damaged' } })
-        );
-        archive.file('image.png', buffer);
-        archive.file('images/0.png', buffer);
-        archive.file(
-            'history.json',
-            JSON.stringify({
-                format: 'kromacut-history',
-                version: 1,
-                appVersion: '9.0.0',
-                past: [{ kind: 'image', image: 0 }, ...past],
-                future: [],
-            })
-        );
-        return archive.generateAsync({ type: 'nodebuffer' });
-    };
     const notice = page.getByTestId('history-notice');
     await openProject(
         page,
-        await project([
-            op({ type: 'rotateRight' }),
-            op({ type: 'crop', x: 0, y: 0, width: 900, height: 1150 }),
-            op({ type: 'crop', x: 25, y: 0, width: 900, height: 1150 }),
-            op({ type: 'flipVertical' }),
-        ])
+        await projectWith(
+            [buffer],
+            [
+                op({ type: 'rotateRight' }),
+                op({ type: 'crop', x: 0, y: 0, width: 900, height: 1150 }),
+                op({ type: 'crop', x: 25, y: 0, width: 900, height: 1150 }),
+                op({ type: 'flipVertical' }),
+            ]
+        )
     );
     await undoButton(page).click();
     await expect(notice).toHaveText(/\(2\)/);
@@ -243,7 +287,7 @@ test('@smoke a damaged undo step goes with the steps after it, and the ones befo
     // Steps that rebuild to other pixels than the saved ones are kept, with a warning.
     await openProject(
         page,
-        await project([op({ type: 'rotateRight' }), op({ type: 'flipVertical' })])
+        await projectWith([buffer], [op({ type: 'rotateRight' }), op({ type: 'flipVertical' })])
     );
     await undoButton(page).click();
     await expect(canvasSize(page, '900 × 1200 px')).toBeVisible();
