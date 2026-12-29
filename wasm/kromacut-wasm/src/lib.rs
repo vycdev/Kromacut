@@ -2,6 +2,7 @@
 //! tested natively; this file only adapts them for JavaScript.
 
 pub mod color_passes;
+pub mod crc32;
 pub mod dedither;
 pub mod edge_clean;
 pub mod kmeans;

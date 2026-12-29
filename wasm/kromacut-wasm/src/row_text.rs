@@ -1,198 +1,167 @@
-//! Writes the vertex and triangle rows of a 3MF model as text, a port of `meshRowsXml` in
-//! `src/lib/meshRows.ts` that must match it byte for byte.
+//! Writes the numbers of a 3MF model's vertex and triangle rows, which together with the text around
+//! them must match `meshRowsXml` in `src/lib/meshRows.ts` byte for byte.
+//!
+//! Digits are worked out eight at a time and stored eight bytes at a time, so a write may leave
+//! others after the number, within `MAX_NUMBER + 8` of its start. The next write covers them.
 
 /// Coordinates are in hundred-thousandths. Must equal `COORD_SCALE` in TypeScript.
-const COORD_DIGITS: usize = 5;
+const UNITS: u32 = 100_000;
 /// From here on, JavaScript's shortest form of a coordinate may differ from its exact decimals.
 const MAX_UNITS: f64 = 1e15;
-
 /// The most characters of a number: a sign, ten digits, a point and five decimals.
 pub const MAX_NUMBER: usize = 17;
-/// More than any row takes: three numbers and up to 34 characters around them.
-const ROW_SPACE: usize = 96;
-const ROW_END: &[u8; 5] = b"\" />\n";
 
-/// The text of a run of rows, and where each number stands in it.
-#[derive(Default)]
-pub struct RowText {
-    /// The text, and room after it.
-    bytes: Vec<u8>,
-    len: usize,
-    /// The start and end of each number, in order.
-    pub numbers: Vec<(u32, u32)>,
+const ZEROS: u64 = 0x3030_3030_3030_3030;
+
+/// A number that was written.
+#[derive(Clone, Copy)]
+pub struct Written {
+    /// Its first 8 characters, the first in the lowest byte. A shorter one has the quote that
+    /// follows it and then zeros.
+    pub first: u64,
+    /// How many characters it took.
+    pub size: usize,
 }
 
-impl RowText {
-    pub fn text(&self) -> &[u8] {
-        &self.bytes[..self.len]
-    }
-
-    /// The text and at least `ROW_SPACE` zeros after it, to read a few bytes at a time.
-    pub fn with_room(&self) -> &[u8] {
-        &self.bytes
-    }
-
-    /// Writes a row per vertex, `xyz` in coordinate units; false, with nothing written, if a
-    /// coordinate is not a whole number in the range this writes exactly.
-    pub fn vertices(&mut self, xyz: &[f64]) -> bool {
-        if !xyz.iter().all(|u| u.abs() < MAX_UNITS && u.fract() == 0.0) {
-            return false;
-        }
-        self.rows(
-            xyz,
-            b"   <vertex x=\"",
-            [b"\" y=\"", b"\" z=\""],
-            put_coordinate,
-        );
-        true
-    }
-
-    /// Writes a row per triangle of three vertex indices.
-    pub fn triangles(&mut self, indices: &[u32]) {
-        self.rows(
-            indices,
-            b"   <triangle v1=\"",
-            [b"\" v2=\"", b"\" v3=\""],
-            put_integer,
-        );
-    }
-
+impl Written {
+    /// `first` may hold anything after the number.
     #[inline(always)]
-    fn rows<T: Copy, const FIRST: usize, const NEXT: usize>(
-        &mut self,
-        values: &[T],
-        first: &[u8; FIRST],
-        next: [&[u8; NEXT]; 2],
-        put: impl Fn(&mut [u8], T) -> usize,
-    ) {
-        let rows = values.as_chunks::<3>().0;
-        // One row's room for the zeros of `with_room`.
-        let space = (rows.len() + 1) * ROW_SPACE;
-        if self.bytes.len() < space {
-            self.bytes.resize(space, 0);
-        }
-        self.numbers.clear();
-        self.numbers.reserve(rows.len() * 3);
-        let mut from = 0;
-        for &[a, b, c] in rows {
-            let row = &mut self.bytes[from..from + ROW_SPACE];
-            let mut at = 0;
-            let mut number = |row: &mut [u8], at: usize, value: T| {
-                let end = at + put(&mut row[at..], value);
-                self.numbers.push(((from + at) as u32, (from + end) as u32));
-                end
-            };
-            at = push(row, at, first);
-            at = number(row, at, a);
-            at = push(row, at, next[0]);
-            at = number(row, at, b);
-            at = push(row, at, next[1]);
-            at = number(row, at, c);
-            from += push(row, at, ROW_END);
-        }
-        self.bytes[from..from + ROW_SPACE].fill(0);
-        self.len = from;
+    fn new(first: u64, size: usize) -> Self {
+        let first = if size < 8 {
+            first & ((1 << (8 * size)) - 1) | u64::from(b'"') << (8 * size)
+        } else {
+            first
+        };
+        Self { first, size }
     }
 }
 
-/// Copies `bytes` to `at`; returns where they end.
 #[inline(always)]
-fn push<const N: usize>(row: &mut [u8], at: usize, bytes: &[u8; N]) -> usize {
-    row[at..at + N].copy_from_slice(bytes);
-    at + N
+pub fn load(text: &[u8], at: usize) -> u64 {
+    u64::from_le_bytes(*text[at..].first_chunk().expect("room after the text"))
 }
 
-/// The two digits of 0 to 99.
-const PAIRS: [[u8; 2]; 100] = {
-    let mut pairs = [[0; 2]; 100];
-    let mut n = 0;
-    while n < 100 {
-        pairs[n] = [b'0' + (n / 10) as u8, b'0' + (n % 10) as u8];
-        n += 1;
-    }
-    pairs
-};
-
-/// Writes `value` at the start of `text`; returns how many characters it took.
 #[inline(always)]
-fn put_integer(text: &mut [u8], value: u32) -> usize {
-    let digits = match value {
-        0..10 => 1,
-        10..100 => 2,
-        100..1_000 => 3,
-        1_000..10_000 => 4,
-        10_000..100_000 => 5,
-        100_000..1_000_000 => 6,
-        1_000_000..10_000_000 => 7,
-        10_000_000..100_000_000 => 8,
-        100_000_000..1_000_000_000 => 9,
-        _ => 10,
+pub fn store(text: &mut [u8], at: usize, bytes: u64) {
+    text[at..at + 8].copy_from_slice(&bytes.to_le_bytes());
+}
+
+/// The eight digits of a value below 100,000,000 as bytes of 0 to 9, the first in the lowest.
+#[inline(always)]
+fn digits(value: u32) -> u64 {
+    // Splits every part in two: into fours, then pairs, then digits. Multiplying and shifting
+    // divides by 100 and by 10, exactly for parts this small.
+    let fours = u64::from(value / 10_000) | u64::from(value % 10_000) << 32;
+    let high = (fours * 10_486) >> 20 & 0x7f_0000_007f;
+    let pairs = high | (fours - high * 100) << 16;
+    let high = (pairs * 103) >> 10 & 0x000f_000f_000f_000f;
+    high | (pairs - high * 10) << 8
+}
+
+/// Writes a value below 100,000,000 at `at`; returns its characters and how many.
+#[inline(always)]
+fn put_small(text: &mut [u8], at: usize, value: u32) -> (u64, usize) {
+    let digits = digits(value);
+    // Zeros before the first other digit go, but the last digit stays.
+    let skipped = (digits | 1 << 56).trailing_zeros() as usize / 8;
+    let characters = (digits + ZEROS) >> (8 * skipped);
+    store(text, at, characters);
+    (characters, 8 - skipped)
+}
+
+/// Writes a value of up to ten digits at `at`; returns its first 8 characters and its size.
+fn put_large(text: &mut [u8], at: usize, value: u64) -> (u64, usize) {
+    let (_, size) = put_small(text, at, (value / 100_000_000) as u32);
+    store(
+        text,
+        at + size,
+        digits((value % 100_000_000) as u32) + ZEROS,
+    );
+    (load(text, at), size + 8)
+}
+
+/// Writes a vertex index at `at`.
+#[inline(always)]
+pub fn put_index(text: &mut [u8], at: usize, index: u32) -> Written {
+    let (first, size) = if index < 100_000_000 {
+        put_small(text, at, index)
+    } else {
+        put_large(text, at, index.into())
     };
-    put_digits(&mut text[..digits], value);
-    digits
+    Written::new(first, size)
 }
 
-/// Fills `text` with the last digits of `value`, zeros first.
-#[inline(always)]
-fn put_digits(text: &mut [u8], mut value: u32) {
-    let (pairs, first) = {
-        let odd = text.len() % 2;
-        let (first, pairs) = text.split_at_mut(odd);
-        (pairs, first)
-    };
-    for pair in pairs.as_chunks_mut::<2>().0.iter_mut().rev() {
-        *pair = PAIRS[(value % 100) as usize];
-        value /= 100;
-    }
-    if let [digit] = first {
-        *digit = b'0' + (value % 10) as u8;
-    }
+/// Whether this writes these coordinates, in units, exactly as JavaScript does.
+pub fn are_plain(coordinates: &[f64]) -> bool {
+    coordinates
+        .iter()
+        .all(|units| units.abs() < MAX_UNITS && units.fract() == 0.0)
 }
 
-/// Writes a coordinate of whole units below `MAX_UNITS` as `(units / 100000).toString()` would.
+/// Writes a coordinate of plain units at `at` as `(units / 100000).toString()` would.
 #[inline(always)]
-fn put_coordinate(text: &mut [u8], units: f64) -> usize {
-    const SCALE: u32 = 10u32.pow(COORD_DIGITS as u32);
-    let mut at = 0;
-    if units < 0.0 {
-        text[0] = b'-';
-        at = 1;
-    }
+pub fn put_coordinate(text: &mut [u8], at: usize, units: f64) -> Written {
+    // Not for -0, which JavaScript writes as 0.
+    let sign = usize::from(units < 0.0);
+    text[at] = b'-';
     let magnitude = units.abs();
-    let fraction = if magnitude <= f64::from(u32::MAX) {
+    let ((first, whole), decimals) = if magnitude <= f64::from(u32::MAX) {
         let magnitude = magnitude as u32;
-        at += put_integer(&mut text[at..], magnitude / SCALE);
-        magnitude % SCALE
+        (
+            put_small(text, at + sign, magnitude / UNITS),
+            magnitude % UNITS,
+        )
     } else {
         let magnitude = magnitude as u64;
-        // At most ten digits, one more than always fits in 32 bits.
-        let whole = magnitude / u64::from(SCALE);
-        at += put_integer(&mut text[at..], (whole / 10) as u32);
-        text[at] = b'0' + (whole % 10) as u8;
-        at += 1;
-        (magnitude % u64::from(SCALE)) as u32
+        let units = u64::from(UNITS);
+        let whole = magnitude / units;
+        let written = if whole < 100_000_000 {
+            put_small(text, at + sign, whole as u32)
+        } else {
+            put_large(text, at + sign, whole)
+        };
+        (written, (magnitude % units) as u32)
     };
-    if fraction == 0 {
-        return at;
+    let (first, whole) = if sign == 1 {
+        (first << 8 | u64::from(b'-'), whole + 1)
+    } else {
+        (first, whole)
+    };
+    if decimals == 0 {
+        return Written::new(first, whole);
     }
-    text[at] = b'.';
-    at += 1 + COORD_DIGITS;
-    put_digits(&mut text[at - COORD_DIGITS..at], fraction);
-    while text[at - 1] == b'0' {
-        at -= 1;
-    }
-    at
+    // The last five of eight digits, without the zeros at the end.
+    let decimals = digits(decimals) >> 24;
+    let kept = 8 - decimals.leading_zeros() as usize / 8;
+    let end = u64::from(b'.') | (decimals + (ZEROS >> 24)) << 8;
+    store(text, at + whole, end);
+    let first = if whole < 8 {
+        first & ((1 << (8 * whole)) - 1) | end << (8 * whole)
+    } else {
+        first
+    };
+    Written::new(first, whole + 1 + kept)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    /// The text of a number, once `Written` agrees with it.
+    fn text_of(put: impl Fn(&mut [u8], usize) -> Written) -> String {
+        let mut text = [b'~'; 1 + MAX_NUMBER + 8];
+        let Written { first, size } = put(&mut text, 1);
+        assert_eq!(text[0], b'~');
+        text[1 + size] = b'"';
+        let mut expected = [0; 8];
+        let shown = 8.min(size + 1);
+        expected[..shown].copy_from_slice(&text[1..1 + shown]);
+        assert_eq!(first, u64::from_le_bytes(expected));
+        String::from_utf8(text[1..1 + size].to_vec()).unwrap()
+    }
+
     fn coordinate(units: f64) -> String {
-        let mut text = [b'~'; MAX_NUMBER];
-        let length = put_coordinate(&mut text, units);
-        assert!(text[length..].iter().all(|&b| b == b'~' || b == b'0'));
-        String::from_utf8(text[..length].to_vec()).unwrap()
+        text_of(|text, at| put_coordinate(text, at, units))
     }
 
     #[test]
@@ -220,54 +189,35 @@ mod tests {
     #[test]
     fn numbers_of_every_length_match_the_standard_library() {
         let around = |edge: u64| (edge.saturating_sub(12)..edge + 12).chain([edge / 3, edge * 7]);
-        for edge in (0..=15).map(|digits| 10u64.pow(digits)) {
-            for value in around(edge) {
-                if let Ok(index) = u32::try_from(value) {
-                    let mut text = [0; MAX_NUMBER];
-                    let length = put_integer(&mut text, index);
-                    assert_eq!(text[..length], *index.to_string().as_bytes());
-                }
-                if (value as f64) < MAX_UNITS {
-                    let decimals = format!("{}.{:05}", value / 100_000, value % 100_000);
-                    let expected = decimals.trim_end_matches('0').trim_end_matches('.');
-                    assert_eq!(coordinate(value as f64), expected);
+        let mut state = 1u64;
+        let random = (0..200_000).map(move |i| {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1);
+            (state >> 13) % 10u64.pow(1 + i % 15)
+        });
+        let edges = (0..=15).flat_map(|digits| around(10u64.pow(digits)));
+        for value in edges.chain(around(1 << 32)).chain(random) {
+            if let Ok(index) = u32::try_from(value) {
+                let text = text_of(|text, at| put_index(text, at, index));
+                assert_eq!(text, index.to_string());
+            }
+            if (value as f64) < MAX_UNITS {
+                let decimals = format!("{}.{:05}", value / 100_000, value % 100_000);
+                let expected = decimals.trim_end_matches('0').trim_end_matches('.');
+                assert_eq!(coordinate(value as f64), expected);
+                if value > 0 {
+                    assert_eq!(coordinate(-(value as f64)), format!("-{expected}"));
                 }
             }
         }
     }
 
     #[test]
-    fn rows_say_where_their_numbers_stand() {
-        let mut rows = RowText::default();
-        rows.triangles(&[0, 1, 4_294_967_295, 7, 8, 9]);
-        let expected = "   <triangle v1=\"0\" v2=\"1\" v3=\"4294967295\" />\n   <triangle v1=\"7\" v2=\"8\" v3=\"9\" />\n";
-        assert_eq!(rows.text(), expected.as_bytes());
-        assert!(rows.vertices(&[0.0, 150_000.0, -20.0]));
-        assert_eq!(
-            rows.text(),
-            b"   <vertex x=\"0\" y=\"1.5\" z=\"-0.0002\" />\n"
-        );
-        let numbers: Vec<_> = rows
-            .numbers
-            .iter()
-            .map(|&(start, end)| &rows.text()[start as usize..end as usize])
-            .collect();
-        assert_eq!(numbers, [&b"0"[..], b"1.5", b"-0.0002"]);
-    }
-
-    #[test]
-    fn the_longest_rows_fit() {
-        let mut rows = RowText::default();
-        assert!(rows.vertices(&[-999_999_999_999_999.0; 9]));
-        assert!(rows.text().len() / 3 <= ROW_SPACE);
-        rows.triangles(&[u32::MAX; 9]);
-        assert!(rows.text().len() / 3 <= ROW_SPACE);
-    }
-
-    #[test]
-    fn odd_coordinates_are_left_to_javascript() {
+    fn odd_coordinates_are_not_plain() {
+        assert!(are_plain(&[0.0, -0.0, 7.0, 1e15 - 1.0]));
         for bad in [f64::NAN, f64::INFINITY, 0.5, 1e15, -1e300] {
-            assert!(!RowText::default().vertices(&[0.0, 1.0, bad]));
+            assert!(!are_plain(&[0.0, 1.0, bad]));
         }
     }
 }

@@ -7,80 +7,18 @@
 
 use miniz_oxide::deflate::core::{compress_to_output, CompressorOxide, TDEFLFlush, TDEFLStatus};
 
-use crate::row_deflate::RowDeflater;
-use crate::row_text::RowText;
+use crate::crc32::crc32;
+use crate::row_deflate::{Row, RowDeflater, TriangleRow, VertexRow};
+use crate::row_text::are_plain;
 
 /// The crate's probe setting at 4, a short search, with lazy matching, as raw deflate: no zlib
 /// header, no checksum.
 const FLAGS: u32 = 4;
 
-static CRC_TABLES: [[u32; 256]; 16] = crc_tables();
-
-const fn crc_tables() -> [[u32; 256]; 16] {
-    let mut tables = [[0; 256]; 16];
-    let mut n = 0;
-    while n < 256 {
-        let mut c = n as u32;
-        let mut k = 0;
-        while k < 8 {
-            c = if c & 1 != 0 {
-                0xedb8_8320 ^ (c >> 1)
-            } else {
-                c >> 1
-            };
-            k += 1;
-        }
-        tables[0][n] = c;
-        n += 1;
-    }
-    let mut table = 1;
-    while table < 16 {
-        let mut n = 0;
-        while n < 256 {
-            let c = tables[table - 1][n];
-            tables[table][n] = tables[0][(c & 0xff) as usize] ^ (c >> 8);
-            n += 1;
-        }
-        table += 1;
-    }
-    tables
-}
-
-/// Continues a CRC-32 over `bytes`; start from 0.
-pub fn crc32(bytes: &[u8], crc: u32) -> u32 {
-    let t = &CRC_TABLES;
-    let mut c = !crc;
-    let (blocks, rest) = bytes.as_chunks::<16>();
-    for b in blocks {
-        c ^= u32::from_le_bytes([b[0], b[1], b[2], b[3]]);
-        c = t[15][(c & 0xff) as usize]
-            ^ t[14][(c >> 8 & 0xff) as usize]
-            ^ t[13][(c >> 16 & 0xff) as usize]
-            ^ t[12][(c >> 24) as usize]
-            ^ t[11][b[4] as usize]
-            ^ t[10][b[5] as usize]
-            ^ t[9][b[6] as usize]
-            ^ t[8][b[7] as usize]
-            ^ t[7][b[8] as usize]
-            ^ t[6][b[9] as usize]
-            ^ t[5][b[10] as usize]
-            ^ t[4][b[11] as usize]
-            ^ t[3][b[12] as usize]
-            ^ t[2][b[13] as usize]
-            ^ t[1][b[14] as usize]
-            ^ t[0][b[15] as usize];
-    }
-    for &b in rest {
-        c = t[0][((c ^ u32::from(b)) & 0xff) as usize] ^ (c >> 8);
-    }
-    !c
-}
-
 pub struct ZipEntry {
     compressor: Box<CompressorOxide>,
     /// Whether rows were written since `compressor` last ran.
     behind: bool,
-    rows: RowText,
     row_deflater: RowDeflater,
     /// The compressed bytes of the last call.
     pub output: Vec<u8>,
@@ -101,7 +39,6 @@ impl ZipEntry {
         Self {
             compressor: Box::new(CompressorOxide::new(FLAGS)),
             behind: false,
-            rows: RowText::default(),
             row_deflater: RowDeflater::default(),
             output: Vec::new(),
             crc: 0,
@@ -117,16 +54,15 @@ impl ZipEntry {
 
     /// Writes vertex rows; false, with nothing written, if JavaScript must write them.
     pub fn vertices(&mut self, xyz: &[f64]) -> bool {
-        let written = self.rows.vertices(xyz);
-        if written {
-            self.write_rows();
+        let plain = are_plain(xyz);
+        if plain {
+            self.write_rows::<VertexRow>(xyz);
         }
-        written
+        plain
     }
 
     pub fn triangles(&mut self, indices: &[u32]) {
-        self.rows.triangles(indices);
-        self.write_rows();
+        self.write_rows::<TriangleRow>(indices);
     }
 
     /// Ends the entry.
@@ -135,12 +71,12 @@ impl ZipEntry {
         self.deflate(&[], TDEFLFlush::Finish);
     }
 
-    fn write_rows(&mut self) {
-        let text = self.rows.text();
+    fn write_rows<R: Row>(&mut self, values: &[R::Value]) {
+        self.output.clear();
+        self.row_deflater.deflate::<R>(values, &mut self.output);
+        let text = self.row_deflater.text();
         self.crc = crc32(text, self.crc);
         self.written = text.len();
-        self.output.clear();
-        self.row_deflater.deflate(&self.rows, &mut self.output);
         self.behind = true;
     }
 
@@ -170,20 +106,6 @@ impl ZipEntry {
 mod tests {
     use super::*;
     use miniz_oxide::inflate::decompress_to_vec;
-
-    #[test]
-    fn crc_matches_the_check_value_across_splits() {
-        let bytes = b"123456789";
-        assert_eq!(crc32(bytes, 0), 0xcbf4_3926);
-        for split in 0..=bytes.len() {
-            let (a, b) = bytes.split_at(split);
-            assert_eq!(crc32(b, crc32(a, 0)), 0xcbf4_3926);
-        }
-        // Whole blocks give the same as one byte at a time.
-        let long: Vec<u8> = (0..1000u32).map(|i| (i * i % 251) as u8).collect();
-        let by_byte = long.iter().fold(0, |crc, &b| crc32(&[b], crc));
-        assert_eq!(crc32(&long, 0), by_byte);
-    }
 
     #[test]
     fn calls_join_into_one_deflate_stream() {
