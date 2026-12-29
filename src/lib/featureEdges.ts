@@ -1,7 +1,7 @@
 /**
  * Finds a mesh's hard and boundary edges for the wireframe view, as `THREE.EdgesGeometry` defines
  * them. The working memory is a few typed arrays, together at most about twice the size of the
- * mesh's indices. Free of three.js, so the worker that runs it stays small.
+ * mesh's indices.
  */
 
 const FEATURE_EDGE_THRESHOLD_DEGREES = 15;
@@ -266,13 +266,4 @@ export function* featureEdgeSteps(mesh: FeatureEdgeMesh): Generator<void, Float3
         }
     }
     return edges;
-}
-
-/** {@link featureEdgeSteps} in one go. */
-export function findFeatureEdges(mesh: FeatureEdgeMesh): Float32Array {
-    const steps = featureEdgeSteps(mesh);
-    for (;;) {
-        const step = steps.next();
-        if (step.done) return step.value;
-    }
 }

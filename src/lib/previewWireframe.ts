@@ -1,12 +1,8 @@
 import * as THREE from 'three';
-import { startFeatureEdgeJobs } from './featureEdgeClient.ts';
 import { featureEdgeSteps, type FeatureEdgeMesh } from './featureEdges.ts';
 import { previewSourcePosition, syncPreviewGeometryRange } from './previewLayerRange.ts';
-import type { WorkerPort } from './workerClient.ts';
 
 const FALLBACK_WIREFRAME_COLOR = 0xffffff;
-/** Smaller models take the page less time than workers take to start. */
-const MIN_WORKER_INDICES = 300_000;
 const DEFAULT_YIELD_INTERVAL_MS = 8;
 const WIRE_SOURCE_MESH_KEY = 'kromacutPreviewSourceMesh';
 
@@ -14,9 +10,7 @@ type PreviewWireframeStyle = 'overlay' | 'empty' | 'cancelled';
 
 interface PreviewWireframeBuildOptions {
     /** Stops stale work after a mode change, rebuild, or unmount. */
-    signal?: AbortSignal;
-    /** Starts a `featureEdges.worker.ts` for a large model. Without it the page does the work. */
-    createWorker?: () => WorkerPort;
+    isCurrent?: () => boolean;
     /** Gives the browser a frame between long feature-edge scans. */
     onYield?: () => Promise<void>;
     /** Lets the caller render completed layers progressively. */
@@ -99,21 +93,36 @@ function featureEdgeMesh(geometry: THREE.BufferGeometry): FeatureEdgeMesh | null
     return { positions, indices };
 }
 
-/** Finds the edges here, giving the browser a frame between short stretches of work. */
-async function findEdgesOnPage(
-    mesh: FeatureEdgeMesh,
-    { signal, onYield, yieldIntervalMs = DEFAULT_YIELD_INTERVAL_MS }: PreviewWireframeBuildOptions
-): Promise<Float32Array | null> {
+function isBuildCurrent(options: PreviewWireframeBuildOptions): boolean {
+    return options.isCurrent?.() ?? true;
+}
+
+/**
+ * Builds Three-style hard and boundary edges, yielding inside the scan so
+ * large preview models remain interactive.
+ */
+async function createFeatureEdgeGeometry(
+    geometry: THREE.BufferGeometry,
+    options: PreviewWireframeBuildOptions
+): Promise<THREE.BufferGeometry | 'cancelled' | null> {
+    const mesh = featureEdgeMesh(geometry);
+    if (!mesh) return null;
+
+    const yieldIntervalMs = options.yieldIntervalMs ?? DEFAULT_YIELD_INTERVAL_MS;
     const steps = featureEdgeSteps(mesh);
     let lastYieldAt = performance.now();
-    for (;;) {
-        const step = steps.next();
-        if (step.done) return step.value;
+    let step = steps.next();
+    for (; !step.done; step = steps.next()) {
         if (performance.now() - lastYieldAt < yieldIntervalMs) continue;
-        await onYield?.();
-        if (signal?.aborted) return null;
+        await options.onYield?.();
+        if (!isBuildCurrent(options)) return 'cancelled';
         lastYieldAt = performance.now();
     }
+    if (step.value.length === 0) return null;
+
+    const edgeGeometry = new THREE.BufferGeometry();
+    edgeGeometry.setAttribute('position', new THREE.BufferAttribute(step.value, 3));
+    return edgeGeometry;
 }
 
 export function clearPreviewWireframeOverlay(overlay: THREE.Group): void {
@@ -151,75 +160,48 @@ export async function rebuildPreviewWireframeOverlay(
     options: PreviewWireframeBuildOptions = {}
 ): Promise<PreviewWireframeStyle> {
     clearPreviewWireframeOverlay(overlay);
+    const meshes = collectMeshes(modelGroup);
     modelGroup.updateMatrixWorld(true);
-    const parts = collectMeshes(modelGroup).flatMap((mesh) => {
-        const source = featureEdgeMesh(mesh.geometry);
-        return source ? [{ mesh, source }] : [];
-    });
-    const { signal, createWorker } = options;
     const linesBuiltByThisRun: THREE.LineSegments[] = [];
-    const cancelled = () => {
-        clearOwnedWireframeLines(overlay, linesBuiltByThisRun);
-        return 'cancelled' as const;
-    };
-    if (signal?.aborted) return cancelled();
+    let layerIndex = 0;
 
-    const indexCount = parts.reduce((sum, { source }) => sum + source.indices.length, 0);
-    const jobs =
-        createWorker && indexCount >= MIN_WORKER_INDICES
-            ? startFeatureEdgeJobs(
-                  parts.map(({ source }) => source),
-                  createWorker
-              )
-            : null;
-    signal?.addEventListener('abort', stopJobs, { once: true });
-    function stopJobs() {
-        jobs?.stop();
-    }
-
-    try {
-        let layerIndex = 0;
-        for (const [partIndex, { mesh, source }] of parts.entries()) {
-            let edges: Float32Array | null = null;
-            try {
-                edges = (await jobs?.edges[partIndex]) ?? null;
-            } catch (error) {
-                // Even out of memory the page can go on: it needs no copies and takes one mesh
-                // at a time, and the workers are gone by now.
-                if (!signal?.aborted) console.warn('Wireframe worker unavailable:', error);
-            }
-            if (!signal?.aborted) edges ??= await findEdgesOnPage(source, options);
-            if (!edges || signal?.aborted) return cancelled();
-            if (edges.length === 0) continue;
-
-            const geometry = new THREE.BufferGeometry();
-            geometry.setAttribute('position', new THREE.BufferAttribute(edges, 3));
-            const material = new THREE.LineBasicMaterial({
-                color: wireframeColorForMesh(mesh),
-                transparent: true,
-                opacity: 0.95,
-                depthTest: false,
-                depthWrite: false,
-                linewidth: 1,
-                toneMapped: false,
-            });
-            const lines = new THREE.LineSegments(geometry, material);
-            lines.matrixAutoUpdate = false;
-            lines.matrix.copy(mesh.matrixWorld);
-            lines.matrixWorldNeedsUpdate = true;
-            lines.visible = mesh.visible;
-            syncPreviewGeometryRange(mesh.geometry, geometry);
-            lines.renderOrder = 2000 + layerIndex++;
-            lines.userData[WIRE_SOURCE_MESH_KEY] = mesh;
-            overlay.add(lines);
-            linesBuiltByThisRun.push(lines);
-            options.onLayerBuilt?.();
+    for (const mesh of meshes) {
+        if (!isBuildCurrent(options)) {
+            clearOwnedWireframeLines(overlay, linesBuiltByThisRun);
+            return 'cancelled';
         }
-        return layerIndex > 0 ? 'overlay' : 'empty';
-    } finally {
-        signal?.removeEventListener('abort', stopJobs);
-        stopJobs();
+
+        const geometry = await createFeatureEdgeGeometry(mesh.geometry, options);
+        if (geometry === 'cancelled' || !isBuildCurrent(options)) {
+            if (geometry instanceof THREE.BufferGeometry) geometry.dispose();
+            clearOwnedWireframeLines(overlay, linesBuiltByThisRun);
+            return 'cancelled';
+        }
+        if (!geometry) continue;
+
+        const material = new THREE.LineBasicMaterial({
+            color: wireframeColorForMesh(mesh),
+            transparent: true,
+            opacity: 0.95,
+            depthTest: false,
+            depthWrite: false,
+            linewidth: 1,
+            toneMapped: false,
+        });
+        const lines = new THREE.LineSegments(geometry, material);
+        lines.matrixAutoUpdate = false;
+        lines.matrix.copy(mesh.matrixWorld);
+        lines.matrixWorldNeedsUpdate = true;
+        lines.visible = mesh.visible;
+        syncPreviewGeometryRange(mesh.geometry, geometry);
+        lines.renderOrder = 2000 + layerIndex++;
+        lines.userData[WIRE_SOURCE_MESH_KEY] = mesh;
+        overlay.add(lines);
+        linesBuiltByThisRun.push(lines);
+        options.onLayerBuilt?.();
     }
+
+    return layerIndex > 0 ? 'overlay' : 'empty';
 }
 
 /** Gives the lines the colors their meshes have now. Lines still to come read them as they arrive. */

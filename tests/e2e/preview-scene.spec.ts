@@ -26,7 +26,7 @@ async function open3D(page: Page, busy = false, storage: Record<string, string> 
             .setInputFiles({ name: 'busy.png', mimeType: 'image/png', buffer });
     } else {
         await uploadRectsPng(page, 'scene.png', 60, 40, [
-            [0, 0, 36, 40, '#b05a2a'],
+            [0, 0, 36, 40, '#202020'],
             [36, 0, 24, 40, '#d8d8d8'],
         ]);
     }
@@ -101,13 +101,8 @@ for (const worker of [true, false]) {
         }, worker);
         const warnings: string[] = [];
         page.on('console', (message) => warnings.push(message.text()));
-        const workers: string[] = [];
-        page.on('worker', (created) => workers.push(created.url()));
         await open3D(page, true, { 'kromacut:3d-preview-mode': 'wireframe' });
         await build3DModel(page, { timeout: 60_000 });
-        // The worker for the wireframe comes with the page, so it needs no connection.
-        expect(workers.some((url) => url.startsWith('blob:'))).toBe(true);
-        expect(warnings.filter((text) => text.includes('Wireframe worker'))).toEqual([]);
         const builtOnPage = warnings.some((text) => text.includes('building on the page'));
         expect(builtOnPage).toBe(!worker);
     });
@@ -143,7 +138,13 @@ const wireframeLines = (page: Page) =>
 test('@smoke changing the preview colors recolors the wireframe without finding its edges again', async ({
     page,
 }) => {
-    await open3D(page);
+    await initAppStorage(page, { storage: { 'kromacut.language.v1': 'en' }, e2eHook: true });
+    await page.goto('/app');
+    // The filament stacked for this orange differs from the blended color.
+    await uploadRectsPng(page, 'blend.png', 60, 40, [
+        [0, 0, 36, 40, '#b05a2a'],
+        [36, 0, 24, 40, '#d8d8d8'],
+    ]);
     await openAutoPaintTab(page);
     await importFilamentProfile(page, 'tests/assets/filament-profiles/8_Colors.kapp');
     await build3DModel(page, { timeout: 60_000 });
