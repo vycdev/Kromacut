@@ -134,6 +134,7 @@
     "imageTooLargeNoImage": "„{{name}}“ ist {{width}}×{{height}} Pixel groß und damit zu groß zum Öffnen. Verkleinere es auf {{maxSize}} Pixel oder weniger und versuche es erneut.",
     "dismissImageImportError": "Bildfehler schließen",
     "preparingControls": "3D-Steuerung wird vorbereitet…",
+    "controlsLoadFailed": "3D-Steuerung konnte nicht geladen werden. Prüfe deine Verbindung oder lade die Seite neu.",
     "tabReady": "Fertig",
     "performanceWarning": "Leistungswarnung",
     "slowBuild": "Der Aufbau des 3D-Modells kann aus folgenden Gründen langsam sein:",
