@@ -194,6 +194,8 @@ export async function createFlatPaintTessellation(
     // expanded, and no whole source pixel is recolored or added.
     /** Per grid vertex, its diamond's number plus one, or 0. */
     const diamondAt = new PagedInt32(gridPointCount);
+    /** Per diamond, its grid vertex. */
+    const centers = growableInt32();
     const owners = growableInt32();
     const specialCells = new Uint8Array(width * height);
     const repairRow = (y: number) => {
@@ -212,6 +214,7 @@ export async function createFlatPaintTessellation(
             const ne = b > 0 && c > 0 && ((b === c && b !== a && b !== d) || (!a && !d));
             if (!nw && !ne) continue;
             owners.push(nw && (!ne || a < b) ? above + x - 1 : above + x);
+            centers.push(y * stride + x);
             diamondAt.set(y * stride + x, owners.length);
             specialCells[above + x - 1] = 1;
             specialCells[above + x] = 1;
@@ -241,6 +244,14 @@ export async function createFlatPaintTessellation(
         outline.ys[i] = gridY(x, y) * pixelSize;
         outline.across[i] = across;
     };
+    /** Whether a mask holds only two diagonal cells at a grid vertex: see `Outline.contacts`. */
+    const touchesAt = (mask: Uint8Array, x: number, y: number) => {
+        if (x === 0 || y === 0 || x === width || y === height) return false;
+        const southeast = y * width + x;
+        const nw = !mask[southeast - width - 1];
+        const ne = !mask[southeast - width];
+        return nw !== ne && nw === !mask[southeast] && ne === !mask[southeast - 1];
+    };
     /** A grid point at a corner of the capped cells, which lie `east` of it or west. */
     const addCornerPoint = (
         outline: Outline,
@@ -250,14 +261,18 @@ export async function createFlatPaintTessellation(
         across: number
     ) => {
         addGridPoint(outline, x, y, across);
-        const mask = outline.contacts;
-        if (!mask || !east || x === 0 || y === 0 || x === width || y === height) return;
-        const southeast = y * width + x;
-        const nw = !mask[southeast - width - 1];
-        const ne = !mask[southeast - width];
-        if (nw === ne || nw !== !mask[southeast] || ne !== !mask[southeast - 1]) return;
-        outline.ids[outline.count - 1] += pointCount;
+        if (outline.contacts && east && touchesAt(outline.contacts, x, y)) {
+            outline.ids[outline.count - 1] += pointCount;
+        }
     };
+    /** The outline point at a grid vertex on the side from `direction`: its diamond's, if any. */
+    const pointFrom = (vertex: number, direction: number) => {
+        const diamond = diamondAt.get(vertex);
+        return diamond === 0 ? vertex : gridPointCount + (diamond - 1) * 4 + direction;
+    };
+    /** The grid vertex a point stands at or beside. */
+    const vertexOf = (point: number) =>
+        point < gridPointCount ? point : centers.data[(point - gridPointCount) >> 2];
     const addDiamondPoint = (
         outline: Outline,
         x: number,
@@ -270,7 +285,7 @@ export async function createFlatPaintTessellation(
         const centerY = gridY(x, y);
         const neighborX = x + DIRECTION_X[direction];
         const neighborY = y + DIRECTION_Y[direction];
-        outline.ids[i] = gridPointCount + (diamondAt.get(y * stride + x) - 1) * 4 + direction;
+        outline.ids[i] = pointFrom(y * stride + x, direction);
         outline.xs[i] = (centerX + (gridX(neighborX, neighborY) - centerX) * 0.1) * pixelSize;
         outline.ys[i] = (centerY + (gridY(neighborX, neighborY) - centerY) * 0.1) * pixelSize;
         outline.across[i] = across;
@@ -374,6 +389,11 @@ export async function createFlatPaintTessellation(
         pointCount,
         /** 1 where a cell touches a diamond, so its polygon is not a square. */
         specialCells,
+        gridX,
+        gridY,
+        touchesAt,
+        pointFrom,
+        vertexOf,
         outlineRectangle,
         outlineCell,
         emitSpecialCell,

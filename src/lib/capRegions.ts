@@ -543,8 +543,12 @@ export class CapTriangulator {
         this.floatYs = grow(this.floatYs);
     }
 
-    /** Returns how many values of `triangles` it wrote, or -1 if the cap is not proven exact. */
-    triangulate(floatAreaEpsilon: number): number {
+    /**
+     * Returns how many values of `triangles` it wrote, or -1 if the cap is not proven exact. With
+     * `sliversAllowed`, for small polygons, which have no long slivers, it flips no more edges
+     * than it takes to leave no triangle empty at stored precision.
+     */
+    triangulate(floatAreaEpsilon: number, sliversAllowed = false): number {
         if (!this.withinExactRange()) return -1;
         if (this.isRectangle()) {
             this.triangleValues = RECTANGLE;
@@ -557,7 +561,14 @@ export class CapTriangulator {
         const length = polygon.triangulate(xs, ys, count, loopStarts, loopCount);
         this.triangleValues = polygon.triangles;
         if (length < 0 || !this.linkTriangles(this.triangleValues, length)) return -1;
-        this.flipTowardDelaunay(length, floatAreaEpsilon);
+        // Rounding can leave cocircular quads flipping back and forth; bound the work.
+        const budget = length * 2 + 64;
+        if (sliversAllowed) {
+            this.flipTowardDelaunay(length, floatAreaEpsilon, budget, true);
+            if (this.linksTile(this.triangleValues, length, floatAreaEpsilon)) return length;
+            // Rare, and a small polygon has time for more: all flips, also past empty triangles.
+            this.flipTowardDelaunay(length, -Infinity, 16 * budget);
+        } else this.flipTowardDelaunay(length, floatAreaEpsilon, budget);
         // Verify from scratch: flips keep a valid triangulation valid, not an invalid one.
         return this.linksTile(this.triangleValues, length, floatAreaEpsilon) ? length : -1;
     }
@@ -736,22 +747,33 @@ export class CapTriangulator {
      * triangle's circumcircle is swapped for the quad's other diagonal, when both
      * new triangles stay valid. Every flip keeps a valid triangulation valid.
      */
-    private flipTowardDelaunay(length: number, floatAreaEpsilon: number) {
+    private flipTowardDelaunay(
+        length: number,
+        floatAreaEpsilon: number,
+        budget: number,
+        onlyEmpty = false
+    ) {
         const { neighbors, triangleValues: triangles, xs, ys } = this;
         // Each flip takes one edge off the list and puts four on it.
         if (this.pending.length < length) this.pending = new Int32Array(roomFor(length));
         let { pending } = this;
         let waiting = 0;
+        /** Whether an edge's triangle has an area at stored precision. */
+        const isWhole = (edge: number) => {
+            const first = edge - (edge % 3);
+            const [a, b, c] = [triangles[first], triangles[first + 1], triangles[first + 2]];
+            return this.isValid(a, b, c, floatAreaEpsilon);
+        };
         for (let edge = 0; edge < length; edge++) {
-            if (neighbors[edge] > edge) pending[waiting++] = edge;
+            if (neighbors[edge] <= edge) continue;
+            if (onlyEmpty && isWhole(edge) && isWhole(neighbors[edge])) continue;
+            pending[waiting++] = edge;
         }
         const link = (edge: number, other: number) => {
             neighbors[edge] = other;
             if (other >= 0) neighbors[other] = edge;
         };
 
-        // Rounding can leave cocircular quads flipping back and forth; bound the work.
-        let budget = length * 2 + 64;
         while (waiting > 0 && budget > 0) {
             const edge = pending[--waiting];
             const twin = neighbors[edge];
