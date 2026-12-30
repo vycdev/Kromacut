@@ -41,10 +41,10 @@ interface MultiHeadGeometryOptions extends MeshYieldOptions {
 }
 
 /**
- * The most colors a palette can have, so the most Reduce colors leaves in a picture. Up to it,
- * every color has its own parts. A picture above it was not reduced and would make tens of
- * thousands of parts, more than can be built or sliced, so its colors with equal stacks share
- * them: it builds like the same picture with one color per stack.
+ * The most colors one palette can have (several palettes checked at once can leave more in a
+ * picture). Up to it, every color has its own parts. A picture above it is mostly a photo nobody
+ * reduced and can make hundreds of thousands of parts, too many to build or slice, so its colors
+ * with equal stacks share them: it builds like the same picture with one color per stack.
  */
 export const MAX_COLORS_WITH_OWN_PARTS = 4096;
 

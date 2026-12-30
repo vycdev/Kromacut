@@ -661,7 +661,7 @@ test('a multi-head picture nobody reduced builds like the same picture with one 
     }
 });
 
-test('a multi-head picture with as many colors as a palette can have keeps parts per color', async () => {
+test('a multi-head picture with as many colors as one palette can have keeps parts per color', async () => {
     const { pictures, build } = manyColorPicture(MAX_COLORS_WITH_OWN_PARTS);
     const parts = await build(pictures[0], 'none', undefined, 1);
     const printed = new Set<number>();
