@@ -201,6 +201,41 @@ test('@smoke undo steps still rebuild when their encoding worker cannot run', as
     await expect(page.getByTestId('history-notice')).toHaveCount(0);
 });
 
+// A canvas can lose its pixels without an error, for example when memory runs out.
+for (const [fault, script] of [
+    ['draws nothing', 'OffscreenCanvasRenderingContext2D.prototype.putImageData = () => {};'],
+    [
+        'goes blank before it is encoded',
+        `const encode = OffscreenCanvas.prototype.convertToBlob;
+        OffscreenCanvas.prototype.convertToBlob = function (options) {
+            this.getContext('2d').clearRect(0, 0, this.width, this.height);
+            return encode.call(this, options);
+        };`,
+    ],
+]) {
+    test(`@smoke undo steps are not blank when the canvas of their worker ${fault}`, async ({
+        page,
+        browserName,
+    }) => {
+        test.setTimeout(120_000);
+        const { file, shown } = await editedProject(page, false);
+        let broken = 0;
+        await page.route(/historyImage/, async (route) => {
+            const response = await route.fetch();
+            broken++;
+            await route.fulfill({ response, body: `${script}\n${await response.text()}` });
+        });
+        await openProject(page, file);
+        for (let step = shown.length - 2; step >= 0; step--) {
+            await undoButton(page).click();
+            await expect.poll(() => shownImage(page)).toBe(shown.at(step));
+        }
+        await expect(page.getByTestId('history-notice')).toHaveCount(0);
+        // Firefox rebuilds without the worker.
+        if (browserName !== 'firefox') expect(broken).toBeGreaterThan(0);
+    });
+}
+
 /** A project whose undo steps are `images[0]` and then `steps`. */
 function projectWith(images: Buffer[], steps: object[]) {
     const archive = new JSZip();
