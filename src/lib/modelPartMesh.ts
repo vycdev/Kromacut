@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import type { ExportMesh, ModelMeshPart } from '../types/modelMesh.ts';
+import { cutWithLayers } from './previewLayerRange.ts';
 
 const indexAttributes = new WeakMap<Uint32Array, THREE.BufferAttribute>();
 
@@ -41,7 +42,7 @@ export function modelPartMesh(part: ModelMeshPart): THREE.Mesh {
         ...(transparent !== undefined ? { transparent } : {}),
         ...(opacity !== undefined ? { opacity } : {}),
     });
-    const mesh = new THREE.Mesh(geometry, material);
+    const mesh = new THREE.Mesh(geometry, cutWithLayers(material));
     Object.assign(mesh.userData, part.userData);
     return mesh;
 }
