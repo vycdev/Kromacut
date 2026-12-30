@@ -7,7 +7,7 @@ All notable changes to Kromacut are documented in this file.
 ### Changed
 
 - **Auto-paint finds its plan sooner.** With the default settings and 8 filaments, the search takes about a third less time. With **Closest colors** it takes less than half the time with 8 filaments and about a quarter with 16. An **Exact** search with 10 filaments no longer uses more and more memory while it runs. The plans are exactly the same as before.
-- **Exact and very large searches are about ten times faster.** An **Exact** search with 8 filaments that took 9 to 12 seconds now takes under a second, and **Balanced** with 64 filaments takes 5 seconds instead of almost a minute. Auto-paint skips filament orders that are certain to lose, so the plans are exactly the same as before. **Color separation** and tight height limits gain little.
+- **Exact and very large searches are about ten times faster.** An **Exact** search with 8 filaments that took 7 to 10 seconds now takes under a second, and **Balanced** with 64 filaments takes 4 seconds instead of 40. Auto-paint skips filament orders that are certain to lose, so the plans are exactly the same as before. **Color separation** and tight height limits gain little.
 
 ## v4.6.0 - 2026-12-24
 
