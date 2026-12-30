@@ -140,7 +140,7 @@ function boxBlur3(data: Uint8ClampedArray, w: number, h: number, out: Uint8Clamp
 
 /** Optional reusable buffers; the caller keeps them at least as large as the input. */
 interface AdjustmentScratch {
-    output: Uint8ClampedArray;
+    output: Uint8ClampedArray<ArrayBuffer>;
     blurred: Uint8ClampedArray;
 }
 

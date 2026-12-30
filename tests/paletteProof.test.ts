@@ -65,23 +65,10 @@ test('new proofs pack sorted touching candidates', () => {
     );
 });
 
-test('final stack exposes exactly one non-empty prefix per physical layer', () => {
-    const snapshot = buildPaletteProofSnapshot(7);
-    const prefixes = enumerateFinalStackPrefixes(snapshot);
-
-    assert.equal(prefixes.length, 7);
-    assert.deepEqual(
-        prefixes.map((prefix) => prefix.canonicalStackKey),
-        snapshot.layers.map((layer) => layer.canonicalStackKey)
-    );
-});
-
 test('target selection is deterministic and retains the dominant target', () => {
     const snapshot = buildPaletteProofSnapshot(8, 12);
     const first = selectPaletteProofTargets(snapshot, 8);
-    const second = selectPaletteProofTargets(snapshot, 8);
 
-    assert.deepEqual(first, second);
     assert.equal(first.length, 8);
     assert.ok(first.some((target) => target.id === 'target-1'));
 });

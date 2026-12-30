@@ -331,6 +331,8 @@ test('@smoke a restored session is not saved again until it changes', async ({ p
 
     await page.reload();
     await expect(currentSize(page)).toContainText('20 × 10');
+    // Recovery is done once the undo step is back.
+    await expect(undo(page)).toBeEnabled();
     // Past the save delay: recovery alone must not rewrite the record, or a
     // restore in one tab could undo a Remove image made in another.
     await page.waitForTimeout(1200);

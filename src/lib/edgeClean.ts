@@ -144,7 +144,7 @@ export function foldNearDuplicates(
     count: ArrayLike<number>,
     distance: (a: number, b: number) => number,
     maxDeltaE = EDGE_CLEAN_DEFAULTS.duplicateDeltaE
-): Int32Array {
+): Int32Array<ArrayBuffer> {
     const order = Array.from({ length: count.length }, (_, i) => i).sort(
         (a, b) => count[b] - count[a] || a - b
     );

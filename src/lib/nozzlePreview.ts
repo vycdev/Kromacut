@@ -521,7 +521,7 @@ class TransparencyQuery {
 }
 
 /** A copy of `list` with twice the room. */
-function grown(list: Int32Array): Int32Array {
+function grown(list: Int32Array): Int32Array<ArrayBuffer> {
     const copy = new Int32Array(list.length * 2);
     copy.set(list);
     return copy;
@@ -1084,7 +1084,7 @@ export function renderNozzleView(
     view: NozzlePreviewView,
     source: NozzleSourceImage,
     result?: NozzlePreviewResult
-): Uint8ClampedArray {
+): Uint8ClampedArray<ArrayBuffer> {
     if (view === 'original' || !result) return new Uint8ClampedArray(source.data);
     if (view === 'estimate') return new Uint8ClampedArray(result.appearance);
     if (view === 'merged') return new Uint8ClampedArray(result.merged);

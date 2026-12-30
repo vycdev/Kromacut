@@ -11,6 +11,7 @@ import {
     orthographicFromPerspective,
     PREVIEW_CAMERA_UP,
     refitCameraToAspect,
+    sameView,
     syncPerspectiveFromOrthographic,
     type CameraView,
 } from '../lib/cameraProjection.ts';
@@ -321,7 +322,11 @@ export function useThreeScene(
                     approachAsked++;
                 };
                 // Turning, panning or zooming by hand takes over from where the camera is.
-                controls.addEventListener('start', () => dropMove());
+                controls.addEventListener('start', () => {
+                    dropMove();
+                    // The view it was on its way to is no longer the chosen one.
+                    requestRender();
+                });
                 // A double-click on the model moves closer to that spot; one beside it fits the
                 // model again.
                 const onDoubleClick = async (event: MouseEvent) => {
@@ -357,10 +362,23 @@ export function useThreeScene(
 
                 const shownCamera = new THREE.Matrix4();
                 const cameraMatrix = new THREE.Matrix4();
-                const requestRender = () => {
+                /** Parts shown at the last drawn frame. Builds add theirs without asking for one. */
+                let shownParts = -1;
+                const countParts = () =>
+                    scene.children.reduce(
+                        (count, child) =>
+                            count + (child instanceof THREE.Group ? child.children.length : 0),
+                        scene.children.length
+                    );
+                const readCamera = (camera: THREE.Camera) => {
+                    camera.updateMatrixWorld();
+                    return cameraMatrix.multiplyMatrices(
+                        camera.projectionMatrix,
+                        camera.matrixWorldInverse
+                    );
+                };
+                const draw = () => {
                     if (!rendererRef.current || !sceneRef.current || !cameraRef.current) return;
-                    stepMove();
-                    updateControls();
                     if (cameraBoundsRef.current)
                         setCameraView(
                             move?.view ?? currentCameraView(cameraRef.current, controls.target)
@@ -370,19 +388,22 @@ export function useThreeScene(
                         modelGroup.children.length > 0 &&
                         // Seen from below, the grid would cover the print's face.
                         cameraRef.current.position.z > cameraBoundsRef.current.min.z;
-                    const [renderer, scene, camera] = [
+                    renderScene(
                         rendererRef.current,
                         sceneRef.current,
                         cameraRef.current,
-                    ];
-                    renderScene(renderer, scene, camera, reliefScaleRef.current);
-                    cameraMatrix.multiplyMatrices(
-                        cameraRef.current.projectionMatrix,
-                        cameraRef.current.matrixWorldInverse
+                        reliefScaleRef.current
                     );
-                    if (cameraMatrix.equals(shownCamera)) return;
+                    shownParts = countParts();
+                    if (sameView(readCamera(cameraRef.current), shownCamera)) return;
                     shownCamera.copy(cameraMatrix);
                     onViewChangeRef.current?.();
+                };
+                const requestRender = () => {
+                    if (!rendererRef.current || !sceneRef.current || !cameraRef.current) return;
+                    stepMove();
+                    updateControls();
+                    draw();
                 };
                 requestRenderRef.current = requestRender;
 
@@ -520,9 +541,24 @@ export function useThreeScene(
                     attributeFilter: ['class'],
                 });
 
+                // Draws only what changed: a still view of a large model would otherwise keep the
+                // graphics card, or without one every CPU core, busy for nothing.
+                let wasActive = false;
                 const animate = () => {
-                    if (activeRef.current) requestRender();
                     rafRef.current = requestAnimationFrame(animate);
+                    const cameBack = activeRef.current && !wasActive;
+                    wasActive = activeRef.current;
+                    if (!activeRef.current || !cameraRef.current) return;
+                    const moving = move !== null;
+                    stepMove();
+                    updateControls();
+                    if (
+                        cameBack ||
+                        moving ||
+                        countParts() !== shownParts ||
+                        !sameView(readCamera(cameraRef.current), shownCamera)
+                    )
+                        draw();
                 };
                 rafRef.current = requestAnimationFrame(animate);
                 setSceneReady(true);

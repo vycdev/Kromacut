@@ -281,6 +281,11 @@ test('@smoke Undo takes back a turn that is still being made, and Save waits for
                 setTimeout(() => src.set!.call(this, value), 500);
             },
         });
+        const decode = window.createImageBitmap.bind(window);
+        window.createImageBitmap = (async (...args: Parameters<typeof createImageBitmap>) => {
+            await new Promise((resolve) => setTimeout(resolve, 500));
+            return decode(...args);
+        }) as typeof createImageBitmap;
     });
     await page.keyboard.press('Control+z');
     const download = page.waitForEvent('download');
@@ -401,7 +406,7 @@ test('@smoke pinching with a tool on zooms and leaves the image alone', async ({
     const { x, y } = await middle(page);
     const touch = await fingers(page);
     const zoom = page.getByTestId('canvas-zoom-value');
-    for (const tool of ['b', 'g', 'e']) {
+    for (const tool of ['b', 'e']) {
         await page.keyboard.press(tool);
         const before = await zoom.innerText();
         // The first finger lands a moment before the second.

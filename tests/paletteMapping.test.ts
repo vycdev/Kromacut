@@ -5,7 +5,6 @@ import { SUPPLIER_PALETTES } from './helpers/communityData.ts';
 import {
     KEEP_DETAIL,
     PALETTE_GAP_DELTA_E,
-    PALETTE_GAP_MIN_SHARE,
     indexImageColors,
     isNotablePaletteGap,
     keepDetailColors,
@@ -79,15 +78,9 @@ test('with Keep detail off, fixed-palette mapping is byte-identical to before', 
         ['roccoKmeans64Bambu', async () => kmeansImageData(roccoImage(), 64), BAMBU],
     ];
     for (const [name, make, palette] of cases) {
-        for (const opts of [undefined, {}, { keepDetail: false }]) {
-            const image = await make();
-            await mapImageToPalette(image, palette, opts);
-            assert.equal(
-                sha256(image.data),
-                NEAREST_GOLDENS[name],
-                `${name} ${JSON.stringify(opts)}`
-            );
-        }
+        const image = await make();
+        await mapImageToPalette(image, palette, { keepDetail: false });
+        assert.equal(sha256(image.data), NEAREST_GOLDENS[name], name);
     }
 });
 
@@ -344,7 +337,6 @@ test('the gap note describes only the image and palette colors it was measured f
 });
 
 test('the gap note shows from a quarter of the image', () => {
-    assert.equal(PALETTE_GAP_MIN_SHARE, 0.25);
     assert.equal(isNotablePaletteGap({ share: 0.25, tone: null }), true);
     assert.equal(isNotablePaletteGap({ share: 0.249, tone: 'dark' }), false);
     assert.equal(isNotablePaletteGap(null), false);

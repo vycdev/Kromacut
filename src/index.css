@@ -1,5 +1,6 @@
 @import './styles/fonts.css';
-@import 'tailwindcss';
+/* Only the app's own class names: the default also reads tests, notes and scripts. */
+@import 'tailwindcss' source('./');
 
 @custom-variant dark (&:is(.dark *));
 

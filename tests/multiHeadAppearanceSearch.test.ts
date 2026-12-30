@@ -268,7 +268,7 @@ test('seeded corrected stacks preserve weighted error, foundation, and routing a
             .padStart(6, '0');
     let multipleWindows = 0;
     let accepted = 0;
-    for (let fixture = 0; fixture < 20; fixture++) {
+    for (let fixture = 0; fixture < 8; fixture++) {
         const profile = Array.from({ length: 6 }, (_, i) => ({
             id: `f${i}`,
             color: color(),

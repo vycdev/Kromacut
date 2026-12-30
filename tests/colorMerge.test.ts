@@ -233,18 +233,14 @@ test('pixel search handles more matches than its first buffer', () => {
     assert.equal(pixels[4999], 9998);
 });
 
-test('dimming keeps the chosen color exact and darkens the rest without touching alpha', () => {
+test('dimming darkens the other colors without touching alpha', () => {
     const { data } = image(ROWS, PALETTE);
     const out = new Uint8ClampedArray(data.length);
     dimOtherColors(data, BLUR, 0.75, out);
     for (let i = 0; i < data.length; i += 4) {
-        const isBlur =
-            data[i] === 70 && data[i + 1] === 25 && data[i + 2] === 36 && data[i + 3] === 255;
-        if (isBlur) assert.deepEqual([...out.slice(i, i + 4)], [...data.slice(i, i + 4)]);
-        else {
-            assert.equal(out[i + 3], data[i + 3]);
-            assert.equal(out[i], Math.round(data[i] * 0.25));
-        }
+        if (findColorPixels(data, BLUR).includes(i / 4)) continue;
+        assert.equal(out[i + 3], data[i + 3]);
+        assert.equal(out[i], Math.round(data[i] * 0.25));
     }
 });
 

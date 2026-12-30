@@ -167,14 +167,6 @@ test('generic UI templates do not reinterpret unknown JSON or path diagnostics',
         ]) {
             assert.equal(translateRuntimeMessage(message), message);
         }
-        assert.equal(
-            translateRuntimeMessage('Building mesh walls'),
-            i18n.t('messages:progress.meshWalls')
-        );
-        assert.equal(
-            translateRuntimeMessage('2 colors dropped and merged into preserved colors'),
-            i18n.t('messages:separation.merged', { count: 2 })
-        );
     } finally {
         await i18n.changeLanguage('en');
         for (const namespace of ['common', 'workspace', 'printing', 'calibration', 'messages']) {

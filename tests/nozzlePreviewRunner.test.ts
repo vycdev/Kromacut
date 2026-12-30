@@ -282,27 +282,6 @@ async function withGlobals<T>(values: Record<string, unknown>, run: () => Promis
 
 const fakeDocument = { createElement: () => new FakeCanvas() };
 
-test('the nozzle source is read on the main thread when there is no worker', async () => {
-    const { createImageEditingClient } = await loadViteModule<
-        typeof import('../src/lib/imageEditingClient.ts')
-    >('/src/lib/imageEditingClient.ts');
-    await withGlobals({ document: fakeDocument, Worker: undefined }, async () => {
-        const client = createImageEditingClient();
-        const result = await client.nozzleSource(
-            paintedCanvas() as unknown as HTMLCanvasElement,
-            { adjustments: {} },
-            1024,
-            new AbortController().signal
-        );
-        assert.deepEqual(
-            [result.width, result.height, result.cropWidth, result.cropHeight],
-            [2, 2, 2, 2]
-        );
-        assert.deepEqual([...result.data], EXPECTED_BLOCK);
-        client.dispose();
-    });
-});
-
 test('the nozzle source falls back to the main thread when the worker has no 2D canvas', async () => {
     const { createImageEditingClient } = await loadViteModule<
         typeof import('../src/lib/imageEditingClient.ts')

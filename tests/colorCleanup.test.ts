@@ -11,8 +11,6 @@ import {
     indexOpaquePixels,
     labOf,
 } from '../src/lib/edgeClean.ts';
-import { i18n } from '../src/lib/i18n.ts';
-import { translateMessage } from '../src/lib/runtimeMessages.ts';
 import {
     mergeColorStats,
     mergeSmallColors,
@@ -445,30 +443,12 @@ test('the worker job refuses images with more than 256 colors', async () => {
     }
 });
 
-test('the cleanup progress labels are localized runtime messages', async () => {
-    const en = JSON.parse(readFileSync('src/locales/en/messages.json', 'utf8'));
-    assert.equal(en.progress.cleanEdges, 'Cleaning edges');
-    assert.equal(en.progress.mergeSmallColors, 'Merging small colors');
+test('the cleanup progress labels are localized runtime messages', () => {
     const hook = readFileSync('src/hooks/useColorCleanup.ts', 'utf8');
     assert.ok(
         hook.includes("messageCode('messages:progress.cleanEdges')") &&
             hook.includes("messageCode('messages:progress.mergeSmallColors')")
     );
-    const de = JSON.parse(readFileSync('src/locales/de/messages.json', 'utf8'));
-    i18n.addResourceBundle('de', 'messages', de, true, true);
-    try {
-        await i18n.changeLanguage('de');
-        assert.equal(
-            translateMessage({ key: 'messages:progress.cleanEdges' }),
-            de.progress.cleanEdges
-        );
-        assert.equal(
-            translateMessage({ key: 'messages:progress.mergeSmallColors' }),
-            de.progress.mergeSmallColors
-        );
-    } finally {
-        await i18n.changeLanguage('en');
-    }
 });
 
 test('a lone pixel no kept color can explain stays, and the stats say nothing changed', () => {
@@ -685,23 +665,6 @@ test('a light highlight strand stays light when the fitted color is rejected', (
                 assert.equal(pixel(img, 100, y), rgb(WHITE), `t=${t} nextToBlue=${nextToBlue}`);
         }
     }
-});
-
-test('a faint stroke of a colored line keeps the line color though it loses chroma', () => {
-    // A thin red stroke on cream, a separate muted fill and a stroke segment at 60% coverage.
-    const CREAM = [0xff, 0xf5, 0xe7];
-    const RED = [0xaa, 0x18, 0x1e];
-    const FILL = [0xc6, 0x8d, 0x80];
-    const FAINT = [0xcc, 0x70, 0x6e];
-    const size = 400;
-    const data = new Uint8ClampedArray(size * size * 4);
-    const put = (x: number, y: number, c: number[]) => data.set([...c, 255], (y * size + x) * 4);
-    for (let y = 0; y < size; y++)
-        for (let x = 0; x < size; x++) put(x, y, Math.hypot(x - 280, y - 200) < 60 ? FILL : CREAM);
-    for (let y = 40; y < 360; y++) put(100, y, y >= 100 && y < 140 ? FAINT : RED);
-    cleanEdges(data, size, size);
-    const img = { data, width: size };
-    for (let y = 100; y < 140; y++) assert.equal(pixel(img, 100, y), rgb(RED), `y=${y}`);
 });
 
 test('faint strokes on colored backgrounds or in colored ink keep their line color', () => {

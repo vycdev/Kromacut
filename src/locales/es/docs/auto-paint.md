@@ -83,7 +83,7 @@ Cargar un perfil sustituye el conjunto de trabajo. **Cambios sin guardar** signi
 | **Exportar como archivo .kfil**             | Exporta el conjunto actual. Escritorio abre Guardar como; navegador usa su descarga. Cancelar no cambia calibración. |
 | **Eliminar perfil**              | Quita el perfil guardado. Exporta antes una copia si la necesitas. |
 
-La evidencia de apariencia pertenece a una configuración exacta. Mientras el perfil seleccionado tenga cambios sin guardar, su evidencia guardada no se pasa a pintura automática. Exportarlos crea otro perfil nombrado sin evidencia incompatible del conjunto antiguo. La calibración HD activa por filamento es distinta de las pruebas y matrices del perfil. Consulta [Compatibilidad de perfiles e importación](settings-and-controls#filament-profile-files).
+Si solo quitas filamentos del perfil seleccionado, la pintura automática conserva las mediciones de matriz compatibles para las recetas cuya base y capas usan los filamentos restantes. Los demás cambios sin guardar desactivan la evidencia de apariencia del perfil. Las pruebas de paleta requieren el perfil sin modificar. Exportar los cambios crea otro perfil nombrado sin evidencia incompatible del conjunto antiguo. La calibración HD activa por filamento es distinta de las pruebas y matrices del perfil. Consulta [Compatibilidad de perfiles e importación](settings-and-controls#filament-profile-files).
 
 ### Perfiles de la comunidad
 

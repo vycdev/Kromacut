@@ -5,6 +5,19 @@
  */
 import * as THREE from 'three';
 import type { ExportMesh, ModelMeshPart } from '../types/modelMesh.ts';
+import { cutWithLayers } from './previewLayerRange.ts';
+
+const indexAttributes = new WeakMap<Uint32Array, THREE.BufferAttribute>();
+
+/** One attribute per array, so parts that share their indices share them on the graphics card. */
+function indexAttribute(indices: Uint32Array): THREE.BufferAttribute {
+    let attribute = indexAttributes.get(indices);
+    if (!attribute) {
+        attribute = new THREE.BufferAttribute(indices, 1);
+        indexAttributes.set(indices, attribute);
+    }
+    return attribute;
+}
 
 /**
  * A preview mesh for a part: flat-shaded, front faces only, its metadata in `userData` and its
@@ -13,9 +26,7 @@ import type { ExportMesh, ModelMeshPart } from '../types/modelMesh.ts';
 export function modelPartMesh(part: ModelMeshPart): THREE.Mesh {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(part.positions, 3));
-    geometry.setIndex(
-        Array.isArray(part.indices) ? part.indices : new THREE.BufferAttribute(part.indices, 1)
-    );
+    geometry.setIndex(Array.isArray(part.indices) ? part.indices : indexAttribute(part.indices));
     geometry.userData.kromacutExportGeometry = {
         positions: part.positions,
         indices: part.indices,
@@ -31,7 +42,7 @@ export function modelPartMesh(part: ModelMeshPart): THREE.Mesh {
         ...(transparent !== undefined ? { transparent } : {}),
         ...(opacity !== undefined ? { opacity } : {}),
     });
-    const mesh = new THREE.Mesh(geometry, material);
+    const mesh = new THREE.Mesh(geometry, cutWithLayers(material));
     Object.assign(mesh.userData, part.userData);
     return mesh;
 }

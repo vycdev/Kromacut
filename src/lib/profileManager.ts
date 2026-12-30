@@ -1,7 +1,10 @@
 import type { Filament } from '../types';
 import {
     APPEARANCE_PROFILE_SCHEMA_VERSION,
+    createEmptyAppearanceProfile,
+    fingerprintAppearanceFilaments,
     fingerprintCompletedAppearanceEvidence,
+    matrixMatchesFilaments,
     sanitizeAppearanceProfile,
     serializeAppearanceProfile,
     type AppearanceProfileV1,
@@ -564,6 +567,60 @@ export function profileFilamentsEqual(a: Filament[], b: Filament[]): boolean {
             (af.brand ?? '') === (b[i].brand ?? '') &&
             filamentCalibrationSignature(af) === filamentCalibrationSignature(b[i])
     );
+}
+
+/**
+ * Runtime evidence only. A reduced palette can still print individual measured recipes,
+ * but palette proofs and judgments belong to the full setup. Never export this view.
+ */
+export function appearanceForFilaments(
+    profile: AutoPaintProfile | undefined,
+    working: Filament[]
+): AppearanceProfileV1 | undefined {
+    if (!profile?.appearance) return undefined;
+    const { appearance, filaments } = profile;
+    if (working === filaments || profileFilamentsEqual(filaments, working)) return appearance;
+    if (!working.length || working.length >= filaments.length || !appearance.stackMatrices?.length)
+        return undefined;
+    const ids = new Set(working.map((f) => f.id));
+    if (
+        ids.size !== working.length ||
+        !profileFilamentsEqual(
+            filaments.filter((f) => ids.has(f.id)),
+            working
+        )
+    )
+        return undefined;
+
+    const owner = fingerprintAppearanceFilaments(filaments);
+    const selected = fingerprintAppearanceFilaments(working);
+    const stackMatrices = appearance.stackMatrices.flatMap((matrix) => {
+        // Verify against the original profile before binding a copy to the working list.
+        // Keep the board's index table intact, including gaps left by removed filaments.
+        // A board measured before the profile had more filaments matches the smaller list itself.
+        if (
+            matrix.status !== 'complete' ||
+            matrix.alignmentVerified === false ||
+            (matrix.process.filamentProfileFingerprint !== selected &&
+                !matrixMatchesFilaments(matrix, owner, filaments)) ||
+            !ids.has(matrix.filaments[matrix.backingFilamentIndex].id)
+        )
+            return [];
+        const samples = matrix.samples.filter(
+            (sample) =>
+                sample.measuredColor &&
+                sample.stack.every((index) => ids.has(matrix.filaments[index].id))
+        );
+        if (!samples.length) return [];
+        return [
+            {
+                ...matrix,
+                process: { ...matrix.process, filamentProfileFingerprint: selected },
+                samples,
+            },
+        ];
+    });
+    return stackMatrices.length ? { ...createEmptyAppearanceProfile(), stackMatrices } : undefined;
 }
 
 function appearanceEqual(
