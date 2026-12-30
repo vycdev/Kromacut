@@ -257,8 +257,15 @@ impl RowDeflater {
                 kept[row % ROWS_KEPT] = (first, at as u32);
 
                 // The text before the number is the same too, but the first row has less of it.
-                let from = end.max(distance);
+                let mut from = end.max(distance);
                 literals += from - end;
+                // So may be the last digits left over from the number before it.
+                if from >= distance + 8 {
+                    let differences = load(text, from - 8) ^ load(text, from - 8 - distance);
+                    let back = literals.min(differences.leading_zeros() as usize / 8);
+                    from -= back;
+                    literals -= back;
+                }
                 let length = at + same - from;
                 // With no bytes in between and room for more, the last copy goes on.
                 if literals == 0
