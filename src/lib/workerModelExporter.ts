@@ -3,6 +3,7 @@ import type * as THREE from 'three';
 import type { ModelMeshPart } from '../types/modelMesh';
 import { getWasmEnabled } from './experimentalFeatures';
 import { exportObjectTo3MFBlob } from './export3mf';
+import { rememberLastFile } from './lastExportedFile';
 import { exportObjectToStlBlob } from './exportStl';
 import {
     MeshWorkerUnavailableError,
@@ -37,7 +38,10 @@ export function canvasSourceImage(canvas: HTMLCanvasElement): RgbaRowSource {
 
 /**
  * Exports a model the mesh worker built, in the worker. If the worker is gone, a model with
- * preview parts only is written on the page from its meshes instead.
+ * preview parts only is written on the page from its meshes instead. The worker's last file is
+ * reused for the same options; it depends on nothing else, because a build's parts, solids and
+ * canvas never change. A file written on the page is not kept: it reads the preview's meshes,
+ * whose colors and placement can.
  */
 export function workerModelExporter(
     client: MeshBuildClient,
@@ -55,29 +59,38 @@ export function workerModelExporter(
             return local();
         }
     };
+    const reuseOrWrite = rememberLastFile();
     return {
         stl: (onProgress) =>
             onPage(
-                () => client.export({ buildId: build.buildId, format: 'stl', parts, onProgress }),
+                () =>
+                    reuseOrWrite({ format: 'stl' }, () =>
+                        client.export({ buildId: build.buildId, format: 'stl', parts, onProgress })
+                    ),
                 () => exportObjectToStlBlob(modelGroup, onProgress)
             ),
-        threeMf: (options = {}) =>
-            onPage(
+        threeMf: (options = {}) => {
+            const { onProgress, onZipProgress, ...inputs } = options;
+            const wasm = getWasmEnabled();
+            return onPage(
                 () =>
-                    client.export({
-                        buildId: build.buildId,
-                        format: '3mf',
-                        // Slab layouts write the merged solids the worker keeps.
-                        parts: build.exportsSolids ? [] : parts,
-                        options,
-                        onProgress: options.onProgress,
-                        onZipProgress: options.onZipProgress,
-                        wasm: getWasmEnabled(),
-                        sourceImage:
-                            options.sourceImage === null ? null : canvasSourceImage(canvas),
-                    }),
+                    reuseOrWrite({ format: '3mf', wasm, inputs }, () =>
+                        client.export({
+                            buildId: build.buildId,
+                            format: '3mf',
+                            // Slab layouts write the merged solids the worker keeps.
+                            parts: build.exportsSolids ? [] : parts,
+                            options,
+                            onProgress,
+                            onZipProgress,
+                            wasm,
+                            sourceImage:
+                                options.sourceImage === null ? null : canvasSourceImage(canvas),
+                        })
+                    ),
                 () => exportObjectTo3MFBlob(modelGroup, options)
-            ),
+            );
+        },
         release: () => client.release(build.buildId),
     };
 }

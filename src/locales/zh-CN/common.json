@@ -134,6 +134,7 @@
         "imageTooLargeNoImage": "“{{name}}”的尺寸为 {{width}}×{{height}} 像素，太大，无法打开。请将其缩小到 {{maxSize}} 像素或更小后重试。",
         "dismissImageImportError": "关闭图片错误",
         "preparingControls": "正在准备 3D 控件…",
+        "controlsLoadFailed": "无法加载 3D 控件。请检查网络连接，或重新加载页面。",
         "tabReady": "已完成",
         "performanceWarning": "性能警告",
         "slowBuild": "以下情况可能导致 3D 模型生成缓慢：",

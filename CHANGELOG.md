@@ -7,6 +7,7 @@ All notable changes to Kromacut are documented in this file.
 ### Changed
 
 - **3MF files of detailed models save sooner and are smaller.** Saving takes a fifth to two fifths less time: in Chrome, 15 s instead of 24 s for an 11-megapixel picture. A photo's file is about 9 to 14% smaller. Files of small, simple models stay the same size. The model inside is the same, and saving it needs less memory.
+- **Faster guide search in other languages.** The first search no longer downloads and draws every guide's diagrams: 0.8 s instead of 4.6 s in Japanese on a slow phone connection.
 - **Quicker to open.** On a repeat visit the app is there in about 0.05 s instead of 0.33 s. The first time you open the guides or the action search (Ctrl+K, ⌘K) on a visit takes about 0.03 s instead of 0.31 s. They no longer wait out a fixed delay once they have loaded.
 - **Much smaller desktop downloads.** The macOS installer is about a fifth of its old size. It no longer packs pictures and pages that only the website shows. The guides still work offline in every language.
 - **Translated guide pages on the website load less.** Every diagram carried its own copy of the fonts it uses. Now a page loads each font once, and the diagrams show right away. The Chinese Auto-paint guide loads 2.6 MB instead of 6.6 MB, and slow connections open it up to twice as fast.
@@ -30,9 +31,12 @@ All notable changes to Kromacut are documented in this file.
 - **Stepping through and playing the layers of a large Flat Paint print no longer stutters.** On a 1600 × 1200 picture with 16 colors, each step held up the app for about 0.1 seconds; now it takes about 0.005. The 3D view also needs about 200 MB less memory for that print.
 - **3D models of large photos build 3 to 5 times faster.** Working out the shape of each printed layer now takes a fraction of the time and less memory. An 11-megapixel photo in 16 colors went from about 22 to 4 seconds from **Build** to the model, and in Auto-paint with 4 colors from 13 to 2.5. A 1000-pixel image in 16 colors takes about 0.9 seconds instead of 1.6. The model and its STL and 3MF files are unchanged.
 - **Adjusting photos is much faster.** On an 11-megapixel photo in Chrome, each adjustment slider step shows in about 0.15 s instead of 5.5 s, and **Apply adjustments** takes 0.8 s instead of 5.7 s. Styles, **Color thresholds**, merging narrow regions and opening **Nozzle size preview** gain too, also in Safari's browser engine. In Firefox, **Nozzle size preview** opens in about 0.4 s instead of 3.5 s. The pictures are unchanged.
+- **Saving the same model again is instant.** Download 3MF, STL and **Open in slicer** reuse the last file, up to 256 MB, while the model and its settings are unchanged, also after a canceled save. A 168 MB Flat Paint 3MF took about 20 seconds every time; from the second time on it now takes about half a second.
+- **Kromacut opens sooner on slow connections.** The start screen no longer waits for the code of the 3D tab, which now downloads right after it. The first visit, and the first one after an update, takes about 4 seconds instead of 5.6 on fast 3G and 14 instead of 20 on slow 3G.
 
 ### Fixed
 
+- **One missed download no longer slows image edits until you reload.** If the small WebAssembly file did not arrive the first time, Reduce colors ran up to 16 times slower from then on. On a connection that hangs, Dedither and the color cleanup tools also waited three seconds on every use. Kromacut now fetches the file again in the background and uses it once it is there.
 - Renaming a project on the Projects page could lose the keyboard focus instead of returning it to the project's menu.
 - A link to the Projects page could show the workspace instead when the app was still starting.
 - **The 3D view no longer works while nothing moves.** It redrew the model on every frame, even with nobody touching it. That kept the graphics card busy, or most of the processor on computers without one. It now draws only when something changes.
@@ -40,6 +44,7 @@ All notable changes to Kromacut are documented in this file.
 - Auto-paint and the CLI now keep compatible Stack Matrix measurements when you remove filaments from a calibrated profile. Only recipes whose backing and layers use the remaining filaments contribute to color predictions.
 - **Long Auto-paint searches in the Mac app.** A search goes on while the window is minimized. macOS could stop it after about four minutes, until you came back.
 - Multi-head models of photos that were not reduced to fewer colors build and save as 3MF instead of running out of memory.
+- **Very large models can be downloaded.** With photos of about 12 megapixels and some large Multi-head models, a 3MF or STL download could fail with "Not enough memory" in Chrome or crash the page in Safari.
 
 ## v4.6.0 - 2026-12-24
 

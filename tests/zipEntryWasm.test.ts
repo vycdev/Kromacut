@@ -327,6 +327,50 @@ function slab(cells: number): ExportMesh {
     return { positions, indices } as unknown as ExportMesh;
 }
 
+/** A copy of the numbers that starts and ends inside a larger buffer full of other numbers. */
+function viewInLargerBuffer<T extends Float32Array | Float64Array | Uint32Array | Uint8Array>(
+    values: T
+): T {
+    const Values = values.constructor as new (length: number) => T;
+    const packed = new Values(values.length + 12).fill(7);
+    packed.set(values, 5);
+    return packed.subarray(5, 5 + values.length) as T;
+}
+
+test('meshes and rows packed into larger buffers export the same', { skip }, async () => {
+    const wasm = await loadExportKernel();
+    const random = seededRandom(31);
+    const meshes = [slab(40), ...Array.from({ length: 12 }, () => randomMesh(random))];
+    const packed = meshes.map((mesh) => {
+        const positions = viewInLargerBuffer(Float32Array.from(mesh.positions!));
+        const indices = viewInLargerBuffer(Uint32Array.from(mesh.indices!));
+        assert.ok(positions.byteOffset > 0 && indices.byteOffset > 0);
+        return { ...mesh, positions, indices };
+    });
+    const alone = packed.map((mesh) => ({
+        ...mesh,
+        positions: mesh.positions.slice(),
+        indices: mesh.indices.slice(),
+    }));
+    const rows = sampleRows();
+    const packedRows = rows.map(
+        ({ kind, values }) => ({ kind, values: viewInLargerBuffer(values) }) as MeshRows
+    );
+    const packedText = viewInLargerBuffer(text('<packed/>'));
+    for (const kernel of [null, wasm]) {
+        const actual = await exported(packed, kernel);
+        assert.deepEqual(actual.reasons, []);
+        assert.deepEqual(actual.files, (await exported(alone, kernel)).files);
+
+        const { contents, reasons } = await written(kernel, (entry) => {
+            packedRows.forEach(entry.writeRows);
+            entry.write(packedText);
+        });
+        assert.deepEqual(reasons, []);
+        assert.ok(contents === rows.map(meshRowsXml).join('') + '<packed/>');
+    }
+});
+
 test('an export compresses its rows from the numbers, not from text', { skip }, async () => {
     const real = await loadExportKernel();
     const counts = { vertices: 0, triangles: 0, text: 0, rowBytes: 0 };

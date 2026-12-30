@@ -97,6 +97,75 @@ function serveImageRows(image: RgbaRowSource): MessageChannel {
     return channel;
 }
 
+type PartArray = Float32Array | Uint32Array | Uint8Array;
+
+/** A larger array gets a buffer of its own. */
+const TRANSFER_BUFFER_BYTES = 64 * 1024 * 1024;
+
+/**
+ * Copies of the parts that a worker can take over, and the buffers to transfer: the preview keeps
+ * showing the originals. Parts that share an array share its copy. The copies are packed into a
+ * few buffers, because Chrome compares every buffer in a message with all the others, which takes
+ * seconds for a model with tens of thousands of parts.
+ */
+function copyParts(parts: ModelMeshPart[]) {
+    const copies = new Map<unknown, PartArray>();
+    const transfer: Transferable[] = [];
+    let group: PartArray[] = [];
+    let groupBytes = 0;
+    const paddedBytes = (array: PartArray) => Math.ceil(array.byteLength / 4) * 4;
+    const copyGroup = () => {
+        const buffer = new ArrayBuffer(groupBytes);
+        let offset = 0;
+        for (const array of group) {
+            const View = array.constructor as new (
+                buffer: ArrayBuffer,
+                offset: number,
+                length: number
+            ) => PartArray;
+            const copy = new View(buffer, offset, array.length);
+            copy.set(array);
+            copies.set(array, copy);
+            offset += paddedBytes(array);
+        }
+        transfer.push(buffer);
+        group = [];
+        groupBytes = 0;
+    };
+    const arrays = new Set<unknown>();
+    for (const { positions, indices, exportLayer } of parts) {
+        arrays.add(positions).add(indices).add(exportLayer?.activePixels);
+    }
+    for (const array of arrays) {
+        if (
+            !(array instanceof Float32Array) &&
+            !(array instanceof Uint32Array) &&
+            !(array instanceof Uint8Array)
+        ) {
+            continue;
+        }
+        const bytes = paddedBytes(array);
+        if (group.length && groupBytes + bytes > TRANSFER_BUFFER_BYTES) copyGroup();
+        group.push(array);
+        groupBytes += bytes;
+    }
+    if (group.length) copyGroup();
+
+    const copyOf = <T>(array: T) => (copies.get(array) as T | undefined) ?? array;
+    const copied = parts.map(
+        (part): ModelMeshPart => ({
+            ...part,
+            positions: copyOf(part.positions),
+            indices: copyOf(part.indices),
+            exportLayer: part.exportLayer && {
+                ...part.exportLayer,
+                activePixels: copyOf(part.exportLayer.activePixels),
+            },
+        })
+    );
+    return { parts: copied, transfer };
+}
+
 /** Why a build stopped without a result: a newer build or {@link MeshBuildClient.cancel}. */
 const SUPERSEDED = Symbol('superseded');
 
@@ -225,22 +294,28 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
                 } else {
                     sourceImage = image;
                 }
+                // Transferred copies, like the build's pixels: a large model cannot be cloned in
+                // one message. From somewhere between 1 and 2 GB on, depending on the sizes of the
+                // arrays, Chrome throws and WebKit crashes the page.
+                const { parts, transfer } = copyParts(job.parts);
+                if (sourceImage) {
+                    transfer.push(
+                        'port' in sourceImage ? sourceImage.port : sourceImage.data.buffer
+                    );
+                }
                 return await client.request<Blob>(
-                    // The parts are copied: the preview keeps showing them.
                     (id) => ({
                         type: 'export',
                         id,
                         buildId: job.buildId,
                         format: job.format,
-                        parts: job.parts,
+                        parts,
                         options,
                         sourceImage,
                         wasm: job.wasm,
                     }),
                     {
-                        transfer: sourceImage
-                            ? ['port' in sourceImage ? sourceImage.port : sourceImage.data.buffer]
-                            : [],
+                        transfer,
                         handle: (message) => {
                             switch (message.type) {
                                 case 'exportProgress':

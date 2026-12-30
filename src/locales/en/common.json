@@ -134,6 +134,7 @@
         "imageTooLargeNoImage": "“{{name}}” is {{width}}×{{height}} pixels, which is too large to open. Resize it to {{maxSize}} pixels or smaller and try again.",
         "dismissImageImportError": "Dismiss image error",
         "preparingControls": "Preparing 3D controls…",
+        "controlsLoadFailed": "Couldn't load the 3D controls. Check your connection, or reload the page.",
         "tabReady": "Ready",
         "performanceWarning": "Performance warning",
         "slowBuild": "Building the 3D model may be slow due to:",

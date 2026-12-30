@@ -9,6 +9,7 @@
 import { useCallback } from 'react';
 import type { ColorCleanupJobRequest, ColorCleanupJobResponse } from '../lib/colorCleanupJob';
 import { getWasmEnabled } from '../lib/experimentalFeatures';
+import { noteWasmMiss, wasmExpected } from '../lib/wasmKernels';
 import { runPixelJob, type PixelJob } from '../lib/workerClient';
 import { useWorkerJob } from './useWorkerJob';
 
@@ -47,6 +48,7 @@ export function colorCleanupJob<J extends ColorCleanupJobInput>(
                 if (response.tooManyColors) throw new TooManyColorsError(response.error);
                 throw new Error(response.error);
             }
+            if (response.fallbackReason) noteWasmMiss();
             if (response.fallbackReason && !warnedFallback) {
                 warnedFallback = true;
                 console.warn(
@@ -60,7 +62,7 @@ export function colorCleanupJob<J extends ColorCleanupJobInput>(
                 ...job,
                 id,
                 pixels: buffer,
-                backend: getWasmEnabled() ? 'wasm' : 'js',
+                backend: getWasmEnabled() && wasmExpected() ? 'wasm' : 'js',
             }) as ColorCleanupJobRequest,
     };
 }
