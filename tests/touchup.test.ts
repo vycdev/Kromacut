@@ -4,10 +4,12 @@ import {
     brushOutlinePath,
     brushSpans,
     clipBrushSpans,
+    firstVisiblePixel,
     floodFill,
     hardenAlphaToColor,
     parseHexColor,
     rgbToHex,
+    stampOpaquePixels,
     stampSpansIntoSurface,
     strokeLinePoints,
     TEXT_ALPHA_THRESHOLD,
@@ -294,10 +296,22 @@ test('flood fill can fill a transparent region with a solid color', () => {
 test('hardening splits anti-aliased pixels into exact color or transparent', () => {
     const data = new Uint8ClampedArray([
         // one pixel per line: r, g, b, a
-        90, 90, 90, 255, // fully opaque → kept
-        50, 60, 70, TEXT_ALPHA_THRESHOLD, // exactly at threshold → kept
-        50, 60, 70, TEXT_ALPHA_THRESHOLD - 1, // just below → dropped
-        0, 0, 0, 0, // transparent → stays canonical transparent
+        90,
+        90,
+        90,
+        255, // fully opaque → kept
+        50,
+        60,
+        70,
+        TEXT_ALPHA_THRESHOLD, // exactly at threshold → kept
+        50,
+        60,
+        70,
+        TEXT_ALPHA_THRESHOLD - 1, // just below → dropped
+        0,
+        0,
+        0,
+        0, // transparent → stays canonical transparent
     ]);
     hardenAlphaToColor(data, [17, 34, 51]);
 
@@ -334,4 +348,35 @@ test('picked colors format as lowercase hex and round-trip through parse', () =>
     assert.equal(rgbToHex(0x30, 0x50, 0xc0), '#3050c0');
     assert.equal(rgbToHex(-5, 300, 128), '#00ff80');
     assert.deepEqual(parseHexColor(rgbToHex(0xa1, 0xb2, 0xc3)), [0xa1, 0xb2, 0xc3]);
+});
+
+test('stampOpaquePixels copies only opaque pixels and clips at every edge', () => {
+    const stamp = makeSurface(3, 2, [9, 8, 7, 255]);
+    stamp.data.fill(0, 4, 8); // (1, 0) is transparent.
+    for (const [left, top] of [
+        [1, 1],
+        [-1, -1],
+        [3, 2],
+        [-5, 0],
+        [0, 9],
+    ]) {
+        const target = makeSurface(4, 3, [1, 2, 3, 100]);
+        const expected = makeSurface(4, 3, [1, 2, 3, 100]);
+        for (let y = 0; y < 3; y++)
+            for (let x = 0; x < 4; x++) {
+                const [sx, sy] = [x - left, y - top];
+                const inside = sx >= 0 && sy >= 0 && sx < 3 && sy < 2 && !(sx === 1 && sy === 0);
+                if (inside) expected.data.set([9, 8, 7, 255], (y * 4 + x) * 4);
+            }
+        stampOpaquePixels(target, stamp, left, top);
+        assert.deepEqual(target.data, expected.data, `${left},${top}`);
+    }
+});
+
+test('firstVisiblePixel finds the first pixel with any alpha', () => {
+    const surface = makeSurface(4, 3, [5, 5, 5, 0]);
+    assert.equal(firstVisiblePixel(surface.data), -1);
+    surface.data[7 * 4 + 3] = 1;
+    surface.data[9 * 4 + 3] = 255;
+    assert.equal(firstVisiblePixel(surface.data), 7);
 });

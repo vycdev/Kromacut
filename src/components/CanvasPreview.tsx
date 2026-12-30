@@ -22,10 +22,12 @@ import {
     brushOutlinePath,
     brushSpans,
     clipBrushSpans,
+    firstVisiblePixel,
     floodFill,
     hardenAlphaToColor,
     parseHexColor,
     rgbToHex,
+    stampOpaquePixels,
     stampSpansIntoSurface,
     strokeLinePoints,
     wrapTextLines,
@@ -48,7 +50,12 @@ import {
     type PixelWindow,
 } from '../lib/colorMerge';
 import { SwatchCanvasOverlay } from './SwatchCanvasOverlay';
-import { canvasToPngBlob, useEscapeKey } from '../hooks/canvasTools';
+import {
+    canvasToPngBlob,
+    isBlankCanvas,
+    pixelsToPngBlob,
+    useEscapeKey,
+} from '../hooks/canvasTools';
 import type {
     GrownCanvas,
     StepDescriptor,
@@ -117,6 +124,8 @@ interface Props {
     markErase?: boolean;
     /** Receives the new area after each mark stroke; returns its history URL, or nothing to refuse it. */
     onImportantAreaCommit?: (area: ImportantArea | null) => string | void;
+    /** Decodes the current image again, and shares the new canvas if `accept` takes it. */
+    onReloadImage: (accept: (canvas: HTMLCanvasElement) => boolean) => Promise<void>;
     /**
      * Receives the edited full-resolution PNG after each committed edit and
      * returns the object URL it was published under, so the preview can keep
@@ -231,10 +240,12 @@ interface ActiveTouchStroke {
     lastPoint: { x: number; y: number } | null;
     spans: ReturnType<typeof brushSpans>;
     rgba: [number, number, number, number];
-    /** CPU-side working copy of the image; stamped in JS, blitted per event. */
+    /** The image with this stroke, in plain memory; what gets saved. */
     buffer: ImageData;
+    /** Shows `buffer` while drawing. Never read back, so the browser keeps it on the GPU. */
+    view: HTMLCanvasElement;
     changed: boolean;
-    /** Pending region of `buffer` not yet blitted to the offscreen canvases. */
+    /** Pending region of `buffer` not yet blitted to the canvases on screen. */
     dirty: { x0: number; y0: number; x1: number; y1: number } | null;
 }
 
@@ -331,6 +342,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             importantArea = null,
             markErase = false,
             onImportantAreaCommit,
+            onReloadImage,
             onTouchUpCommit,
             onTouchUpPickColor,
             onTouchUpExit,
@@ -380,6 +392,10 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
 
         // Offscreen originals & processed versions
         const originalCanvasRef = useRef<HTMLCanvasElement | null>(null);
+        // Canvases that hold no visible pixel because the image has none. Any other empty canvas
+        // lost its pixels: a crash of the browser's graphics process can clear canvases, and not
+        // every browser reports it.
+        const transparentCanvasesRef = useRef(new WeakSet<HTMLCanvasElement>());
         // A shape-edge tool's preview and what is drawn for it (with live adjustments applied).
         // Both are set together in one effect, so layout and drawing never mix two previews.
         const toolPreviewRef = useRef<CanvasToolPreview | null>(null);
@@ -401,6 +417,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         } = useImageEditRenderer(imageSrc);
         const mountedRef = useRef(true);
         const activeTouchStrokeRef = useRef<ActiveTouchStroke | null>(null);
+        const strokeViewRef = useRef<HTMLCanvasElement | null>(null);
         const markLayerRef = useRef<MarkLayer | null>(null);
         const markStrokeRef = useRef<MarkStroke | null>(null);
         const pendingMarksRef = useRef(0);
@@ -417,13 +434,15 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const selfCommitSrcsRef = useRef<Set<string>>(new Set());
         const selfCommitSrcRef = useRef<string | null>(null);
         // A successful touch-up can reach history before its shared canvas
-        // loads. Retain its existing snapshot only for that interval, so a
+        // loads. Retain its pixels only for that interval, so a
         // later failed save can restore the actual last committed pixels.
-        const touchUpSnapshotRef = useRef<{ src: string; canvas: HTMLCanvasElement } | null>(null);
+        const touchUpSnapshotRef = useRef<{ src: string; pixels: ImageData } | null>(null);
+        /** The newest edit's pixels, until the canvas decoded from its saved image is here. */
+        const newestEditRef = useRef<ImageData | null>(null);
         const releaseTouchUpSnapshot = useCallback(() => {
             const snapshot = touchUpSnapshotRef.current;
             touchUpSnapshotRef.current = null;
-            if (snapshot) snapshot.canvas.width = snapshot.canvas.height = 1;
+            if (snapshot && newestEditRef.current === snapshot.pixels) newestEditRef.current = null;
         }, []);
         // External replacements or a failed save invalidate in-flight commits.
         const externalImageGenerationRef = useRef(0);
@@ -593,8 +612,15 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                                 () => drawToCanvasRef.current()
                             )
                           : source;
-                ctx.drawImage(display, 0, 0, iw, ih);
-                updateMiniMap(display);
+                const shown = (display === source && activeTouchStrokeRef.current?.view) || display;
+                ctx.drawImage(shown, 0, 0, iw, ih);
+                updateMiniMap(shown);
+            }
+            const strokeView = strokeViewRef.current;
+            if (strokeView && strokeView !== activeTouchStrokeRef.current?.view) {
+                // Nothing on screen uses it any more.
+                strokeViewRef.current = null;
+                strokeView.width = strokeView.height = 1;
             }
             if (compare && divider !== null) {
                 // The original left of the divider, in place of the edits.
@@ -737,6 +763,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             }
             if (!selfCommitSrcRef.current) {
                 releaseTouchUpSnapshot();
+                newestEditRef.current = null;
                 selfCommitSrcsRef.current.clear();
                 externalImageGenerationRef.current += 1;
                 activeTouchStrokeRef.current = null;
@@ -749,6 +776,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             }
         }, [imageSrc, releaseTouchUpSnapshot]);
 
+        const restoreImageRef = useRef<() => void>(() => {});
         const shownEpochRef = useRef(workspaceEpoch);
         useEffect(() => {
             // Keep the live preview while the next history entry is loading.
@@ -825,17 +853,20 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 originalCanvasRef.current = document.createElement('canvas');
                 originalCanvasRef.current.width = iw;
                 originalCanvasRef.current.height = ih;
-                // Says `false`, though that is the default: without it Chrome moves a canvas off the
-                // graphics card after its second readback, and every stroke reads the image once.
-                // From then on each pointer move of a stroke uploaded the whole image again.
+                // Kept off the GPU: every edit starts from these pixels, and reading them back from
+                // there can change half-transparent ones a little each time. While a stroke is
+                // drawn, the screen shows a copy that is on the GPU (see `ActiveTouchStroke.view`).
                 const octx = originalCanvasRef.current.getContext('2d', {
-                    willReadFrequently: false,
+                    willReadFrequently: true,
                 });
                 if (octx) {
                     octx.imageSmoothingEnabled = false;
                     octx.drawImage(img, 0, 0, iw, ih);
                 }
                 invalidatePreview();
+                if (transparentCanvasesRef.current.has(img))
+                    transparentCanvasesRef.current.add(originalCanvasRef.current);
+                else if (isBlankCanvas(img)) restoreImageRef.current();
             }
 
             // restore view center if we computed it earlier
@@ -1486,6 +1517,62 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         // Zooming, edits and Undo change the pixel under a still pointer.
         useEffect(() => updatePixelInfo());
 
+        // The canvases were emptied without a word (see `transparentCanvasesRef`), or the image has
+        // no visible pixel. Its encoded copy tells, and brings the pixels back.
+        const restoringRef = useRef(false);
+        const restoreImage = () => {
+            if (restoringRef.current) return;
+            restoringRef.current = true;
+            const generation = externalImageGenerationRef.current;
+            void onReloadImage((canvas) => {
+                if (
+                    !mountedRef.current ||
+                    externalImageGenerationRef.current !== generation ||
+                    activeTouchStrokeRef.current ||
+                    pendingTouchUpCommitsRef.current > 0
+                )
+                    return false;
+                if (isBlankCanvas(canvas)) {
+                    for (const known of [committedCanvasRef.current, originalCanvasRef.current])
+                        if (known) transparentCanvasesRef.current.add(known);
+                    return false;
+                }
+                // The live canvas needs the new pixels too, also when they are our own commit's.
+                selfCommitSrcRef.current = null;
+                return true;
+            })
+                .catch((error: unknown) => console.warn('Image could not be restored', error))
+                .finally(() => {
+                    restoringRef.current = false;
+                });
+        };
+        restoreImageRef.current = restoreImage;
+
+        /** The live image, to edit and save; null while lost pixels are being brought back. */
+        const readLivePixels = (): ImageData | null => {
+            const original = originalCanvasRef.current;
+            const octx = original?.getContext('2d');
+            if (!original || !octx) return null;
+            const read = () => octx.getImageData(0, 0, original.width, original.height);
+            const pixels = read();
+            if (firstVisiblePixel(pixels.data) >= 0 || transparentCanvasesRef.current.has(original))
+                return pixels;
+            if (newestEditRef.current) {
+                octx.putImageData(newestEditRef.current, 0, 0);
+                return read();
+            }
+            restoreImage();
+            return null;
+        };
+        /** All of it, not only what changed: a crash may have emptied the canvas meanwhile. */
+        const writeLivePixels = (pixels: ImageData) => {
+            const original = originalCanvasRef.current;
+            if (!original) return;
+            original.getContext('2d')?.putImageData(pixels, 0, 0);
+            if (firstVisiblePixel(pixels.data) < 0) transparentCanvasesRef.current.add(original);
+            else transparentCanvasesRef.current.delete(original);
+        };
+
         // Stamps one stroke point into the CPU buffer (no canvas readbacks)
         // and grows the pending dirty rect by the stamp's clamped bounding box.
         const stampStrokePoint = (stroke: ActiveTouchStroke, x: number, y: number) => {
@@ -1519,18 +1606,18 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             }
         };
 
-        // Blits the pending buffer region onto the offscreen canvases.
-        // putImageData writes raw RGBA (including transparent pixels), which
-        // is exactly right for hard-edged edits; the processed canvas gets the
-        // same raw pixels so live feedback survives active adjustments, and a
-        // single recompute at commit time reconciles the adjusted view.
+        // Blits the pending buffer region onto the canvases shown while drawing; the live canvas
+        // gets the stroke when it ends. putImageData writes raw RGBA (including transparent
+        // pixels), which is exactly right for hard-edged edits; the processed canvas gets the same
+        // raw pixels so live feedback survives active adjustments, and a single recompute at
+        // commit time reconciles the adjusted view.
         const blitStrokeDirty = (stroke: ActiveTouchStroke) => {
             const dirty = stroke.dirty;
             if (!dirty) return;
             stroke.dirty = null;
             const w = dirty.x1 - dirty.x0 + 1;
             const h = dirty.y1 - dirty.y0 + 1;
-            for (const canvas of [originalCanvasRef.current, editPreview()]) {
+            for (const canvas of [stroke.view, editPreview()]) {
                 const ctx = canvas?.getContext('2d');
                 if (!ctx) continue;
                 ctx.putImageData(stroke.buffer, 0, 0, dirty.x0, dirty.y0, w, h);
@@ -1548,13 +1635,19 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 markLayerRef.current = null;
                 setMarkReset((count) => count + 1);
             }
-            const img = touchUpSnapshotRef.current?.canvas ?? committedCanvasRef.current;
+            const saved = touchUpSnapshotRef.current?.pixels ?? null;
+            newestEditRef.current = saved;
+            const img = committedCanvasRef.current;
             const liveOriginal = originalCanvasRef.current;
             const octx = liveOriginal?.getContext('2d');
-            if (img && liveOriginal && octx) {
+            if (saved) writeLivePixels(saved);
+            else if (img && liveOriginal && octx) {
                 octx.clearRect(0, 0, liveOriginal.width, liveOriginal.height);
                 octx.imageSmoothingEnabled = false;
                 octx.drawImage(img, 0, 0);
+                const transparent = transparentCanvasesRef.current;
+                if (transparent.has(img)) transparent.add(liveOriginal);
+                else transparent.delete(liveOriginal);
             }
             invalidatePreview();
             requestDraw();
@@ -1572,24 +1665,16 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         // Drawing never waits on a commit: the offscreen canvases stay the
         // source of truth, and the imageSrc round trip is absorbed by the
         // self-commit fast path in the image-loading effect.
-        const queueTouchUpCommit = (tool: TouchUpEditTool, text?: TextTouchUp) => {
-            const original = originalCanvasRef.current;
+        // `pixels` is the image with this edit and must not change any more: later
+        // strokes draw on their own copy while an earlier commit is encoding.
+        const queueTouchUpCommit = (
+            tool: TouchUpEditTool,
+            pixels: ImageData,
+            text?: TextTouchUp
+        ) => {
             const commitCallback = onTouchUpCommitRef.current;
-            if (!original || !commitCallback) return;
-            // Capture this edit now, before a later pointer event mutates the
-            // shared live canvas while an earlier history commit is encoding.
-            const snapshot = document.createElement('canvas');
-            snapshot.width = original.width;
-            snapshot.height = original.height;
-            const snapshotContext = snapshot.getContext('2d');
-            if (!snapshotContext) {
-                lastTouchUpFailedRef.current = true;
-                rollbackUnsavedTouchUps();
-                alert(t('projects.actionFailed'));
-                return;
-            }
-            snapshotContext.imageSmoothingEnabled = false;
-            snapshotContext.drawImage(original, 0, 0);
+            if (!commitCallback) return;
+            newestEditRef.current = pixels;
             const externalGeneration = externalImageGenerationRef.current;
             pendingTouchUpCommitsRef.current += 1;
             touchUpCommitChainRef.current = touchUpCommitChainRef.current.then(async () => {
@@ -1601,7 +1686,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
 
                     let blob: Blob | null;
                     try {
-                        blob = await canvasToPngBlob(snapshot);
+                        blob = await pixelsToPngBlob(pixels);
                     } catch {
                         // Browsers can throw instead of invoking the callback
                         // with null. Both failures must leave the queue usable.
@@ -1621,7 +1706,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     if (typeof url === 'string') {
                         selfCommitSrcsRef.current.add(url);
                         releaseTouchUpSnapshot();
-                        touchUpSnapshotRef.current = { src: url, canvas: snapshot };
+                        touchUpSnapshotRef.current = { src: url, pixels };
                         // One recompute per commit keeps the adjusted preview exact
                         // without paying for it on every pointer move. The current adjusted
                         // image, which already shows the strokes, stays up until it lands.
@@ -1633,11 +1718,6 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     }
                 } finally {
                     pendingTouchUpCommitsRef.current -= 1;
-                    // The retained successful snapshot has one explicit owner;
-                    // cancelled and failed snapshots can release their pixels now.
-                    if (touchUpSnapshotRef.current?.canvas !== snapshot) {
-                        snapshot.width = snapshot.height = 1;
-                    }
                 }
             });
         };
@@ -1734,9 +1814,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             if (!draft || !draft.text.trim()) return;
             const rgb = parseHexColor(touchUpColor ?? '#000000');
             if (!rgb) return;
-            const original = originalCanvasRef.current;
-            const octx = original?.getContext('2d');
-            if (!original || !octx) return;
+            if (!originalCanvasRef.current) return;
 
             const fontSize = touchUpFontSize;
             const lineHeight = Math.round(fontSize * TEXT_DRAFT_LINE_HEIGHT);
@@ -1789,14 +1867,21 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const stamp = sctx.getImageData(0, 0, scratch.width, scratch.height);
             hardenAlphaToColor(stamp.data, rgb);
             sctx.putImageData(stamp, 0, 0);
-            for (const canvas of [originalCanvasRef.current, editPreview()]) {
-                const ctx = canvas?.getContext('2d');
-                if (!ctx) continue;
-                ctx.imageSmoothingEnabled = false;
-                ctx.drawImage(scratch, draft.x - 1, draft.y - 1);
+            const pixels = readLivePixels();
+            if (!pixels) {
+                // The image is being brought back: keep the draft, unless a newer one is open.
+                setTextDraft((open) => open ?? draft);
+                return;
+            }
+            stampOpaquePixels(pixels, stamp, draft.x - 1, draft.y - 1);
+            writeLivePixels(pixels);
+            const pctx = editPreview()?.getContext('2d');
+            if (pctx) {
+                pctx.imageSmoothingEnabled = false;
+                pctx.drawImage(scratch, draft.x - 1, draft.y - 1);
             }
             requestDraw();
-            queueTouchUpCommit('text', {
+            queueTouchUpCommit('text', pixels, {
                 text: draft.text,
                 size: fontSize,
                 color: touchUpColor ?? '#000000',
@@ -2019,8 +2104,16 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             if (tool === 'brush' || tool === 'eraser') {
                 const rgb = tool === 'eraser' ? null : parseHexColor(touchUpColor ?? '#000000');
                 if (tool === 'brush' && !rgb) return;
-                // One readback per stroke: every stamp afterwards works on this
-                // CPU buffer and is blitted back with putImageData.
+                // One read per stroke: every stamp afterwards works on this buffer.
+                const buffer = readLivePixels();
+                if (!buffer) return;
+                const view = strokeViewRef.current ?? document.createElement('canvas');
+                view.width = original.width;
+                view.height = original.height;
+                const vctx = view.getContext('2d');
+                if (!vctx) return;
+                vctx.drawImage(original, 0, 0);
+                strokeViewRef.current = view;
                 const from = e.shiftKey ? lineStart() : null;
                 const stroke: ActiveTouchStroke = {
                     tool,
@@ -2028,7 +2121,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     lastPoint: { x: pt.x, y: pt.y },
                     spans: brushSpans(touchUpBrushSize ?? 1),
                     rgba: rgb ? [rgb[0], rgb[1], rgb[2], 255] : [0, 0, 0, 0],
-                    buffer: octx.getImageData(0, 0, original.width, original.height),
+                    buffer,
+                    view,
                     changed: false,
                     dirty: null,
                 };
@@ -2050,14 +2144,15 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             if (tool === 'fill') {
                 const rgb = parseHexColor(touchUpColor ?? '#000000');
                 if (!rgb) return;
-                const surface = octx.getImageData(0, 0, original.width, original.height);
+                const surface = readLivePixels();
+                if (!surface) return;
                 const fill: [number, number, number, number] = [rgb[0], rgb[1], rgb[2], 255];
                 if (!floodFill(surface, pt.x, pt.y, fill, touchUpFillTolerance)) return;
-                octx.putImageData(surface, 0, 0);
+                writeLivePixels(surface);
                 const pctx = editPreview()?.getContext('2d');
                 if (pctx) pctx.putImageData(surface, 0, 0);
                 requestDraw();
-                queueTouchUpCommit('fill');
+                queueTouchUpCommit('fill', surface);
                 return;
             }
 
@@ -2118,7 +2213,9 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             blitStrokeDirty(stroke);
             const { width: w, height: h } = stroke.buffer;
             if (stroke.lastPoint) strokeEndRef.current = { ...stroke.lastPoint, w, h };
-            if (stroke.changed) queueTouchUpCommit(stroke.tool);
+            if (!stroke.changed) return;
+            writeLivePixels(stroke.buffer);
+            queueTouchUpCommit(stroke.tool, stroke.buffer);
         };
         finishStrokeRef.current = finishStroke;
         /** The pointer drawing the current stroke. */
@@ -2289,6 +2386,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             return () => {
                 mountedRef.current = false;
                 releaseTouchUpSnapshot();
+                newestEditRef.current = null;
                 externalImageGenerationRef.current += 1;
                 activeTouchStrokeRef.current = null;
                 markStrokeRef.current = null;

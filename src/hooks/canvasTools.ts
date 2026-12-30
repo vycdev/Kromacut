@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { decodeImage } from '../lib/decodeImage';
+import { firstVisiblePixel } from '../lib/touchup';
 import { isWorkspaceCovered } from './shortcutContext';
 
 // A small id per canvas snapshot, so cached results never hold on to a full-size canvas.
@@ -111,6 +112,44 @@ export function pixelsToCanvas(
 
 export function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
     return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+}
+
+/**
+ * Encodes pixels as PNG. A crash of the browser's graphics process can empty the canvas meanwhile,
+ * so a picture that lost its pixels is made again instead of returned.
+ */
+export async function pixelsToPngBlob(pixels: ImageData): Promise<Blob | null> {
+    const { width, height, data } = pixels;
+    const visible = firstVisiblePixel(data);
+    for (let attempt = 0; attempt < 3; attempt++) {
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        try {
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            if (!ctx) return null;
+            ctx.putImageData(pixels, 0, 0);
+            const blob = await canvasToPngBlob(canvas);
+            const [x, y] = [visible % width, Math.floor(visible / width)];
+            if (visible < 0 || ctx.getImageData(x, y, 1, 1).data[3] !== 0) return blob;
+        } finally {
+            canvas.width = canvas.height = 1;
+        }
+    }
+    return null;
+}
+
+/** Whether a canvas has no visible pixel, read from the top until one is found. */
+export function isBlankCanvas(canvas: HTMLCanvasElement): boolean {
+    const { width, height } = canvas;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx || !width || !height) return false;
+    const rows = 256;
+    for (let y = 0; y < height; y += rows) {
+        const { data } = ctx.getImageData(0, y, width, Math.min(rows, height - y));
+        if (firstVisiblePixel(data) >= 0) return false;
+    }
+    return true;
 }
 
 /** An encoded image on its own canvas, with the pixels an `<img>` gives it. */

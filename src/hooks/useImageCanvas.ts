@@ -40,6 +40,20 @@ export function useImageCanvas(
         []
     );
 
+    const imageSrcRef = useRef(imageSrc);
+    imageSrcRef.current = imageSrc;
+    /** Decodes the current image again, for when its canvas lost its pixels. */
+    const reloadImageCanvas = useCallback(
+        async (accept: (canvas: HTMLCanvasElement) => boolean) => {
+            const src = imageSrcRef.current;
+            if (!src) return;
+            const isCurrent = () => imageSrcRef.current === src;
+            const canvas = await loadImageCanvas(src, isCurrent, importedFilesRef.current.get(src));
+            if (canvas && isCurrent() && accept(canvas)) prepareImageCanvas(src, canvas);
+        },
+        [prepareImageCanvas]
+    );
+
     useEffect(() => {
         let cancelled = false;
         cancelLoadRef.current = () => {
@@ -85,6 +99,7 @@ export function useImageCanvas(
         imageCanvas: result?.src === imageSrc ? result.canvas : null,
         imageCanvasLoading: !!imageSrc && result?.src !== imageSrc,
         prepareImageCanvas,
+        reloadImageCanvas,
         adoptImportedFile,
         importedFileFor,
     };

@@ -297,6 +297,7 @@ function App(): React.ReactElement | null {
         imageCanvas,
         imageCanvasLoading,
         prepareImageCanvas,
+        reloadImageCanvas,
         adoptImportedFile,
         importedFileFor,
     } = useImageCanvas(imageSrc, past, future, removedEntries);
@@ -2255,6 +2256,7 @@ function App(): React.ReactElement | null {
                                             importantArea={importantArea}
                                             markErase={markErase}
                                             onImportantAreaCommit={commitImportantArea}
+                                            onReloadImage={reloadImageCanvas}
                                             onTouchUpCommit={imageActions.commitTouchUp}
                                             onTouchUpPickColor={(hex) => {
                                                 setTouchUpColor(hex);

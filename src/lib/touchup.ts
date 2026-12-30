@@ -276,6 +276,32 @@ export function hardenAlphaToColor(data: Uint8ClampedArray, rgb: [number, number
     }
 }
 
+/** Copies the opaque pixels of `stamp` onto `target`, with its corner at (left, top). */
+export function stampOpaquePixels(
+    target: PixelSurface,
+    stamp: PixelSurface,
+    left: number,
+    top: number
+): void {
+    const x0 = Math.max(0, -left);
+    const x1 = Math.min(stamp.width, target.width - left);
+    const y1 = Math.min(stamp.height, target.height - top);
+    for (let y = Math.max(0, -top); y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+            const from = (y * stamp.width + x) * 4;
+            if (stamp.data[from + 3] !== 255) continue;
+            const to = ((top + y) * target.width + left + x) * 4;
+            for (let k = 0; k < 4; k++) target.data[to + k] = stamp.data[from + k];
+        }
+    }
+}
+
+/** The index of the first pixel that is not fully transparent, or -1. */
+export function firstVisiblePixel(data: Uint8ClampedArray): number {
+    for (let i = 3; i < data.length; i += 4) if (data[i] !== 0) return i >> 2;
+    return -1;
+}
+
 /**
  * Greedy word wrap matching a `white-space: pre-wrap; word-break: break-word`
  * text box: explicit newlines are kept, lines break at spaces when the next
