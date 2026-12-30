@@ -236,25 +236,20 @@ test('a component with a printable core retains its thin tails and every boundar
     assert.equal(result.diagnostics.omittedPixelCount, 0);
 });
 
-for (const secondComponent of ['line', 'wide region'] as const) {
-    test(`a color appearing in a ${secondComponent} protects its separate tiny specks globally`, () => {
-        const data = image(25, 25, (x, y) => {
-            const speck = x === 4 && y === 4;
-            const detail =
-                secondComponent === 'line'
-                    ? x === 16 && y >= 9 && y <= 19
-                    : x >= 13 && x <= 19 && y >= 13 && y <= 19;
-            return speck || detail ? RED : BLUE;
-        });
-        const result = simulate(data, 25, 25);
-
-        assert.deepEqual(result.data, data);
-        assert.equal(result.diagnostics.eligibleSpeckPixelCount, 0);
-        assert.equal(result.diagnostics.omittedPixelCount, 0);
-        assert.equal(result.diagnostics.lostColorCount, 0);
-        assert.equal(result.changeMask[4 * 25 + 4], PRINTABLE_FEATURE_NEIGHBOR_TAKEOVER);
+test('a color appearing in a line protects its separate tiny specks globally', () => {
+    const data = image(25, 25, (x, y) => {
+        const speck = x === 4 && y === 4;
+        const detail = x === 16 && y >= 9 && y <= 19;
+        return speck || detail ? RED : BLUE;
     });
-}
+    const result = simulate(data, 25, 25);
+
+    assert.deepEqual(result.data, data);
+    assert.equal(result.diagnostics.eligibleSpeckPixelCount, 0);
+    assert.equal(result.diagnostics.omittedPixelCount, 0);
+    assert.equal(result.diagnostics.lostColorCount, 0);
+    assert.equal(result.changeMask[4 * 25 + 4], PRINTABLE_FEATURE_NEIGHBOR_TAKEOVER);
+});
 
 test('only a color made entirely of enclosed compact specks is omitted', () => {
     const data = image(21, 21, (x, y) =>

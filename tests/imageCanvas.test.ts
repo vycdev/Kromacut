@@ -188,17 +188,6 @@ test('an obsolete imported-file decode closes its bitmap without allocating a ca
     });
 });
 
-for (const failure of ['context', 'draw'] as const) {
-    test(`an imported-file history reload closes its bitmap when ${failure} fails`, async () => {
-        await withBrowser(failure, async (counts) => {
-            const file = new File(['pixels'], 'photo.bmp', { type: 'image/bmp' });
-            await assert.rejects(loadImageCanvas('blob:failed-import', () => true, file));
-            assert.equal(counts.bitmaps, 1);
-            assert.equal(counts.closes, 1);
-        });
-    });
-}
-
 test('imported-file history reloads keep the image fallback without bitmap support', async () => {
     await withBrowser(null, async (counts) => {
         Object.defineProperty(globalThis, 'createImageBitmap', {

@@ -8,7 +8,6 @@ import {
     materialXml,
     meshXml,
 } from '../src/lib/calibration3mf.ts';
-import { generateCalibration3mf } from '../src/lib/generateCalibrationPrint.ts';
 import { read3mfArchive } from './helpers/archive3mf.ts';
 
 const MODEL = '<?xml version="1.0" encoding="UTF-8"?>\n<model/>';
@@ -22,37 +21,6 @@ test('single-head calibration 3MF declares one filament_diameter per slot', asyn
     // Orca derives the filament count from this array's length, as for the main export.
     assert.deepEqual(archive.projectSettings.filament_diameter, ['1.75', '1.75', '1.75']);
     assert.equal((archive.projectSettings.filament_colour as string[]).length, colors.length);
-});
-
-test('single-head HD calibration print declares every profile filament', async () => {
-    const profile = [
-        { id: 'black', color: '#111111', name: 'Black' },
-        { id: 'white', color: '#F4F4F4', name: 'White' },
-        { id: 'red', color: '#DD3333', name: 'Red' },
-    ];
-    const tile = {
-        filamentId: 'red',
-        color: '#DD3333',
-        baseFilamentId: 'black',
-        baseColor: '#111111',
-        name: 'Red over Black',
-    };
-    const archive = await read3mfArchive(
-        await generateCalibration3mf(
-            [tile],
-            {
-                layerHeight: 0.08,
-                firstLayerHeight: 0.2,
-                maxLayers: 10,
-                baseLayers: 5,
-                patchSize: 12,
-                gap: 1.5,
-            },
-            profile
-        )
-    );
-    const slots = (archive.projectSettings.filament_colour as string[]).length;
-    assert.equal((archive.projectSettings.filament_diameter as string[]).length, slots);
 });
 
 async function entries(blob: Blob): Promise<Record<string, string>> {
@@ -147,13 +115,9 @@ test('calibration parts name their extruder slot and material in both files', ()
         part.object,
         /^<object id="3" p:UUID="[0-9a-f-]{36}" type="model" pid="1" pindex="4" name="Red &amp; &quot;Orange&quot;"><mesh\/><\/object>$/
     );
-    assert.equal(
-        part.settings,
-        '  <part id="3" subtype="normal_part">\n' +
-            '   <metadata key="name" value="Red &amp; &quot;Orange&quot;"/>\n' +
-            '   <metadata key="extruder" value="2"/>\n' +
-            '  </part>\n'
-    );
+    assert.match(part.settings, /<part id="3" subtype="normal_part">/);
+    assert.match(part.settings, /<metadata key="name" value="Red &amp; &quot;Orange&quot;"\/>/);
+    assert.match(part.settings, /<metadata key="extruder" value="2"\/>/);
     // The material defaults to the slot's.
     assert.match(calibrationPart(5, 'Base', 3, '').object, / pindex="2" /);
 

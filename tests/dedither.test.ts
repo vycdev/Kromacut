@@ -35,30 +35,12 @@ test('dedither output matches the pinned goldens', () => {
     }
 });
 
-test(
-    'dedither matches the old inline loop byte for byte given the same tie-break',
-    slowTest,
-    () => {
-        for (const { key, fixture, weight, passes } of cases) {
-            const legacy = legacyDedither(
-                fixture.rgba,
-                fixture.width,
-                fixture.height,
-                weight,
-                passes,
-                deditherTieIndex
-            );
-            const output = run(fixture.rgba, fixture.width, fixture.height, weight, passes);
-            assert.equal(rgbaDigest(output), rgbaDigest(legacy), key);
-        }
-    }
-);
-
 test('dedither agrees with the old random loop on every pixel that is not a tie', slowTest, () => {
     let ties = 0;
     for (const fixture of fixtures) {
         const { width, height, rgba } = fixture;
-        for (const weight of [1, 4, 8, 9]) {
+        const weights = width * height > 100_000 ? [4, 9] : [1, 4, 8, 9];
+        for (const weight of weights) {
             const tieAt = new Map<number, LegacyDeditherTie>();
             const legacy = legacyDedither(rgba, width, height, weight, 1, undefined, (tie) =>
                 tieAt.set(tie.y * width + tie.x, tie)

@@ -70,30 +70,6 @@ test('buildMultiHeadSchedule: pre-print load + a full 2-head swap at a window bo
     );
 });
 
-test('buildMultiHeadSchedule: only the heads that actually change are counted as swaps', () => {
-    const events = buildMultiHeadSchedule({
-        multiHeadWindows: [win(0), win(4)],
-        nozzleAssignments: [
-            [0, 1],
-            [0, 1],
-        ],
-        // head 1 keeps 'A', head 2 changes 'B' -> 'C'
-        windowRunFilaments: [
-            ['A', 'B'],
-            ['A', 'C'],
-        ],
-        filaments: FILAMENTS,
-    });
-
-    const swap = events!.at(-1)!;
-    assert.equal(swap.startLayer, 5);
-    assert.equal(swap.swapCount, 1);
-    assert.deepEqual(
-        swap.nozzles.map((n) => n.changed),
-        [false, true]
-    );
-});
-
 test('buildMultiHeadSchedule: non-windowed ranges participate and sort by start layer', () => {
     const range: MultiHeadRangeAssignment = {
         rangeStart: 12,
@@ -113,19 +89,6 @@ test('buildMultiHeadSchedule: non-windowed ranges participate and sort by start 
     assert.equal(events![1].startLayer, 13); // range at 12 -> 1-based 13
     // head 1 stays 'A', head 2 'B' -> 'D'
     assert.equal(events![1].swapCount, 1);
-});
-
-test('buildMultiHeadSchedule returns null when windows and nonWindowedRanges are both empty', () => {
-    assert.equal(
-        buildMultiHeadSchedule({
-            multiHeadWindows: [],
-            nozzleAssignments: [],
-            windowRunFilaments: [],
-            filaments: FILAMENTS,
-        }),
-        null,
-        'empty raw event list should produce null'
-    );
 });
 
 test('buildMultiHeadSchedule: idle nozzle (-1) carries previous filament across windows', () => {

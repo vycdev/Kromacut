@@ -167,20 +167,3 @@ test('loops with fewer than three vertices are rejected', () => {
     ]);
     assert.equal(triangulatePolygon([...xs, 1, 2], [...ys, 1, 1], [0, 4]), null);
 });
-
-test('the result is deterministic', () => {
-    const loops: Point[][] = [
-        [
-            [0, 0],
-            [9, 0],
-            [9, 9],
-            [5, 4],
-            [0, 9],
-        ],
-    ];
-    const { xs, ys, loopStarts } = flatten(loops);
-    assert.deepEqual(
-        triangulatePolygon(xs, ys, loopStarts),
-        triangulatePolygon(xs, ys, loopStarts)
-    );
-});

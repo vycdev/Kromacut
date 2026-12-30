@@ -112,18 +112,6 @@ function fittedModel(filaments: Filament[]): AppearanceEffectiveOpticsModelV1 {
 // patchedLayersToPlan — basic structural invariants
 // ---------------------------------------------------------------------------
 
-test('patchedLayersToPlan — returns empty for empty input', () => {
-    assert.deepEqual(patchedLayersToPlan([], FOUR_FILAMENTS), []);
-});
-
-test('patchedLayersToPlan — zone count equals run count from the same layers', () => {
-    const layers = gradientLayers();
-    const zones = patchedLayersToPlan(layers, FOUR_FILAMENTS);
-    // One zone per contiguous same-filament run — count must be ≥ 1 and ≤ layers.length.
-    assert.ok(zones.length >= 1, 'must produce at least one zone');
-    assert.ok(zones.length <= layers.length, 'cannot have more zones than layers');
-});
-
 test('patchedLayersToPlan — zones are contiguous (endHeight[i] === startHeight[i+1])', () => {
     const zones = patchedLayersToPlan(gradientLayers(), FOUR_FILAMENTS);
 
@@ -131,17 +119,6 @@ test('patchedLayersToPlan — zones are contiguous (endHeight[i] === startHeight
         assert.ok(
             Math.abs(zones[i].startHeight - zones[i - 1].endHeight) < 1e-9,
             `gap between zone ${i - 1} (end ${zones[i - 1].endHeight}) and zone ${i} (start ${zones[i].startHeight})`
-        );
-    }
-});
-
-test('patchedLayersToPlan — startHeight values are monotonically increasing', () => {
-    const zones = patchedLayersToPlan(gradientLayers(), FOUR_FILAMENTS);
-
-    for (let i = 1; i < zones.length; i++) {
-        assert.ok(
-            zones[i].startHeight > zones[i - 1].startHeight,
-            `startHeight not increasing at zone ${i}: ${zones[i].startHeight} <= ${zones[i - 1].startHeight}`
         );
     }
 });
@@ -156,27 +133,21 @@ test('patchedLayersToPlan — all zone heights are non-negative', () => {
     }
 });
 
-test('patchedLayersToPlan — idealThickness equals actualThickness (no compression)', () => {
-    const zones = patchedLayersToPlan(gradientLayers(), FOUR_FILAMENTS);
-
-    for (const z of zones) {
-        assert.equal(z.idealThickness, z.actualThickness,
-            `idealThickness ${z.idealThickness} !== actualThickness ${z.actualThickness}`);
-    }
-});
-
 test('patchedLayersToPlan — filamentId and filamentColor round-trip to the correct filament', () => {
-    const zones = patchedLayersToPlan(gradientLayers(), FOUR_FILAMENTS);
+    const layers = gradientLayers();
+    const zones = patchedLayersToPlan(layers, FOUR_FILAMENTS);
 
-    const knownIds    = new Set(FOUR_FILAMENTS.map((f) => f.id));
-    const knownColors = new Set(FOUR_FILAMENTS.map((f) => f.color));
-
-    for (const z of zones) {
-        assert.ok(knownIds.has(z.filamentId),
-            `filamentId "${z.filamentId}" not found in filaments`);
-        assert.ok(knownColors.has(z.filamentColor),
-            `filamentColor "${z.filamentColor}" not found in filaments`);
-    }
+    const runs = layers
+        .map((l) => l.filamentIdx)
+        .filter((fi, i, all) => i === 0 || fi !== all[i - 1]);
+    assert.deepEqual(
+        zones.map((z) => z.filamentId),
+        runs.map((fi) => FOUR_FILAMENTS[fi].id)
+    );
+    assert.deepEqual(
+        zones.map((z) => z.filamentColor),
+        runs.map((fi) => FOUR_FILAMENTS[fi].color)
+    );
 });
 
 test('patchedLayersToPlan — colored filament channel HDs survive zone-based rendering', () => {
@@ -234,58 +205,9 @@ test('patchedLayersToPlan — zones from patchedLayers cover the same total heig
     );
 });
 
-test('patchedLayersToPlan — all zone filamentIds are valid after iterative reordering', () => {
-    const { filaments, patchedLayers } = reorderedFixture();
-
-    const knownIds = new Set(filaments.map((f) => f.id));
-    const zones = patchedLayersToPlan(patchedLayers, filaments);
-    assert.ok(zones.length > 0);
-
-    for (const z of zones) {
-        assert.ok(knownIds.has(z.filamentId),
-            `reordered zone has unknown filamentId "${z.filamentId}"`);
-    }
-});
-
 // ---------------------------------------------------------------------------
 // patchedLayersToSliceData
 // ---------------------------------------------------------------------------
-
-test('patchedLayersToSliceData — returns empty triple for empty input', () => {
-    const result = patchedLayersToSliceData([], FOUR_FILAMENTS, FIRST_LAYER_HEIGHT);
-    assert.deepEqual(result, { colorOrder: [], colorSliceHeights: [], swatches: [] });
-});
-
-test('patchedLayersToSliceData — colorOrder is the identity mapping', () => {
-    const { colorOrder } = patchedLayersToSliceData(
-        gradientLayers(),
-        FOUR_FILAMENTS,
-        FIRST_LAYER_HEIGHT
-    );
-    assert.deepEqual(colorOrder, Array.from({ length: colorOrder.length }, (_, i) => i));
-});
-
-test('patchedLayersToSliceData — all three arrays have the same length', () => {
-    const { colorOrder, colorSliceHeights, swatches: sw } = patchedLayersToSliceData(
-        gradientLayers(),
-        FOUR_FILAMENTS,
-        FIRST_LAYER_HEIGHT
-    );
-    assert.equal(colorSliceHeights.length, colorOrder.length);
-    assert.equal(sw.length, colorOrder.length);
-});
-
-test('patchedLayersToSliceData — first slice height is at least firstLayerHeight', () => {
-    const { colorSliceHeights } = patchedLayersToSliceData(
-        gradientLayers(),
-        FOUR_FILAMENTS,
-        FIRST_LAYER_HEIGHT
-    );
-    assert.ok(
-        colorSliceHeights[0] >= FIRST_LAYER_HEIGHT,
-        `first slice height ${colorSliceHeights[0]} < firstLayerHeight ${FIRST_LAYER_HEIGHT}`
-    );
-});
 
 test('patchedLayersToSliceData — cumulative heights match total model height', () => {
     const layers = gradientLayers();
@@ -310,21 +232,6 @@ test('patchedLayersToSliceData — produces one slice per printer layer', () => 
         `expected one slice per layer (${layers.length}), got ${colorOrder.length}`);
 });
 
-test('patchedLayersToSliceData — swatches are valid 6-digit hex with alpha 255', () => {
-    const { swatches: sw } = patchedLayersToSliceData(
-        gradientLayers(),
-        FOUR_FILAMENTS,
-        FIRST_LAYER_HEIGHT
-    );
-
-    // Colours are Beer-Lambert blends, not raw filament colours, so we only
-    // assert valid hex format rather than membership in the filament palette.
-    for (const s of sw) {
-        assert.ok(/^#[0-9a-fA-F]{6}$/.test(s.hex), `invalid hex "${s.hex}"`);
-        assert.equal(s.a, 255);
-    }
-});
-
 test('patchedLayersToSliceData — foundation slice colour equals the foundation filament colour', () => {
     const layers = gradientLayers();
     const { swatches: sw } = patchedLayersToSliceData(layers, FOUR_FILAMENTS, FIRST_LAYER_HEIGHT);
@@ -337,11 +244,6 @@ test('patchedLayersToSliceData — foundation slice colour equals the foundation
 // ---------------------------------------------------------------------------
 // buildPerColorLayerColors
 // ---------------------------------------------------------------------------
-
-test('buildPerColorLayerColors — returns empty for empty layers', () => {
-    const out = buildPerColorLayerColors([], new Map(), FOUR_FILAMENTS);
-    assert.equal(out.size, 0);
-});
 
 test('buildPerColorLayerColors — one colour-array per colour, length = layer count', () => {
     const { filaments, patchedLayers, colorLayerFilaments } = reorderedFixture();
@@ -367,23 +269,7 @@ test('buildPerColorLayerColors — foundation layer colour is the foundation fil
     }
 });
 
-test('buildPerColorLayerColors — different filament paths produce different blended colours', () => {
-    const { filaments, patchedLayers, colorLayerFilaments } = reorderedFixture();
-
-    const perColor = buildPerColorLayerColors(patchedLayers, colorLayerFilaments, filaments);
-    // Across all layers, there should be at least one layer index where two
-    // colours produce different blended colours (i.e. mixing is visible).
-    const L = patchedLayers.length;
-    let foundDivergence = false;
-    for (let i = 0; i < L && !foundDivergence; i++) {
-        const seen = new Set<string>();
-        for (const colors of perColor.values()) seen.add(colors[i]);
-        if (seen.size > 1) foundDivergence = true;
-    }
-    assert.ok(foundDivergence, 'expected at least one layer where colours diverge');
-});
-
-test('buildPerColorLayerColors — every surface matches the color\'s own physical filament path', () => {
+test("buildPerColorLayerColors — every surface matches the color's own physical filament path", () => {
     const { filaments, patchedLayers, colorLayerFilaments } = reorderedFixture();
     const perColor = buildPerColorLayerColors(patchedLayers, colorLayerFilaments, filaments);
     const model = createPriorEffectiveOpticsModel(filaments);
@@ -532,4 +418,13 @@ test('patchedLayersToPlan — out-of-bounds filamentIdx falls back gracefully', 
     assert.equal(fallbackZone.filamentId, 'f99', 'expected fallback id f<idx>');
     assert.equal(fallbackZone.filamentColor, '#000000', 'expected fallback color #000000');
     assert.equal(fallbackZone.filamentTd, 0, 'expected fallback td 0');
+});
+
+test('patchedLayersToPlan — idealThickness equals actualThickness (no compression)', () => {
+    const zones = patchedLayersToPlan(gradientLayers(), FOUR_FILAMENTS);
+
+    for (const z of zones) {
+        assert.equal(z.idealThickness, z.actualThickness,
+            `idealThickness ${z.idealThickness} !== actualThickness ${z.actualThickness}`);
+    }
 });

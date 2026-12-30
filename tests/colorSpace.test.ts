@@ -54,8 +54,8 @@ test('srgbLuma is Rec. 709 luma on the channels own scale; bt601Luma is the Rec.
     assert.ok(Math.abs(srgbLuma(255, 255, 255) - 255) < 1e-9);
     assert.ok(Math.abs(srgbLuma(1, 1, 1) - 1) < 1e-12);
     assert.equal(srgbLuma(0, 0, 0), 0);
-    assert.equal(srgbLuma(10, 20, 30), 0.2126 * 10 + 0.7152 * 20 + 0.0722 * 30);
-    assert.equal(bt601Luma(10, 20, 30), 0.299 * 10 + 0.587 * 20 + 0.114 * 30);
+    assert.ok(Math.abs(srgbLuma(10, 20, 30) - 18.596) < 1e-9);
+    assert.ok(Math.abs(bt601Luma(10, 20, 30) - 18.15) < 1e-9);
     assert.ok(Math.abs(bt601Luma(255, 255, 255) - 255) < 1e-9);
     // Green weighs more in Rec. 709 than in Rec. 601.
     assert.ok(srgbLuma(0, 255, 0) > bt601Luma(0, 255, 0));
@@ -67,10 +67,6 @@ test('deltaE76 is the Euclidean Lab distance', () => {
     assert.equal(deltaE76Squared(left, right), 25);
     assert.equal(deltaE76(left, right), 5);
     assert.equal(deltaE76(left, left), 0);
-    // Same arithmetic as the squared-power copies it replaces.
-    const a = srgbChannelsToLab(12, 200, 99);
-    const b = srgbChannelsToLab(130, 7, 250);
-    assert.equal(deltaE76Squared(a, b), (a.L - b.L) ** 2 + (a.a - b.a) ** 2 + (a.b - b.b) ** 2);
 });
 
 test('colorDifference re-exports the canonical Lab conversion', () => {

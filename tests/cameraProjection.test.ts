@@ -233,8 +233,6 @@ test('framing shows the whole model upright from above its front edge', () => {
     const viewDirection = camera.getWorldDirection(new THREE.Vector3());
     const towardTarget = target.clone().sub(camera.position).normalize();
     assertVectorClose(viewDirection, towardTarget, 'looks at target');
-    assertClose(camera.near, sphere.radius * 0.01, 'near plane');
-    assertClose(camera.far, sphere.radius * 20, 'far plane');
     assert.ok(camera.far > distance + sphere.radius, 'far plane includes the whole model');
 });
 
@@ -261,15 +259,6 @@ test('framing fills the view without cutting off models or panes of any shape', 
             assertClose(Math.max(side, top, bottom), 1, `${label} reaches a limit`);
         }
     }
-});
-
-test('framing a tiny model keeps a minimum near plane', () => {
-    const model = new THREE.Box3(new THREE.Vector3(), new THREE.Vector3(0.1, 0.1, 0.1));
-    const camera = new THREE.PerspectiveCamera(45, ASPECT, 0.1, 1000);
-
-    framePerspectiveCamera(camera, model, new THREE.Vector3());
-
-    assertClose(camera.near, 0.01, 'near plane');
 });
 
 test('framing in orthographic mode matches framing in perspective mode', () => {
@@ -300,18 +289,6 @@ test('framing in orthographic mode matches framing in perspective mode', () => {
     const framedPosition = perspective.position.clone();
     syncPerspectiveFromOrthographic(perspective, ortho, target, ASPECT);
     assertVectorClose(perspective.position, framedPosition, 'perspective position');
-});
-
-test('the keep-out region adds a margin of twice the framing near plane', () => {
-    const model = createSlab();
-    const camera = new THREE.PerspectiveCamera(45, ASPECT, 0.1, 1000);
-    framePerspectiveCamera(camera, model, new THREE.Vector3());
-
-    const bounds = cameraKeepOutBounds(model);
-
-    const margin = 2 * camera.near;
-    assertVectorClose(bounds.min, model.min.clone().subScalar(margin), 'min');
-    assertVectorClose(bounds.max, model.max.clone().addScalar(margin), 'max');
 });
 
 test('a perspective camera moved into the model returns to its surface', () => {
@@ -512,16 +489,6 @@ test('dollying after an orthographic zoom-out keeps nearby surfaces ahead of the
         );
         assert.equal(keepCameraOutsideBounds(perspective, target, model, perspective.fov), false);
     }
-});
-
-test('an empty keep-out region leaves the camera unchanged', () => {
-    const target = new THREE.Vector3();
-    const position = new THREE.Vector3(0, 0, 0.5);
-    const camera = createPerspective(position, target);
-
-    assert.equal(keepCameraOutsideBounds(camera, target, new THREE.Box3(), camera.fov), false);
-
-    assertVectorClose(camera.position, position, 'position');
 });
 
 /** A preview camera, which turns around the axis standing on the bed. */

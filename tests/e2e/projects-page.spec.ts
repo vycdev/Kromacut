@@ -118,8 +118,14 @@ test('@smoke the Projects page opens and manages the projects in the folder', as
     const changed = page.getByTestId('changed-project-dialog');
     await changed.getByRole('button', { name: 'Replace' }).click();
     await expect(changed).toHaveCount(0);
+    // The browser takes the old file away for a moment while it puts the new one in its place.
     await expect
-        .poll(async () => (await folderFile(page, 'Elk.kproj')).length)
+        .poll(() =>
+            folderFile(page, 'Elk.kproj').then(
+                ({ length }) => length,
+                () => 0
+            )
+        )
         .toBeGreaterThan(1000);
     expect(await folderFiles(page)).toEqual(['Den.kproj', 'Elk.kproj']);
 });
@@ -198,6 +204,21 @@ test('@smoke without a folder the page shows the last downloaded projects', asyn
     await page.getByTestId('start-open-project').click();
     await page.getByRole('button', { name: 'Open Fox' }).click();
     await expect(page.getByTestId('project-menu')).toContainText('Fox');
+});
+
+test('@smoke a Projects address opened while the app is still starting is not missed', async ({
+    page,
+}) => {
+    // The address changes just before the app begins to listen for changes.
+    await page.addInitScript(() => {
+        const add = window.addEventListener;
+        window.addEventListener = function (this: Window, ...args: Parameters<typeof add>) {
+            if (args[0] === 'hashchange') history.replaceState(null, '', '#projects');
+            return add.apply(this, args);
+        } as typeof add;
+    });
+    await openApp(page);
+    await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();
 });
 
 test('@smoke projects without a picture get one, and damaged files say so', async ({ page }) => {

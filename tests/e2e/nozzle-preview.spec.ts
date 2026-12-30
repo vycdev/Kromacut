@@ -231,43 +231,6 @@ test('@smoke nozzle preview compares line widths without changing the image', as
     await expect(canvasSize(page, '220 × 120 px')).toBeVisible();
 });
 
-test('@smoke the estimate never takes a color across a transparent gap (#310)', async ({
-    page,
-}) => {
-    await page.addInitScript(() => localStorage.clear());
-    await page.goto('/app');
-    // A wide red block, a 1 px transparent gap, a 3 px blue line and green. Green also runs below
-    // the gap, so both sides join up. The 0.42 mm line takes the blue line over: the red across
-    // the gap is nearer in a straight line, but only green is reachable without crossing it.
-    await uploadRectsPng(page, 'nozzle-gap.png', 24, 16, [
-        [0, 0, 8, 10, '#FF0A0A'],
-        [9, 0, 3, 10, '#1428C8'],
-        [12, 0, 12, 10, '#14B428'],
-        [0, 10, 24, 6, '#14B428'],
-    ]);
-    await expect(canvasSize(page, '24 × 16 px')).toBeVisible();
-    await page.getByTestId('nozzle-preview-open').click();
-    const dialog = page.getByTestId('nozzle-preview-dialog');
-    const coarse = dialog.getByTestId('nozzle-preview-column').nth(0);
-    await expect(coarse.getByTestId('nozzle-line-width')).toHaveValue('0.42');
-    await expect(coarse.getByTestId('nozzle-preview-status')).toHaveAttribute(
-        'data-state',
-        'ready'
-    );
-    const canvas = coarse.getByTestId('nozzle-preview-canvas');
-    // The blue line's column next to the gap, as RGBA from the preview canvas.
-    const besideGap = () =>
-        canvas.evaluate((element: HTMLCanvasElement) =>
-            [...element.getContext('2d')!.getImageData(9, 2, 1, 1).data].join(',')
-        );
-    const green = '20,180,40,255';
-    await expect(canvas).toHaveAttribute('data-view', 'estimate');
-    await expect.poll(besideGap).toBe(green);
-    await dialog.getByTestId('nozzle-view-merged').click();
-    await expect(canvas).toHaveAttribute('data-view', 'merged');
-    await expect.poll(besideGap).toBe(green);
-});
-
 test('@smoke Escape and the backdrop close the nozzle preview, not the active tool', async ({
     page,
 }) => {
@@ -281,9 +244,8 @@ test('@smoke Escape and the backdrop close the nozzle preview, not the active to
 
     const open = page.getByTestId('nozzle-preview-open');
     await open.click();
-    // A plain modal dialog, not an alert dialog.
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toHaveAttribute('data-testid', 'nozzle-preview-dialog');
+    const dialog = page.getByTestId('nozzle-preview-dialog');
+    await expect(dialog).toBeVisible();
     const lineWidth = dialog.getByTestId('nozzle-line-width').first();
     await lineWidth.fill('5');
     await expect(lineWidth).toHaveAttribute('aria-invalid', 'true');

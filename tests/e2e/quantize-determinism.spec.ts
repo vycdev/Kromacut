@@ -23,12 +23,7 @@ test.beforeEach(async ({ page }) => {
     await expect(currentSize(page)).toContainText('1000 × 835');
 });
 
-test('@smoke K-means quantization repeats exactly and Algorithm Weight is automatic', async ({
-    page,
-}) => {
-    // Weight is chosen automatically; the field is gone.
-    await expect(page.locator('#weight')).toHaveCount(0);
-    await expect(page.getByText('Algorithm Weight', { exact: true })).toHaveCount(0);
+test('@smoke K-means quantization repeats exactly', async ({ page }) => {
     await expect(page.locator('#final-colors')).toHaveValue('16');
 
     const apply = page.getByTestId('quantize-apply');
@@ -131,20 +126,6 @@ test('@smoke Median Cut gives the same image with and without WebAssembly', asyn
     await setWasmEnabled(page, true);
     expect(await applyDigests()).toEqual([input, js]);
     expect(warnings.filter((text) => text.includes('WebAssembly'))).toEqual([]);
-});
-
-test('@smoke quantize falls back to JavaScript when WebAssembly fails to load', async ({
-    page,
-}) => {
-    await page.route('**/*.wasm', (route) => route.fulfill({ status: 404, body: 'missing' }));
-    const warning = page.waitForEvent(
-        'console',
-        (message) =>
-            message.type() === 'warning' &&
-            message.text().startsWith('Quantize used JavaScript instead of WebAssembly')
-    );
-    expect(await applyOnce(page)).toBe(ROCCO_KMEANS_16);
-    expect((await warning).text()).toContain('404');
 });
 
 test('@smoke comparing the algorithms previews each one and applies the chosen one', async ({

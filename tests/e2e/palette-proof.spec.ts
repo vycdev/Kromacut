@@ -105,7 +105,6 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     await expect(prioritizedTarget).toBeVisible();
     const prioritizedTargetId = await prioritizedTarget.getAttribute('data-selected-target-id');
     expect(prioritizedTargetId).not.toBeNull();
-    await page.screenshot({ path: testInfo.outputPath('palette-proof-target-selection.png') });
     await page.setViewportSize({ width: 390, height: 844 });
     await panel.scrollIntoViewIfNeeded();
     const [first, second, third] = await keyboardTargetGroup
@@ -123,9 +122,6 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
     ).toBe(true);
-    await page.screenshot({
-        path: testInfo.outputPath('palette-proof-target-selection-mobile.png'),
-    });
     await page.setViewportSize({ width: 1440, height: 1000 });
     await panel.getByRole('button', { name: 'Use 1 chosen + 2 smart', exact: true }).click();
     await expect(panel).toHaveAttribute('data-screen', 'proof');
@@ -155,7 +151,6 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
         .locator('[data-target-mapping-id]')
         .evaluateAll((rows) => rows.map((row) => row.getAttribute('data-target-mapping-id')));
     await panel.scrollIntoViewIfNeeded();
-    await page.screenshot({ path: testInfo.outputPath('palette-proof-desktop.png') });
 
     const downloadPromise = page.waitForEvent('download');
     await page.getByTestId('download-palette-proof').click();
@@ -189,7 +184,6 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
             'Delete this incomplete proof and all of its results? This removes it from appearance calibration.'
         )
     ).toBeVisible();
-    await page.screenshot({ path: testInfo.outputPath('palette-proof-delete-confirm.png') });
     await dialog.getByRole('button', { name: 'Delete proof', exact: true }).click();
     await expect(dialog.getByRole('button', { name: 'Delete Palette Proof' })).toHaveCount(0);
     expect(
@@ -266,7 +260,6 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
 
     const newTargetsButton = dialog.getByRole('button', { name: 'New targets', exact: true });
     await expect(newTargetsButton).toBeEnabled();
-    await page.screenshot({ path: testInfo.outputPath('palette-proof-completed.png') });
     await newTargetsButton.click();
     await expect(panel).toHaveAttribute('data-screen', 'target-selection');
     await expect(panel.getByTestId('palette-proof-target-image')).toBeVisible();
@@ -281,7 +274,6 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     await dialog.getByRole('combobox', { name: 'Palette Proof record' }).click();
     await expect(page.getByText('Target set 1 · 1 round', { exact: true })).toBeVisible();
     await expect(page.getByText('Target set 2 · new', { exact: true })).toBeVisible();
-    await page.screenshot({ path: testInfo.outputPath('palette-proof-grouped-selector.png') });
     await page.getByRole('option', { name: /^Set 2 · New targets · not saved$/ }).click();
     await expect(dialog.getByRole('tab', { name: 'Proof map' })).toHaveAttribute(
         'data-state',
@@ -357,5 +349,4 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
     ).toBe(true);
-    await page.screenshot({ path: testInfo.outputPath('palette-proof-results-mobile.png') });
 });

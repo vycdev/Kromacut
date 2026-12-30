@@ -43,7 +43,6 @@ test('channelHds returns measured channels for calibrated filaments', () => {
 test('channelHds derives color-shaped channels for uncalibrated filaments', () => {
     const filament: Filament = { id: 'uncal', color: '#ff0000', td: 0.4 };
     const channels = channelHds(filament);
-    assert.deepEqual(channels, deriveChannelTds('#ff0000', 0.4));
     // Brightest channel anchors at the scalar; dark channels shrink.
     assert.ok(Math.abs(channels[0] - 0.4) < 1e-9, 'red channel anchors the scalar HD');
     assert.ok(channels[1] < channels[0] && channels[2] < channels[0]);

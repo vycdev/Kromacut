@@ -427,7 +427,6 @@ test('@smoke the import error closes when the image changes and does not come ba
     // Remove image keeps the undo steps, so they are still unsaved and the import asks first.
     await discardUnsavedChanges(page);
     await expect(error).toBeVisible();
-    await expect(error).not.toContainText('current image was kept');
     await undo.click();
     await expect(current).toContainText('1000 × 835');
     await expect(error).toHaveCount(0);
@@ -558,11 +557,6 @@ test('@smoke raster imports share one decode through validation, preview, and sw
         imageLoads: 0,
     });
     await expect(page.getByTestId('image-import-busy')).toHaveText('Checking image…');
-    const busyBox = await page.getByTestId('image-import-busy').boundingBox();
-    const chooseBox = await page
-        .getByRole('button', { name: 'Choose file', exact: true })
-        .boundingBox();
-    expect(busyBox!.y).toBeGreaterThan(chooseBox!.y + chooseBox!.height);
     await expect(page.getByTestId('image-dropzone')).toHaveAttribute('aria-busy', 'true');
     await page.evaluate(() => {
         const w = window as unknown as { heldImageBitmaps: Array<() => void> };

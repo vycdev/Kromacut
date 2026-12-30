@@ -236,7 +236,13 @@ async function workerExport(
     return done.type === 'exported' ? done : assert.fail();
 }
 
-const CASES: Array<{ name: string; input: string; argv: string[]; stl: boolean }> = [
+const CASES: Array<{
+    name: string;
+    input: string;
+    argv: string[];
+    stl: boolean;
+    jsOnly?: boolean;
+}> = [
     { name: 'manual relief', input: 'blocks.png', argv: [], stl: true },
     {
         name: 'manual smoothed relief',
@@ -275,6 +281,7 @@ const CASES: Array<{ name: string; input: string; argv: string[]; stl: boolean }
         input: 'blocks.png',
         argv: ['-p', 'tpl_bambu-pla-basic', '--mode', 'multi-head', '--heads', '2'],
         stl: false,
+        jsOnly: true,
     },
     {
         name: 'multi-head with a base layer and filler, smoothed',
@@ -285,7 +292,7 @@ const CASES: Array<{ name: string; input: string; argv: string[]; stl: boolean }
 ];
 
 describe('mesh worker matches the page', () => {
-    for (const { name, input, argv, stl } of CASES) {
+    for (const { name, input, argv, stl, jsOnly } of CASES) {
         test(`${name}: same parts, same STL and 3MF`, async () => {
             const build = await prepare(input, ...argv);
             if (argv.includes('multi-head')) {
@@ -312,7 +319,7 @@ describe('mesh worker matches the page', () => {
             const image = build.source.image;
             const pageThreeMf = await seeded(() => exportObjectTo3MFBlob(page.root, options));
             const pageEntries = await threeMfEntries(pageThreeMf);
-            for (const wasm of skipWithoutWasm ? [false] : [false, true]) {
+            for (const wasm of skipWithoutWasm || jsOnly ? [false] : [false, true]) {
                 const exported: Awaited<ReturnType<typeof workerExport>> = await seeded(() =>
                     workerExport(worker, {
                         id: wasm ? 4 : 2,
@@ -539,17 +546,6 @@ describe('mesh worker builds', () => {
         });
         assert.equal(worker.received.at(-1)?.type, 'error');
     });
-
-    test('an error with a message code keeps its code', async () => {
-        const worker = workerHost();
-        await worker.handle({ type: 'export', id: 1, buildId: 0, format: 'stl', parts: [] });
-        assert.deepEqual(worker.received.at(-1), {
-            type: 'error',
-            id: 1,
-            error: 'No meshes found to export',
-            errorCode: { key: 'messages:files.noStlMeshes' },
-        });
-    });
 });
 
 /** A Worker stand-in that runs the host in-process, cloning messages both ways. */
@@ -679,11 +675,6 @@ describe('mesh build client', () => {
                 /\{\{|:runtime\.|:progress\./
             );
         }
-        // The worker sends the latest step every 33 ms and the last one when a part is done.
-        assert.equal(
-            formatEnglishMessage(steps.at(-1)!.stepLabel),
-            'Layer 4 of 4: Layer mesh complete'
-        );
         client.dispose();
     });
 

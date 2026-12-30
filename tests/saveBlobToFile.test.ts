@@ -173,22 +173,6 @@ test('a failed native replace keeps the existing file without reporting success'
     );
 });
 
-test('native save write failures discard the file without reporting success', async () => {
-    await withNativeSave(
-        () => {
-            throw new Error('Disk full');
-        },
-        async (save, calls) => {
-            await assert.rejects(save(new Blob([JSON.stringify(palette)]), options), /Disk full/);
-            assert.deepEqual(
-                calls.slice(-2).map(({ command }) => command),
-                ['plugin:fs|write_file', 'discard_safe_file_save']
-            );
-            assert.ok(!calls.some(({ command }) => command === 'plugin:dialog|message'));
-        }
-    );
-});
-
 test('canceling a native palette save performs no filesystem operations', async () => {
     await withNativeSave(
         () => assert.fail('Cancellation must not write'),

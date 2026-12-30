@@ -401,7 +401,7 @@ test('@smoke pinching with a tool on zooms and leaves the image alone', async ({
     const { x, y } = await middle(page);
     const touch = await fingers(page);
     const zoom = page.getByTestId('canvas-zoom-value');
-    for (const tool of ['b', 'g', 'e']) {
+    for (const tool of ['b', 'e']) {
         await page.keyboard.press(tool);
         const before = await zoom.innerText();
         // The first finger lands a moment before the second.

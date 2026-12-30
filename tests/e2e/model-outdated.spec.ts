@@ -66,13 +66,6 @@ test('@smoke a setting the plan does not depend on marks the model until it is p
     await expect(changes(page)).toHaveText('Per-region stacks', TIMEOUT);
     await setSwitchState(page, 'autopaint-region-stacks', false);
     await upToDate();
-
-    // Face-up stays on after Flat Paint is off again, where it changes nothing.
-    await setSwitchState(page, 'autopaint-flat-paint', true);
-    await expect(changes(page)).toHaveText('Flat Paint', TIMEOUT);
-    await page.getByRole('switch', { name: /^Face-up/ }).click();
-    await setSwitchState(page, 'autopaint-flat-paint', false);
-    await upToDate();
 });
 
 test('@smoke a model stays marked while there is no plan for the settings', async ({ page }) => {

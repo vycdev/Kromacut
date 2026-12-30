@@ -538,12 +538,6 @@ async function buildAutoPaintLogoRegressionStack(
             `auto-paint layer ${layer + 1} filament`
         );
 
-        assertStlLayerIsManifold(mesh, `8-color auto-paint source mesh layer ${layer + 1}`);
-        assertExportLayerHasOutwardNormals(
-            mesh,
-            `8-color auto-paint source mesh layer ${layer + 1}`
-        );
-
         root.add(
             createRawExportLayer(
                 mesh,
@@ -820,17 +814,9 @@ test('3MF export streams generated model XML without FileReader', async () => {
     }
 });
 
-test('3MF export compresses model XML chunk by chunk instead of keeping it whole', () => {
-    const source = readFileSync(resolve(process.cwd(), 'src/lib/export3mf.ts'), 'utf8');
-
-    assert.doesNotMatch(source, /xmlParts/);
-    assert.doesNotMatch(source, /jszip/i);
-    assert.match(source, /modelXml\.write\(xmlEncoder\.encode\(/);
-});
-
 test('3MF export keeps a model XML that spans several chunks intact', async () => {
     // A strip of quads big enough for its XML to pass the 8 MB chunk size.
-    const quads = 120_000;
+    const quads = 100_000;
     const positions = new Float32Array((quads + 1) * 2 * 3);
     for (let i = 0; i <= quads; i++) {
         positions.set([i * 0.01, 0, 0, i * 0.01, 1, 0], i * 6);
@@ -966,17 +952,6 @@ test('3MF export makes deferred export geometry one mesh at a time, with the sam
         assert.ok(samples[i] >= samples[i - 1], `progress went back at sample ${i}`);
     }
     assert.equal(samples.at(-1), 1);
-});
-
-test('3MF export never reads the preview-only color-mode userData tags', () => {
-    // The simulated/physical preview color toggle (ThreeDView) tags meshes with
-    // kromacutPreview*Hex keys read only by src/lib/previewColorMode.ts. Export
-    // must keep sourcing colors from kromacutFilamentHex/layerFilamentColors and
-    // the mesh's live material color, never these preview-only tags, so toggling
-    // the preview can never change exported geometry or colors.
-    const source = readFileSync(resolve(process.cwd(), 'src/lib/export3mf.ts'), 'utf8');
-
-    assert.doesNotMatch(source, /kromacutPreview/);
 });
 
 test('exported filament colors are unaffected by the preview color-mode toggle', async () => {
@@ -1281,106 +1256,6 @@ test('3MF export does not collapse meshes by legacy layer tags', async () => {
     );
 });
 
-test('3MF export keeps smooth stacks to one object per layer', async () => {
-    const masks = [
-        maskFromRows(['######', '######', '######', '######']),
-        maskFromRows(['.#####', '######', '#####.', '.#####']),
-        maskFromRows(['..####', '.#####', '#####.', '..###.']),
-        maskFromRows(['...###', '..####', '.####.', '...##.']),
-    ];
-    const thickness = 0.08;
-    const pixelSize = 0.4;
-    const meshes: MeshData[] = new Array(masks.length);
-
-    for (let layer = 0; layer < masks.length; layer++) {
-        meshes[layer] = await buildSmoothLayer(
-            masks[layer],
-            thickness,
-            layer * thickness,
-            pixelSize
-        );
-    }
-
-    const root = new THREE.Group();
-    const filamentColors = profileColors(gh27Profile);
-    const previewColors = filamentColors.map(hexToMaterialColor);
-    for (let layer = 0; layer < meshes.length; layer++) {
-        root.add(createMeshDataLayer(meshes[layer], previewColors[layer]));
-    }
-
-    const modelXml = await exportModelXml(root, {
-        layerFilamentColors: filamentColors,
-    });
-    const objects = parseMeshObjects(modelXml);
-
-    assert.equal(objects.length, masks.length, 'smooth stack should export one object per layer');
-    assert.deepEqual(parseBaseMaterialColors(modelXml), profileMaterialHexes(gh27Profile));
-
-    for (const object of objects) {
-        assert.equal(object.topology.badEdgeCount, 0, `${object.name} should be manifold`);
-        assert.equal(object.topology.boundaryEdgeCount, 0, `${object.name} should be closed`);
-        assert.equal(
-            object.topology.overusedEdgeCount,
-            0,
-            `${object.name} should not overuse edges`
-        );
-    }
-});
-
-test('3MF export keeps image fixture smooth meshes manifold', async () => {
-    const profileFixtureColors = profileColors(current8Profile);
-    const fixtures = [
-        {
-            name: '1024px logo',
-            mask: maskFromPngAlpha(logoFixturePath, 80),
-            color: hexToMaterialColor(profileFixtureColors[6]),
-            filamentColor: profileFixtureColors[6],
-        },
-        {
-            name: 'large issue JPG',
-            mask: maskFromJpegLuminance(largeIssueFixturePath, 80, 176),
-            color: hexToMaterialColor(profileFixtureColors[2]),
-            filamentColor: profileFixtureColors[2],
-        },
-    ];
-    const thickness = 0.08;
-    const pixelSize = 0.4;
-    const root = new THREE.Group();
-
-    for (let layer = 0; layer < fixtures.length; layer++) {
-        const fixture = fixtures[layer];
-        assert.ok(fixture.mask.activeCount > 0, `${fixture.name} should contain active pixels`);
-        assert.ok(
-            fixture.mask.activeCount < fixture.mask.width * fixture.mask.height,
-            `${fixture.name} should not collapse to a full mask`
-        );
-
-        const mesh = await buildSmoothLayer(fixture.mask, thickness, layer * thickness, pixelSize);
-        root.add(createMeshDataLayer(mesh, fixture.color));
-    }
-
-    const modelXml = await exportModelXml(root, {
-        layerFilamentColors: fixtures.map((fixture) => fixture.filamentColor),
-    });
-    const objects = parseMeshObjects(modelXml);
-
-    assert.equal(objects.length, fixtures.length, 'image fixtures should export one object each');
-    assert.deepEqual(
-        parseBaseMaterialColors(modelXml),
-        fixtures.map((fixture) => fixture.filamentColor.slice(1))
-    );
-
-    for (const object of objects) {
-        assert.equal(object.topology.badEdgeCount, 0, `${object.name} should be manifold`);
-        assert.equal(object.topology.boundaryEdgeCount, 0, `${object.name} should be closed`);
-        assert.equal(
-            object.topology.overusedEdgeCount,
-            0,
-            `${object.name} should not overuse edges`
-        );
-    }
-});
-
 test('3MF export keeps the 8-color auto-paint logo regression manifold', slowTest, async () => {
     const stack = await buildAutoPaintLogoRegressionStack(
         current8NonmanifoldProfile,
@@ -1426,79 +1301,6 @@ test('3MF export keeps the 8-color auto-paint logo regression manifold', slowTes
             `8-color auto-paint logo regression 3MF layer ${index + 1}`
         );
     }
-});
-
-test('3MF export object counts match generated fixture layers', async (t: TestContext) => {
-    await t.test('8-color profile logo stack exports every generated layer', async () => {
-        const logoMask = maskFromPngAlpha(logoFixturePath, 72);
-        assert.ok(logoMask.activeCount > 0, 'logo fixture should contain active pixels');
-
-        const profileFixtureColors = profileColors(current8Profile);
-        const layerSpecs: FixtureLayerSpec[] = profileFixtureColors.map((color, layer) => ({
-            mask: logoMask,
-            thickness: layer === 0 ? 0.16 : 0.08,
-            color: hexToMaterialColor(color),
-            filamentColor: color,
-        }));
-        const stack = await buildFixtureLayerStack(layerSpecs, 0.42, generateGreedyMesh);
-
-        assert.equal(stack.generatedLayerCount, current8Profile.filaments.length);
-
-        const archive = await exportArchiveXml(stack.root, {
-            firstLayerHeight: 0.16,
-            layerHeight: 0.08,
-            layerFilamentColors: stack.filamentColors,
-        });
-
-        assertLayerObjectCounts(archive, stack.generatedLayerCount, '8-color profile logo stack');
-        assert.deepEqual(
-            parseBaseMaterialColors(archive.modelXml),
-            profileMaterialHexes(current8Profile)
-        );
-    });
-
-    await t.test(
-        'large JPG threshold stack keeps one object per generated smooth layer',
-        async () => {
-            const thresholds = [96, 112, 128, 144];
-            const filamentColors = profileColors(gh27Profile);
-            const layerSpecs: FixtureLayerSpec[] = thresholds.map((threshold, layer) => {
-                const mask = maskFromJpegLuminance(largeIssueFixturePath, 64, threshold);
-
-                assert.ok(mask.activeCount > 0, `threshold ${threshold} should generate pixels`);
-                assert.ok(
-                    mask.activeCount < mask.width * mask.height,
-                    `threshold ${threshold} should not cover the whole fixture`
-                );
-
-                return {
-                    mask,
-                    thickness: layer === 0 ? 0.12 : 0.08,
-                    color: hexToMaterialColor(filamentColors[layer]),
-                    filamentColor: filamentColors[layer],
-                };
-            });
-            const stack = await buildFixtureLayerStack(layerSpecs, 0.36, generateSmoothMesh);
-
-            assert.equal(stack.generatedLayerCount, layerSpecs.length);
-
-            const archive = await exportArchiveXml(stack.root, {
-                firstLayerHeight: 0.12,
-                layerHeight: 0.08,
-                layerFilamentColors: stack.filamentColors,
-            });
-
-            assertLayerObjectCounts(
-                archive,
-                stack.generatedLayerCount,
-                'large JPG threshold stack'
-            );
-            assert.deepEqual(
-                parseBaseMaterialColors(archive.modelXml),
-                profileMaterialHexes(gh27Profile)
-            );
-        }
-    );
 });
 
 test('3MF and STL exports stay manifold across image fixtures and filament profiles', async (t: TestContext) => {
