@@ -16,7 +16,7 @@ const LINE_COLORS = { dark: 0x3a3f47, light: 0xc5ccd6 };
 const EDGE_COLORS = { dark: 0x8b939f, light: 0x7f8996 };
 
 /** Grid spacing in mm for a model whose longer side is `size` mm. */
-export function printBedCellSize(size: number): number {
+function printBedCellSize(size: number): number {
     const fitting = CELL_SIZES.find(([, longest]) => size <= longest);
     return fitting ? fitting[0] : 10 ** Math.ceil(Math.log10(size / 40));
 }

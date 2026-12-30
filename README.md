@@ -128,11 +128,13 @@ npm test
 npm run build
 ```
 
-`npm test` runs every unit test, including the guide checks that `npm run test:docs` runs on their own. Before a change lands, also run the browser tests, which need Playwright's Chromium (`npx playwright install chromium`):
+`npm test` runs every unit test, including the guide checks that `npm run test:docs` runs on their own. CI runs the browser tests on every pull request into `develop`. To run one that your change affects yourself, install Playwright's Chromium (`npx playwright install chromium`) and name the spec:
 
 ```bash
-npm run test:e2e:all
+npm run test:e2e -- tests/e2e/preview-scene.spec.ts
 ```
+
+`npm run test:e2e:all` runs them all.
 
 `npm run build` also compiles the WebAssembly kernels in `wasm/` (`npm run build:wasm`). That needs Rust with the `wasm32-unknown-unknown` target, plus `wasm-bindgen-cli` at the exact version of the `wasm-bindgen` crate in `wasm/Cargo.lock`:
 

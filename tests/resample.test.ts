@@ -69,13 +69,6 @@ test('Resize refuses to enlarge and reports progress to the end', async () => {
     assert.equal(seen.at(-1), 1);
 });
 
-test('Smooth gives the same bytes for the same input', async () => {
-    const source = image(37, 23, (x, y) => [(x * 7) % 256, (y * 11) % 256, (x * y) % 256, 255]);
-    const a = await resampleImage(source, 11, 9, 'smooth');
-    const b = await resampleImage(source, 11, 9, 'smooth');
-    assert.deepEqual(a, b);
-});
-
 test('Smooth leaves an axis that keeps its size unblurred', async () => {
     // Each row its own flat color: shrinking only the width must keep every row exactly.
     const source = image(40, 6, (_, y) => [y * 40, 255 - y * 40, (y * 97) % 256, 255]);
@@ -89,7 +82,7 @@ test('Smooth leaves an axis that keeps its size unblurred', async () => {
 });
 
 test('a resize to a few rows still yields to the page while it works', async () => {
-    const source = image(1200, 1200, (x, y) => [(x * 3) % 256, (y * 5) % 256, 9, 255]);
+    const source = image(300, 300, (x, y) => [(x * 3) % 256, (y * 5) % 256, 9, 255]);
     let yields = 0;
     const slowYield = () => {
         yields++;

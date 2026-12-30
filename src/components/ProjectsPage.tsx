@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     Copy,
@@ -100,6 +100,19 @@ export function ProjectsPage({
             );
     }, [entries, search, sort, i18n.resolvedLanguage]);
 
+    const whenFormats = useMemo(
+        () => ({
+            time: new Intl.DateTimeFormat(i18n.resolvedLanguage, { timeStyle: 'short' }),
+            date: new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: 'medium' }),
+        }),
+        [i18n.resolvedLanguage]
+    );
+    const today = new Date().toDateString();
+    const when = ({ modified }: ShelfEntry) => {
+        const changed = new Date(modified);
+        return whenFormats[changed.toDateString() === today ? 'time' : 'date'].format(changed);
+    };
+
     const failure = openProblem ?? problem;
     const failureText = projectFolder.problem
         ? t(folderProblemKey(projectFolder.problem))
@@ -109,15 +122,33 @@ export function ProjectsPage({
     const searchField = useRef<HTMLInputElement>(null);
     const grid = useRef<HTMLUListElement>(null);
     /** Gives the focus back to a card whose name field had it. */
-    const focusCard = (fileName: string) =>
+    const focusCard = (fileName: string, frames = 30) =>
         requestAnimationFrame(() => {
-            if (document.activeElement !== document.body) return;
             const card = grid.current?.querySelector<HTMLElement>(
                 `[data-file="${CSS.escape(fileName)}"] [aria-haspopup]`
             );
+            // A renamed project's new card can take a few frames to replace the old one.
+            if (!card && frames > 0) return void focusCard(fileName, frames - 1);
+            if (document.activeElement !== document.body) return;
             // The search may no longer show it.
             (card ?? searchField.current)?.focus();
         });
+    // One object for every card and render, so typing in the search renders no card again.
+    const latest = {
+        open: (entry: ShelfEntry) => onOpen({ folder, entry }),
+        rename: async (entry: ShelfEntry, name: string) => {
+            const renamed = await list.rename(entry, name);
+            if (renamed) onFileChanged({ folder, entry }, renamed);
+            focusCard((renamed ?? entry).name);
+        },
+        nameLeft: (entry: ShelfEntry) => focusCard(entry.name),
+        duplicate: (entry: ShelfEntry) => void list.duplicate(entry),
+        reveal: (entry: ShelfEntry) => void list.reveal(entry),
+        download: (entry: ShelfEntry) => void list.download(entry),
+        remove: setDeleting,
+    };
+    const actions = useRef<CardActions>(latest);
+    actions.current = latest;
     const chooseFolder = async () => {
         onDismissProblem();
         // The same folder chosen again may only now be readable.
@@ -247,23 +278,14 @@ export function ProjectsPage({
                             <ProjectCard
                                 key={entry.name}
                                 entry={entry}
+                                when={when(entry)}
                                 thumbnail={list.thumbnail}
                                 disabled={blocked || opening !== null}
                                 opening={opening === entry.name}
                                 current={isOwnFile({ folder, entry })}
                                 canReveal={!!folder.shelf.reveal}
                                 canDownload={list.isBrowserCopies}
-                                onOpen={() => onOpen({ folder, entry })}
-                                onRename={async (name) => {
-                                    const renamed = await list.rename(entry, name);
-                                    if (renamed) onFileChanged({ folder, entry }, renamed);
-                                    focusCard((renamed ?? entry).name);
-                                }}
-                                onNameLeft={() => focusCard(entry.name)}
-                                onDuplicate={() => void list.duplicate(entry)}
-                                onReveal={() => void list.reveal(entry)}
-                                onDownload={() => void list.download(entry)}
-                                onDelete={() => setDeleting(entry)}
+                                actions={actions}
                             />
                         ))}
                     </ul>
@@ -319,23 +341,31 @@ function Empty({ text, children }: { text: string; children?: React.ReactNode })
     );
 }
 
-function ProjectCard({
+interface CardActions {
+    open: (entry: ShelfEntry) => void;
+    rename: (entry: ShelfEntry, name: string) => Promise<void>;
+    /** The name field closed from the keyboard. */
+    nameLeft: (entry: ShelfEntry) => void;
+    duplicate: (entry: ShelfEntry) => void;
+    reveal: (entry: ShelfEntry) => void;
+    download: (entry: ShelfEntry) => void;
+    remove: (entry: ShelfEntry) => void;
+}
+
+const ProjectCard = memo(function ProjectCard({
     entry,
+    when,
     thumbnail,
     disabled,
     opening,
     current,
     canReveal,
     canDownload,
-    onOpen,
-    onRename,
-    onNameLeft,
-    onDuplicate,
-    onReveal,
-    onDownload,
-    onDelete,
+    actions,
 }: {
     entry: ShelfEntry;
+    /** When it was last changed, as shown. */
+    when: string;
     thumbnail: (entry: ShelfEntry) => Promise<string | null>;
     disabled: boolean;
     opening: boolean;
@@ -343,16 +373,9 @@ function ProjectCard({
     current: boolean;
     canReveal: boolean;
     canDownload: boolean;
-    onOpen: () => void;
-    onRename: (name: string) => Promise<void>;
-    /** The name field closed from the keyboard. */
-    onNameLeft: () => void;
-    onDuplicate: () => void;
-    onReveal: () => void;
-    onDownload: () => void;
-    onDelete: () => void;
+    actions: RefObject<CardActions>;
 }) {
-    const { t, i18n } = useTranslation('workspace');
+    const { t } = useTranslation('workspace');
     const name = projectStem(entry.name);
     const [draft, setDraft] = useState<string | null>(null);
     const card = useRef<HTMLLIElement>(null);
@@ -375,20 +398,11 @@ function ProjectCard({
         };
     }, [entry, thumbnail]);
 
-    const changed = new Date(entry.modified);
-    const today = changed.toDateString() === new Date().toDateString();
-    const when = new Intl.DateTimeFormat(
-        i18n.resolvedLanguage,
-        today ? { timeStyle: 'short' } : { dateStyle: 'medium' }
-    ).format(changed);
-    const finish = useCallback(
-        (next: string | null) => {
-            setDraft(null);
-            const wanted = next?.trim();
-            if (wanted && wanted !== name) void onRename(wanted);
-        },
-        [name, onRename]
-    );
+    const finish = (next: string | null) => {
+        setDraft(null);
+        const wanted = next?.trim();
+        if (wanted && wanted !== name) void actions.current.rename(entry, wanted);
+    };
 
     return (
         <li
@@ -406,7 +420,7 @@ function ProjectCard({
                 aria-label={t('projects.open', { name })}
                 aria-busy={opening}
                 disabled={disabled}
-                onClick={onOpen}
+                onClick={() => actions.current.open(entry)}
             >
                 <span className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-canvas p-2 sm:p-3">
                     {opening ? (
@@ -448,7 +462,7 @@ function ProjectCard({
                                 if (event.nativeEvent.isComposing) return;
                                 if (event.key !== 'Enter' && event.key !== 'Escape') return;
                                 finish(event.key === 'Enter' ? draft : null);
-                                onNameLeft();
+                                actions.current.nameLeft(entry);
                             }}
                         />
                     )}
@@ -464,25 +478,38 @@ function ProjectCard({
                     <ActionMenuItem icon={<Pencil aria-hidden />} onSelect={() => setDraft(name)}>
                         {t('project.rename')}
                     </ActionMenuItem>
-                    <ActionMenuItem icon={<Copy aria-hidden />} onSelect={onDuplicate}>
+                    <ActionMenuItem
+                        icon={<Copy aria-hidden />}
+                        onSelect={() => actions.current.duplicate(entry)}
+                    >
                         {t('projects.duplicate')}
                     </ActionMenuItem>
                     {canReveal && (
-                        <ActionMenuItem icon={<FolderSearch aria-hidden />} onSelect={onReveal}>
+                        <ActionMenuItem
+                            icon={<FolderSearch aria-hidden />}
+                            onSelect={() => actions.current.reveal(entry)}
+                        >
                             {t('projects.reveal')}
                         </ActionMenuItem>
                     )}
                     {canDownload && (
-                        <ActionMenuItem icon={<Download aria-hidden />} onSelect={onDownload}>
+                        <ActionMenuItem
+                            icon={<Download aria-hidden />}
+                            onSelect={() => actions.current.download(entry)}
+                        >
                             {t('projects.download')}
                         </ActionMenuItem>
                     )}
                     <MenuSeparator />
-                    <ActionMenuItem icon={<Trash2 aria-hidden />} destructive onSelect={onDelete}>
+                    <ActionMenuItem
+                        icon={<Trash2 aria-hidden />}
+                        destructive
+                        onSelect={() => actions.current.remove(entry)}
+                    >
                         {t('projects.delete')}
                     </ActionMenuItem>
                 </ActionMenu>
             </div>
         </li>
     );
-}
+});

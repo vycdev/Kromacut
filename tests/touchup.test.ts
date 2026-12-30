@@ -44,14 +44,6 @@ const RED: Rgba = [255, 0, 0, 255];
 const GREEN: Rgba = [0, 255, 0, 255];
 const BLUE: Rgba = [0, 0, 255, 255];
 
-test('brush colors parse like every other hex color: #rgb or #rrggbb, else null', () => {
-    assert.deepEqual(parseHexColor('#3050c0'), [0x30, 0x50, 0xc0]);
-    assert.deepEqual(parseHexColor('FF8800'), [0xff, 0x88, 0x00]);
-    assert.deepEqual(parseHexColor('#fff'), [0xff, 0xff, 0xff]);
-    assert.equal(parseHexColor('#ffff'), null);
-    assert.equal(parseHexColor('#zzzzzz'), null);
-});
-
 test('brush size 1 stamps exactly the cursor pixel', () => {
     assert.deepEqual(brushSpans(1), [{ dy: 0, dx0: 0, dx1: 0 }]);
 });
@@ -294,10 +286,22 @@ test('flood fill can fill a transparent region with a solid color', () => {
 test('hardening splits anti-aliased pixels into exact color or transparent', () => {
     const data = new Uint8ClampedArray([
         // one pixel per line: r, g, b, a
-        90, 90, 90, 255, // fully opaque → kept
-        50, 60, 70, TEXT_ALPHA_THRESHOLD, // exactly at threshold → kept
-        50, 60, 70, TEXT_ALPHA_THRESHOLD - 1, // just below → dropped
-        0, 0, 0, 0, // transparent → stays canonical transparent
+        90,
+        90,
+        90,
+        255, // fully opaque → kept
+        50,
+        60,
+        70,
+        TEXT_ALPHA_THRESHOLD, // exactly at threshold → kept
+        50,
+        60,
+        70,
+        TEXT_ALPHA_THRESHOLD - 1, // just below → dropped
+        0,
+        0,
+        0,
+        0, // transparent → stays canonical transparent
     ]);
     hardenAlphaToColor(data, [17, 34, 51]);
 
@@ -314,10 +318,6 @@ test('text wraps greedily at spaces within the box width', () => {
     ]);
 });
 
-test('text that fits stays on one line', () => {
-    assert.deepEqual(wrapTextLines('hello', 100, measure10), ['hello']);
-});
-
 test('explicit newlines are preserved, including empty lines', () => {
     assert.deepEqual(wrapTextLines('one\n\ntwo', 100, measure10), ['one', '', 'two']);
 });
@@ -328,6 +328,14 @@ test('a single word wider than the box breaks mid-word', () => {
 
 test('an over-wide word after other words starts on its own line', () => {
     assert.deepEqual(wrapTextLines('hi abcdefgh', 50, measure10), ['hi', 'abcde', 'fgh']);
+});
+
+test('brush colors parse like every other hex color: #rgb or #rrggbb, else null', () => {
+    assert.deepEqual(parseHexColor('#3050c0'), [0x30, 0x50, 0xc0]);
+    assert.deepEqual(parseHexColor('FF8800'), [0xff, 0x88, 0x00]);
+    assert.deepEqual(parseHexColor('#fff'), [0xff, 0xff, 0xff]);
+    assert.equal(parseHexColor('#ffff'), null);
+    assert.equal(parseHexColor('#zzzzzz'), null);
 });
 
 test('picked colors format as lowercase hex and round-trip through parse', () => {

@@ -59,6 +59,60 @@ test('@smoke HD calibration refuses patches the wedge does not have and saves wh
     expect(errors).toEqual([]);
 });
 
+test('@smoke an Accurate calibration can be changed or closed while it is fitted', async ({
+    page,
+}) => {
+    const errors = collectPageErrors(page);
+    const dialog = await openCalibration(page);
+    const enterReads = async () => {
+        await dialog.getByRole('button', { name: /^Select all/ }).click();
+        await dialog.getByRole('button', { name: 'Next: Base', exact: true }).click();
+        await dialog.getByRole('button', { name: 'Accurate', exact: true }).click();
+        await dialog.getByRole('button', { name: 'Next: Print', exact: true }).click();
+        await dialog.getByRole('button', { name: 'Next: Enter results', exact: true }).click();
+        const inputs = dialog.getByRole('spinbutton');
+        // Each read has a Match and a Merge field.
+        for (let index = 0; index < (await inputs.count()); index += 2) {
+            await inputs.nth(index).fill(String(4 + ((index / 2) % 4)));
+        }
+        await expect(
+            dialog.getByRole('button', { name: 'Fitting...', exact: true })
+        ).toBeDisabled();
+        return inputs.first();
+    };
+
+    // The fit is short, so look for it on every frame.
+    const fitStarted = () =>
+        page.waitForFunction(() =>
+            document
+                .querySelector('[role=alertdialog]')
+                ?.textContent?.includes('Fitting session JND')
+        );
+
+    // Close it during the fit, then start over.
+    await enterReads();
+    await fitStarted();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await page.getByRole('button', { name: 'Calibrate', exact: true }).click();
+
+    const first = await enterReads();
+    await fitStarted();
+    await first.fill('9');
+    const save = dialog.getByRole('button', { name: 'Save calibration', exact: true });
+    await expect(save).toBeEnabled();
+    await save.click();
+    await expect(dialog).toHaveCount(0);
+    const calibrations = (await storedAutoPaint(page)).filaments.map(
+        (entry) => entry.calibration as { reads: { opacityLayers: number }[]; jnd: number }
+    );
+    expect(calibrations).toHaveLength(4);
+    expect(calibrations[0].reads[0].opacityLayers).toBe(9);
+    // One session, so every filament is saved with the same JND.
+    expect(new Set(calibrations.map(({ jnd }) => jnd)).size).toBe(1);
+    expect(errors).toEqual([]);
+});
+
 /** Draws the board as its plan predicts it, turned clockwise by quarter turns. */
 function boardPhoto(page: Page, record: StackMatrixCalibrationV1, quarterTurns: number) {
     return page.evaluate(

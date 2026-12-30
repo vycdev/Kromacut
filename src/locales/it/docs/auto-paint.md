@@ -83,7 +83,7 @@ Caricare un profilo salvato sostituisce il set di filamenti di lavoro. **Modific
 | **Esporta come file .kfil**                     | Esporta il set attuale. La versione desktop apre Salva con nome; il browser usa il proprio flusso di download. Annullare non modifica la calibrazione. |
 | **Elimina profilo**                | Rimuove il profilo salvato. Esporta prima una copia di sicurezza, se necessaria. |
 
-I dati di aspetto appartengono a una configurazione esatta dei filamenti. Finché un profilo selezionato ha modifiche non salvate, i suoi dati di aspetto salvati non vengono passati alla pittura automatica. Esportare queste modifiche crea un profilo con un nome separato, senza i dati di aspetto incompatibili del vecchio set. La calibrazione HD attiva per singolo filamento è distinta dai dati di matrici e prove a livello di profilo. Vedi [compatibilità dei profili e gestione dell’importazione](settings-and-controls#filament-profile-files).
+Se rimuovi soltanto dei filamenti dal profilo selezionato, la pittura automatica mantiene le misure di matrice compatibili per le ricette che usano i filamenti rimasti sia per la base sia per gli strati. Altre modifiche non salvate disattivano i dati di aspetto del profilo. Le prove della tavolozza richiedono il profilo invariato. Esportare queste modifiche crea un profilo con un nome separato, senza i dati di aspetto incompatibili del vecchio set. La calibrazione HD attiva per singolo filamento è distinta dai dati di matrici e prove a livello di profilo. Vedi [compatibilità dei profili e gestione dell’importazione](settings-and-controls#filament-profile-files).
 
 ### Profili della community
 

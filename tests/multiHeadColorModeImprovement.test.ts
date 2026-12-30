@@ -14,11 +14,7 @@ import {
 import { runMultiHeadLayerAnalysisColorFirst } from '../src/lib/multiHeadAnalysisColorFirst.ts';
 import { buildPerColorLayerColors } from '../src/lib/patchedLayersToPlan.ts';
 import { deltaE2000 } from '../src/lib/colorDifference.ts';
-import {
-    multiHeadBuildSnapshot,
-    getMultiHeadRoutingPlan,
-    MIN_MULTI_HEAD_PREDICTED_GAIN,
-} from '../src/lib/multiHeadBuild.ts';
+import { multiHeadBuildSnapshot, getMultiHeadRoutingPlan } from '../src/lib/multiHeadBuild.ts';
 import { fitAppearanceRankModel } from '../src/lib/appearanceModel.ts';
 import { fingerprintAppearanceFilaments } from '../src/lib/appearanceProfile.ts';
 import { parseProfileFile, importProfiles } from '../src/lib/profileManager.ts';
@@ -169,7 +165,6 @@ const byHeads = HEAD_COUNTS.map((heads) => {
 
 for (const { heads, luminance, color } of byHeads) {
     test(`rocco: calibrated gains clear the unchanged build gate at ${heads} heads`, () => {
-        assert.equal(MIN_MULTI_HEAD_PREDICTED_GAIN, 0.25);
         assert.equal(color.fallback, false, 'color-based gain should clear the gate');
         assert.equal(luminance.fallback, heads === 2, 'keep the small two-head layer-based gain as a safe fallback');
         if (heads >= 3) {

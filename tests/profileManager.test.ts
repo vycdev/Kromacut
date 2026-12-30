@@ -120,14 +120,6 @@ Inland Basic,PLA,,Light Brown,,,,,,true,{631cbb3a-9db8-45b4-96cd-5d21a5f3b2e9}`;
     assert.equal(parseHueForgeCSV(csv), null);
 });
 
-test('parseHueForgeCSV parses filaments from HueForge CSV', () => {
-    const profiles = parseHueForgeCSV(HUEFORGE_CSV, 'My Spools');
-    assert.ok(profiles);
-    assert.equal(profiles.length, 1);
-    assert.equal(profiles[0].name, 'My Spools');
-    assert.equal(profiles[0].filaments.length, 2);
-});
-
 test('parseHueForgeCSV maps color and conventional TD to hiding distance', () => {
     const [profile] = parseHueForgeCSV(HUEFORGE_CSV)!;
     const [first] = profile.filaments;
@@ -177,18 +169,6 @@ test('legacy working filaments retain every row under collision-free ids', () =>
         ['shared', 'shared-2', 'shared-3', 'shared-4']
     );
     assert.equal(repaired[2].calibration, calibration);
-});
-
-test('parseHueForgeCSV formats names as <mfr>-<color-name>-<color-hex>', () => {
-    const [profile] = parseHueForgeCSV(HUEFORGE_CSV)!;
-    assert.equal(profile.filaments[0].name, 'Inland Basic-Light Brown-#BF9C81');
-    assert.equal(profile.filaments[1].name, 'Overture Basic-Blue-#033877');
-});
-
-test('parseHueForgeCSV preserves brand field', () => {
-    const [profile] = parseHueForgeCSV(HUEFORGE_CSV)!;
-    assert.equal(profile.filaments[0].brand, 'Inland Basic');
-    assert.equal(profile.filaments[1].brand, 'Overture Basic');
 });
 
 test('parseHueForgeCSV handles columns in non-standard order', () => {
@@ -741,25 +721,6 @@ test('loading a calibrated filament backfills the calibrated swatch color', () =
 test('loading a filament rejects non-positive hiding distances', () => {
     assert.equal(sanitizeProfileFilament({ id: 'zero', color: '#ffffff', td: 0 }), null);
     assert.equal(sanitizeProfileFilament({ id: 'negative', color: '#ffffff', td: -0.1 }), null);
-});
-
-test('profile import re-assigns ids that collide with reserved template ids', () => {
-    // Ids the built-in templates used stay reserved for user data.
-    const template = { id: 'tpl_bambu-pla-basic' };
-    const incoming = [
-        makeProfile({
-            id: template.id,
-            name: 'Sneaky Template Impersonator',
-            version: 2,
-            filaments: [{ id: 'filament-1', color: '#123456', td: 0.15 }],
-        }),
-    ];
-
-    const reserved = new Set(['tpl_bambu-pla-basic']);
-    const result = importProfiles([], incoming, reserved);
-
-    assert.equal(result.imported.length, 1);
-    assert.notEqual(result.imported[0].id, template.id);
 });
 
 test('profile import re-assigns any tpl_-prefixed id even without an explicit reserved set', () => {

@@ -83,7 +83,7 @@ Das Laden eines gespeicherten Profils ersetzt das Arbeits-Filamentset. **Ungespe
 | **Als .kfil-Datei exportieren**                    | Exportiert das aktuelle Set. Desktop öffnet Speichern unter, Browser nutzt seinen Downloadablauf. Abbrechen ändert keine Kalibrierung. |
 | **Profil löschen**              | Entfernt das gespeicherte Profil. Bei Bedarf zuerst eine Sicherung exportieren. |
 
-Erscheinungsdaten gehören zu einer exakten Filamentkonfiguration. Solange ein ausgewähltes Profil ungespeicherte Änderungen hat, werden seine gespeicherten Erscheinungsdaten nicht an die Autofärbung übergeben. Der Export dieser Änderungen erstellt ein separat benanntes Profil ohne inkompatible Erscheinungsdaten des alten Sets. Aktive HD-Kalibrierung je Filament ist von Matrix- und Probendaten auf Profilebene getrennt. Siehe [Profilkompatibilität und Importverhalten](settings-and-controls#filament-profile-files).
+Wenn du aus dem ausgewählten Profil nur Filamente entfernst, nutzt die Autofärbung weiterhin kompatible Matrixmessungen für Rezepte, deren Basis und Schichten nur die übrigen Filamente verwenden. Andere ungespeicherte Änderungen deaktivieren die Erscheinungsdaten des Profils. Palettenproben benötigen das unveränderte Profil. Der Export dieser Änderungen erstellt ein separat benanntes Profil ohne inkompatible Erscheinungsdaten des alten Sets. Aktive HD-Kalibrierung je Filament ist von Matrix- und Probendaten auf Profilebene getrennt. Siehe [Profilkompatibilität und Importverhalten](settings-and-controls#filament-profile-files).
 
 ### Community-Profile
 

@@ -174,9 +174,8 @@ export function useProjectHistory({
             let failedAt = -1;
             let baseCanvas: HTMLCanvasElement | null = null;
             try {
-                // A long run is made in memory as far as that goes; the rest goes step by step. So
-                // does the last step, which leaves the images Undo shows next ready in the browser.
-                const base = total > 2 && start > 0 ? sequence[start - 1] : null;
+                // A run of steps is made in memory as far as that goes; the rest goes step by step.
+                const base = total > 1 && start > 0 ? sequence[start - 1] : null;
                 if (base) baseCanvas = await loadCanvas(base).catch(() => null);
                 let inMemory = 0;
                 const made =
@@ -184,7 +183,7 @@ export function useProjectHistory({
                         ? await rebuildInMemory(
                               baseCanvas,
                               historyImageBlob(base),
-                              sequence.slice(start, index).map(pendingStep),
+                              sequence.slice(start, index + 1).map(pendingStep),
                               session,
                               () => setProgress({ done: ++inMemory, total })
                           )
@@ -217,8 +216,8 @@ export function useProjectHistory({
                             }
                         }
                         const url = createHistoryImageUrl(blob);
-                        // The newest of them is read back, as the browser then keeps it ready.
-                        if (known && (!ready || i < index - 1)) rememberChecksum(url, known);
+                        // The step Undo moves to is read back from its PNG before it is shown.
+                        if (known && (!ready || i < index)) rememberChecksum(url, known);
                         let actual: string;
                         try {
                             actual = await checksumOf(url);

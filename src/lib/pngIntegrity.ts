@@ -22,11 +22,11 @@ import { crc32 } from './crc32.ts';
  */
 export type PngDamage = 'checksum' | 'incompleteImageData' | 'invalidRowFilter';
 
-export async function findPngDamage(bytes: Uint8Array): Promise<PngDamage | null> {
+export async function findPngDamage(bytes: Uint8Array<ArrayBuffer>): Promise<PngDamage | null> {
     if (!hasPngSignature(bytes)) return null;
 
     let header: PngHeader | null = null;
-    const imageData: Uint8Array[] = [];
+    const imageData: Uint8Array<ArrayBuffer>[] = [];
     let offset = PNG_SIGNATURE.length;
     while (offset + 12 <= bytes.length) {
         const length = readUint32(bytes, offset);
@@ -74,6 +74,25 @@ function chunkType(bytes: Uint8Array, offset: number): string {
         bytes[offset + 1],
         bytes[offset + 2],
         bytes[offset + 3]
+    );
+}
+
+/** Bytes `isPlainPng` looks at: the signature, the whole header chunk and the next chunk's type. */
+export const PLAIN_PNG_START = 41;
+
+/**
+ * Whether a file starts as Chromium and Firefox write a canvas: 8-bit RGB or RGBA with the image
+ * data right after the header. Nothing in it, such as a color profile, gamma or rotation, can
+ * then make two decoders of one browser give different pixels.
+ */
+export function isPlainPng(start: Uint8Array): boolean {
+    if (start.length < PLAIN_PNG_START || !hasPngSignature(start)) return false;
+    const [bitDepth, colorType] = [start[24], start[25]];
+    return (
+        chunkType(start, 12) === 'IHDR' &&
+        bitDepth === 8 &&
+        (colorType === 2 || colorType === 6) &&
+        chunkType(start, 37) === 'IDAT'
     );
 }
 
@@ -130,7 +149,10 @@ function rowGroups({ width, height, bitsPerPixel, interlaced }: PngHeader) {
  * Inflates the image data and checks that it covers every row, and that each row
  * starts with a known filter type. It stops reading once every row has arrived.
  */
-async function inflateImageData(parts: Uint8Array[], header: PngHeader): Promise<PngDamage | null> {
+async function inflateImageData(
+    parts: Uint8Array<ArrayBuffer>[],
+    header: PngHeader
+): Promise<PngDamage | null> {
     const groups = rowGroups(header);
     let group = 0;
     let rowsLeft = groups[0].rows;

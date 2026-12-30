@@ -30,6 +30,7 @@ import {
     wasmMedianCut,
     type LookupMode,
 } from './colorPassesWasm.ts';
+import { wardMergeSteps } from './wardMerge.ts';
 
 /** sRGB (0–255 per channel) to CIE Lab, D65 white; shared with fixed-palette mapping. */
 export { srgbToLab };
@@ -1153,135 +1154,6 @@ export default {
 };
 
 /**
- * Ward merge, the Auto "Number of Colors" step. Repeatedly merges the two color clusters with
- * the smallest Ward cost
- *
- *     nᵢ·nⱼ / (nᵢ + nⱼ) · ΔE²      (n = pixel count, ΔE = Lab distance between the cluster colors)
- *
- * until `target` clusters remain. Rare colors (anti-aliasing and blur tones) merge first, and two
- * large regions merge only when nothing cheaper is left. A merged cluster keeps the color of its
- * heavier member, so no new averaged color appears. Each source color then takes the nearest
- * surviving color in Lab.
- *
- * Deterministic: a cost tie goes to the pair with the lowest color indices (histogram order, which
- * is first appearance in the image), and an equal-weight pair keeps the lower index.
- *
- * Each cluster caches its cheapest partner among higher indices. A merge only raises the costs
- * that involve the kept cluster, so only clusters whose partner was one of the two merged ones
- * need a rescan. The result is the same as checking every pair on every merge.
- *
- * Generator: yields the number of merges done after each merge (and 0 during the first scan), so
- * the async caller can report progress and give the browser a frame. Returns source color key →
- * output RGB.
- */
-function* wardMergeSteps(
-    entries: HistogramEntry[],
-    target: number
-): Generator<number, Map<number, [number, number, number]>> {
-    const n = entries.length;
-    const labL = new Float64Array(n);
-    const labA = new Float64Array(n);
-    const labB = new Float64Array(n);
-    const mass = new Float64Array(n);
-    const alive = new Uint8Array(n);
-    for (let i = 0; i < n; i++) {
-        const e = entries[i];
-        const lab = srgbToLab(e.r, e.g, e.b);
-        labL[i] = lab[0];
-        labA[i] = lab[1];
-        labB[i] = lab[2];
-        mass[i] = e.count;
-        alive[i] = 1;
-    }
-
-    const cost = (i: number, j: number) => {
-        const dl = labL[i] - labL[j];
-        const da = labA[i] - labA[j];
-        const db = labB[i] - labB[j];
-        return ((mass[i] * mass[j]) / (mass[i] + mass[j])) * (dl * dl + da * da + db * db);
-    };
-    // Cheapest partner of i among alive j > i (first such j on a tie).
-    const partner = new Int32Array(n).fill(-1);
-    const partnerCost = new Float64Array(n).fill(Infinity);
-    const rescan = (i: number) => {
-        let best = -1;
-        let bestCost = Infinity;
-        for (let j = i + 1; j < n; j++) {
-            if (!alive[j]) continue;
-            const c = cost(i, j);
-            if (c < bestCost) {
-                bestCost = c;
-                best = j;
-            }
-        }
-        partner[i] = best;
-        partnerCost[i] = bestCost;
-    };
-    // The first scan is O(n²); on a large palette (algorithm None on a photo) let the async caller
-    // yield a frame after every few million pair checks.
-    let pairsSinceYield = 0;
-    for (let i = 0; i < n; i++) {
-        rescan(i);
-        pairsSinceYield += n - i;
-        if (pairsSinceYield >= 1 << 22) {
-            pairsSinceYield = 0;
-            yield 0;
-        }
-    }
-
-    let clusters = n;
-    let merges = 0;
-    while (clusters > target) {
-        let a = -1;
-        let bestCost = Infinity;
-        for (let i = 0; i < n; i++) {
-            if (alive[i] && partnerCost[i] < bestCost) {
-                bestCost = partnerCost[i];
-                a = i;
-            }
-        }
-        if (a < 0) break;
-        const b = partner[a];
-        const keep = mass[a] >= mass[b] ? a : b;
-        const drop = keep === a ? b : a;
-        mass[keep] += mass[drop];
-        alive[drop] = 0;
-        partner[drop] = -1;
-        partnerCost[drop] = Infinity;
-        clusters--;
-        for (let i = 0; i < n; i++) {
-            if (alive[i] && (i === keep || partner[i] === keep || partner[i] === drop)) rescan(i);
-        }
-        merges++;
-        yield merges;
-    }
-
-    // Map every source color to the nearest surviving color in Lab (lowest index on a tie), not
-    // to the cluster it merged into: a noise tone merged early can belong to a cluster whose color
-    // is far from it, which would leave speckles in flat areas.
-    const survivors: number[] = [];
-    for (let i = 0; i < n; i++) if (alive[i]) survivors.push(i);
-    const lookup = new Map<number, [number, number, number]>();
-    for (let i = 0; i < n; i++) {
-        let best = survivors[0];
-        let bestDist = Infinity;
-        for (const s of survivors) {
-            const dl = labL[i] - labL[s];
-            const da = labA[i] - labA[s];
-            const db = labB[i] - labB[s];
-            const dist = dl * dl + da * da + db * db;
-            if (dist < bestDist) {
-                bestDist = dist;
-                best = s;
-            }
-        }
-        const rep = entries[best];
-        lookup.set(entries[i].key, [rep.r, rep.g, rep.b]);
-    }
-    return lookup;
-}
-
-/**
  * The Auto step: reduce the image to at most `target` colors with a Ward merge (see
  * wardMergeSteps). An image that already has `target` colors or fewer is left unchanged.
  * Operates in-place on the provided ImageData and returns it.
@@ -1344,7 +1216,8 @@ export async function enforcePaletteSizeAsync(
     const steps = wardMergeSteps(entries, target);
     let step = steps.next();
     while (!step.done) {
-        onProgress?.(0.3 + (step.value / mergesNeeded) * 0.3);
+        // A weight that is not a number merges nothing, and must not report NaN.
+        onProgress?.(0.3 + (step.value / mergesNeeded || 0) * 0.3);
         await maybeYield();
         step = steps.next();
     }

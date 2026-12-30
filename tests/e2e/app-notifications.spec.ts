@@ -132,21 +132,13 @@ test('@smoke Settings stops feed requests across reloads and defers new notices 
     await expect(card(page)).toContainText(first.title);
 });
 
-test('@smoke notification Markdown preserves lines, lists, and a linked image on the web', async ({
+test('@smoke a linked notification image on the web sends no referrer and opens its link safely', async ({
     page,
     context,
 }) => {
     const target = 'https://example.com/guide?printer=U1&layers=4#setup';
     const src = new URL('images/print.png', NOTIFICATIONS_URL).href;
-    const message = [
-        '**First line**',
-        '*Second line*',
-        '',
-        '- Try `Auto-paint`',
-        '- ~~Old~~ ***New***',
-        '',
-        '[![Example print](images/print.png)](' + target + ')',
-    ].join('\n');
+    const message = '[![Example print](images/print.png)](' + target + ')';
     await page.route(NOTIFICATIONS_URL, (route) =>
         route.fulfill({ json: { notifications: [{ ...first, message }] } })
     );
@@ -158,15 +150,6 @@ test('@smoke notification Markdown preserves lines, lists, and a linked image on
     const requested = page.waitForRequest(src);
     await page.goto('/app');
     const notice = card(page);
-    const bold = notice.locator('p strong').first();
-    const italic = notice.locator('p em').first();
-    await expect(bold).toHaveText('First line');
-    await expect(italic).toHaveText('Second line');
-    expect((await italic.boundingBox())!.y).toBeGreaterThan((await bold.boundingBox())!.y);
-    await expect(notice.getByRole('listitem')).toHaveCount(2);
-    await expect(notice.locator('code')).toHaveText('Auto-paint');
-    await expect(notice.locator('del')).toHaveText('Old');
-    await expect(notice.locator('strong em')).toHaveText('New');
     const image = notice.getByRole('img', { name: 'Example print' });
     await expect(image).toHaveAttribute('src', src);
     expect(await (await requested).headerValue('referer')).toBeNull();

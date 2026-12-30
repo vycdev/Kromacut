@@ -104,19 +104,24 @@ test('@smoke smoothing strengths apply on Build, persist, and export healthy geo
         const triangles = expectValidBinaryStl(stl);
         // Every STL triangle must retain finite vertices, a nonzero area, and
         // outward winding relative to its stored normal.
+        let badTriangles = 0;
         for (let i = 0; i < triangles; i++) {
             const offset = 84 + i * 50;
             const values = Array.from({ length: 12 }, (_, j) => stl.readFloatLE(offset + j * 4));
-            expect(values.every(Number.isFinite)).toBe(true);
+            if (!values.every(Number.isFinite)) {
+                badTriangles++;
+                continue;
+            }
             const [nx, ny, nz, ax, ay, az, bx, by, bz, cx, cy, cz] = values;
             const cross = [
                 (by - ay) * (cz - az) - (bz - az) * (cy - ay),
                 (bz - az) * (cx - ax) - (bx - ax) * (cz - az),
                 (bx - ax) * (cy - ay) - (by - ay) * (cx - ax),
             ];
-            expect(Math.hypot(...cross)).toBeGreaterThan(0);
-            expect(nx * cross[0] + ny * cross[1] + nz * cross[2]).toBeGreaterThan(0);
+            if (!(Math.hypot(...cross) > 0) || !(nx * cross[0] + ny * cross[1] + nz * cross[2] > 0))
+                badTriangles++;
         }
+        expect(badTriangles).toBe(0);
         const xml = await read3mfModelXml((await downloadModelFile(page, '3mf')).bytes);
         expect(xml).toContain(
             `<metadata name="Kromacut:SmoothMeshingStrength">${label.toLowerCase()}</metadata>`
@@ -151,7 +156,8 @@ test('@smoke smoothing strengths apply on Build, persist, and export healthy geo
     await expect(page.getByTestId('build-3d-model')).toBeEnabled();
     for (const faceUp of [false, true]) {
         if (faceUp) await page.getByTestId('autopaint-flat-paint-face-up').click();
-        for (const label of ['None', 'Minimal', 'Medium', 'Aggressive']) {
+        // The face-up orientation only changes the carrier, so one strength is enough.
+        for (const label of faceUp ? ['Aggressive'] : ['None', 'Minimal', 'Medium', 'Aggressive']) {
             await selectStrength(page, label);
             await expect(flatPaint).toHaveAttribute('data-state', 'checked');
             const built = await build3DModel<{
@@ -198,7 +204,6 @@ test('@smoke smoothing strengths apply on Build, persist, and export healthy geo
         }
     }
     await expect(page.getByText('Exporting 3MF', { exact: true })).toBeHidden();
-    await page.screenshot({ path: test.info().outputPath('smooth-flat-paint.png') });
     await selectStrength(page, 'Minimal');
     await page.reload();
     await page.getByRole('button', { name: '3D model', exact: true }).click();

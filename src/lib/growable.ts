@@ -1,4 +1,4 @@
-type NumberArray = Float64Array | Float32Array | Int32Array | Int8Array;
+type NumberArray = Float64Array | Float32Array | Int32Array | Uint32Array | Int8Array;
 
 /** Numbers in a typed array that doubles as it fills, so large meshes stay off the JS heap. */
 export class Growable<T extends NumberArray> {
@@ -35,6 +35,8 @@ export class Growable<T extends NumberArray> {
 }
 
 export const growableInt32 = () => new Growable((length) => new Int32Array(length));
+export const growableUint32 = () => new Growable((length) => new Uint32Array(length));
+export const growableFloat32 = () => new Growable((length) => new Float32Array(length));
 export const growableFloat64 = () => new Growable((length) => new Float64Array(length));
 
 const PAGE_BITS = 4;

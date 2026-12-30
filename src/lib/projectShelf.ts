@@ -282,7 +282,6 @@ export function openedProjectName(entry: ShelfEntry, savedName: string, untitled
 export interface FolderHandle extends FileSystemDirectoryHandle {
     queryPermission(options: { mode: 'readwrite' }): Promise<PermissionState>;
     requestPermission(options: { mode: 'readwrite' }): Promise<PermissionState>;
-    values(): AsyncIterableIterator<FileSystemHandle>;
 }
 
 const isNotFound = (error: unknown) => error instanceof Error && error.name === 'NotFoundError';

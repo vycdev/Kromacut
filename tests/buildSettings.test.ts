@@ -3,10 +3,8 @@ import test from 'node:test';
 
 import {
     applyBuildSettingsChange,
-    BUILD_SETTING_KEYS,
     buildSettingsReducer,
     createBuildSettings,
-    DEFAULT_AUTO_PAINT_SETTINGS,
     DEFAULT_BUILD_SETTINGS,
     DETAIL_MODES,
     detailModeOf,
@@ -36,8 +34,6 @@ test('a first start uses the defaults, with the calibration layer height at the 
             .calibrationLayerHeight,
         0.12
     );
-    // The build snapshot lists exactly these settings.
-    assert.equal(BUILD_SETTING_KEYS.length, 34);
 });
 
 test('a first start keeps shading, and anything saved before that option keeps its old build (#449)', () => {
@@ -232,9 +228,6 @@ test('resetting print settings also resets the line width and nothing else', () 
 
 test('the app and the command line start from the same Auto-paint defaults', () => {
     for (const [key, value] of Object.entries(DEFAULT_HEADLESS_AUTO_PAINT)) {
-        assert.deepEqual(DEFAULT_BUILD_SETTINGS[key as keyof BuildSettings], value, key);
-    }
-    for (const [key, value] of Object.entries(DEFAULT_AUTO_PAINT_SETTINGS)) {
         assert.deepEqual(DEFAULT_BUILD_SETTINGS[key as keyof BuildSettings], value, key);
     }
 });

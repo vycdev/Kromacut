@@ -1,4 +1,5 @@
 import { Zlib } from 'fflate';
+import { yieldToEventLoop } from './yield.ts';
 import { crc32 } from './zipWriter.ts';
 
 /** Straight (not premultiplied) 8-bit RGBA pixels, row by row from the top. */
@@ -257,7 +258,7 @@ async function drainAsync<T>(
             continue;
         }
         if (typeof step.value === 'number') onStep?.(step.value);
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        await yieldToEventLoop();
     }
 }
 

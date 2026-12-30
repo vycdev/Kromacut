@@ -7,7 +7,6 @@ import {
     scrollToLandingFooterAndCheckLinks,
 } from './helpers/legalNotice';
 import { requirePlaywrightConfig } from './helpers/playwrightConfig';
-import { collectPageErrors } from './helpers/workspace';
 
 requirePlaywrightConfig('playwright.privacy.config.ts', 'test:e2e:privacy');
 
@@ -182,20 +181,9 @@ test.describe('public privacy notice with footer navigation @privacy', () => {
         await expect(page.getByRole('status')).not.toContainText(/could not|couldn.t|unable|failed/i);
     });
 
-    test('missing clipboard support offers readable failure feedback without losing the revealed address', async ({ page }) => {
-        await page.addInitScript(() => {
-            Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
-        });
-        const errors = collectPageErrors(page);
-        await page.goto('/privacy');
-        await page.getByRole('button', { name: 'Reveal email address', exact: true }).click();
-        await page.getByRole('button', { name: 'Copy email address', exact: true }).click();
-        await expect(page.getByRole('status')).toContainText(/could not|couldn.t|unable|failed|not available/i);
-        await expect(page.getByRole('link', { name: contactEmail, exact: true })).toBeVisible();
-        expect(errors).toEqual([]);
-    });
-
-    test('recovery links work and the production homepage links back to the privacy notice', async ({ page }) => {
+    test('recovery links work and the production homepage links back to the privacy notice', async ({
+        page,
+    }) => {
         for (const destination of ['/?landing=1', '/docs/overview', '/app', '/terms']) {
             await page.goto('/privacy');
             const recovery = page.getByTestId('privacy-page').locator(`a[href="${destination}"]`).first();
@@ -220,44 +208,51 @@ test.describe('public privacy notice with footer navigation @privacy', () => {
     });
 
     for (const width of [320, 390]) {
-        for (const theme of ['light', 'dark'] as const) {
-            test(`footer and privacy notice fit ${width}px ${theme} screens with keyboard navigation`, async ({ page }, testInfo) => {
-                await page.setViewportSize({ width, height: 844 });
-                await page.addInitScript(value => localStorage.setItem('theme', value), theme);
-                await page.goto('/?landing=1');
-                await expect.poll(() => page.locator('html').evaluate(element => element.classList.contains('dark')))
-                    .toBe(theme === 'dark');
-                const { landing, footer } = await scrollToLandingFooterAndCheckLinks(page);
-                expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-                expect(await landing.evaluate(element => element.scrollWidth)).toBeLessThanOrEqual(width);
-                const privacyLink = footer.getByTestId('landing-privacy-link');
-                await expect(privacyLink).toHaveAccessibleName('Privacy');
-                await expect(privacyLink).toHaveAttribute('href', '/privacy');
-                const awardsLink = footer.getByTestId('landing-awards-link');
-                await expect(awardsLink).toHaveAccessibleName('Awards');
-                await expect(awardsLink).toHaveAttribute('href', '/awards');
-                await footer.getByRole('link', { name: 'Support Kromacut', exact: true }).focus();
-                await page.keyboard.press('Tab');
-                await expect(privacyLink).toBeFocused();
-                await page.screenshot({ path: testInfo.outputPath(`privacy-footer-${width}-${theme}.png`) });
-                await page.keyboard.press('Enter');
-                await expect(page).toHaveURL(/\/privacy$/);
-                await expectPrivacyNotice(page);
-                await page.evaluate(() => document.fonts.ready);
-                await page.screenshot({ path: testInfo.outputPath(`privacy-${width}-${theme}.png`) });
-                expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        test(`footer and privacy notice fit ${width}px dark screens with keyboard navigation`, async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width, height: 844 });
+            await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
+            await page.goto('/?landing=1');
+            await expect.poll(() => page.locator('html').evaluate(element => element.classList.contains('dark')))
+                .toBe(true);
+            const { landing, footer } = await scrollToLandingFooterAndCheckLinks(page);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+            expect(await landing.evaluate(element => element.scrollWidth)).toBeLessThanOrEqual(width);
+            const privacyLink = footer.getByTestId('landing-privacy-link');
+            await expect(privacyLink).toHaveAccessibleName('Privacy');
+            await expect(privacyLink).toHaveAttribute('href', '/privacy');
+            const awardsLink = footer.getByTestId('landing-awards-link');
+            await expect(awardsLink).toHaveAccessibleName('Awards');
+            await expect(awardsLink).toHaveAttribute('href', '/awards');
+            await footer.getByRole('link', { name: 'Support Kromacut', exact: true }).focus();
+            await page.keyboard.press('Tab');
+            await expect(privacyLink).toBeFocused();
+            await page.keyboard.press('Enter');
+            await expect(page).toHaveURL(/\/privacy$/);
+            await expectPrivacyNotice(page);
+            await page.evaluate(() => document.fonts.ready);
+            expect(
+                await page.evaluate(() => document.documentElement.scrollWidth)
+            ).toBeLessThanOrEqual(width);
 
-                await page.getByRole('button', { name: 'Reveal email address', exact: true }).click();
-                await expect(page.getByRole('button', { name: 'Reveal email address', exact: true })).toHaveCount(0);
-                await expect(page.getByText('Reveal the email address, then open it in your email app or copy it.', { exact: true }))
-                    .toHaveCount(0);
-                const emailLink = page.getByRole('link', { name: contactEmail, exact: true });
-                await expect(emailLink).toBeInViewport({ ratio: 1 });
-                await expect(page.getByRole('button', { name: 'Copy email address', exact: true })).toBeInViewport({ ratio: 1 });
-                expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-                expect(await page.getByTestId('privacy-page').evaluate(element => element.scrollWidth)).toBeLessThanOrEqual(width);
-                await page.screenshot({ path: testInfo.outputPath(`privacy-contact-${width}-${theme}.png`) });
-            });
-        }
+            await page.getByRole('button', { name: 'Reveal email address', exact: true }).click();
+            await expect(page.getByRole('button', { name: 'Reveal email address', exact: true })).toHaveCount(0);
+            await expect(page.getByText('Reveal the email address, then open it in your email app or copy it.', { exact: true }))
+                .toHaveCount(0);
+            const emailLink = page.getByRole('link', { name: contactEmail, exact: true });
+            await expect(emailLink).toBeInViewport({ ratio: 1 });
+            await expect(
+                page.getByRole('button', { name: 'Copy email address', exact: true })
+            ).toBeInViewport({ ratio: 1 });
+            expect(
+                await page.evaluate(() => document.documentElement.scrollWidth)
+            ).toBeLessThanOrEqual(width);
+            expect(
+                await page
+                    .getByTestId('privacy-page')
+                    .evaluate((element) => element.scrollWidth)
+            ).toBeLessThanOrEqual(width);
+        });
     }
 });

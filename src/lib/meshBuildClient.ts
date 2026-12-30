@@ -13,6 +13,7 @@ import type {
 } from './modelBuild.ts';
 import {
     meshWorkerSettings,
+    receivedPart,
     type MeshImagePort,
     type MeshWorker3mfOptions,
     type MeshWorkerBuildSummary,
@@ -145,6 +146,7 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
             const controller = new AbortController();
             activeBuild = controller;
             let buildId = 0;
+            const partIndices: ModelMeshPart['indices'][] = [];
             try {
                 // The pixels go over as a transferred copy: the page keeps its own for a build
                 // on the page, and a gigapixel buffer cannot be structured-cloned ("Data cannot
@@ -175,7 +177,7 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
                                     return undefined;
                                 case 'part':
                                     try {
-                                        callbacks.onPart?.(message.part);
+                                        callbacks.onPart?.(receivedPart(message, partIndices));
                                     } catch (error) {
                                         // A part the page cannot show fails the build; the worker
                                         // stops it.

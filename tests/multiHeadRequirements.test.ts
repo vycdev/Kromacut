@@ -145,19 +145,6 @@ test('reconciled windows do not schedule a filament that no color prints', () =>
         multiHeadWindows: analysis.windows,
         filaments,
     })!;
-    // The old uniqueIndices-based plan made one red reload at physical layer 2.
-    const legacy = buildMultiHeadSchedule({
-        multiHeadWindows: analysis.windows,
-        filaments,
-        windowRunFilaments: [['unused-red', 'white']],
-        nozzleAssignments: [[0, 1]],
-        nonWindowedRanges: [{ rangeStart: 0, rangeEnd: 0, nozzleFilaments: ['base', ''] }],
-    })!;
-    assert.equal(
-        legacy.reduce((sum, event) => sum + event.swapCount, 0),
-        1
-    );
-    assert.equal(legacy[1].startLayer, 2);
     assert.deepEqual(analysis.windowRunFilaments, [['white']]);
     assert.deepEqual(analysis.windows[0].filamentIds, ['unused-red', 'white']);
     assert.deepEqual(

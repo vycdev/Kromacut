@@ -153,15 +153,11 @@ for (const partialAlpha of [false, true]) {
             () =>
                 (window as unknown as { imageWork: { decodes: number; encodes: number } }).imageWork
         );
-        if (partialAlpha || browserName === 'firefox') {
-            // Made one after the other through each step's PNG.
-            expect(work.encodes).toBeGreaterThanOrEqual(TURNS.length - 1);
-        } else {
-            // Seven steps were rebuilt: one decode of the first image, two of the next step to
-            // undo, and two or three to check and show the result, which the page encodes. A
-            // decode and an encode per step made the first Undo slow.
-            expect(work.decodes).toBeLessThanOrEqual(6);
-            expect(work.encodes).toBe(1);
+        if (!partialAlpha) {
+            // Seven steps were rebuilt: one decode of the first image, and two or three to check
+            // and show the result. A decode and a page encode per step made the first Undo slow.
+            expect(work.decodes).toBeLessThanOrEqual(4);
+            expect(work.encodes).toBe(0);
         }
         // Every worker ends with the step it made.
         expect(page.workers().length).toBeLessThanOrEqual(workers);
@@ -215,7 +211,6 @@ for (const [fault, script] of [
 ]) {
     test(`@smoke undo steps are not blank when the canvas of their worker ${fault}`, async ({
         page,
-        browserName,
     }) => {
         test.setTimeout(120_000);
         const { file, shown } = await editedProject(page, false);
@@ -231,8 +226,7 @@ for (const [fault, script] of [
             await expect.poll(() => shownImage(page)).toBe(shown.at(step));
         }
         await expect(page.getByTestId('history-notice')).toHaveCount(0);
-        // Firefox rebuilds without the worker.
-        if (browserName !== 'firefox') expect(broken).toBeGreaterThan(0);
+        expect(broken).toBeGreaterThan(0);
     });
 }
 

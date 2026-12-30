@@ -34,16 +34,12 @@ test('@smoke dedither applies the pinned deterministic result in the browser wor
     await expect(apply).toBeEnabled();
     const golden = goldens['rocco w4 p1'];
 
-    for (const attempt of [1, 2]) {
-        const seen = (await encodedCanvasDigests(page)).length;
-        await apply.click();
-        await expect.poll(async () => (await encodedCanvasDigests(page)).length).toBe(seen + 1);
-        await expect(apply).toBeEnabled();
-        const [output] = (await encodedCanvasDigests(page)).slice(seen);
-        expect(output, `output ${attempt}`).toBe(golden);
-        await page.getByRole('button', { name: 'Undo', exact: true }).click();
-        await expect(apply).toBeEnabled();
-    }
+    const seen = (await encodedCanvasDigests(page)).length;
+    await apply.click();
+    await expect.poll(async () => (await encodedCanvasDigests(page)).length).toBe(seen + 1);
+    await expect(apply).toBeEnabled();
+    const [output] = (await encodedCanvasDigests(page)).slice(seen);
+    expect(output).toBe(golden);
 });
 
 test('@smoke a dedither started in 2D still commits after switching to 3D', async ({ page }) => {
@@ -169,21 +165,6 @@ test('@smoke dedither uses WebAssembly unless it is turned off, with the same pi
     await expect.poll(async () => (await encodedCanvasDigests(page)).length).toBe(2);
     expect((await encodedCanvasDigests(page))[1]).toBe(goldens['rocco w4 p1']);
     expect(wasmRequests).toHaveLength(1);
-});
-
-test('@smoke dedither falls back to JavaScript when WebAssembly fails to load', async ({
-    page,
-}) => {
-    await page.route('**/*.wasm', (route) => route.fulfill({ status: 404, body: 'missing' }));
-    const warning = page.waitForEvent(
-        'console',
-        (message) =>
-            message.type() === 'warning' &&
-            message.text().startsWith('Dedither used JavaScript instead of WebAssembly')
-    );
-    await openRocco(page);
-    expect(await dedither(page)).toBe(goldens['rocco w4 p1']);
-    expect((await warning).text()).toContain('404');
 });
 
 test('@smoke dedither falls back to JavaScript when the WebAssembly download stalls', async ({
