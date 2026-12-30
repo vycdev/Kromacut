@@ -6,6 +6,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Changed
 
+- **Faster guide search in other languages.** The first search no longer downloads and draws every guide's diagrams: 0.8 s instead of 4.6 s in Japanese on a slow phone connection.
 - **Quicker to open.** On a repeat visit the app is there in about 0.05 s instead of 0.33 s. The first time you open the guides or the action search (Ctrl+K, ⌘K) on a visit takes about 0.03 s instead of 0.31 s. They no longer wait out a fixed delay once they have loaded.
 - **Much smaller desktop downloads.** The macOS installer is about a fifth of its old size. It no longer packs pictures and pages that only the website shows. The guides still work offline in every language.
 - **Translated guide pages on the website load less.** Every diagram carried its own copy of the fonts it uses. Now a page loads each font once, and the diagrams show right away. The Chinese Auto-paint guide loads 2.6 MB instead of 6.6 MB, and slow connections open it up to twice as fast.
