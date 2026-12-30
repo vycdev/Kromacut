@@ -15,8 +15,8 @@ const PIECE_TILE = 64;
  * the points that rectangles do. Merging the rest, as many dithers and dots, takes longer than it
  * saves.
  */
-const MAX_POINT_SHARE = 0.75;
-const START_POINTS = 3000;
+const MAX_POINT_SHARE = 0.82;
+const START_POINTS = 5000;
 
 /** The cells from one corner up to another. */
 interface Bounds {

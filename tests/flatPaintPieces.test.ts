@@ -459,6 +459,15 @@ test('layouts with little to merge, or that cannot be, keep every grid vertex', 
         assert.equal(await isMerged({ labels, ...size, strength: 'none' }), merged, name);
     }
 
+    // Smoothing leaves runs of points that are straight but for rounding. One piece here has a face
+    // with no area at stored precision until many of its edges are flipped.
+    const large = { width: 640, height: 480, pixelSize: 0.1, strength: 'medium' } as const;
+    const ringed = Uint16Array.from({ length: 640 * 480 }, (_, cell) => {
+        const distance = Math.hypot((cell % 640) - 320, Math.floor(cell / 640) - 240);
+        return 1 + (Math.floor(distance / 9) % 6);
+    });
+    assert.ok(await isMerged({ labels: ringed, ...large }));
+
     // Past 671 mm the triangulation cannot be proven exact.
     const [width, height] = [200, 64];
     const labels = Uint16Array.from({ length: width * height }, (_, cell) =>
