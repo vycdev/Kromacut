@@ -93,9 +93,11 @@ For a fast local loop, `npm run test:quick` runs the test files in parallel and 
 golden and parity tests marked with `slowTest` (`tests/helpers/slowTest.ts`); `npm run test:parallel`
 runs everything in parallel. `npm test` stays serial and runs everything.
 
-CI runs every unit test, e2e suite and type check on the final commit of a pull request, and it must
-be green before a change lands. Don't repeat the full runs on your own machine: agents often share
-one, and full runs side by side have pushed its load average past 100 and made tests time out.
+CI runs every unit test, type check and e2e suite on the final commit of a pull request into
+`develop` or `main`, except the on-demand suites below, and it must be green before a change lands. A
+pull request into another branch gets no automatic run: start one with
+`gh workflow run ci.yml --ref <branch>`. Don't repeat the full runs on your own machine: agents often
+share one, and full runs side by side have pushed its load average past 100 and made tests time out.
 Locally, run only the unit test files and e2e specs your change affects. If you do need every unit
 test on a shared machine, `npm test` uses the least CPU; the parallel commands only finish sooner.
 Run one browser suite at a time, and stop the servers you start. Commit review fixes locally and push
