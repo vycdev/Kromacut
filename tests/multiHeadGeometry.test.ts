@@ -14,7 +14,12 @@ import {
     multiHeadExportOptions,
     resolveNozzleIndex,
 } from '../src/lib/multiHeadBuild.ts';
-import { generateMultiHeadMeshes } from '../src/lib/multiHeadGeometry.ts';
+import {
+    generateMultiHeadMeshes,
+    generateMultiHeadParts,
+    MAX_COLORS_WITH_OWN_PARTS,
+    type MultiHeadModelPart,
+} from '../src/lib/multiHeadGeometry.ts';
 import {
     export3mfArchive,
     parseBaseMaterialNames,
@@ -22,6 +27,7 @@ import {
     parseModelSettingsPartExtruders,
 } from './helpers/archive3mf.ts';
 import { assertHealthyMesh, NO_YIELD_OPTIONS as noYield } from './helpers/meshAssertions.ts';
+import { seededRandom } from './helpers/randomShapes.ts';
 
 function inputPixels(colors: string[], rows: string[]) {
     const data = new Uint8ClampedArray(rows.length * rows[0].length * 4);
@@ -191,8 +197,11 @@ for (const strength of ['none', 'minimal', 'medium', 'aggressive'] as const) {
                 layerFilamentColors: built.autoPaintFilamentSwatches?.map((swatch) => swatch.hex),
             };
             const archive = await export3mfArchive(root, options);
-            const { modelXml: model, modelSettingsXml: settings, projectSettings: project } =
-                archive;
+            const {
+                modelXml: model,
+                modelSettingsXml: settings,
+                projectSettings: project,
+            } = archive;
             const objects = parseMeshObjects(model);
             assert.equal(
                 objects.length,
@@ -201,10 +210,7 @@ for (const strength of ['none', 'minimal', 'medium', 'aggressive'] as const) {
             );
             const materials = parseBaseMaterialNames(model).map((hex) => '#' + hex);
             const extruders = parseModelSettingsPartExtruders(settings);
-            assert.equal(
-                (project.nozzle_diameter as unknown[]).length,
-                state.multiHeadCount
-            );
+            assert.equal((project.nozzle_diameter as unknown[]).length, state.multiHeadCount);
             assert.deepEqual(project.filament_map, ['1', '2', '3']);
             assert.equal(project.filament_map_mode, 'Manual');
             const pauses = await archive.readRequiredText('Metadata/custom_gcode_per_layer.xml');
@@ -546,4 +552,120 @@ test('multi-head regions visit only their own pixels, not the whole image (#191)
         // One or two rows per region, not the image's 48 rows per region.
         assert.equal(scannedRows, regions * (scattered ? 3 : 2));
     }
+});
+
+/**
+ * A picture whose first `colorCount` pixels each have a color of their own, and the same picture
+ * with one color per stack. The colors follow two filament paths, some with a filler.
+ */
+function manyColorPicture(colorCount: number) {
+    const { state, result, colors, layers } = multiHeadFixture();
+    const plan = getMultiHeadRoutingPlan(multiHeadBuildSnapshot(state, result))!;
+    const [filaments, faces] = [plan.colorLayerFilaments, plan.perColorLayerColors];
+    plan.colorLayerFilaments = new Map();
+    plan.perColorLayerColors = new Map();
+    const tops = layers.map((layer) => layer.startZ + layer.thickness);
+    const random = seededRandom(7);
+    const [width, height] = [72, 60];
+    const pictures = [0, 1].map(() => new Uint8ClampedArray(width * height * 4));
+    const pixelHeights = new Float32Array(width * height);
+    const fillerLayers: Record<string, number> = {};
+    const firstOfStack = new Map<string, number>();
+    const partsPerLayer = tops.map(() => new Set<string>());
+    for (let i = 0; i < colorCount; i++) {
+        // Blocks with noise, so equal stacks meet along edges and at corners.
+        const block = Math.floor((i % width) / 7) + 3 * Math.floor(i / width / 7);
+        const kind = random.next() < 0.7 ? block % 8 : random.below(8);
+        // Kinds 6 and 7 differ from 0 and 1 in one layer's filament or preview color alone.
+        const path = colors[kind % 2];
+        const hex = `#${(0x400000 + i).toString(16)}`;
+        // Equal arrays, not the same ones: what they hold decides.
+        plan.colorLayerFilaments.set(
+            hex,
+            filaments
+                .get(path)!
+                .map((filament, l) =>
+                    kind === 6 && l === 2 ? filaments.get(colors[1])![l] : filament
+                )
+        );
+        plan.perColorLayerColors.set(
+            hex,
+            faces.get(path)!.map((face, l) => (kind === 7 && l === 3 ? '#123456' : face))
+        );
+        // Ends in the base layer, which is as good as none, or above it.
+        fillerLayers[hex] = [0, 1, 3][kind % 3];
+        if (random.next() < 0.03) continue;
+        const top = 5 + random.below(3);
+        pixelHeights[i] = tops[top];
+        const stack = `${kind < 6 ? kind % 2 : kind} ${kind % 3 === 2} ${top}`;
+        if (!firstOfStack.has(stack)) firstOfStack.set(stack, i);
+        for (const [p, color] of [i, firstOfStack.get(stack)!].entries())
+            pictures[p].set([0x40, color >> 8, color & 255, 255], i * 4);
+        for (let l = 0; l <= top; l++) partsPerLayer[l].add(stack);
+    }
+    const build = async (
+        data: Uint8ClampedArray,
+        strength: 'none' | 'minimal' | 'medium' | 'aggressive',
+        hexes = [...plan.colorLayerFilaments.keys()],
+        layerCount = Infinity
+    ) => {
+        const only = <T>(all: Map<string, T>) =>
+            new Map(hexes.map((hex) => [hex, all.get(hex)!] as const));
+        const parts: MultiHeadModelPart[] = [];
+        for await (const part of generateMultiHeadParts({
+            plan: {
+                ...plan,
+                colorLayerFilaments: only(plan.colorLayerFilaments),
+                perColorLayerColors: only(plan.perColorLayerColors),
+            },
+            data,
+            imageWidth: width,
+            minX: 0,
+            minY: 0,
+            width,
+            height,
+            pixelHeights,
+            pixelSize: 0.1,
+            heightScale: 1,
+            strength,
+            fillerLayers,
+            fillerStartLayer: 1,
+            ...noYield,
+        })) {
+            if (part.layerIndex >= layerCount) break;
+            delete part.metrics;
+            parts.push(part);
+        }
+        return parts;
+    };
+    const stackHexes = [...firstOfStack.values()].map(
+        (color) => `#${(0x400000 + color).toString(16)}`
+    );
+    return { pictures, stackHexes, build, partsPerLayer: partsPerLayer.map((set) => set.size) };
+}
+
+test('a multi-head picture nobody reduced builds like the same picture with one color per stack', async () => {
+    const { pictures, stackHexes, build, partsPerLayer } = manyColorPicture(
+        MAX_COLORS_WITH_OWN_PARTS + 1
+    );
+    for (const strength of ['none', 'minimal', 'medium', 'aggressive'] as const) {
+        const parts = await build(pictures[0], strength);
+        assert.deepEqual(
+            partsPerLayer.map((_, layer) => parts.filter((p) => p.layerIndex === layer).length),
+            partsPerLayer,
+            `${strength}: a part per stack on each layer`
+        );
+        assert.deepEqual(parts, await build(pictures[1], strength, stackHexes), strength);
+        for (const [i, { part }] of parts.entries())
+            assertHealthyMesh(`${strength} part ${i}`, part);
+    }
+});
+
+test('a multi-head picture with as many colors as one palette can have keeps parts per color', async () => {
+    const { pictures, build } = manyColorPicture(MAX_COLORS_WITH_OWN_PARTS);
+    const parts = await build(pictures[0], 'none', undefined, 1);
+    const printed = new Set<number>();
+    for (let i = 0; i < pictures[0].length; i += 4)
+        if (pictures[0][i + 3]) printed.add((pictures[0][i + 1] << 8) | pictures[0][i + 2]);
+    assert.equal(parts.length, printed.size);
 });

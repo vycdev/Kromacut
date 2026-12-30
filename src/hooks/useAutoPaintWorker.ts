@@ -53,7 +53,9 @@ import {
     type AutoPaintPlanRun,
     type ImportantAreaTargets,
 } from '../lib/autoPaintInputs.ts';
+import { createFinishedPlans } from '../lib/autoPaintPlans.ts';
 import type { ShadingBorders } from '../lib/shadingBorders.ts';
+import { keepRunningWhileHidden } from '../lib/longJobs.ts';
 import { runWorkerRequest } from '../lib/workerClient.ts';
 
 declare const __APP_VERSION__: string;
@@ -118,6 +120,9 @@ export interface UseAutoPaintWorkerResult {
      */
     adopt: (plan: AutoPaintPlanRun, key: string) => void;
 }
+
+/** All a search gets. The worker is also told what an earlier one found, and what to record. */
+type SearchRequest = Omit<AutoPaintWorkerRequest, 'id' | 'plainResult' | 'diagnostics'>;
 
 let nextRequestId = 1;
 
@@ -239,6 +244,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
     } | null>(null);
     /** The last plan made without an important area, so marking more searches only once. */
     const plainResultRef = useRef<{ key: string; result: AutoPaintResult } | null>(null);
+    const [finishedPlans] = useState(() => createFinishedPlans<SearchRequest>());
     const lastDiagnosticProgressRef = useRef({ at: 0, progress: 0 });
 
     const clearTimers = useCallback(() => {
@@ -562,9 +568,41 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
             return;
         }
 
+        const searchRequest: SearchRequest = {
+            layerHeight,
+            firstLayerHeight: slicerFirstLayerHeight,
+            maxHeight: autoPaintMaxHeight,
+            enhancedColorMatch,
+            maxRepeatedSwaps,
+            optimizerOptions: {
+                algorithm: optimizerAlgorithm,
+                maxExtraRepeats: maxRepeatedSwaps,
+                transitionOpacity,
+                preserveSeparation,
+                separationMaxDeltaE,
+                failOnSeparationError,
+                ...(optimizerSeed !== undefined && { seed: optimizerSeed }),
+            },
+            baseFilamentId,
+            filaments: stableFilaments,
+            imageSwatches: stableImageSwatches,
+            ...(stableImportantArea && { importantArea: stableImportantArea }),
+            shadingBorders: stableShadingBorders,
+            appearanceJson: serializedAppearance,
+        };
+        // A diagnostic recording needs a real search.
+        const finishedPlan = getAutoPaintDiagnosticsEnabled()
+            ? undefined
+            : finishedPlans.find(requestKey, searchRequest);
+        if (finishedPlan) {
+            adopt(finishedPlan, requestKey);
+            return;
+        }
+
         // The worker algorithm is synchronous. Recreate the worker when inputs change so
         // stale optimizations cannot keep the only worker busy and block the latest request.
         cancelWorker('superseded-by-new-request');
+        finishedPlans.makeRoom(stableImageSwatches.length);
         const id = nextRequestId++;
         activeRequestIdRef.current = id;
         activeRequestKeyRef.current = requestKey;
@@ -645,44 +683,27 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                         ? plainResultRef.current.result
                         : undefined;
                 const request: Omit<AutoPaintWorkerRequest, 'id'> = {
-                    filaments: stableFilaments,
-                    imageSwatches: stableImageSwatches,
-                    ...(stableImportantArea && { importantArea: stableImportantArea }),
+                    ...searchRequest,
                     ...(knownPlain && { plainResult: knownPlain }),
-                    layerHeight,
-                    firstLayerHeight: slicerFirstLayerHeight,
-                    maxHeight: autoPaintMaxHeight,
-                    enhancedColorMatch,
-                    maxRepeatedSwaps,
-                    optimizerOptions: {
-                        algorithm: optimizerAlgorithm,
-                        maxExtraRepeats: maxRepeatedSwaps,
-                        transitionOpacity,
-                        preserveSeparation,
-                        separationMaxDeltaE,
-                        failOnSeparationError,
-                        ...(optimizerSeed !== undefined && { seed: optimizerSeed }),
-                    },
-                    baseFilamentId,
-                    shadingBorders: stableShadingBorders,
-                    appearanceJson: serializedAppearance,
                     diagnostics: diagnosticSession !== null,
                 };
 
                 const workerRequest = new AbortController();
                 workerRequestRef.current = workerRequest;
-                void runWorkerRequest<
-                    AutoPaintWorkerRequest,
-                    AutoPaintWorkerResponse,
-                    AutoPaintWorkerResponse
-                >(
-                    createAutoPaintWorker,
-                    AUTO_PAINT_WORKER,
-                    (workerId) => ({ ...request, id: workerId }),
-                    {
-                        signal: workerRequest.signal,
-                        handle: (resp) => handleWorkerResponse(id, resp),
-                    }
+                void keepRunningWhileHidden(
+                    runWorkerRequest<
+                        AutoPaintWorkerRequest,
+                        AutoPaintWorkerResponse,
+                        AutoPaintWorkerResponse
+                    >(
+                        createAutoPaintWorker,
+                        AUTO_PAINT_WORKER,
+                        (workerId) => ({ ...request, id: workerId }),
+                        {
+                            signal: workerRequest.signal,
+                            handle: (resp) => handleWorkerResponse(id, resp),
+                        }
+                    )
                 ).then(
                     (resp) => {
                         if (workerRequestRef.current === workerRequest) {
@@ -695,7 +716,13 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                             isCurrentAutoPaintWorkerResponse(id, activeRequestIdRef.current)
                         )
                             plainResultRef.current = { key: plainRequestKey, result: plain };
-                        finishRequest(id, undefined, resp.result, resp.plainResult ?? knownPlain);
+                        const { result, plainResult = knownPlain } = resp;
+                        if (
+                            result &&
+                            isCurrentAutoPaintWorkerResponse(id, activeRequestIdRef.current)
+                        )
+                            finishedPlans.keep(requestKey, searchRequest, { result, plainResult });
+                        finishRequest(id, undefined, result, plainResult);
                     },
                     (workerError: unknown) => {
                         if (workerRequest.signal.aborted) return;
@@ -720,6 +747,8 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         };
     }, [
         active,
+        adopt,
+        finishedPlans,
         isAwaitingStart,
         requestKey,
         plainRequestKey,

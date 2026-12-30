@@ -68,6 +68,8 @@ geometry, slicer behavior, and print instructions at the same time.
   `tsconfig.json` only references them), the Playwright configs in `tests/e2e/config/`, the
   Prettier and Knip settings in `package.json`, and the README, landing and badge images in
   `assets/`.
+- `npx tsc -b` checks types with TypeScript 7, installed as `@typescript/native`. The `typescript`
+  package is TypeScript 6, only for ESLint: typescript-eslint cannot use version 7 yet.
 
 ## Persistence And User Data
 
@@ -85,13 +87,27 @@ geometry, slicer behavior, and print instructions at the same time.
 
 ## Testing Guidance
 
+While you work, run `npm run test:changed`. It runs only the unit test files that have not passed yet
+with the current content of every file they read, and remembers passes for all worktrees of a clone
+(`tests/helpers/testInputs.mjs`). CI never uses it.
+
 The project uses a lightweight Node test runner with `node:test`. `npm test` runs every
 `tests/**/*.test.ts`, covering meshing and 3MF topology, auto-paint, projects and history, the CLI,
 i18n and the guides. Auto-paint, dedither and quantize golden files are refreshed with
 `npm run test:autopaint:update`, `npm run test:dedither:update` and `npm run test:quantize:update`.
 For a fast local loop, `npm run test:quick` runs the test files in parallel and skips the slow
 golden and parity tests marked with `slowTest` (`tests/helpers/slowTest.ts`); `npm run test:parallel`
-runs everything in parallel. `npm test` stays serial and runs everything; run it before a change lands.
+runs everything in parallel. `npm test` stays serial and runs everything.
+
+CI runs every unit test, type check and e2e suite on the final commit of a pull request into
+`develop` or `main`, except the on-demand suites below, and it must be green before a change lands. A
+pull request into another branch gets no automatic run: start one with
+`gh workflow run ci.yml --ref <branch>`. Don't repeat the full runs on your own machine: agents often
+share one, and full runs side by side have pushed its load average past 100 and made tests time out.
+Locally, run only the unit tests (`npm run test:changed`) and e2e specs your change affects. If you do need every unit
+test on a shared machine, `npm test` uses the least CPU; the parallel commands only finish sooner.
+Run one browser suite at a time, and stop the servers you start. Commit review fixes locally and push
+them together: every push starts CI again and throws away the run before it.
 
 Run the focused tests when touching:
 
@@ -106,23 +122,31 @@ Browser tests use Playwright. `npm run test:e2e` runs only the `@smoke` tests ag
 build. Pages such as docs, landing, privacy, terms, 404, and i18n each have their own config in
 `tests/e2e/config/` and `test:e2e:*` script, because they need a different server or port. Run an
 area spec only through its own script; under another config it fails with a message naming the right
-one. Before a change lands, run `npm run test:e2e:all`. It runs `@smoke` and then every area suite,
-always on fresh servers, and fails if any suite fails or if any test is outside every suite. The
+one. `npm run test:e2e:all` runs `@smoke` and then every area suite, always on fresh servers, and
+fails if any suite fails or if any test is outside every suite. CI does this for you, so run it
+locally only when you change the e2e runner or its configs. The
 pull request workflow (`.github/workflows/ci.yml`) runs the same suites, spread over parallel jobs
 by `scripts/run-e2e-suites.mjs --list`: `@smoke` is split by spec file over all the jobs, and two of
 them also run the area suites, balanced by the CI seconds in `scripts/e2e-durations.json` (those
-only balance the jobs; a missing file still runs). A test much slower than the rest needs its own
+only balance the jobs; a missing file still runs). Each CI job runs two tests at once, also from the
+same file, so a test must not depend on another one or on being alone; local runs keep one. A test much slower than the rest needs its own
 spec file, or the job that gets it finishes last. On pull requests CI skips the Rust tests unless
 `src-tauri`, `wasm`, `scripts/build-wasm.mjs`, `public/version.json`, `ci.yml` or an action the Rust
 jobs use changed (keep that list in `ci.yml` in step with files the Rust code reads), and skips the
-e2e suites when only root Markdown files, `.claude/CLAUDE.md`, `docs/` or `LICENSE` changed. The
+e2e suites when only root Markdown files, `.claude/CLAUDE.md`, `docs/` or `LICENSE` changed. It also
+skips the e2e suites while a pull request is a draft and runs them when it is marked ready
+(`gh pr ready`), so keep a pull request a draft while you still expect to push to it, such as during
+review rounds. To run them on a draft anyway, start the CI workflow by hand on its branch. The
 macOS Rust tests run only on pull requests into `main`, pushes to it and manual runs, because GitHub
 is often short of macOS runners, so a macOS-only break shows up there and not on `develop`. A push
-to `develop` skips the e2e suites when it merges a branch that already had all of `develop` and
+to `develop` skips the e2e suites, and the Rust tests if the branch did not need them, when it
+merges a branch that already had all of `develop` and
 whose CI ran those suites and passed. CI runs unit tests with `npm run test:parallel`: the same
-files as `npm test`, each in its own process. Its e2e jobs set `KROMACUT_E2E_BUNDLE_ONLY`, so the
-web servers run `npm run build:bundle` instead of `npm run build`, skipping the type and translation
-checks that the checks job already runs. The `@full` export matrix in `kromacut-flow.spec.ts` is too
+files as `npm test`, each in its own process. `test:e2e:all` and CI's e2e jobs build the app once, then
+serve that build to every suite; a suite run through its own script builds it first. Locally both keep
+`dist/` when it already holds a build of the current sources (`scripts/build-for-e2e.mjs`). CI's e2e jobs set
+`KROMACUT_E2E_BUNDLE_ONLY` to run `npm run build:bundle` instead of `npm run build`, skipping the type
+and translation checks that the checks job already runs. The `@full` export matrix in `kromacut-flow.spec.ts` is too
 slow for every change (its large-image cases allow 90 minutes each), so it is excluded; run it with
 `test:e2e:matrix`, `test:e2e:stress`, or `test:e2e:full` when changing the main export flow. A new
 e2e test must be tagged `@smoke` or matched by an area config, and a new area config must be added

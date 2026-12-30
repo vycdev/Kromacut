@@ -89,9 +89,9 @@ function dilate(
     corners: BorderCorners,
     onProgress?: (fraction: number) => void,
     /** Round only: buffers to write the result and the distances into, instead of new ones. */
-    into?: Uint8Array,
+    into?: Uint8Array<ArrayBuffer>,
     grid?: Uint16Array
-): Uint8Array {
+): Uint8Array<ArrayBuffer> {
     const n = width * height;
     const out = into ?? new Uint8Array(n);
     // Reports every 64 columns or rows: each pass is half of the work.
@@ -471,7 +471,7 @@ function roundConvexCorners(
     h: number,
     scratch: RoundScratch,
     onProgress?: (fraction: number) => void
-): Uint8Array {
+): Uint8Array<ArrayBuffer> {
     const n = w * h;
     const keep = cells.slice();
     if (radius < 2) {
@@ -545,7 +545,7 @@ function roundConvexCorners(
 /** Work buffers for rounding, reused across calls and radii; the 0/1 ones are left all 0. */
 interface RoundScratch {
     core: Uint8Array;
-    opened: Uint8Array;
+    opened: Uint8Array<ArrayBuffer>;
     grid: Uint16Array;
     steps: Uint8Array;
     marks: Uint8Array;

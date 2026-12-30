@@ -295,7 +295,7 @@ test('older builds still open a project with history: same manifest, same curren
             new Blob([
                 await (await JSZip.loadAsync(await withHistory.arrayBuffer()))
                     .file('image.png')!
-                    .async('uint8array'),
+                    .async('arraybuffer'),
             ])
         ),
         await bytesOf(image)

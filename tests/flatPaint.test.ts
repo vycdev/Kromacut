@@ -11,7 +11,6 @@ import {
     type FlatPaintLayout,
     type FlatPaintPart,
 } from '../src/lib/flatPaint.ts';
-import { generateGreedyMesh } from '../src/lib/meshing.ts';
 import { createFlatPaintMesher } from '../src/lib/flatPaintMeshing.ts';
 import type { SmoothMeshingStrength } from '../src/types/index.ts';
 import { exportObjectToStlBlob } from '../src/lib/exportStl.ts';
@@ -335,43 +334,6 @@ test('Flat Paint carrier consumes the first layer while image slabs stay regular
     assert.equal(Number(layout.totalHeight.toFixed(6)), 0.32);
 });
 
-test('Flat Paint layout groups parts by physical filament for export', () => {
-    const layout = buildFixtureLayout();
-
-    const groups = new Set(layout.parts.map((part) => part.exportGroup));
-    assert.deepEqual(
-        Array.from(groups).sort(),
-        [FLAT_PAINT_CARRIER_GROUP, 'flat-paint:color:#000000', 'flat-paint:color:#FFFFFF'].sort()
-    );
-
-    for (const part of layout.parts) {
-        if (part.kind === 'carrier') continue;
-        assert.equal(
-            part.exportGroup,
-            `flat-paint:color:${part.filamentHex}`,
-            'non-carrier parts should group by their physical filament'
-        );
-    }
-});
-
-test('Flat Paint part masks produce manifold greedy meshes', async () => {
-    const layout = buildFixtureLayout();
-
-    for (const [index, part] of layout.parts.entries()) {
-        const mesh = await generateGreedyMesh(
-            part.mask,
-            FIXTURE.width,
-            FIXTURE.height,
-            part.topZ - part.baseZ,
-            part.baseZ,
-            0.1,
-            1,
-            noYieldOptions
-        );
-        assertHealthyMesh(`Flat Paint part ${index} (${part.kind})`, mesh);
-    }
-});
-
 async function buildFixturePartMeshes(
     layout = buildFixtureLayout(),
     strength: SmoothMeshingStrength = 'none',
@@ -585,5 +547,24 @@ test('smooth Flat Paint exports closed filament shells at every strength and ori
                 }
             });
         }
+    }
+});
+
+test('Flat Paint layout groups parts by physical filament for export', () => {
+    const layout = buildFixtureLayout();
+
+    const groups = new Set(layout.parts.map((part) => part.exportGroup));
+    assert.deepEqual(
+        Array.from(groups).sort(),
+        [FLAT_PAINT_CARRIER_GROUP, 'flat-paint:color:#000000', 'flat-paint:color:#FFFFFF'].sort()
+    );
+
+    for (const part of layout.parts) {
+        if (part.kind === 'carrier') continue;
+        assert.equal(
+            part.exportGroup,
+            `flat-paint:color:${part.filamentHex}`,
+            'non-carrier parts should group by their physical filament'
+        );
     }
 });

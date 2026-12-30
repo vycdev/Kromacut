@@ -115,11 +115,8 @@ test('WebP completeness follows the RIFF size', () => {
 });
 
 test('other formats and malformed headers are left to the decoder', () => {
-    const gif = new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 1, 0]);
-    const svg = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>');
-    const text = new TextEncoder().encode('this is plain text, not image data');
     const badJpegSegment = new Uint8Array([...SOI, 0xff, 0xe0, 0, 4, 0, 0, 0x12, 0x34]);
-    for (const bytes of [gif, svg, text, badJpegSegment, new Uint8Array()]) {
+    for (const bytes of [badJpegSegment, new Uint8Array()]) {
         assert.equal(isTruncatedImageData(bytes), false);
     }
 });

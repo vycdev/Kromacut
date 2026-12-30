@@ -259,17 +259,20 @@ export function useColorSlicing({
         );
     }, [filtered, displayOrder, colorSliceHeights, layerHeight, slicerFirstLayerHeight]);
 
+    // Sorting a photo's thousands of colors is slow, so only a new palette does it.
+    const resetOrder = useMemo(() => luminanceSliceOrder(filtered), [filtered]);
+
     // Check if the current state already matches what reset would produce
     const isResetState = useMemo(
         () =>
             isResetSliceState(
-                filtered,
+                resetOrder,
                 displayOrder,
                 colorSliceHeights,
                 layerHeight,
                 slicerFirstLayerHeight
             ),
-        [filtered, displayOrder, colorSliceHeights, layerHeight, slicerFirstLayerHeight]
+        [resetOrder, displayOrder, colorSliceHeights, layerHeight, slicerFirstLayerHeight]
     );
 
     return {

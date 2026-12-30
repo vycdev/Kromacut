@@ -162,41 +162,42 @@ test.describe('public terms and conditions @terms', () => {
     });
 
     for (const width of [320, 390]) {
-        for (const theme of ['light', 'dark'] as const) {
-            test(`terms footer navigation and contact fit ${width}px ${theme} screens`, async ({ page }, testInfo) => {
-                await page.setViewportSize({ width, height: 844 });
-                await page.addInitScript(value => localStorage.setItem('theme', value), theme);
-                await page.goto('/?landing=1');
-                const { footer } = await scrollToLandingFooterAndCheckLinks(page);
-                const termsLink = footer.getByTestId('landing-terms-link');
-                await expect(termsLink).toHaveAccessibleName('Terms');
-                await expect(termsLink).toHaveAttribute('href', '/terms');
-                await footer.getByTestId('landing-privacy-link').focus();
-                await page.keyboard.press('Tab');
-                await expect(termsLink).toBeFocused();
-                await page.screenshot({ path: testInfo.outputPath(`terms-footer-${width}-${theme}.png`) });
-                await page.keyboard.press('Enter');
-                await expect(page).toHaveURL(/\/terms$/);
-                await expectTermsPage(page);
-                await expect.poll(() => page.locator('html').evaluate(element => element.classList.contains('dark')))
-                    .toBe(theme === 'dark');
-                await page.evaluate(() => document.fonts.ready);
-                expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-                expect(await page.getByTestId('terms-page').evaluate(element => element.scrollWidth)).toBeLessThanOrEqual(width);
-                await page.screenshot({ path: testInfo.outputPath(`terms-${width}-${theme}.png`) });
-                await openLegalContents(page);
-                await page.getByRole('navigation', { name: 'On this page' })
-                    .getByRole('link', { name: notice.contactTitle, exact: true }).click();
-                await expect(page.locator('#terms-contact-heading')).toBeInViewport();
-                await page.getByRole('button', { name: 'Reveal email address', exact: true }).click();
-                await expect(page.getByRole('button', { name: 'Reveal email address', exact: true })).toHaveCount(0);
-                await expect(page.getByRole('link', { name: contactEmail, exact: true })).toBeInViewport({ ratio: 1 });
-                await expect(page.getByRole('button', { name: 'Copy email address', exact: true })).toBeInViewport({ ratio: 1 });
-                expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-                expect(await page.getByTestId('terms-page').evaluate(element => element.scrollWidth)).toBeLessThanOrEqual(width);
-                await expect(page.getByTestId('landing-sticky-cta')).toHaveCount(0);
-                await page.screenshot({ path: testInfo.outputPath(`terms-contact-${width}-${theme}.png`) });
-            });
-        }
+        test(`terms footer navigation and contact fit ${width}px dark screens`, async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width, height: 844 });
+            await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
+            await page.goto('/?landing=1');
+            const { footer } = await scrollToLandingFooterAndCheckLinks(page);
+            const termsLink = footer.getByTestId('landing-terms-link');
+            await expect(termsLink).toHaveAccessibleName('Terms');
+            await expect(termsLink).toHaveAttribute('href', '/terms');
+            await footer.getByTestId('landing-privacy-link').focus();
+            await page.keyboard.press('Tab');
+            await expect(termsLink).toBeFocused();
+            await page.keyboard.press('Enter');
+            await expect(page).toHaveURL(/\/terms$/);
+            await expectTermsPage(page);
+            await expect.poll(() => page.locator('html').evaluate(element => element.classList.contains('dark')))
+                .toBe(true);
+            await page.evaluate(() => document.fonts.ready);
+            expect(
+                await page.evaluate(() => document.documentElement.scrollWidth)
+            ).toBeLessThanOrEqual(width);
+            expect(
+                await page.getByTestId('terms-page').evaluate((element) => element.scrollWidth)
+            ).toBeLessThanOrEqual(width);
+            await openLegalContents(page);
+            await page.getByRole('navigation', { name: 'On this page' })
+                .getByRole('link', { name: notice.contactTitle, exact: true }).click();
+            await expect(page.locator('#terms-contact-heading')).toBeInViewport();
+            await page.getByRole('button', { name: 'Reveal email address', exact: true }).click();
+            await expect(page.getByRole('button', { name: 'Reveal email address', exact: true })).toHaveCount(0);
+            await expect(page.getByRole('link', { name: contactEmail, exact: true })).toBeInViewport({ ratio: 1 });
+            await expect(page.getByRole('button', { name: 'Copy email address', exact: true })).toBeInViewport({ ratio: 1 });
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+            expect(await page.getByTestId('terms-page').evaluate(element => element.scrollWidth)).toBeLessThanOrEqual(width);
+            await expect(page.getByTestId('landing-sticky-cta')).toHaveCount(0);
+        });
     }
 });

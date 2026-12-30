@@ -25,6 +25,12 @@ npm run tauri:build
 
 Build artifacts are created under `src-tauri/target/release/bundle/`.
 
+The installer contains everything in `dist`, so `tauri build` runs `npm run build:desktop` instead of
+`npm run build`. It leaves out what only the website shows: the static pages with their translated
+diagrams, and the landing and awards pages with their photos. `dist` is then not a website build; run
+`npm run build` again before you serve it as one. `tests/desktopBundle.test.ts` checks that the app's
+own files are all there.
+
 ## Configuration
 
 Main config file: `src-tauri/tauri.conf.json`

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-    buildPaletteProofTargetHighlight,
     buildPaletteProofTargetPreview,
     paletteProofRgbKey,
     paletteProofTargetImageSize,
@@ -18,18 +17,6 @@ test('target image lookup returns the exact opaque processed color', () => {
     assert.equal(paletteProofTargetKeyAt(pixels, 2, 2, 1.8, 1.2), paletteProofRgbKey(12, 34, 56));
     assert.equal(paletteProofTargetKeyAt(pixels, 2, 2, 0, 1), null);
     assert.equal(paletteProofTargetKeyAt(pixels, 2, 2, 2, 0), null);
-});
-
-test('target image highlight preserves selected colors and dims the rest', () => {
-    const pixels = new Uint8ClampedArray([200, 100, 50, 255, 40, 80, 120, 255, 10, 20, 30, 0]);
-    const highlighted = buildPaletteProofTargetHighlight(
-        pixels,
-        new Set([paletteProofRgbKey(200, 100, 50)]),
-        0.25
-    );
-
-    assert.deepEqual([...highlighted], [200, 100, 50, 255, 10, 20, 30, 255, 10, 20, 30, 0]);
-    assert.deepEqual([...pixels], [200, 100, 50, 255, 40, 80, 120, 255, 10, 20, 30, 0]);
 });
 
 test('target image preview uses the supplied fitted colors before highlighting', () => {

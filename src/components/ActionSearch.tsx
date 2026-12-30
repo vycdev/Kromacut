@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -7,10 +7,11 @@ import { openDocsAt } from '../lib/docs/navigation';
 import { runAppAction } from '../lib/runAppAction';
 import { ariaCommandKey } from '../lib/shortcutKeys';
 import { isApplePlatform } from '../lib/utils';
+import { onDemand } from './onDemand';
 import type { DocLinkTarget } from '../types/docs';
 
 // Its guide search brings every guide along.
-const ActionSearchDialog = lazy(() => import('./ActionSearchDialog'));
+const ActionSearchDialog = onDemand(() => import('./ActionSearchDialog'));
 
 interface Props {
     /** What the workspace has now, for the actions that need it. */
@@ -85,11 +86,7 @@ export function ActionSearch({ has, onShowWorkspace }: Props) {
             >
                 <Search className="h-4 w-4" />
             </Button>
-            <Suspense fallback={null}>
-                {open && (
-                    <ActionSearchDialog has={has} onClose={() => setOpen(false)} onRun={start} />
-                )}
-            </Suspense>
+            {open && <ActionSearchDialog has={has} onClose={() => setOpen(false)} onRun={start} />}
         </>
     );
 }

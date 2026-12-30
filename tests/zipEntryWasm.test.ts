@@ -56,23 +56,24 @@ function sampleRows(): MeshRows[] {
     ];
 }
 
-function writeSample(entry: ZipEntryWriter) {
+function writeSample(rows: MeshRows[], entry: ZipEntryWriter) {
     entry.write(text('<mesh>\n'));
-    for (const rows of sampleRows()) {
-        entry.writeRows(rows);
+    for (const part of rows) {
+        entry.writeRows(part);
         entry.write(text('<é/>\n'));
     }
     entry.write(new Uint8Array(0));
     // Larger than one kernel call takes, and a little more.
     entry.write(text('0123456789'.repeat(ZIP_INPUT_BYTES / 4)));
 }
-const sampleText = () =>
-    ['<mesh>\n', ...sampleRows().flatMap((rows) => [meshRowsXml(rows), '<é/>\n'])].join('') +
+const sampleText = (rows: MeshRows[]) =>
+    ['<mesh>\n', ...rows.flatMap((part) => [meshRowsXml(part), '<é/>\n'])].join('') +
     '0123456789'.repeat(ZIP_INPUT_BYTES / 4);
 
 test('the export kernel writes the same model text as JavaScript', { skip }, async () => {
-    const expected = sampleText();
-    const js = await written(null, writeSample);
+    const rows = sampleRows();
+    const expected = sampleText(rows);
+    const js = await written(null, (entry) => writeSample(rows, entry));
     assert.ok(js.contents === expected);
     const real = await loadExportKernel();
     let refused = 0;
@@ -83,7 +84,9 @@ test('the export kernel writes the same model text as JavaScript', { skip }, asy
             return length;
         }
     }
-    const wasm = await written({ memory: real.memory, ZipEntry: CountingEntry }, writeSample);
+    const wasm = await written({ memory: real.memory, ZipEntry: CountingEntry }, (entry) =>
+        writeSample(rows, entry)
+    );
     assert.deepEqual(wasm.reasons, []);
     assert.ok(wasm.contents === expected);
     assert.equal(refused, 6, 'only the odd coordinates go back to JavaScript');

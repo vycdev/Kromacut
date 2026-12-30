@@ -331,6 +331,8 @@ test('@smoke a restored session is not saved again until it changes', async ({ p
 
     await page.reload();
     await expect(currentSize(page)).toContainText('20 × 10');
+    // Recovery is done once the undo step is back.
+    await expect(undo(page)).toBeEnabled();
     // Past the save delay: recovery alone must not rewrite the record, or a
     // restore in one tab could undo a Remove image made in another.
     await page.waitForTimeout(1200);
@@ -419,7 +421,9 @@ test('@smoke opening 3D with storage full keeps the unsaved image', async ({ pag
     await openApp(page);
     await resizeToHalf(page);
     await expect(undo(page)).toBeEnabled();
-    const size = (await currentSize(page).textContent())!;
+    // The size can update just after Undo does.
+    const size = '512 × 512 px';
+    await expect(currentSize(page)).toHaveText(size);
     await expect.poll(async () => (await storedImageSession(page))?.record?.past.length).toBe(1);
     const before = await storedImageSession(page);
 

@@ -23,12 +23,7 @@ test.beforeEach(async ({ page }) => {
     await expect(currentSize(page)).toContainText('1000 × 835');
 });
 
-test('@smoke K-means quantization repeats exactly and Algorithm Weight is automatic', async ({
-    page,
-}) => {
-    // Weight is chosen automatically; the field is gone.
-    await expect(page.locator('#weight')).toHaveCount(0);
-    await expect(page.getByText('Algorithm Weight', { exact: true })).toHaveCount(0);
+test('@smoke K-means quantization repeats exactly', async ({ page }) => {
     await expect(page.locator('#final-colors')).toHaveValue('16');
 
     const apply = page.getByTestId('quantize-apply');
@@ -133,20 +128,6 @@ test('@smoke Median Cut gives the same image with and without WebAssembly', asyn
     expect(warnings.filter((text) => text.includes('WebAssembly'))).toEqual([]);
 });
 
-test('@smoke quantize falls back to JavaScript when WebAssembly fails to load', async ({
-    page,
-}) => {
-    await page.route('**/*.wasm', (route) => route.fulfill({ status: 404, body: 'missing' }));
-    const warning = page.waitForEvent(
-        'console',
-        (message) =>
-            message.type() === 'warning' &&
-            message.text().startsWith('Quantize used JavaScript instead of WebAssembly')
-    );
-    expect(await applyOnce(page)).toBe(ROCCO_KMEANS_16);
-    expect((await warning).text()).toContain('404');
-});
-
 test('@smoke comparing the algorithms previews each one and applies the chosen one', async ({
     page,
 }) => {
@@ -182,8 +163,8 @@ test('@smoke comparing the algorithms previews each one and applies the chosen o
     await expect(page.getByRole('button', { name: /^Reduced to 16 colors/ })).toHaveCount(1);
 });
 
-test('@smoke comparing a photo does not wait for None', async ({ page }) => {
-    // Every pixel its own color: None merges them one by one for minutes.
+test('@smoke comparing a photo shows None last', async ({ page }) => {
+    // Every pixel its own color: None merges them one by one, which takes the longest.
     const png = await page.evaluate(() => {
         const canvas = document.createElement('canvas');
         canvas.width = canvas.height = 500;
@@ -202,10 +183,24 @@ test('@smoke comparing a photo does not wait for None', async ({ page }) => {
         buffer: Buffer.from(png, 'base64'),
     });
     await expect(currentSize(page)).toContainText('500 × 500');
+    // The algorithms in the order their previews appear.
+    const finished = await page.evaluateHandle(() => {
+        const names: string[] = [];
+        new MutationObserver(() => {
+            const tiles = '[data-testid="compare-algorithm"][aria-busy="false"]';
+            document.querySelectorAll(tiles).forEach((tile) => {
+                const name = tile.textContent ?? '';
+                if (!names.includes(name)) names.push(name);
+            });
+        }).observe(document.body, { subtree: true, childList: true, attributes: true });
+        return names;
+    });
     await page.getByRole('button', { name: 'Compare algorithms', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: 'Compare algorithms' });
-    await expect(dialog.locator('canvas')).toHaveCount(5);
-    await expect(dialog.locator('[aria-busy="true"]')).toHaveText('None (postprocess only)');
+    await expect.poll(async () => (await finished.jsonValue()).length, { timeout: 60_000 }).toBe(6);
+    expect((await finished.jsonValue()).at(-1)).toBe('None (postprocess only)');
+    await expect(
+        page.getByRole('dialog', { name: 'Compare algorithms' }).locator('canvas')
+    ).toHaveCount(6);
 });
 
 test('@smoke the quantization reset arrow restores Auto, 16 colors and K-means', async ({

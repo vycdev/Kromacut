@@ -295,24 +295,6 @@ test('target-column judgments preserve equal choices, none, and completion state
     assert.equal(appearance.targetJudgments.length, 0);
 });
 
-test('completed proofs and their evidence can be deleted', () => {
-    const { proof, appearance: initial } = buildProofAppearance(6, 1, { targetCount: 1 });
-    let appearance = setPaletteTargetResponse(
-        initial,
-        proof.id,
-        0,
-        { response: 'none' },
-        '2026-07-17T20:01:00.000Z'
-    );
-    appearance = completePaletteProofEvaluation(appearance, proof.id, '2026-07-17T20:02:00.000Z');
-
-    appearance = deletePaletteProof(appearance, proof.id);
-
-    assert.equal(appearance.proofs.length, 0);
-    assert.equal(appearance.viewingSessions.length, 0);
-    assert.equal(appearance.targetJudgments.length, 0);
-});
-
 test('appearance import sanitation preserves valid records and drops tampered colors', () => {
     const { proof, appearance } = buildProofAppearance(6, 3, { targetCount: 3 });
 

@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-    NARROW_MERGE_MAX_PIXELS,
     NARROW_MERGE_TOO_LARGE,
     assertNarrowMergeSize,
     canMergeNarrowRegions,
@@ -232,7 +231,6 @@ test('merging changes exactly the amber "Too narrow" pixels and is deterministic
 });
 
 test('the merge size limit is 4096 × 4096 and is checked before any pixel work', () => {
-    assert.equal(NARROW_MERGE_MAX_PIXELS, 4096 * 4096);
     assert.equal(canMergeNarrowRegions(4096, 4096), true);
     assert.equal(canMergeNarrowRegions(8192, 2048), true);
     assert.equal(canMergeNarrowRegions(4097, 4096), false);

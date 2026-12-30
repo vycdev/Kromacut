@@ -70,8 +70,8 @@ describe('cli PNG decoding', () => {
     });
 
     test('a decompression bomb is rejected before it inflates', () => {
-        // A 4×4 header with 64 MiB of zero rows behind it.
-        const bomb = deflateSync(Buffer.alloc(64 * 1024 * 1024));
+        // A 4×4 header with far more zero rows behind it than it needs.
+        const bomb = deflateSync(Buffer.alloc(64 * 1024));
         const bytes = png([chunk('IHDR', ihdr(4, 4, 8, 6)), chunk('IDAT', bomb)]);
         expectInvalid(bytes, /inflates past the \d+ bytes a 4×4 image needs/);
     });

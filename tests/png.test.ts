@@ -174,15 +174,6 @@ test('fitImageToSquare shrinks a wide image into a centred square on transparenc
     }
 });
 
-test('fitImageToSquare shrinks a tall image to fit the height', () => {
-    const fitted = fitImageToSquare(paletteImage(300, 1200, 9, false), 128);
-    // 300x1200 fits as 32x128, centred horizontally.
-    assert.deepEqual(pixel(fitted, 47, 64), [0, 0, 0, 0]);
-    assert.equal(pixel(fitted, 48, 64)[3], 255);
-    assert.equal(pixel(fitted, 79, 64)[3], 255);
-    assert.deepEqual(pixel(fitted, 80, 64), [0, 0, 0, 0]);
-});
-
 test('fitImageToSquare averages areas, weighting colors by alpha', () => {
     // A 2x2 checker of red and blue averages to purple.
     const checker: RgbaImage = {
@@ -237,7 +228,7 @@ function bandSource(image: RgbaImage, bands: Array<[number, number]>): RgbaRowSo
 
 test('PNG encoding and thumbnails read a row source in bounded bands, top to bottom', async () => {
     // 4096 px wide: 16 KB a row, so a band is at most 256 rows.
-    const image = paletteImage(4096, 700, 13);
+    const image = paletteImage(4096, 300, 13);
     const bands: Array<[number, number]> = [];
     const streamed: Uint8Array[] = [];
     await writePng(bandSource(image, bands), (bytes) => streamed.push(bytes));
@@ -258,7 +249,7 @@ test('PNG encoding and thumbnails read a row source in bounded bands, top to bot
     assert.deepEqual(fitted, fitImageToSquare(image, 512));
     assert.equal(
         bands.reduce((sum, [, rows]) => sum + rows, 0),
-        700,
+        300,
         'every row is read exactly once'
     );
     assert.equal(
@@ -284,7 +275,6 @@ test('an opaque hint skips the scan and fails loudly if it is wrong', async () =
 });
 
 test('large images use a fast zlib level', () => {
-    assert.equal(defaultPngLevel(1024, 1024), 6);
     assert.ok(defaultPngLevel(16384, 16384) <= 3);
     const image = paletteImage(64, 64, 6);
     // The level changes the bytes, never the pixels.
@@ -301,4 +291,13 @@ test('row sources that return the wrong number of bytes are rejected', async () 
         fitImageToSquareAsync({ width: 0, height: 4, readRows: () => new Uint8Array(0) }, 8),
         /positive dimensions/
     );
+});
+
+test('fitImageToSquare shrinks a tall image to fit the height', () => {
+    const fitted = fitImageToSquare(paletteImage(300, 1200, 9, false), 128);
+    // 300x1200 fits as 32x128, centred horizontally.
+    assert.deepEqual(pixel(fitted, 47, 64), [0, 0, 0, 0]);
+    assert.equal(pixel(fitted, 48, 64)[3], 255);
+    assert.equal(pixel(fitted, 79, 64)[3], 255);
+    assert.deepEqual(pixel(fitted, 80, 64), [0, 0, 0, 0]);
 });

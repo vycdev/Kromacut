@@ -14,9 +14,17 @@
  * form with a principled, color-aware constant instead of a hand-picked number.
  */
 
-import { blendSrgbChannel, parseHexRgb } from './colorSpace.ts';
-import { deltaE2000 } from './colorDifference.ts';
+import {
+    blendSrgbChannel,
+    linearChannelToSrgb,
+    parseHexRgb,
+    rgbToLab,
+    srgbChannelToLinear,
+    srgbChannelsToLab,
+} from './colorSpace.ts';
+import { deltaE2000, deltaE2000LabWithinRadius } from './colorDifference.ts';
 import { messageCode } from './messageCode.ts';
+import { createYielder } from './yield.ts';
 import type { MessageCode } from '../types/index.ts';
 import type {
     CalibrationRgb,
@@ -135,7 +143,18 @@ const JND_FIT_MAX = 3.0;
 const DEFAULT_PREDICT_MAX_LAYERS = 240;
 const QUICK_SELECTIVITY_STRENGTH = 0.5;
 const MAX_WEDGE_SELECTIVITY_STRENGTH = 1.25;
-const MAX_CALIBRATION_FIT_CACHE_ENTRIES = 128;
+/** Residual, in layers, of a read whose base the filament cannot be told apart from. */
+const UNUSABLE_READ_RESIDUAL = 50;
+/** Coarse grid points this close to the best residual count towards the selectivity range. */
+const FEASIBLE_RESIDUAL_MARGIN = 0.01;
+/**
+ * A session fit asks for about 20 fits per filament, one for each JND it tries. They all have to
+ * stay cached, or changing one reading fits every other filament again. This holds roughly 200
+ * filaments, a few hundred bytes per fit.
+ */
+const MAX_CALIBRATION_FIT_CACHE_ENTRIES = 4096;
+/** How long the sliced session fit works before it lets the page respond. */
+const SESSION_FIT_SLICE_MS = 12;
 
 const CONFIDENCE_THRESHOLD_EXCELLENT = 0.9;
 const CONFIDENCE_THRESHOLD_GOOD = 0.7;
@@ -371,6 +390,62 @@ function blendOverBaseWithTds(
     }) as CalibrationRgb;
 }
 
+/**
+ * Whether `thickness` of a filament over a base still differs from the opaque filament by more
+ * than `jnd`. The same arithmetic as `deltaE2000(blendOverBaseWithTds(…), filamentRgb) > jnd`,
+ * with the parts that do not depend on the hiding distances worked out once. Returns undefined
+ * when even the bare base is within the JND.
+ */
+function createDifferenceTest(
+    filamentRgb: CalibrationRgb,
+    base: CalibrationRgb,
+    jnd: number
+): ((td: CalibrationRgb, thickness: number) => boolean) | undefined {
+    if (deltaE2000(blendOverBase(filamentRgb, 1, base), filamentRgb) < jnd) return undefined;
+    const opaque = rgbToLab(filamentRgb);
+    const [filamentR, filamentG, filamentB] = filamentRgb.map(srgbChannelToLinear);
+    const [baseR, baseG, baseB] = base.map(srgbChannelToLinear);
+    return (td, thickness) => {
+        const tR = clamp(Math.pow(10, -thickness / td[0]), 0, 1);
+        const tG = clamp(Math.pow(10, -thickness / td[1]), 0, 1);
+        const tB = clamp(Math.pow(10, -thickness / td[2]), 0, 1);
+        const blended = srgbChannelsToLab(
+            linearChannelToSrgb(filamentR * (1 - tR) + baseR * tR),
+            linearChannelToSrgb(filamentG * (1 - tG) + baseG * tG),
+            linearChannelToSrgb(filamentB * (1 - tB) + baseB * tB)
+        );
+        return deltaE2000LabWithinRadius(blended, opaque, jnd) > jnd;
+    };
+}
+
+/**
+ * The layer count at which a wedge stops looking different, by bisection. `canStop` sees the
+ * bracket the answer is in, in layers, after every step, and can end the search early.
+ */
+function searchOpacityThreshold(
+    isDifferent: (thickness: number) => boolean,
+    layerHeight: number,
+    maxLayers: number,
+    canStop?: (lowLayers: number, highLayers: number) => boolean
+): number {
+    let hi = Math.max(layerHeight, maxLayers * layerHeight);
+    let different = isDifferent(hi);
+    for (let guard = 0; different && guard < 8; guard++) {
+        hi *= 1.8;
+        different = isDifferent(hi);
+    }
+    if (different) return maxLayers + 1;
+
+    let lo = 0;
+    for (let i = 0; i < 36; i++) {
+        const mid = (lo + hi) / 2;
+        if (isDifferent(mid)) lo = mid;
+        else hi = mid;
+        if (canStop?.(lo / layerHeight, hi / layerHeight)) break;
+    }
+    return hi / layerHeight;
+}
+
 function opacityLayerThreshold(
     filamentRgb: CalibrationRgb,
     td: CalibrationRgb,
@@ -379,57 +454,73 @@ function opacityLayerThreshold(
     base: CalibrationRgb,
     maxLayers = DEFAULT_PREDICT_MAX_LAYERS
 ): number | undefined {
-    const deltaAt = (thickness: number) =>
-        deltaE2000(blendOverBaseWithTds(filamentRgb, td, thickness, base), filamentRgb);
-
-    if (deltaAt(0) < jnd) return undefined;
-
-    let hi = Math.max(layerHeight, maxLayers * layerHeight);
-    let guard = 0;
-    while (deltaAt(hi) > jnd && guard < 8) {
-        hi *= 1.8;
-        guard++;
-    }
-    if (deltaAt(hi) > jnd) return maxLayers + 1;
-
-    let lo = 0;
-    for (let i = 0; i < 36; i++) {
-        const mid = (lo + hi) / 2;
-        if (deltaAt(mid) > jnd) lo = mid;
-        else hi = mid;
-    }
-    return hi / layerHeight;
+    const isDifferent = createDifferenceTest(filamentRgb, base, jnd);
+    if (!isDifferent) return undefined;
+    return searchOpacityThreshold(
+        (thickness) => isDifferent(td, thickness),
+        layerHeight,
+        maxLayers
+    );
 }
 
-function quantizedReadResidual(predictedThreshold: number, observedLayers: number): number {
-    const lowerExclusive = Math.max(0, observedLayers - 1);
-    if (predictedThreshold > lowerExclusive && predictedThreshold <= observedLayers) return 0;
-    if (predictedThreshold <= lowerExclusive) return lowerExclusive - predictedThreshold;
-    return predictedThreshold - observedLayers;
-}
-
-function predictedReadResidual(
+/**
+ * Sum of squared read residuals, in layers, for a set of channel hiding distances.
+ *
+ * A read of N layers fits any threshold in (N - 1, N] in `interval` mode, and only N - 0.5 in
+ * `center` mode. The residual is how far the predicted threshold is from that range.
+ *
+ * The scorer gives up on a candidate once its sum is certain to end above `limit`, and then
+ * returns a lower bound that is itself above `limit`. This cannot change a decision: a bisection
+ * only narrows its bracket, so the final threshold lies in the current one, and its residual is
+ * at least the distance from the bracket to the range. Later reads only add to the sum. Dividing,
+ * subtracting, squaring and adding never reverse an order when rounded, so this also holds for the
+ * rounded numbers and needs no tolerance.
+ */
+function createReadScorer(
     filamentRgb: CalibrationRgb,
-    td: CalibrationRgb,
-    read: FrontlitCalibrationRead,
+    reads: readonly FrontlitCalibrationRead[],
     layerHeight: number,
     jnd: number,
-    maxLayers?: number,
-    mode: ReadResidualMode = 'interval'
-): number {
-    const base = hexToRgb(read.baseColor);
-    if (!base) return 50;
-    const predicted = opacityLayerThreshold(
-        filamentRgb,
-        td,
-        layerHeight,
-        jnd,
-        base,
-        Math.max(maxLayers ?? 0, read.opacityLayers + 24, DEFAULT_PREDICT_MAX_LAYERS)
-    );
-    if (predicted === undefined) return 50;
-    if (mode === 'center') return predicted - (read.opacityLayers - 0.5);
-    return quantizedReadResidual(predicted, read.opacityLayers);
+    maxLayers: number | undefined,
+    mode: ReadResidualMode
+): (td: CalibrationRgb, limit: number) => number {
+    const prepared = reads.map(({ baseColor, opacityLayers }) => {
+        const base = hexToRgb(baseColor);
+        return {
+            isDifferent: base ? createDifferenceTest(filamentRgb, base, jnd) : undefined,
+            maxLayers: Math.max(maxLayers ?? 0, opacityLayers + 24, DEFAULT_PREDICT_MAX_LAYERS),
+            from: mode === 'center' ? opacityLayers - 0.5 : Math.max(0, opacityLayers - 1),
+            to: mode === 'center' ? opacityLayers - 0.5 : opacityLayers,
+        };
+    });
+    return (td, limit) => {
+        let sum = 0;
+        for (const { isDifferent, maxLayers, from, to } of prepared) {
+            if (!isDifferent) {
+                sum += UNUSABLE_READ_RESIDUAL * UNUSABLE_READ_RESIDUAL;
+                continue;
+            }
+            /** Smallest squared residual of any threshold in a bracket; exact when both ends meet. */
+            const leastSquared = (low: number, high: number) => {
+                const least = low > to ? low - to : high < from ? from - high : 0;
+                return least * least;
+            };
+            let bound = sum;
+            const threshold = searchOpacityThreshold(
+                (thickness) => isDifferent(td, thickness),
+                layerHeight,
+                maxLayers,
+                (low, high) => {
+                    bound = sum + leastSquared(low, high);
+                    // A bracket inside the range has a residual of 0 wherever it ends.
+                    return bound > limit || (low >= from && high <= to);
+                }
+            );
+            if (bound > limit) return bound;
+            sum += leastSquared(threshold, threshold);
+        }
+        return sum;
+    };
 }
 
 function scalarTdFromRead(
@@ -467,7 +558,9 @@ interface SelectivityCandidate {
     scalar: number;
     strength: number;
     td: CalibrationRgb;
+    /** A lower bound above `residualLimit` when the scorer gave up on this candidate. */
     dataResidual: number;
+    residualLimit: number;
     adjustment: number;
 }
 
@@ -507,9 +600,12 @@ function cachedChannelFit(
     return fit;
 }
 
+/** Residuals this close are a tie, which the smaller change from the quick estimate wins. */
+const RESIDUAL_TIE = 1e-9;
+
 function candidateIsBetter(left: SelectivityCandidate, right: SelectivityCandidate): boolean {
-    if (left.dataResidual + 1e-9 < right.dataResidual) return true;
-    if (right.dataResidual + 1e-9 < left.dataResidual) return false;
+    if (left.dataResidual + RESIDUAL_TIE < right.dataResidual) return true;
+    if (right.dataResidual + RESIDUAL_TIE < left.dataResidual) return false;
     if (left.adjustment + 1e-9 < right.adjustment) return true;
     if (right.adjustment + 1e-9 < left.adjustment) return false;
     if (left.strength + 1e-9 < right.strength) return true;
@@ -579,28 +675,28 @@ function fitChannelTdsForReadsUncached(
     const anchorScalar = scalarTdFromRead(filamentColor, reads[0], layerHeight, jnd);
     if (!anchorScalar) return undefined;
     const prior = deriveChannelTds(filamentColor, anchorScalar, QUICK_SELECTIVITY_STRENGTH);
-    const evaluate = (scalar: number, strength: number): SelectivityCandidate => {
+    const scoreReads = createReadScorer(
+        filamentRgb,
+        reads,
+        layerHeight,
+        jnd,
+        maxLayers,
+        residualMode
+    );
+    const evaluate = (
+        scalar: number,
+        strength: number,
+        residualLimit = Infinity
+    ): SelectivityCandidate => {
         const td = deriveChannelTds(filamentColor, scalar, strength);
-        let dataResidual = 0;
-        for (const read of reads) {
-            const r = predictedReadResidual(
-                filamentRgb,
-                td,
-                read,
-                layerHeight,
-                jnd,
-                maxLayers,
-                residualMode
-            );
-            dataResidual += r * r;
-        }
         const scalarOffset = Math.log(scalar / anchorScalar);
         const strengthOffset = strength - QUICK_SELECTIVITY_STRENGTH;
         return {
             scalar,
             strength,
             td,
-            dataResidual,
+            dataResidual: scoreReads(td, residualLimit),
+            residualLimit,
             adjustment: scalarOffset * scalarOffset + strengthOffset * strengthOffset,
         };
     };
@@ -622,7 +718,11 @@ function fitChannelTdsForReadsUncached(
                 FRONTLIT_TD_MIN,
                 FRONTLIT_TD_MAX
             );
-            const candidate = evaluate(scalar, strength);
+            const candidate = evaluate(
+                scalar,
+                strength,
+                best.dataResidual + FEASIBLE_RESIDUAL_MARGIN
+            );
             coarseCandidates.push(candidate);
             if (candidateIsBetter(candidate, best)) best = candidate;
         }
@@ -643,7 +743,8 @@ function fitChannelTdsForReadsUncached(
                             FRONTLIT_TD_MIN,
                             FRONTLIT_TD_MAX
                         ),
-                        clamp(best.strength + strengthOffset, 0, MAX_WEDGE_SELECTIVITY_STRENGTH)
+                        clamp(best.strength + strengthOffset, 0, MAX_WEDGE_SELECTIVITY_STRENGTH),
+                        best.dataResidual + RESIDUAL_TIE
                     );
                     if (candidateIsBetter(candidate, best)) {
                         best = candidate;
@@ -654,9 +755,15 @@ function fitChannelTdsForReadsUncached(
         }
     }
 
-    const feasibleLimit = best.dataResidual + 0.01;
-    for (const candidate of coarseCandidates) {
-        if (candidate.dataResidual <= feasibleLimit) feasibleStrengths.push(candidate.strength);
+    const feasibleLimit = best.dataResidual + FEASIBLE_RESIDUAL_MARGIN;
+    for (const { scalar, strength, dataResidual, residualLimit } of coarseCandidates) {
+        if (dataResidual > feasibleLimit) continue;
+        // Accepted ties can raise the best residual a hair. If that lifts the limit over a lower
+        // bound, only the full residual can tell.
+        const exact = dataResidual <= residualLimit;
+        if (exact || evaluate(scalar, strength).dataResidual <= feasibleLimit) {
+            feasibleStrengths.push(strength);
+        }
     }
     feasibleStrengths.push(best.strength);
     const selectivityRange: [number, number] = [
@@ -1179,10 +1286,11 @@ function calibrationFitResidualForJnd(input: FrontlitCalibrationInput, jnd: numb
     return fit ? fit.dataResidual : 1_000;
 }
 
-function fitSessionJnd(
+/** Yields after every filament it fitted, so the caller can pause in between. */
+function* fitSessionJnd(
     inputs: FrontlitCalibrationInput[],
     maxLayers?: number
-): { jnd: number; residual: number } | undefined {
+): Generator<void, { jnd: number; residual: number } | undefined, void> {
     const eligible = inputs.filter((input) => {
         const normalized = normalizeInputReads({
             ...input,
@@ -1193,29 +1301,28 @@ function fitSessionJnd(
     if (eligible.length < 2) return undefined;
 
     const residualCache = new Map<number, number>();
-    const evaluate = (jnd: number) => {
+    const evaluate = function* (jnd: number): Generator<void, number, void> {
         const key = Number(jnd.toFixed(6));
         const cached = residualCache.get(key);
         if (cached !== undefined) return cached;
-        const residual = eligible.reduce(
-            (sum, input) =>
-                sum +
-                calibrationFitResidualForJnd(
-                    { ...input, maxLayers: input.maxLayers ?? maxLayers },
-                    key
-                ),
-            0
-        );
+        let residual = 0;
+        for (const input of eligible) {
+            residual += calibrationFitResidualForJnd(
+                { ...input, maxLayers: input.maxLayers ?? maxLayers },
+                key
+            );
+            yield;
+        }
         residualCache.set(key, residual);
         return residual;
     };
 
     let bestJnd = OPACITY_JND;
-    let bestResidual = evaluate(OPACITY_JND);
+    let bestResidual = yield* evaluate(OPACITY_JND);
     const defaultResidual = bestResidual;
     for (let jnd = JND_FIT_MIN; jnd <= JND_FIT_MAX + 1e-9; jnd += 0.2) {
         const rounded = Number(jnd.toFixed(2));
-        const residual = evaluate(rounded);
+        const residual = yield* evaluate(rounded);
         if (residual < bestResidual) {
             bestJnd = rounded;
             bestResidual = residual;
@@ -1225,7 +1332,7 @@ function fitSessionJnd(
     const fineEnd = Math.min(JND_FIT_MAX, bestJnd + 0.16);
     for (let jnd = fineStart; jnd <= fineEnd + 1e-9; jnd += 0.04) {
         const rounded = Number(jnd.toFixed(2));
-        const residual = evaluate(rounded);
+        const residual = yield* evaluate(rounded);
         if (residual < bestResidual) {
             bestJnd = rounded;
             bestResidual = residual;
@@ -1238,32 +1345,65 @@ function fitSessionJnd(
     return { jnd: bestJnd, residual: bestResidual };
 }
 
+function* calibrationSessionSteps(
+    input: FrontlitCalibrationSessionInput
+): Generator<void, FrontlitCalibrationSessionResult, void> {
+    const jndFit = yield* fitSessionJnd(input.filaments, input.maxLayers);
+    const jnd = jndFit?.jnd ?? OPACITY_JND;
+    const jndSource = jndFit ? 'session-fit' : 'default';
+    const results: FrontlitCalibrationResult[] = [];
+    for (const filament of input.filaments) {
+        results.push(
+            computeFrontlitCalibration({
+                ...filament,
+                maxLayers: filament.maxLayers ?? input.maxLayers,
+                jnd,
+                jndSource,
+            })
+        );
+        yield;
+    }
+    let residual = jndFit?.residual;
+    if (residual === undefined) {
+        residual = 0;
+        for (const filament of input.filaments) {
+            residual += calibrationFitResidualForJnd(
+                { ...filament, maxLayers: filament.maxLayers ?? input.maxLayers },
+                jnd
+            );
+            yield;
+        }
+    }
+    return { jnd, jndSource, results, residual };
+}
+
 export function computeFrontlitCalibrationSession(
     input: FrontlitCalibrationSessionInput
 ): FrontlitCalibrationSessionResult {
-    const jndFit = fitSessionJnd(input.filaments, input.maxLayers);
-    const jnd = jndFit?.jnd ?? OPACITY_JND;
-    const jndSource = jndFit ? 'session-fit' : 'default';
-    const results = input.filaments.map((filament) =>
-        computeFrontlitCalibration({
-            ...filament,
-            maxLayers: filament.maxLayers ?? input.maxLayers,
-            jnd,
-            jndSource,
-        })
-    );
-    const residual =
-        jndFit?.residual ??
-        input.filaments.reduce(
-            (sum, filament) =>
-                sum +
-                calibrationFitResidualForJnd(
-                    { ...filament, maxLayers: filament.maxLayers ?? input.maxLayers },
-                    jnd
-                ),
-            0
-        );
-    return { jnd, jndSource, results, residual };
+    const steps = calibrationSessionSteps(input);
+    for (;;) {
+        const step = steps.next();
+        if (step.done) return step.value;
+    }
+}
+
+/**
+ * The same session fit in short slices, so the page keeps responding. Resolves to null as soon as
+ * `isCancelled` says the result is no longer wanted; the fits it finished stay cached.
+ */
+export async function computeFrontlitCalibrationSessionSliced(
+    input: FrontlitCalibrationSessionInput,
+    isCancelled: () => boolean,
+    yieldNow?: () => Promise<void>
+): Promise<FrontlitCalibrationSessionResult | null> {
+    const yieldWhenDue = createYielder(SESSION_FIT_SLICE_MS, yieldNow);
+    const steps = calibrationSessionSteps(input);
+    while (!isCancelled()) {
+        const step = steps.next();
+        if (step.done) return step.value;
+        await yieldWhenDue();
+    }
+    return null;
 }
 
 /**
