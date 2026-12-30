@@ -10,7 +10,7 @@ runs:
           uses: actions/cache/restore@v4
           with:
               path: src/wasm/pkg
-              key: wasm-package-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('wasm/**', 'scripts/build-wasm.mjs', '.github/actions/setup-wasm/action.yml') }}
+              key: wasm-package-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('wasm/**', 'scripts/build-wasm.mjs', '.github/actions/setup-wasm/action.yml', '.github/actions/wasm-package/action.yml') }}
 
         - name: Set up the WebAssembly build
           if: steps.restore.outputs.cache-hit != 'true'
