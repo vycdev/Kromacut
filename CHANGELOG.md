@@ -6,6 +6,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Changed
 
+- **3MF files of detailed models save sooner and are smaller.** Saving takes a quarter to half less time: in Chrome, 8 s instead of 17 s for an 11-megapixel picture. The file of a photo is about an eighth smaller, while files of small, simple models stay about the same size. The model inside is the same, and saving it needs less memory.
 - **Faster guide search in other languages.** The first search no longer downloads and draws every guide's diagrams: 0.8 s instead of 4.6 s in Japanese on a slow phone connection.
 - **Quicker to open.** On a repeat visit the app is there in about 0.05 s instead of 0.33 s. The first time you open the guides or the action search (Ctrl+K, ⌘K) on a visit takes about 0.03 s instead of 0.31 s. They no longer wait out a fixed delay once they have loaded.
 - **Much smaller desktop downloads.** The macOS installer is about a fifth of its old size. It no longer packs pictures and pages that only the website shows. The guides still work offline in every language.

@@ -1,7 +1,7 @@
 /**
  * Compresses a ZIP entry with the Rust kernel compiled to WebAssembly
- * (wasm/kromacut-wasm/src/zip_entry.rs), which also writes 3MF mesh rows as text. The archive's
- * contents are the same as with fflate; only their compressed form differs.
+ * (wasm/kromacut-wasm/src/zip_entry.rs), which compresses 3MF mesh rows straight from their numbers.
+ * The archive's contents are the same as with fflate; only their compressed form differs.
  */
 
 import type { MeshRows } from './meshRows.ts';
