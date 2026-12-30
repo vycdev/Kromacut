@@ -96,37 +96,69 @@ function serveImageRows(image: RgbaRowSource): MessageChannel {
     return channel;
 }
 
+type PartArray = Float32Array | Uint32Array | Uint8Array;
+
+/** A larger array gets a buffer of its own. */
+const TRANSFER_BUFFER_BYTES = 64 * 1024 * 1024;
+
 /**
  * Copies of the parts that a worker can take over, and the buffers to transfer: the preview keeps
- * showing the originals. Parts that share an array share its copy.
+ * showing the originals. Parts that share an array share its copy. The copies are packed into a
+ * few buffers, because Chrome compares every buffer in a message with all the others, which takes
+ * seconds for a model with tens of thousands of parts.
  */
 function copyParts(parts: ModelMeshPart[]) {
-    const copies = new Map<unknown, unknown>();
+    const copies = new Map<unknown, PartArray>();
     const transfer: Transferable[] = [];
-    const copy = <T>(array: T): T => {
+    let group: PartArray[] = [];
+    let groupBytes = 0;
+    const paddedBytes = (array: PartArray) => Math.ceil(array.byteLength / 4) * 4;
+    const copyGroup = () => {
+        const buffer = new ArrayBuffer(groupBytes);
+        let offset = 0;
+        for (const array of group) {
+            const View = array.constructor as new (
+                buffer: ArrayBuffer,
+                offset: number,
+                length: number
+            ) => PartArray;
+            const copy = new View(buffer, offset, array.length);
+            copy.set(array);
+            copies.set(array, copy);
+            offset += paddedBytes(array);
+        }
+        transfer.push(buffer);
+        group = [];
+        groupBytes = 0;
+    };
+    const arrays = new Set<unknown>();
+    for (const { positions, indices, exportLayer } of parts) {
+        arrays.add(positions).add(indices).add(exportLayer?.activePixels);
+    }
+    for (const array of arrays) {
         if (
             !(array instanceof Float32Array) &&
             !(array instanceof Uint32Array) &&
             !(array instanceof Uint8Array)
         ) {
-            return array;
+            continue;
         }
-        if (!copies.has(array)) {
-            // Always a plain buffer of its own, also for a view into a larger or shared one.
-            const own = array.slice();
-            copies.set(array, own);
-            transfer.push(own.buffer);
-        }
-        return copies.get(array) as T;
-    };
+        const bytes = paddedBytes(array);
+        if (group.length && groupBytes + bytes > TRANSFER_BUFFER_BYTES) copyGroup();
+        group.push(array);
+        groupBytes += bytes;
+    }
+    if (group.length) copyGroup();
+
+    const copyOf = <T>(array: T) => (copies.get(array) as T | undefined) ?? array;
     const copied = parts.map(
         (part): ModelMeshPart => ({
             ...part,
-            positions: copy(part.positions),
-            indices: copy(part.indices),
+            positions: copyOf(part.positions),
+            indices: copyOf(part.indices),
             exportLayer: part.exportLayer && {
                 ...part.exportLayer,
-                activePixels: copy(part.exportLayer.activePixels),
+                activePixels: copyOf(part.exportLayer.activePixels),
             },
         })
     );

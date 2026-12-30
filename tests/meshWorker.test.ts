@@ -669,6 +669,57 @@ describe('mesh build client', () => {
         }
     });
 
+    test('a model with many parts is sent in few buffers', async (t) => {
+        const largest = 64 * 1024 * 1024;
+        const parts = Array.from(
+            { length: 5000 },
+            (_, i): ModelMeshPart => ({
+                positions: Float32Array.from({ length: 9 }, (_, k) => i + k / 8),
+                indices: Uint32Array.of(i, i + 1, i + 2),
+                // Odd lengths, so what follows a mask has to be aligned again.
+                exportLayer: {
+                    activePixels: new Uint8Array(i === 2500 ? largest + 1 : i % 7).fill(1),
+                },
+                material: { color: '#ffffff', roughness: 1 },
+                userData: { baseZ: 0, topZ: i },
+            })
+        );
+        let received: ModelMeshPart[] = [];
+        let sizes: number[] = [];
+        class ReceivingWorker extends FakeWorker {
+            postMessage(message: MeshWorkerRequest, transfer: Transferable[] = []) {
+                assert.ok(message.type === 'export');
+                sizes = transfer.map((item) => (item as ArrayBuffer).byteLength);
+                received = send(message, transfer).parts;
+                const data: MeshWorkerResponse = {
+                    type: 'exported',
+                    id: message.id,
+                    blob: new Blob(),
+                };
+                this.onmessage?.({ data } as MessageEvent<MeshWorkerResponse>);
+            }
+        }
+        const client = createMeshBuildClient(() => new ReceivingWorker() as unknown as Worker);
+        t.after(() => client.dispose());
+        await client.export({ buildId: 0, format: '3mf', parts });
+
+        // The large mask alone, and what comes before and after it.
+        assert.equal(sizes.length, 3);
+        assert.deepEqual(
+            sizes.map((bytes) => bytes > largest),
+            [false, true, false]
+        );
+        const bytesOf = ({ positions, indices, exportLayer }: ModelMeshPart) =>
+            [positions, indices as Uint32Array, exportLayer!.activePixels as Uint8Array].map(
+                (array) => Buffer.from(array.buffer, array.byteOffset, array.byteLength)
+            );
+        assert.equal(received.length, parts.length);
+        received.forEach((part, i) => {
+            const expected = bytesOf(parts[i]);
+            assert.ok(bytesOf(part).every((bytes, k) => bytes.equals(expected[k])));
+        });
+    });
+
     test('3MF requests bounded canvas bands and survives a read failure on either pass', async (t) => {
         const { parts } = await workerBuild(await prepare('blocks.png'));
         const client = createMeshBuildClient(() => new FakeWorker() as unknown as Worker);
