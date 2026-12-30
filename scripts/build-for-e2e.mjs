@@ -3,7 +3,8 @@
 // dist/ from another build all build again. CI always builds.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -14,6 +15,8 @@ const stampFile = path.join(root, 'node_modules/.cache/kromacut-e2e-build.json')
 const NOT_BUILT = /^(tests\/|\.github\/|\.claude\/|AGENTS\.md$)/;
 // Settings of a test run that the build never sees, so a new port does not build again.
 const NOT_BUILD_ENV = /^KROMACUT_E2E_(?!BUNDLE_ONLY)/;
+// Vite's and our own settings, and those of the Rust compiler that builds the kernels.
+const BUILD_ENV = /^(VITE_|KROMACUT_|NODE_ENV$|RUST|CARGO_|WASM_BINDGEN$)/;
 
 function listFiles(folder) {
     return readdirSync(folder, { recursive: true, withFileTypes: true })
@@ -32,8 +35,11 @@ export function buildKey(folder, script, env = process.env) {
     // Without Git there is no list of sources, so nothing can be reused.
     if (listed.status !== 0) return undefined;
     const hash = createHash('sha256').update(`${script}\n${process.version}\n`);
+    if (env.KROMACUT_SKIP_WASM !== '1') {
+        hash.update(`${spawnSync('rustc', ['--version'], { encoding: 'utf8' }).stdout}\n`);
+    }
     for (const name of Object.keys(env).sort()) {
-        if (/^(VITE_|KROMACUT_|NODE_ENV$)/.test(name) && !NOT_BUILD_ENV.test(name)) {
+        if (BUILD_ENV.test(name) && !NOT_BUILD_ENV.test(name)) {
             hash.update(`${name}=${env[name]}\n`);
         }
     }
@@ -60,8 +66,11 @@ export function buildKey(folder, script, env = process.env) {
 export function outputKey(folder) {
     const hash = createHash('sha256');
     try {
-        for (const output of ['dist', 'src/wasm/pkg']) {
-            for (const file of listFiles(path.join(folder, output))) {
+        const pkg = path.join(folder, 'src/wasm/pkg');
+        // A build without WebAssembly has no kernels.
+        const kernels = existsSync(pkg) ? listFiles(pkg) : [];
+        for (const files of [listFiles(path.join(folder, 'dist')), kernels]) {
+            for (const file of files) {
                 const { size, mtimeMs } = statSync(file);
                 hash.update(`${path.relative(folder, file)} ${size} ${mtimeMs}\n`);
             }
