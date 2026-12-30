@@ -16,6 +16,7 @@ import { inspect3mf, inspectStl, inspectTopology, ModelXmlScanner } from '../cli
 import { loadWasmKernels } from '../cli/wasmKernels.ts';
 import { readZipDirectory, readZipEntry, readZipEntryNative } from '../cli/zipReader.ts';
 import { seededRandom } from './helpers/randomShapes.ts';
+import { slowTest } from './helpers/slowTest.ts';
 import { loadExportKernel, skipWithoutWasm } from './helpers/wasmPackage.ts';
 
 const MODEL = '3D/3dmodel.model';
@@ -156,6 +157,22 @@ describe('cli topology counts', () => {
         assert.equal(report.allWatertight, false);
         // Two sides of the triangle lead to the missing vertex, and leave two of the cube's open.
         assert.equal(report.objects[0].boundaryEdges, 4);
+    });
+});
+
+describe('cli topology counts of very large objects', () => {
+    test('take more triangles than a Map has room for', slowTest, () => {
+        // A strip of triangles, each its own entry in the old count, which stopped at 2^24.
+        const triangles = 2 ** 24 + 10;
+        const indices = new Uint32Array(3 * triangles);
+        for (let i = 0; i < triangles; i++) {
+            const odd = i & 1;
+            indices[3 * i] = i;
+            indices[3 * i + 1] = i + 1 + odd;
+            indices[3 * i + 2] = i + 2 - odd;
+        }
+        const report = inspectTopology(new Float32Array(3 * (triangles + 2)), indices);
+        assert.deepEqual(countsOf(report), { ...plainCounts([]), boundaryEdges: triangles + 2 });
     });
 });
 

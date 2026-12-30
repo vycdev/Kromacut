@@ -33,7 +33,7 @@ All notable changes to Kromacut are documented in this file.
 - **Adjusting photos is much faster.** On an 11-megapixel photo in Chrome, each adjustment slider step shows in about 0.15 s instead of 5.5 s, and **Apply adjustments** takes 0.8 s instead of 5.7 s. Styles, **Color thresholds**, merging narrow regions and opening **Nozzle size preview** gain too, also in Safari's browser engine. In Firefox, **Nozzle size preview** opens in about 0.4 s instead of 3.5 s. The pictures are unchanged.
 - **Saving the same model again is instant.** Download 3MF, STL and **Open in slicer** reuse the last file, up to 256 MB, while the model and its settings are unchanged, also after a canceled save. A 168 MB Flat Paint 3MF took about 20 seconds every time; from the second time on it now takes about half a second.
 - **Kromacut opens sooner on slow connections.** The start screen no longer waits for the code of the 3D tab, which now downloads right after it. The first visit, and the first one after an update, takes about 4 seconds instead of 5.6 on fast 3G and 14 instead of 20 on slow 3G.
-- **Faster command line exports.** `kromacut export` checks the file it wrote, and `kromacut inspect` a model, several times faster. 3MF exports and `kromacut process` also use the app's WebAssembly kernels once you have run `npm run build:wasm`.
+- **Faster command line exports.** `kromacut export` checks the file it wrote, and `kromacut inspect` a model, much faster and with less memory. An 11-megapixel picture in 16 colors is a checked 3MF in 19 seconds instead of 64, and a checked STL in 11 instead of 22. Run `npm run build:wasm` once for the full gain: 3MF exports and `kromacut process` then use the app's WebAssembly kernels. The models and pictures are unchanged.
 
 ### Fixed
 
@@ -46,6 +46,7 @@ All notable changes to Kromacut are documented in this file.
 - **Long Auto-paint searches in the Mac app.** A search goes on while the window is minimized. macOS could stop it after about four minutes, until you came back.
 - Multi-head models of photos that were not reduced to fewer colors build and save as 3MF instead of running out of memory.
 - **Very large models can be downloaded.** With photos of about 12 megapixels and some large Multi-head models, a 3MF or STL download could fail with "Not enough memory" in Chrome or crash the page in Safari.
+- **Very large Flat Paint and per-region exports from the command line.** `kromacut export` wrote the 3MF of an 11-megapixel photo and then stopped with "could not be read back", though the file was fine. The check now takes models that large.
 
 ## v4.6.0 - 2026-12-24
 
