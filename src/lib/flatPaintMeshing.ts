@@ -577,7 +577,7 @@ export async function createFlatPaintSolidMesher(
         const merged = layout.pieces.count > 0;
         /** Where each run of cells to cap starts and ends, in runs short enough for one step. */
         const covered = growableInt32();
-        /** The same for every printed cell. */
+        /** The same for every printed cell of a merged layout. */
         const printed = growableInt32();
         const list = (runList: Growable<Int32Array>, cell: number) => {
             if (cell % 256 > 0 && runList.data[runList.length - 1] === cell) {
@@ -595,7 +595,7 @@ export async function createFlatPaintSolidMesher(
                 const cellRuns = runs[profiles[cell]];
                 if (cellRuns.length === 0) continue;
                 activePixelCount++;
-                list(printed, cell);
+                if (merged) list(printed, cell);
                 // A piece is capped where it starts.
                 if (merged && layout.pieceAt(cell) < 0) continue;
                 work += cellRuns.length;

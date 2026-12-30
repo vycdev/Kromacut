@@ -16,7 +16,7 @@ const PIECE_TILE = 64;
  * saves.
  */
 const MAX_POINT_SHARE = 0.82;
-const START_POINTS = 5000;
+const START_POINTS = 2000;
 
 /** The cells from one corner up to another. */
 interface Bounds {
@@ -316,29 +316,41 @@ export async function mergePieces(
     const tileCells = (tile: number) =>
         tileBounds(tile % tilesX, Math.floor(tile / tilesX), width, height);
 
+    /** A number for how a cell prints, or NaN, which equals nothing, for an empty one. */
+    const kindOf = (cell: number) => {
+        if (!profiles) return labels[cell] === 0 ? NaN : labels[cell];
+        return profiles[cell] < 0 ? NaN : profiles[cell] * 2 ** 32 + labels[cell];
+    };
+    // The kinds of the cells above and below a row of vertices, from the one before the image.
+    let above = new Float64Array(width + 2).fill(NaN);
+    let below = new Float64Array(width + 2).fill(NaN);
     // How many grid vertices have a printed cell, and how many points the pieces need.
     let used = 0;
     let needed = 0;
     const scanRow = (y: number) => {
         const tileSideY = y % PIECE_TILE === 0;
-        // The cells around the vertex, or -1 where nothing prints.
-        let nw = -1;
-        let sw = -1;
+        [above, below] = [below, above];
+        if (y === height) below.fill(NaN);
+        else for (let x = 0; x < width; x++) below[x + 1] = kindOf(y * width + x);
         for (let x = 0; x <= width; x++) {
+            const nw = above[x];
+            const ne = above[x + 1];
+            const sw = below[x];
+            const se = below[x + 1];
             const tileSideX = x % PIECE_TILE === 0;
-            const below = y * width + x;
-            const ne = y > 0 && x < width && !empty(below - width) ? below - width : -1;
-            const se = y < height && x < width && !empty(below) ? below : -1;
-            const [a, b, c, d] = [nw, ne, sw, se];
-            nw = ne;
-            sw = se;
-            if (a < 0 && b < 0 && c < 0 && d < 0) continue;
-            used++;
-            const up = a < 0 || b < 0 ? a !== b : tileSideX || !alike(a, b);
-            const down = c < 0 || d < 0 ? c !== d : tileSideX || !alike(c, d);
-            const left = a < 0 || c < 0 ? a !== c : tileSideY || !alike(a, c);
-            const right = b < 0 || d < 0 ? b !== d : tileSideY || !alike(b, d);
+            if (nw === ne && nw === sw && nw === se && !tileSideX && !tileSideY) {
+                used++;
+                continue;
+            }
+            // Whether an outline runs from here in each direction.
+            const side = (a: number, b: number, tileSide: boolean) =>
+                a === b ? tileSide : !Number.isNaN(a) || !Number.isNaN(b);
+            const up = side(nw, ne, tileSideX);
+            const down = side(sw, se, tileSideX);
+            const left = side(nw, sw, tileSideY);
+            const right = side(ne, se, tileSideY);
             if (!up && !down && !left && !right) continue;
+            used++;
             if (
                 up && down
                     ? !left &&
@@ -366,31 +378,32 @@ export async function mergePieces(
             }
         }
     };
-    const rectangled = new Uint8Array(PIECE_TILE * PIECE_TILE);
+    const kinds = new Float64Array(PIECE_TILE * PIECE_TILE);
     /** How many grid vertices lie inside the largest rectangles of a tile, which need no points. */
     const verticesInRectangles = ({ x0, y0, x1, y1 }: Bounds) => {
-        rectangled.fill(0);
-        let inside = 0;
+        kinds.fill(NaN);
         for (let y = y0; y < y1; y++) {
             for (let x = x0; x < x1; x++) {
-                const cell = y * width + x;
-                const place = (y - y0) * PIECE_TILE + x - x0;
-                if (rectangled[place] || empty(cell)) continue;
-                const free = (dx: number, dy: number) =>
-                    !rectangled[place + dy * PIECE_TILE + dx] &&
-                    alike(cell, cell + dy * width + dx);
-                let w = 1;
-                while (x + w < x1 && free(w, 0)) w++;
-                let h = 1;
-                for (; y + h < y1; h++) {
-                    let dx = 0;
-                    while (dx < w && free(dx, h)) dx++;
-                    if (dx < w) break;
-                    rectangled.fill(1, place + h * PIECE_TILE, place + h * PIECE_TILE + w);
-                }
-                rectangled.fill(1, place, place + w);
-                inside += (w - 1) * (h - 1);
+                kinds[(y - y0) * PIECE_TILE + x - x0] = kindOf(y * width + x);
             }
+        }
+        let inside = 0;
+        for (let place = 0; place < kinds.length; place++) {
+            const kind = kinds[place];
+            if (Number.isNaN(kind)) continue;
+            const rowEnd = place - (place % PIECE_TILE) + PIECE_TILE;
+            let end = place + 1;
+            while (end < rowEnd && kinds[end] === kind) end++;
+            const w = end - place;
+            let h = 1;
+            for (let row = place + PIECE_TILE; row < kinds.length; row += PIECE_TILE, h++) {
+                let x = 0;
+                while (x < w && kinds[row + x] === kind) x++;
+                if (x < w) break;
+                kinds.fill(NaN, row, row + w);
+            }
+            inside += (w - 1) * (h - 1);
+            place = end - 1;
         }
         return inside;
     };

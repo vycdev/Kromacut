@@ -448,7 +448,7 @@ test('layouts with little to merge, or that cannot be, keep every grid vertex', 
     };
     for (const [name, merged] of [
         ['a half ordered dither', false],
-        ['50% noise', false],
+        ['a checkerboard', false],
         ['rings', true],
         ['1-pixel dots every 16', true],
     ] as const) {
