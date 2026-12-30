@@ -77,6 +77,25 @@ function chunkType(bytes: Uint8Array, offset: number): string {
     );
 }
 
+/** Bytes `isPlainPng` looks at: the signature, the whole header chunk and the next chunk's type. */
+export const PLAIN_PNG_START = 41;
+
+/**
+ * Whether a file starts as Chromium and Firefox write a canvas: 8-bit RGB or RGBA with the image
+ * data right after the header. Nothing in it, such as a color profile, gamma or rotation, can
+ * then make two decoders of one browser give different pixels.
+ */
+export function isPlainPng(start: Uint8Array): boolean {
+    if (start.length < PLAIN_PNG_START || !hasPngSignature(start)) return false;
+    const [bitDepth, colorType] = [start[24], start[25]];
+    return (
+        chunkType(start, 12) === 'IHDR' &&
+        bitDepth === 8 &&
+        (colorType === 2 || colorType === 6) &&
+        chunkType(start, 37) === 'IDAT'
+    );
+}
+
 type PngHeader = { width: number; height: number; bitsPerPixel: number; interlaced: boolean };
 
 /** Channels for each color type, and the bit depths the PNG spec allows with it. */
