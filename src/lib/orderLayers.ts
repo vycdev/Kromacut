@@ -7,7 +7,9 @@
  *
  * The limit lets the search skip orders that cannot win. `evaluateSequenceAgainstImage` prints every
  * image color as one of the order's layers, so none can come nearer than its nearest layer. Each
- * part of the score is taken at its lowest for those distances, and everything is rounded down.
+ * part of the score is taken at its lowest for those distances. Doubles round either way, so each
+ * margin below is on the side that lowers the limit and larger than all rounding it covers. A sum
+ * over n colors, added in any order, is off by less than n * 1e-15 of it: under 1e-9 for a million.
  */
 import {
     calculateTransitionThickness,
@@ -56,7 +58,7 @@ interface Level {
     top: number;
     /** How many layers there are up to here. */
     layers: number;
-    /** At most how far each image color is from its nearest layer up to here, once needed. */
+    /** The square of how far each image color is from its nearest layer up to here, once needed. */
     nearest: Float64Array;
     hasNearest: boolean;
 }
@@ -70,8 +72,22 @@ export interface OrderLayers {
 
 const BANDS_PER_UNIT = 4;
 
-/** Below any rounding, and any rotation of a hue that is not near blue. */
-const MARGIN = 1 - 1e-4;
+/**
+ * The least CIEDE2000 difference that a square from `goNearer` can stand for. The difference is the
+ * length of (dL, dC, dH), at most 1.4 times longer by the rotation. dH is a root of what is left of
+ * numbers up to 1e5, so it is the least exact: 1e-5 off at most. 1e-4 is more than that. The factor
+ * is for the rotations left out: at most 1.3e-4 of the square, so 0.65e-4 of the length.
+ */
+const leastDifference = (square: number) => Math.max(0, Math.sqrt(square) * (1 - 1e-4) - 1e-4);
+
+/**
+ * The percentile is the lowest error with at most this share of the weight above it. A little more
+ * than that share can only find a lower one. Exactly 5% is common: one of 20 equal colors.
+ */
+const TAIL_SHARE = 1 - REALIZED_ERROR_TAIL_PERCENTILE + 1e-9;
+
+/** More than the rounding of all other sums in a score, which are of numbers up to about 100. */
+const SCORE_MARGIN = 1e-6;
 
 const cosine = (degrees: number) => Math.cos((degrees * Math.PI) / 180);
 const sine = (degrees: number) => Math.sin((degrees * Math.PI) / 180);
@@ -274,14 +290,15 @@ export function createOrderLayers(options: {
         }
         const { layers, end } = levels[depth - 1];
         palette.length = layers;
+        // At the very limit the full simulation decides whether the order must get thinner.
         return layers < MAX_LAYERS && end + 1e-6 <= heightLimit;
     };
 
-    /** Lower `nearest` to at most the CIEDE2000 difference of each image color from a layer. */
+    /** Lower `nearest` to the squared CIEDE2000 difference of each image color from a layer, or less. */
     const goNearer = (nearest: Float64Array, { L, a, b }: Lab) => {
         const chroma = Math.sqrt(a * a + b * b);
         for (let index = 0; index < count; index++) {
-            const most = nearest[index] * nearest[index];
+            const most = nearest[index];
             const meanL = (L + targetL[index]) / 2 - 50;
             const offset = meanL * meanL;
             const dL = (targetL[index] - L) / (1 + (0.015 * offset) / Math.sqrt(20 + offset));
@@ -297,6 +314,7 @@ export function createOrderLayers(options: {
             const chroma2 = Math.sqrt(a2 * a2 + targetB * targetB);
             const meanChroma = (chroma1 + chroma2) / 2;
             const dC = (chroma2 - chroma1) / (1 + 0.045 * meanChroma);
+            // The rotation takes at most 0.75 * dC² from dC² + dH², whatever dH is.
             const known = lightness + 0.25 * dC * dC;
             if (known >= most) continue;
 
@@ -326,7 +344,7 @@ export function createOrderLayers(options: {
                     const hue = Math.max(0, 2 * (product - a1 * a2 - b * targetB));
                     const scale = 1 + 0.015 * meanChroma * weight;
                     square = lightness + dC * dC + hue / (scale * scale);
-                    // Only bluish hues turn; beyond 75 degrees from them less than the margin.
+                    // Only bluish hues turn; `leastDifference` allows for those beyond 75 degrees.
                     if (cos * COS_275 + sin * SIN_275 > COS_75) {
                         const from = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
                         const turn = Math.exp(-(((from - 275) / 25) ** 2));
@@ -338,8 +356,7 @@ export function createOrderLayers(options: {
                     }
                 }
             }
-            const difference = Math.max(0, Math.sqrt(Math.max(0, square)) * MARGIN - 1e-6);
-            if (difference < nearest[index]) nearest[index] = difference;
+            if (square < most) nearest[index] = Math.max(0, square);
         }
     };
 
@@ -350,15 +367,15 @@ export function createOrderLayers(options: {
         let useful = 0;
         bands.fill(0);
         for (let index = 0; index < count; index++) {
-            const error = nearest[index];
+            const error = leastDifference(nearest[index]);
             const weight = weights[index];
             errors += error * weight;
             if (error <= DETAIL_COVERAGE_DE) covered += weight;
             if (error < USEFUL_PALETTE_MATCH_DE) useful++;
             bands[Math.min(bands.length - 1, Math.floor(error * BANDS_PER_UNIT))] += weight;
         }
-        // The band that the percentile is in, a little too low when it is close.
-        const tail = totalWeight * (1 - REALIZED_ERROR_TAIL_PERCENTILE - 1e-9);
+        // The band that the percentile is in, or one below it. Its lower edge is what counts.
+        const tail = totalWeight * TAIL_SHARE;
         let band = bands.length - 1;
         let above = bands[band];
         while (band > 0 && above <= tail) above += bands[--band];
@@ -372,7 +389,7 @@ export function createOrderLayers(options: {
             if (count > 1) score += 1 - Math.min(1, layers / count);
             score += Math.max(0, layers - useful) * WASTED_LAYER_PENALTY;
         }
-        return score - 1e-6;
+        return score - SCORE_MARGIN;
     };
 
     return {
