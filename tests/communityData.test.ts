@@ -17,6 +17,7 @@ import {
     createProfile,
     importProfiles,
 } from '../src/lib/profileManager.ts';
+import type { Filament } from '../src/types/index.ts';
 import { compatibleStackMatrices } from '../src/lib/appearanceModel.ts';
 import { fitAutoPaintAppearanceModel } from '../src/lib/autoPaintInputs.ts';
 
@@ -188,6 +189,26 @@ test('a subset cannot revive stale matrix data or apply it to a changed filament
         filaments: profile.filaments.map((f) => (f === black ? { ...f, td: f.td + 0.1 } : f)),
     };
     assert.equal(appearanceForFilaments(stale, [white, yellow]), undefined);
+});
+
+test('a board measured before a filament was added still counts without that filament', () => {
+    const measured = downloadCommunityProfile('snapmaker/snapspeed-pla/u1-four-color');
+    const added = { id: 'added-later', color: '#00FF00', td: 0.5 };
+    // Not in the order of the board, which older boards are matched by.
+    const earlier = [...measured.filaments].reverse();
+    const appearance = structuredClone(measured.appearance);
+    assert.ok(appearance?.stackMatrices);
+    for (const matrix of appearance.stackMatrices) {
+        matrix.process.filamentProfileFingerprint = fingerprintAppearanceFilaments(earlier);
+    }
+    const boards = (filaments: Filament[]) =>
+        appearanceForFilaments(
+            { ...measured, appearance, filaments: [...filaments, added] },
+            structuredClone(filaments)
+        )?.stackMatrices?.length ?? 0;
+    assert.equal(boards(earlier), appearance.stackMatrices.length);
+    const [first, ...others] = earlier;
+    assert.equal(boards([{ ...first, td: first.td + 0.1 }, ...others]), 0);
 });
 
 test('a downloaded U1 profile keeps its measurements only for unchanged filaments', () => {

@@ -6,7 +6,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Fixed
 
-- Auto-paint and the CLI now keep compatible Stack Matrix measurements when you remove filaments from a calibrated profile. Only recipes whose backing and layers use the remaining filaments contribute to colour predictions.
+- Auto-paint and the CLI now keep compatible Stack Matrix measurements when you remove filaments from a calibrated profile. Only recipes whose backing and layers use the remaining filaments contribute to color predictions.
 
 ## v4.6.0 - 2026-12-24
 

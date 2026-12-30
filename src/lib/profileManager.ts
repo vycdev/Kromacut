@@ -597,10 +597,12 @@ export function appearanceForFilaments(
     const stackMatrices = appearance.stackMatrices.flatMap((matrix) => {
         // Verify against the original profile before binding a copy to the working list.
         // Keep the board's index table intact, including gaps left by removed filaments.
+        // A board measured before the profile had more filaments matches the smaller list itself.
         if (
             matrix.status !== 'complete' ||
             matrix.alignmentVerified === false ||
-            !matrixMatchesFilaments(matrix, owner, filaments) ||
+            (matrix.process.filamentProfileFingerprint !== selected &&
+                !matrixMatchesFilaments(matrix, owner, filaments)) ||
             !ids.has(matrix.filaments[matrix.backingFilamentIndex].id)
         )
             return [];
