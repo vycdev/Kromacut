@@ -24,6 +24,13 @@ const MAX_ENCODERS = 4;
 /** Pixels waiting for their PNG, in bytes: four 11-megapixel images, or three of 16. */
 const MAX_ENCODING_BYTES = 210e6;
 
+/**
+ * Firefox keeps every image the page decoded ready for a while, so after a rebuild through each
+ * step's PNG, going back further is quicker than after one in memory. Timing a decode cannot tell:
+ * other browsers keep the last ones too.
+ */
+const keepsDecodedImages = () => CSS.supports('-moz-appearance', 'none');
+
 function release(canvas: HTMLCanvasElement) {
     canvas.width = canvas.height = 1;
 }
@@ -58,9 +65,9 @@ function checksumOf(canvas: HTMLCanvasElement) {
 
 /**
  * Rebuilds the first of `steps`, in order, from `source`. `sourceImage` is the image `source` was
- * decoded from. Returns what it rebuilt: fewer steps than asked, or none, when the image is small,
- * has half-transparent pixels (a PNG round trip can change those), or something failed. Nothing it
- * started is still running when it returns. The caller keeps `source`.
+ * decoded from. Returns what it rebuilt: fewer steps than asked, or none, in Firefox or when the
+ * image is small, has half-transparent pixels (a PNG round trip can change those), or something
+ * failed. Nothing it started is still running when it returns. The caller keeps `source`.
  */
 export async function rebuildInMemory(
     source: HTMLCanvasElement,
@@ -70,7 +77,8 @@ export async function rebuildInMemory(
     onStep: () => void
 ): Promise<RebuiltStep[]> {
     const sourceBytes = source.width * source.height * 4;
-    if (sourceBytes < MIN_PIXELS * 4 || hasPartialAlpha(readCanvasPixels(source))) return [];
+    if (keepsDecodedImages() || sourceBytes < MIN_PIXELS * 4) return [];
+    if (hasPartialAlpha(readCanvasPixels(source))) return [];
     const encoders = Math.min(
         MAX_ENCODERS,
         (navigator.hardwareConcurrency || 2) - 1,

@@ -153,15 +153,18 @@ for (const partialAlpha of [false, true]) {
             () =>
                 (window as unknown as { imageWork: { decodes: number; encodes: number } }).imageWork
         );
-        if (!partialAlpha) {
+        if (partialAlpha || browserName === 'firefox') {
+            // Made one after the other through each step's PNG.
+            expect(work.encodes).toBeGreaterThanOrEqual(TURNS.length - 1);
+        } else {
             // Seven steps were rebuilt: one decode of the first image, two of the next step to
             // undo, and two or three to check and show the result, which the page encodes. A
             // decode and an encode per step made the first Undo slow.
             expect(work.decodes).toBeLessThanOrEqual(6);
             expect(work.encodes).toBe(1);
-            // Every worker ends with the step it made.
-            expect(page.workers().length).toBeLessThanOrEqual(workers);
         }
+        // Every worker ends with the step it made.
+        expect(page.workers().length).toBeLessThanOrEqual(workers);
 
         // Every other step is ready too, so no more is rebuilt, and each shows what the edit did.
         for (let step = shown.length - 3; step >= 0; step--) {
