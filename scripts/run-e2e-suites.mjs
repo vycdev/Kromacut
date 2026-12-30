@@ -28,8 +28,10 @@ const ON_DEMAND_SUITES = ['test:e2e:firefox', 'test:e2e:webview2'];
 // over all the jobs, and the area jobs take fewer of its files. Everything is balanced by the
 // seconds in e2e-durations.json, measured on CI. Those numbers only balance the jobs: a spec file
 // or suite missing from them still runs, counted as a typical one.
+// scripts/update-e2e-durations.mjs refreshes them from finished CI runs.
 const SMOKE_SCRIPT = 'test:e2e';
-const CI_JOBS = 8;
+// With the other jobs this keeps one run within the 20 jobs GitHub runs at once.
+const CI_JOBS = 16;
 const AREA_JOBS = 2;
 // Building the app, which every job does once, and starting the server of the @smoke suite.
 const SMOKE_START_SECONDS = 20;
