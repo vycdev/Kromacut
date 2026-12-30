@@ -61,8 +61,8 @@ export class PolygonTriangulator {
     /** The triangles of the last polygon, as vertex index triples; the rest is unused. */
     triangles = new Int32Array(0);
 
-    private xs = new Float64Array(0);
-    private ys = new Float64Array(0);
+    private xs: Float64Array = new Float64Array(0);
+    private ys: Float64Array = new Float64Array(0);
     private count = 0;
     /** The vertices before and after each one on its loop. */
     private next = new Int32Array(0);
