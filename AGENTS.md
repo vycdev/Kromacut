@@ -111,7 +111,8 @@ always on fresh servers, and fails if any suite fails or if any test is outside 
 pull request workflow (`.github/workflows/ci.yml`) runs the same suites, spread over parallel jobs
 by `scripts/run-e2e-suites.mjs --list`: `@smoke` is split by spec file over all the jobs, and two of
 them also run the area suites, balanced by the CI seconds in `scripts/e2e-durations.json` (those
-only balance the jobs; a missing file still runs). A test much slower than the rest needs its own
+only balance the jobs; a missing file still runs). Each CI job runs two tests at once, also from the
+same file, so a test must not depend on another one or on being alone; local runs keep one. A test much slower than the rest needs its own
 spec file, or the job that gets it finishes last. On pull requests CI skips the Rust tests unless
 `src-tauri`, `wasm`, `scripts/build-wasm.mjs`, `public/version.json`, `ci.yml` or an action the Rust
 jobs use changed (keep that list in `ci.yml` in step with files the Rust code reads), and skips the
