@@ -28,6 +28,7 @@ All notable changes to Kromacut are documented in this file.
 - **STL files of Standard models are ready 2 to 4 times faster.** Finding the flat faces of the solid now takes a fraction of the time and a third of the memory. In Chrome, an 11-megapixel photo in 16 colors went from about 35 seconds to 9, and a 1000-pixel image from 1.5 seconds to 0.5. The files are unchanged.
 - **Stepping through and playing the layers of a large Flat Paint print no longer stutters.** On a 1600 × 1200 picture with 16 colors, each step held up the app for about 0.1 seconds; now it takes about 0.005. The 3D view also needs about 200 MB less memory for that print.
 - **3D models of large photos build 3 to 5 times faster.** Working out the shape of each printed layer now takes a fraction of the time and less memory. An 11-megapixel photo in 16 colors went from about 22 to 4 seconds from **Build** to the model, and in Auto-paint with 4 colors from 13 to 2.5. A 1000-pixel image in 16 colors takes about 0.9 seconds instead of 1.6. The model and its STL and 3MF files are unchanged.
+- **Adjusting photos is much faster.** On an 11-megapixel photo in Chrome, each adjustment slider step shows in about 0.15 s instead of 5.5 s, and **Apply adjustments** takes 0.8 s instead of 5.7 s. Styles, **Color thresholds**, merging narrow regions and opening **Nozzle size preview** gain too, also in Safari's browser engine. In Firefox, **Nozzle size preview** opens in about 0.4 s instead of 3.5 s. The pictures are unchanged.
 
 ### Fixed
 
