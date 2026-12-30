@@ -146,7 +146,7 @@ test('buildMultiHeadSchedule: unused heads are pre-loaded from the next phase, m
     );
 });
 
-test('buildMultiHeadSchedule: a head never used in the print is flagged empty', () => {
+test('buildMultiHeadSchedule: a head never used in the print shows EMPTY, not a fake filament', () => {
     // Two heads configured, but the whole print only ever uses head 1.
     const events = buildMultiHeadSchedule({
         multiHeadWindows: [win(0)],
@@ -160,6 +160,8 @@ test('buildMultiHeadSchedule: a head never used in the print is flagged empty', 
     assert.equal(load.nozzles[0].filamentId, 'A');
     const idle = load.nozzles[1];
     assert.equal(idle.empty, true);
+    assert.equal(idle.filamentName, 'EMPTY');
+    assert.notEqual(idle.filamentHex, '#888888');
 });
 
 test('buildMultiHeadSchedule: range with an unused head slot does not report a phantom swap', () => {

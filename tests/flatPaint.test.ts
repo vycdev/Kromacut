@@ -549,3 +549,22 @@ test('smooth Flat Paint exports closed filament shells at every strength and ori
         }
     }
 });
+
+test('Flat Paint layout groups parts by physical filament for export', () => {
+    const layout = buildFixtureLayout();
+
+    const groups = new Set(layout.parts.map((part) => part.exportGroup));
+    assert.deepEqual(
+        Array.from(groups).sort(),
+        [FLAT_PAINT_CARRIER_GROUP, 'flat-paint:color:#000000', 'flat-paint:color:#FFFFFF'].sort()
+    );
+
+    for (const part of layout.parts) {
+        if (part.kind === 'carrier') continue;
+        assert.equal(
+            part.exportGroup,
+            `flat-paint:color:${part.filamentHex}`,
+            'non-carrier parts should group by their physical filament'
+        );
+    }
+});

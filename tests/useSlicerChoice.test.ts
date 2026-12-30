@@ -168,3 +168,12 @@ testWithStorage('a saved slicer found without interruption still opens the model
     const { opened } = await duringSlowCheck(bambu, () => {});
     assert.deepEqual(opened, [bambu]);
 });
+
+testWithStorage(
+    'a saved slicer found late does not open the model after Settings forgot it',
+    async () => {
+        const { opened } = await duringSlowCheck(bambu, (choice) => choice.onForgetSlicer());
+        assert.deepEqual(opened, []);
+        assert.equal(loadSlicerPreference(), null);
+    }
+);

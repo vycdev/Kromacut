@@ -758,3 +758,70 @@ test('@smoke image edits made while an import is being checked cancel that impor
         )
     ).toEqual(['rocco__source.png', '3888x2916p.jpg', 'rocco__source.png']);
 });
+
+test('@smoke imports are refused while quantize is running', async ({ page }) => {
+    await page.addInitScript(() => {
+        // Hold canvas PNG encoding until the test releases it, so quantize stays
+        // in progress for as long as the test needs.
+        const w = window as unknown as { holdToBlob: boolean; heldToBlobs: Array<() => void> };
+        w.holdToBlob = false;
+        w.heldToBlobs = [];
+        const toBlob = HTMLCanvasElement.prototype.toBlob;
+        HTMLCanvasElement.prototype.toBlob = function (...args: Parameters<typeof toBlob>) {
+            if (!w.holdToBlob) return toBlob.apply(this, args);
+            w.heldToBlobs.push(() => toBlob.apply(this, args));
+        };
+    });
+    await openSampleClean(page);
+    const input = page.getByTestId('image-file-input');
+    const dropzone = page.getByTestId('image-dropzone');
+    const current = currentSize(page);
+    const chooseFile = page.getByRole('button', { name: 'Choose file', exact: true });
+    const undo = undoButton(page);
+    const apply = page.getByTestId('quantize-apply');
+    await expect(current).toContainText('1024 × 1024');
+
+    // Drops import normally while nothing is processing.
+    await dropFile(page, dropzone, {
+        name: 'rocco__source.png',
+        mimeType: 'image/png',
+        buffer: readFileSync(source),
+    });
+    await expect(current).toContainText('1000 × 835');
+
+    await page.evaluate(() => {
+        (window as unknown as { holdToBlob: boolean }).holdToBlob = true;
+    });
+    await apply.click();
+    await expect(apply).toBeDisabled();
+    await expect(chooseFile).toBeDisabled();
+    await expect(input).toBeDisabled();
+    // Data URL encoding bypasses the held toBlob; 37x23 matches no other image here.
+    const smallDrop = await page.evaluateHandle(async () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 37;
+        canvas.height = 23;
+        canvas.getContext('2d')!.fillRect(0, 0, 37, 23);
+        const blob = await (await fetch(canvas.toDataURL('image/png'))).blob();
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([blob], 'small.png', { type: 'image/png' }));
+        return transfer;
+    });
+    await dropzone.dispatchEvent('drop', { dataTransfer: smallDrop });
+
+    await page.evaluate(() => {
+        const w = window as unknown as { holdToBlob: boolean; heldToBlobs: Array<() => void> };
+        w.holdToBlob = false;
+        w.heldToBlobs.splice(0).forEach((run) => run());
+    });
+    await expect(apply).toBeEnabled();
+    await expect(chooseFile).toBeEnabled();
+    await expect(input).toBeEnabled();
+    await expect(current).toContainText('1000 × 835');
+
+    // History is source -> quantized source; the drop started no new history.
+    await undo.click();
+    await expect(current).toContainText('1000 × 835');
+    await expect(undo).toBeDisabled();
+    await expect(page.getByText('37 × 23')).toHaveCount(0);
+});

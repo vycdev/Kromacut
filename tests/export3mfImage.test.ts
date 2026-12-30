@@ -377,3 +377,24 @@ test('3MF export reports image progress after the model, ending at 100%', async 
     assert.ok(zipFiles.includes(SOURCE_IMAGE_PATH));
     assert.equal(zipFiles.at(-1), null);
 });
+
+/** Each ZIP entry's compression method, from the central directory. */
+async function zipMethods(blob: Blob) {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const view = new DataView(bytes.buffer);
+    const methods = new Map<string, number>();
+    for (let at = 0; at + 46 <= bytes.length; at++) {
+        if (view.getUint32(at, true) !== 0x02014b50) continue;
+        const nameLength = view.getUint16(at + 28, true);
+        const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength));
+        methods.set(name, view.getUint16(at + 10, true));
+    }
+    return methods;
+}
+
+test('3MF export stores its PNGs without deflating them again', async () => {
+    const blob = await exportObjectTo3MFBlob(layeredRoot(), { sourceImage: sourceImage(64, 48) });
+    const methods = await zipMethods(blob);
+    for (const path of IMAGE_PATHS) assert.equal(methods.get(path), 0, `${path} is stored`);
+    assert.equal(methods.get('3D/3dmodel.model'), 8, 'the model is still deflated');
+});

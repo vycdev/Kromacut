@@ -136,7 +136,7 @@ export function isCurrentAutoPaintWorkerResponse(
     return activeRequestId !== 0 && responseId === activeRequestId;
 }
 
-function shouldRecordAutoPaintDiagnosticProgress(
+export function shouldRecordAutoPaintDiagnosticProgress(
     last: { at: number; progress: number },
     nextProgress: number,
     now: number

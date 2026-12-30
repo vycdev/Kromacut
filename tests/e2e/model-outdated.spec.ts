@@ -61,6 +61,11 @@ test('@smoke a setting the plan does not depend on marks the model until it is p
     await expect(changes(page)).toHaveText('Line width, Omit isolated color specks', TIMEOUT);
     await setSwitchState(page, 'autopaint-omit-at-risk-pixels', false);
     await upToDate();
+
+    await setSwitchState(page, 'autopaint-region-stacks', true);
+    await expect(changes(page)).toHaveText('Per-region stacks', TIMEOUT);
+    await setSwitchState(page, 'autopaint-region-stacks', false);
+    await upToDate();
 });
 
 test('@smoke a model stays marked while there is no plan for the settings', async ({ page }) => {

@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FLAT_PAINT_CARRIER_GROUP } from '../src/lib/flatPaint.ts';
-import { filamentMeters, filamentVolumes, meshVolume } from '../src/lib/filamentUse.ts';
+import {
+    filamentGrams,
+    filamentMeters,
+    filamentVolumes,
+    meshVolume,
+} from '../src/lib/filamentUse.ts';
 
 /** A closed box from (0, 0, z) with outward faces. */
 function box(width: number, depth: number, z: number, height: number) {
@@ -56,5 +61,6 @@ test('layers of one filament add up, lowest filament first', () => {
 
 test('a kilogram of 1.75 mm PLA is about 335 m', () => {
     const volume = 1000 / 1.24 / 0.001;
+    assert.ok(Math.abs(filamentGrams(volume) - 1000) < 1e-6);
     assert.ok(Math.abs(filamentMeters(volume) - 335.28) < 0.01);
 });

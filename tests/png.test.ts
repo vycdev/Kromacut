@@ -292,3 +292,12 @@ test('row sources that return the wrong number of bytes are rejected', async () 
         /positive dimensions/
     );
 });
+
+test('fitImageToSquare shrinks a tall image to fit the height', () => {
+    const fitted = fitImageToSquare(paletteImage(300, 1200, 9, false), 128);
+    // 300x1200 fits as 32x128, centred horizontally.
+    assert.deepEqual(pixel(fitted, 47, 64), [0, 0, 0, 0]);
+    assert.equal(pixel(fitted, 48, 64)[3], 255);
+    assert.equal(pixel(fitted, 79, 64)[3], 255);
+    assert.deepEqual(pixel(fitted, 80, 64), [0, 0, 0, 0]);
+});

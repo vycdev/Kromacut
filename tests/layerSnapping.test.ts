@@ -159,6 +159,9 @@ test('snapPreviewRangeHeight snaps the 3D preview slider to physical layers', ()
     assert.equal(snapPreviewRangeHeight(0.13, 2, 0.1, 0), 0.1);
     assert.equal(snapPreviewRangeHeight(0.16, 2, 0.1, 0), 0.2);
     assert.equal(snapPreviewRangeHeight(5, 2, 0.1, 0), 2);
+    // A total between two layers: the slider ends there, not on the layer above it.
+    assert.equal(snapPreviewRangeHeight(5, 1.96, 0.1, 0), 1.96);
+    assert.equal(snapPreviewRangeHeight(5, 1.96, 0.1, 0.2), 1.96);
     assert.equal(snapPreviewRangeHeight(0.7, 2, 0, 0.2), 0.7);
     assert.equal(snapPreviewRangeHeight(0.09, 2, 0.08, 0.2), 0);
     assert.equal(snapPreviewRangeHeight(0.11, 2, 0.08, 0.2), 0.2);

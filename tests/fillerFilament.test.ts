@@ -15,10 +15,12 @@ import {
     createHiddenLayerCounter,
     effectiveFillerFilamentId,
     fillerSharePercent,
+    formatFillerDelta,
     hiddenFillerLayers,
     normalizeFillerFilamentId,
     resolveFillerChoice,
     fillerEmptyKey,
+    fillerLoadKey,
     sharedFillerLayers,
     sharedFillerSwapDelta,
     sharedFillerSwapLayers,
@@ -153,11 +155,14 @@ test('stored filler IDs are normalized; unknown IDs are kept and used as Auto', 
     assert.equal(effectiveFillerFilamentId(stored, FILAMENTS), null);
 });
 
-test('result line share rounds up from zero', () => {
+test('result line helpers round shares up from zero and use a true minus sign', () => {
     assert.equal(fillerSharePercent(0), 0);
     assert.equal(fillerSharePercent(0.001), 1);
     assert.equal(fillerSharePercent(0.384), 38);
     assert.equal(fillerSharePercent(1.2), 100);
+    assert.equal(formatFillerDelta(2), '+2');
+    assert.equal(formatFillerDelta(-1), '−1');
+    assert.equal(formatFillerDelta(0), '0');
 });
 
 // ---------------------------------------------------------------------------
@@ -915,4 +920,20 @@ test('a filler-only rebuild reuses the multi-head analysis; any other change run
     // A failed analysis forgets the cache.
     cache.store(inputs, 'white', null);
     assert.equal(cache.take(inputs, 'black'), undefined);
+});
+
+test('the Filler box names the Head Schedule for multi-head, never one Filler object', () => {
+    assert.equal(
+        fillerLoadKey({ colorLayers: { '#112233': 2 }, summary: { alsoVisible: true } }),
+        'printInstructions.fillerHeadSchedule'
+    );
+    assert.equal(
+        fillerLoadKey({ summary: { multiHead: true, alsoVisible: true } }),
+        'printInstructions.fillerHeadSchedule'
+    );
+    assert.equal(
+        fillerLoadKey({ summary: { alsoVisible: true } }),
+        'printInstructions.fillerAlsoVisible'
+    );
+    assert.equal(fillerLoadKey({}), 'printInstructions.fillerLoad');
 });

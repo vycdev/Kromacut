@@ -181,3 +181,10 @@ test('documentation images are local, accessible and available to both renderers
         }
     }
 });
+
+test('the workspace docs link opens the first guide', async () => {
+    const { defaultDocSlug } = await import('../src/docs/defaultSlug.ts');
+    const order = (raw: string) => Number(raw.match(/^order: (\d+)$/m)?.[1]);
+    const first = [...docs].sort((a, b) => order(a.raw) - order(b.raw))[0];
+    assert.equal(defaultDocSlug, first.slug);
+});

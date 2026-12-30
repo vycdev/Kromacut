@@ -419,3 +419,12 @@ test('patchedLayersToPlan — out-of-bounds filamentIdx falls back gracefully', 
     assert.equal(fallbackZone.filamentColor, '#000000', 'expected fallback color #000000');
     assert.equal(fallbackZone.filamentTd, 0, 'expected fallback td 0');
 });
+
+test('patchedLayersToPlan — idealThickness equals actualThickness (no compression)', () => {
+    const zones = patchedLayersToPlan(gradientLayers(), FOUR_FILAMENTS);
+
+    for (const z of zones) {
+        assert.equal(z.idealThickness, z.actualThickness,
+            `idealThickness ${z.idealThickness} !== actualThickness ${z.actualThickness}`);
+    }
+});
