@@ -12,6 +12,7 @@ import {
     orthographicFromPerspective,
     PREVIEW_CAMERA_UP,
     refitCameraToAspect,
+    sameView,
     syncPerspectiveFromOrthographic,
     visibleViewHeight,
     withWholeDepth,
@@ -607,4 +608,21 @@ test('an orthographic view draws what is behind its camera, and keeps its near p
     withWholeDepth(camera, () => assert.ok(Math.abs(depth()) < 1));
     assert.equal(camera.near, 1);
     assert.ok(depth() < -1);
+});
+
+test('views are the same through rounding noise, but not through a hair of movement', () => {
+    const target = new THREE.Vector3(0, 0, 0);
+    const camera = createPerspective(new THREE.Vector3(1, -20, 40), target);
+    const view = () => {
+        camera.updateMatrixWorld();
+        return new THREE.Matrix4().multiplyMatrices(
+            camera.projectionMatrix,
+            camera.matrixWorldInverse
+        );
+    };
+    const before = view();
+    camera.position.x += 1e-14;
+    assert.ok(sameView(before, view()));
+    camera.position.x += 1e-5;
+    assert.ok(!sameView(before, view()));
 });

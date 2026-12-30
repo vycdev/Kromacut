@@ -8,6 +8,7 @@ All notable changes to Kromacut are documented in this file.
 
 - Renaming a project on the Projects page could lose the keyboard focus instead of returning it to the project's menu.
 - A link to the Projects page could show the workspace instead when the app was still starting.
+- **The 3D view no longer works while nothing moves.** It redrew the model on every frame, even with nobody touching it. That kept the graphics card busy, or most of the processor on computers without one. It now draws only when something changes.
 
 ## v4.6.0 - 2026-12-24
 
