@@ -21,11 +21,17 @@ import { shapeEdgesJob } from './useShapeEdgesWorker';
 
 type ReplayClient = ReturnType<typeof createImageEditingClient>;
 
-interface ReplaySession {
+export interface ReplaySession {
     client: ReplayClient;
     signal: AbortSignal;
     /** Started by the first quantize step the session replays. */
     quantizer?: ReturnType<typeof createQuantizeRunner>;
+}
+
+interface StepPixels {
+    data: Uint8ClampedArray;
+    width: number;
+    height: number;
 }
 
 export function createReplaySession(signal: AbortSignal): ReplaySession & { dispose(): void } {
@@ -41,8 +47,21 @@ export function createReplaySession(signal: AbortSignal): ReplaySession & { disp
     return session;
 }
 
+/** Whether any pixel is neither opaque nor fully transparent. */
+export function hasPartialAlpha(pixels: Uint8ClampedArray): boolean {
+    for (let i = 3; i < pixels.length; i += 4) {
+        if (pixels[i] !== 0 && pixels[i] !== 255) return true;
+    }
+    return false;
+}
+
 /** The image as quantize and resize read it: drawn unsmoothed, encoded and decoded again. */
 async function exportedImageData(source: HTMLCanvasElement): Promise<ImageData> {
+    const pixels = readCanvasPixels(source);
+    // Only half-transparent pixels can change on the way, by how the browser's canvas rounds them.
+    if (!hasPartialAlpha(pixels)) {
+        return new ImageData(pixels as Uint8ClampedArray<ArrayBuffer>, source.width, source.height);
+    }
     const copy = document.createElement('canvas');
     copy.width = source.width;
     copy.height = source.height;
@@ -57,7 +76,7 @@ async function exportedImageData(source: HTMLCanvasElement): Promise<ImageData> 
     return decodeBlobPixels(blob);
 }
 
-async function encode(data: Uint8ClampedArray, width: number, height: number): Promise<Blob> {
+async function encode({ data, width, height }: StepPixels): Promise<Blob> {
     const buffer = new Uint8ClampedArray(data).buffer;
     const canvas = pixelsToCanvas(buffer, width, height);
     try {
@@ -113,12 +132,22 @@ export async function replayHistoryStep(
     step: StepDescriptor,
     session: ReplaySession
 ): Promise<Blob> {
+    const result = await replayStepPixels(previous, step, session);
+    return result instanceof Blob ? result : encode(result);
+}
+
+/** Builds the step made from `previous`: its pixels, or a PNG where the edit itself made one. */
+export async function replayStepPixels(
+    previous: HTMLCanvasElement,
+    step: StepDescriptor,
+    session: ReplaySession
+): Promise<Blob | StepPixels> {
     const { width, height } = previous;
     if (step.kind === 'patch') {
         const patch = await decodeBlobPixels(step.image);
         const target = { data: readCanvasPixels(previous), width, height };
         pastePixels(target, patch, step.x, step.y);
-        return encode(target.data, width, height);
+        return target;
     }
     const { op } = step;
     switch (op.type) {
@@ -133,31 +162,29 @@ export async function replayHistoryStep(
             });
             session.signal.throwIfAborted();
             if (!result) throw new Error('History replay was cancelled');
-            return encode(result.pixels, result.width, result.height);
+            return { data: result.pixels, width: result.width, height: result.height };
         }
         case 'resize': {
             const data = await exportedImageData(previous);
             const pixels = await resampleImage(data, op.width, op.height, op.mode, {
                 yieldNow: yieldToEventLoop,
             });
-            return encode(pixels, op.width, op.height);
+            return { data: pixels, width: op.width, height: op.height };
         }
         case 'crop': {
-            const region = cropPixels(
+            return cropPixels(
                 { data: readCanvasPixels(previous), width, height },
                 op.x,
                 op.y,
                 op.width,
                 op.height
             );
-            return encode(region.data, region.width, region.height);
         }
         case 'rotateLeft':
         case 'rotateRight':
         case 'flipHorizontal':
         case 'flipVertical': {
-            const turned = turnPixels({ data: readCanvasPixels(previous), width, height }, op.type);
-            return encode(turned.data, turned.width, turned.height);
+            return turnPixels({ data: readCanvasPixels(previous), width, height }, op.type);
         }
         case 'adjust':
             return render(session, previous, { adjustments: op.adjustments });
@@ -181,7 +208,7 @@ export async function replayHistoryStep(
                 data.data,
                 deditherJob(data.width, data.height, { weight: op.weight, passes: op.passes })
             );
-            return encode(pixels, data.width, data.height);
+            return { data: pixels, width: data.width, height: data.height };
         }
         case 'narrowMerge': {
             const result = await session.client.narrowMerge(
@@ -196,12 +223,12 @@ export async function replayHistoryStep(
         case 'remapColor': {
             const data = readCanvasPixels(previous);
             mergeColor(data, op.from, op.to);
-            return encode(data, width, height);
+            return { data, width, height };
         }
         case 'mergeColors': {
             const data = readCanvasPixels(previous);
             mergeColors(data, op.from, op.to);
-            return encode(data, width, height);
+            return { data, width, height };
         }
         case 'replaceColors':
             return render(session, previous, { adjustments: {}, replacements: op.replacements });
@@ -211,7 +238,7 @@ export async function replayHistoryStep(
                 readCanvasPixels(previous),
                 colorCleanupJob({ kind: 'cleanEdges', width, height })
             );
-            return encode(new Uint8ClampedArray(result.pixels), width, height);
+            return { data: new Uint8ClampedArray(result.pixels), width, height };
         }
         case 'mergeSmallColors': {
             const result = await runJob(
@@ -227,7 +254,7 @@ export async function replayHistoryStep(
                     },
                 })
             );
-            return encode(new Uint8ClampedArray(result.pixels), width, height);
+            return { data: new Uint8ClampedArray(result.pixels), width, height };
         }
         case 'border': {
             const options = {
@@ -242,7 +269,11 @@ export async function replayHistoryStep(
                 readCanvasPixels(previous),
                 shapeEdgesJob({ kind: 'border', width, height, options })
             );
-            return encode(new Uint8ClampedArray(result.pixels), result.width, result.height);
+            return {
+                data: new Uint8ClampedArray(result.pixels),
+                width: result.width,
+                height: result.height,
+            };
         }
         case 'roundEdges': {
             const options = {
@@ -256,7 +287,11 @@ export async function replayHistoryStep(
                 readCanvasPixels(previous),
                 shapeEdgesJob({ kind: 'roundEdges', width, height, options })
             );
-            return encode(new Uint8ClampedArray(result.pixels), result.width, result.height);
+            return {
+                data: new Uint8ClampedArray(result.pixels),
+                width: result.width,
+                height: result.height,
+            };
         }
     }
 }

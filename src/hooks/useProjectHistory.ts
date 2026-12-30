@@ -34,6 +34,7 @@ import {
     type ProjectStep,
 } from '../lib/projectFile';
 import { canvasToPngBlob, pixelsToCanvas, readCanvasPixels } from './canvasTools';
+import { rebuildInMemory } from './historyRebuild';
 import { createReplaySession, replayHistoryStep } from './historyReplay';
 import type { useImageHistory } from './useImageHistory';
 
@@ -171,24 +172,42 @@ export function useProjectHistory({
             const session = createReplaySession(new AbortController().signal);
             let mismatch = false;
             let failedAt = -1;
+            let baseCanvas: HTMLCanvasElement | null = null;
             try {
+                // A run of steps is made in memory as far as that goes; the rest goes step by step.
+                const base = total > 1 && start > 0 ? sequence[start - 1] : null;
+                if (base) baseCanvas = await loadCanvas(base).catch(() => null);
+                let inMemory = 0;
+                const made =
+                    base && baseCanvas
+                        ? await rebuildInMemory(
+                              baseCanvas,
+                              historyImageBlob(base),
+                              sequence.slice(start, index + 1).map(pendingStep),
+                              session,
+                              () => setProgress({ done: ++inMemory, total })
+                          )
+                        : [];
                 for (let i = start; i <= index; i++) {
                     const id = sequence[i];
                     const previous =
                         i > 0 ? (rebuilt.get(sequence[i - 1]) ?? sequence[i - 1]) : null;
                     const entry = pendingStep(id);
+                    const ready = made.at(i - start);
                     try {
                         if (!entry || !previous) throw new Error('History step unavailable');
                         // Marking changes no pixels, so its image is the one before it.
-                        let blob =
+                        let blob = ready?.image;
+                        blob ??=
                             entry.step.kind === 'patch' &&
                             entry.step.mark &&
                             (await checksumOf(previous)) === entry.checksum
                                 ? historyImageBlob(previous)
                                 : undefined;
-                        const unchanged = !!blob;
+                        const known = ready ? ready.checksum : blob && entry.checksum;
                         if (!blob) {
-                            const source = await loadCanvas(previous);
+                            const source =
+                                i === start && baseCanvas ? baseCanvas : await loadCanvas(previous);
                             if (!source) throw new Error('Cannot decode history image');
                             try {
                                 blob = await replayHistoryStep(source, entry.step, session);
@@ -197,7 +216,8 @@ export function useProjectHistory({
                             }
                         }
                         const url = createHistoryImageUrl(blob);
-                        if (unchanged) rememberChecksum(url, entry.checksum);
+                        // The step Undo moves to is read back from its PNG before it is shown.
+                        if (known && (!ready || i < index)) rememberChecksum(url, known);
                         let actual: string;
                         try {
                             actual = await checksumOf(url);
@@ -215,9 +235,10 @@ export function useProjectHistory({
                         failedAt = i;
                         break;
                     }
-                    setProgress({ done: i - start + 1, total });
+                    if (!ready) setProgress({ done: i - start + 1, total });
                 }
             } finally {
+                release(baseCanvas);
                 session.dispose();
                 replayingRef.current = false;
                 setProgress(null);
