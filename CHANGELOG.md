@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **Quicker to open.** On a repeat visit the app is there in about 0.05 s instead of 0.33 s. The first time you open the guides or the action search (Ctrl+K, ⌘K) on a visit takes about 0.03 s instead of 0.31 s. They no longer wait out a fixed delay once they have loaded.
+
 ### Fixed
 
 - Renaming a project on the Projects page could lose the keyboard focus instead of returning it to the project's menu.
