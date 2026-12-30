@@ -221,6 +221,40 @@ test('@smoke a Projects address opened while the app is still starting is not mi
     await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();
 });
 
+test('@smoke browser copies are loaded for their pictures once a session', async ({ page }) => {
+    await page.addInitScript(() => {
+        delete (window as { showDirectoryPicker?: unknown }).showDirectoryPicker;
+        const loaded: string[] = [];
+        Object.assign(window, { loadedProjects: loaded });
+        const get = IDBObjectStore.prototype.get;
+        IDBObjectStore.prototype.get = function (key) {
+            if (this.name === 'files') loaded.push(String(key));
+            return get.call(this, key);
+        };
+    });
+    const loadedProjects = () =>
+        page.evaluate(() => (window as unknown as { loadedProjects: string[] }).loadedProjects);
+    await openApp(page);
+    await trySample(page);
+    await saveAs(page, 'Fox');
+    for (let visit = 0; visit < 2; visit++) {
+        await chooseProjectAction(page, 'Projects');
+        await expect(cards(page).locator('img')).toBeVisible();
+        await page.getByTestId('docs-back-to-app').click();
+        await expect(cards(page)).toHaveCount(0);
+    }
+    expect(await loadedProjects()).toEqual(['Fox.kproj']);
+
+    // A new version of the project shows its own picture.
+    await chooseProjectAction(page, 'Save project');
+    await expect(page.getByRole('region', { name: 'Project' }).getByRole('status')).toHaveText(
+        'Project saved.'
+    );
+    await chooseProjectAction(page, 'Projects');
+    await expect(cards(page).locator('img')).toBeVisible();
+    expect(await loadedProjects()).toEqual(['Fox.kproj', 'Fox.kproj']);
+});
+
 test('@smoke projects without a picture get one, and damaged files say so', async ({ page }) => {
     await fakeFolderPicker(page);
     await openApp(page);
