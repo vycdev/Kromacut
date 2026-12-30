@@ -76,13 +76,13 @@ test('projects and slicer files the webview cannot read whole still open', async
         .file('project.json', JSON.stringify({ format: 'kromacut-project', version: 1, state }))
         .file('image.png', png)
         .file('padding.bin', patternBytes(2 * S));
-    const project = new WebviewBlob([await archive.generateAsync({ type: 'uint8array' })], S);
+    const project = new WebviewBlob([await archive.generateAsync({ type: 'arraybuffer' })], S);
     assert.equal((await decodeProject(project)).image.size, png.length);
 
     const print = new JSZip()
         .file('Metadata/project_settings.config', '{}')
         .file('padding.bin', patternBytes(2 * S));
-    const file = new WebviewBlob([await print.generateAsync({ type: 'uint8array' })], S);
+    const file = new WebviewBlob([await print.generateAsync({ type: 'arraybuffer' })], S);
     // It was read: its settings name no preset. A file that cannot be read is `invalid`.
     await assert.rejects(readSlicerProject(file), /noPreset/);
 });
