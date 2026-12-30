@@ -40,7 +40,9 @@ interface MultiHeadGeometryOptions extends MeshYieldOptions {
     fillerStartLayer?: number;
 }
 
-interface ColorRegion {
+/** Pixels that print and look alike on every layer, up to the same top layer. */
+interface StackRegion {
+    /** One of its colors: any of them gives the same layers. */
     hex: string;
     topLayer: number;
     pixels: number[];
@@ -73,10 +75,36 @@ export async function* generateMultiHeadMeshes(
 }
 
 /**
- * Partition the image into stable color/height footprints, and extrude each on
- * every occupied printer layer using that color's actual filament path. One XY
+ * Names what a color prints up to a top layer: the filament, preview color and
+ * filler of each layer. Colors with the same name share a region, so a photo
+ * with thousands of colors and a few stacks makes a few parts, not thousands.
+ */
+function stackName(
+    {
+        plan,
+        fillerLayers,
+        fillerStartLayer = 0,
+    }: Pick<MultiHeadGeometryOptions, 'plan' | 'fillerLayers' | 'fillerStartLayer'>,
+    hex: string,
+    topLayer: number
+): string {
+    const layerCount = topLayer + 1;
+    const fillerEnd = Math.min(layerCount, fillerLayers?.[hex] ?? 0);
+    return [
+        topLayer,
+        fillerEnd > fillerStartLayer ? fillerEnd : 0,
+        plan.colorLayerFilaments.get(hex)?.slice(0, layerCount),
+        plan.perColorLayerColors.get(hex)?.slice(0, layerCount),
+    ].join('/');
+}
+
+/**
+ * Partition the image into stable color/height footprints, and extrude them on
+ * every occupied printer layer using each color's actual filament path. One XY
  * tessellation is shared by ALL regions and layers, including diagonal repairs,
- * so both smoothed and grid-aligned material boundaries remain joined.
+ * so both smoothed and grid-aligned material boundaries remain joined. It keeps
+ * every color's boundary, also between colors of one region: smoothing and
+ * diagonal repairs depend on them, so sharing regions moves no surface.
  */
 export async function* generateMultiHeadParts(
     options: MultiHeadGeometryOptions
@@ -113,9 +141,12 @@ export async function* generateMultiHeadParts(
     for (const hex of plan.colorLayerFilaments.keys()) {
         palette.set(parseInt(hex.replace('#', ''), 16), hex);
     }
+    /** Per pixel, its color and top layer, counted from one: the outlines to mesh by. */
     const labels = new Uint32Array(width * height);
-    const regions: ColorRegion[] = [];
-    const regionByKey = new Map<string, number>();
+    const labelByKey = new Map<string, number>();
+    const regions: StackRegion[] = [];
+    const regionByStack = new Map<string, StackRegion>();
+    const regionByLabel: StackRegion[] = [];
     for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
             const source = ((minY + y) * imageWidth + minX + x) * 4;
@@ -137,15 +168,22 @@ export async function* generateMultiHeadParts(
             const topLayer = low - 1;
             if (topLayer < 0) throw invalidPlan();
             const key = `${hex}/${topLayer}`;
-            let regionIndex = regionByKey.get(key);
-            if (regionIndex === undefined) {
-                regionIndex = regions.length;
-                regionByKey.set(key, regionIndex);
-                regions.push({ hex, topLayer, pixels: [] });
+            let label = labelByKey.get(key);
+            if (label === undefined) {
+                const stack = stackName(options, hex, topLayer);
+                let region = regionByStack.get(stack);
+                if (!region) {
+                    region = { hex, topLayer, pixels: [] };
+                    regionByStack.set(stack, region);
+                    regions.push(region);
+                }
+                label = labelByKey.size + 1;
+                labelByKey.set(key, label);
+                regionByLabel[label] = region;
             }
             const pixel = (height - 1 - y) * width + x;
-            labels[pixel] = regionIndex + 1;
-            regions[regionIndex].pixels.push(pixel);
+            labels[pixel] = label;
+            regionByLabel[label].pixels.push(pixel);
             if (x % 1024 === 0) await maybeYield();
         }
         await maybeYield();
@@ -157,8 +195,8 @@ export async function* generateMultiHeadParts(
     });
     if (!isCurrent()) return;
     // One mask, set and cleared per region, and each region visits only its
-    // own pixels: a photo with thousands of color regions, near together or
-    // scattered, no longer allocates and scans the whole image per region (#191).
+    // own pixels: many regions, near together or scattered, do not allocate and
+    // scan the whole image each (#191).
     const mask = new Uint8Array(labels.length);
     for (let layerIndex = 0; layerIndex < heights.length; layerIndex++) {
         const baseZ = layerIndex === 0 ? 0 : heights[layerIndex - 1];

@@ -4,6 +4,8 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+- Multi-head models of pictures with thousands of colors build and save as 3MF instead of running out of memory. Areas that print the same filaments are now one part.
+
 ## v4.6.0 - 2026-12-24
 
 Keep the shading in faces and skies, mark the parts of a picture that matter most, and see how a plan looks with the filaments you own. Keep your filaments, projects and slicer settings in one place, and open finished models in your slicer again.
