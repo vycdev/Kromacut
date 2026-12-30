@@ -18,6 +18,7 @@ All notable changes to Kromacut are documented in this file.
 - **Another pixel size or line width keeps the Auto-paint plan.** **Build 3D model** stays ready instead of waiting for the same plan again, up to several seconds with a large photo. The first plan of a photo is also ready sooner. Only **Omit isolated color specks** still needs a new plan for another size.
 - **Auto-paint remembers its last two plans.** Put a setting back, change the pixel size, or switch between Manual and Auto-paint, and the finished plan returns instead of being searched for again: 0.3 seconds instead of 7.4 for putting back a setting with an 11-megapixel photo and 12 filaments.
 - **Reduce colors with the None algorithm is much faster on photos.** With Auto colors, an 11-megapixel photo with 38,000 colors took 15 seconds and now takes just over one, and a picture with 70,000 colors went from 38 seconds to half a second. The None preview in **Compare algorithms** appears sooner too. The result is the same, pixel for pixel.
+- **Typing in 3D print settings is quicker for images with many colors.** With Auto-paint on and 256 colors, each key typed in **Layer height** kept the app busy for about 0.1 seconds, or half a second on a slow computer. It now takes about 0.015 and 0.05 seconds. Photos you haven't reduced are about four times quicker.
 
 ### Fixed
 
