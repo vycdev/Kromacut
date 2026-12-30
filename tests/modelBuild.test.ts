@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type * as THREE from 'three';
+import { generateGreedyMesh, generateSmoothMesh } from '../src/lib/meshing.ts';
 import {
     buildModelMeshes,
+    buildModelParts,
     modelStlUnavailable,
     opaqueBounds,
     type ModelBuildImage,
@@ -190,4 +192,70 @@ test('a build that is no longer current returns null', async () => {
         }),
         null
     );
+});
+
+test('Auto-paint layers with the same outline are meshed once and moved to their own height', async () => {
+    // Columns end on the first, fourth and last of eight layers; the gap is clear.
+    const gray = (value: number) => [value, value, value, 255];
+    const row = (...values: number[]) =>
+        values.map((value) => (value < 0 ? CLEAR : gray(value * 32)));
+    const steps = image([
+        row(0, 0, 3, 3, 7, 0),
+        row(0, 3, 3, 7, 7, 0),
+        row(0, 3, 7, 7, 3, 3),
+        row(0, 0, -1, 0, 0, 0),
+    ]);
+    for (const smoothMeshingStrength of ['none', 'medium'] as const) {
+        for (const heightScale of [1, 2.5]) {
+            const layered: ModelBuildSettings = {
+                layerHeight: 0.08,
+                slicerFirstLayerHeight: 0.2,
+                swatches: Array.from({ length: 8 }, (_, i) => ({
+                    hex: `#${(i * 32).toString(16).padStart(2, '0').repeat(3)}`,
+                    a: 255,
+                })),
+                colorOrder: [0, 1, 2, 3, 4, 5, 6, 7],
+                colorSliceHeights: [0.2, ...new Array(7).fill(0.08)],
+                pixelSize: 0.42,
+                heightScale,
+                smoothMeshingStrength,
+                autoPaintEnabled: true,
+                autoPaintTotalHeight: 0.76,
+                enhancedColorMatch: true,
+            };
+            const result = await buildModelParts(steps, opaqueBounds(steps), layered, callbacks);
+            assert.ok(result);
+            assert.deepEqual(
+                result.layerMetrics.map((metrics) => metrics.activePixelCount),
+                [23, 12, 12, 12, 5, 5, 5, 5]
+            );
+            // Three outlines, so three meshes and three masks.
+            assert.equal(new Set(result.parts.map((part) => part.indices)).size, 3);
+            assert.equal(
+                new Set(result.parts.map((part) => part.exportLayer?.activePixels)).size,
+                3
+            );
+            assert.equal(new Set(result.parts.map((part) => part.positions)).size, 8);
+
+            const mesher =
+                smoothMeshingStrength === 'none' ? generateGreedyMesh : generateSmoothMesh;
+            let baseZ = 0;
+            for (const [layer, part] of result.parts.entries()) {
+                const thickness = layered.colorSliceHeights[layer];
+                const alone = await mesher(
+                    part.exportLayer?.activePixels as Uint8Array,
+                    6,
+                    4,
+                    thickness,
+                    baseZ,
+                    0.42,
+                    heightScale,
+                    { ...noYield, strength: smoothMeshingStrength }
+                );
+                assert.deepEqual(part.positions, alone.positions, `layer ${layer} positions`);
+                assert.deepEqual(part.indices, alone.indices, `layer ${layer} indices`);
+                baseZ += thickness;
+            }
+        }
+    }
 });
