@@ -96,6 +96,8 @@ function runner(createWorker?: () => WorkerPort) {
         createWorker,
         mainThreadWasm: async () => undefined,
         onWasmFallback: (reason) => fallbacks.push(reason),
+        wasmExpected: () => true,
+        onWasmMiss: () => {},
         retireMainThreadWasm: () => {},
     });
     return { quantizer, fallbacks };

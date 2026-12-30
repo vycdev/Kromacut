@@ -65,7 +65,7 @@ import { usePanKey } from '../hooks/usePanKey';
 import type { CanvasBackground } from '../lib/canvasBackground';
 import { straightEnd, type MeasurePoint } from '../lib/measure';
 import { formatFixed } from '../lib/numberFormat';
-import { opaqueBounds } from '../lib/modelBuild';
+import { opaqueBounds } from '../lib/opaqueBounds';
 import { nextFrameOrTask } from '@/lib/yield';
 import { cn } from '@/lib/utils';
 

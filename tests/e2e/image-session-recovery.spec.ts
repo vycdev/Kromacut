@@ -421,7 +421,9 @@ test('@smoke opening 3D with storage full keeps the unsaved image', async ({ pag
     await openApp(page);
     await resizeToHalf(page);
     await expect(undo(page)).toBeEnabled();
-    const size = (await currentSize(page).textContent())!;
+    // The size can update just after Undo does.
+    const size = '512 × 512 px';
+    await expect(currentSize(page)).toHaveText(size);
     await expect.poll(async () => (await storedImageSession(page))?.record?.past.length).toBe(1);
     const before = await storedImageSession(page);
 

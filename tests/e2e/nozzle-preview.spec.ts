@@ -113,9 +113,14 @@ test('@smoke narrow nozzle previews fit both sizes and all four translated views
     const columns = dialog.getByTestId('nozzle-preview-column');
     await expect(columns).toHaveCount(2);
     for (const column of await columns.all()) {
-        const heading = (await column.getByRole('heading').boundingBox())!;
-        const width = (await column.getByTestId('nozzle-line-width').boundingBox())!;
-        expect(heading.y + heading.height / 2).toBeCloseTo(width.y + width.height / 2, 0);
+        // Both at once: the column still moves while its estimate comes in.
+        const [heading, width] = await column.evaluate((element) =>
+            ['h3', '[data-testid="nozzle-line-width"]'].map((selector) => {
+                const box = element.querySelector(selector)!.getBoundingClientRect();
+                return box.y + box.height / 2;
+            })
+        );
+        expect(heading).toBeCloseTo(width, 0);
     }
 
     await dialog.evaluate((el) => el.scrollTo(0, el.scrollHeight));
