@@ -113,8 +113,16 @@ export function buildPerColorLayerColors(
     });
     // Paths sharing a physical prefix share every corrected color up to that layer.
     const correctedByPrefix = new Map<string, string>();
+    // The analysis hands every color of a group the same path, and a photo has
+    // thousands of colors in a few groups: blend each path once.
+    const colorsByPath = new Map<readonly number[], string[]>();
 
     for (const [hex, seq] of colorLayerFilaments) {
+        const known = colorsByPath.get(seq);
+        if (known) {
+            out.set(hex, known);
+            continue;
+        }
         // Build a per-colour printer-layer stack: same geometry as `layers`, but
         // each layer's filament comes from this colour's path.
         const colorLayers: PrinterLayer[] = layers.map((l, i) => {
@@ -135,12 +143,14 @@ export function buildPerColorLayerColors(
         });
         const stack = buildColorStack(colorLayers);
         if (!appearanceModel) {
-            out.set(hex, stack.map(rgbToHex));
+            const colors = stack.map(rgbToHex);
+            colorsByPath.set(seq, colors);
+            out.set(hex, colors);
             continue;
         }
         const prefix: AppearanceAnchorLayer[] = [];
         let prefixKey = '';
-        out.set(hex, stack.map((color, i) => {
+        const colors = stack.map((color, i) => {
             const layer = colorLayers[i];
             prefix.push({
                 filamentId: layer.filamentId ?? `f${seq[i]}`,
@@ -154,7 +164,9 @@ export function buildPerColorLayerColors(
                 correctedByPrefix.set(prefixKey, corrected);
             }
             return corrected;
-        }));
+        });
+        colorsByPath.set(seq, colors);
+        out.set(hex, colors);
     }
 
     return out;

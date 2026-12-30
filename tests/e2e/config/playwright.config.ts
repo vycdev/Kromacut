@@ -9,11 +9,12 @@ export const testDir = path.join(repoRoot, 'tests/e2e');
 const port = Number(process.env.KROMACUT_E2E_PORT ?? 5173);
 const baseURL = `http://127.0.0.1:${port}`;
 
-// CI's checks job runs the full npm run build, so the e2e jobs there skip its type and translation
-// checks and build only what the web servers serve.
-export const buildCommand = process.env.KROMACUT_E2E_BUNDLE_ONLY
-    ? 'npm run build:bundle'
-    : 'npm run build';
+/**
+ * Builds the app unless dist/ already holds this exact build, then starts `server`.
+ * scripts/run-e2e-suites.mjs builds once for all suites.
+ */
+export const buildAndServe = (server: string) =>
+    process.env.KROMACUT_E2E_PREBUILT ? server : `node scripts/build-for-e2e.mjs && ${server}`;
 
 export default defineConfig({
     testDir,
@@ -34,7 +35,7 @@ export default defineConfig({
         video: 'off',
     },
     webServer: {
-        command: `${buildCommand} && npm run preview -- --host 127.0.0.1 --port ${port} --strictPort`,
+        command: buildAndServe(`npm run preview -- --host 127.0.0.1 --port ${port} --strictPort`),
         cwd: repoRoot,
         url: baseURL,
         // test:e2e:all never reuses a server, which may be serving another checkout.

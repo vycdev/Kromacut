@@ -1,4 +1,11 @@
-import { labelRegions, traceLabelBoundaries, triangulateCapRegion } from './capRegions.ts';
+import { CapTriangulator } from './capRegions.ts';
+import {
+    HeightfieldOutlines,
+    NORTH_EAST,
+    SOUTH_EAST,
+    SOUTH_WEST,
+    wallsJoin,
+} from './heightfieldOutlines.ts';
 
 const COORD_SCALE = 100_000;
 
@@ -19,21 +26,50 @@ export class TriangleCorners {
     readonly chunks: Float64Array[] = [];
     /** Values written, nine per triangle. */
     length = 0;
-    private chunk: Float64Array | null = null;
+    private chunk = new Float64Array(0);
     private offset = 0;
 
     push(x: number, y: number, z: number) {
         // Chunks hold whole triangles, as CHUNK_VALUES is a multiple of nine.
-        if (!this.chunk || this.offset === TriangleCorners.CHUNK_VALUES) {
-            this.chunk = new Float64Array(TriangleCorners.CHUNK_VALUES);
-            this.chunks.push(this.chunk);
-            this.offset = 0;
-        }
+        if (this.offset === this.chunk.length) this.addChunk();
         this.chunk[this.offset] = x;
         this.chunk[this.offset + 1] = y;
         this.chunk[this.offset + 2] = z;
         this.offset += 3;
         this.length += 3;
+    }
+
+    /** Three corners at once. Don't mix it with `push` inside a triangle. */
+    pushTriangle(
+        ax: number,
+        ay: number,
+        az: number,
+        bx: number,
+        by: number,
+        bz: number,
+        cx: number,
+        cy: number,
+        cz: number
+    ) {
+        if (this.offset === this.chunk.length) this.addChunk();
+        const { chunk, offset } = this;
+        chunk[offset] = ax;
+        chunk[offset + 1] = ay;
+        chunk[offset + 2] = az;
+        chunk[offset + 3] = bx;
+        chunk[offset + 4] = by;
+        chunk[offset + 5] = bz;
+        chunk[offset + 6] = cx;
+        chunk[offset + 7] = cy;
+        chunk[offset + 8] = cz;
+        this.offset += 9;
+        this.length += 9;
+    }
+
+    private addChunk() {
+        this.chunk = new Float64Array(TriangleCorners.CHUNK_VALUES);
+        this.chunks.push(this.chunk);
+        this.offset = 0;
     }
 
     /** The values of each chunk that were written. */
@@ -165,74 +201,6 @@ export function repairHeightfieldCornerContacts(
 }
 
 /**
- * Integer corner coordinates grouped by line key, in one typed array: count every corner, then
- * allocate, then add them, then sort. Each line ends up sorted with duplicates removed.
- */
-class LineCorners {
-    private readonly starts: Int32Array;
-    private readonly ends: Int32Array;
-    private cursor: Int32Array;
-    values: Int32Array = new Int32Array(0);
-
-    constructor(keys: number) {
-        this.starts = new Int32Array(keys + 1);
-        this.ends = new Int32Array(keys);
-        this.cursor = new Int32Array(0);
-    }
-
-    count(key: number) {
-        this.starts[key + 1]++;
-    }
-
-    allocate() {
-        const { starts } = this;
-        for (let key = 1; key < starts.length; key++) starts[key] += starts[key - 1];
-        this.values = new Int32Array(starts[starts.length - 1]);
-        this.cursor = starts.slice(0, starts.length - 1);
-    }
-
-    add(key: number, value: number) {
-        this.values[this.cursor[key]++] = value;
-    }
-
-    sortLines() {
-        const { starts, ends, values } = this;
-        for (let key = 0; key < ends.length; key++) {
-            const first = starts[key];
-            const last = starts[key + 1];
-            if (last - first > 1) values.subarray(first, last).sort();
-            let write = first;
-            for (let read = first; read < last; read++) {
-                if (read === first || values[read] !== values[read - 1]) {
-                    values[write++] = values[read];
-                }
-            }
-            ends[key] = write;
-        }
-        this.cursor = new Int32Array(0);
-    }
-
-    start(key: number): number {
-        return key >= 0 && key < this.ends.length ? this.starts[key] : 0;
-    }
-
-    end(key: number): number {
-        return key >= 0 && key < this.ends.length ? this.ends[key] : 0;
-    }
-}
-
-/** A flat face: outline loops in its own plane, with the region on the left. */
-interface Face {
-    kind: 'top' | 'bottom' | 'wall-x' | 'wall-y';
-    /** Height units for top and bottom faces; the grid line for walls. */
-    plane: number;
-    /** Reverse the face's winding so its normal points out of the solid. */
-    flip: boolean;
-    /** Loops of [u, v] pairs; the first is the outer outline. */
-    loops: number[][];
-}
-
-/**
  * Meshes the solid under a heightfield (one height per pixel, in 1e-5 mm
  * units, 0 for empty) with one polygon per flat face: each top level's
  * regions, the footprint underneath, and each run of coplanar wall. A face
@@ -249,263 +217,215 @@ export function buildHeightfieldTriangles(
     height: number,
     pixelSize: number
 ): { triangles: TriangleCorners; stats: HeightfieldFaceStats } | null {
-    const faces: Face[] = [];
-    const heightAt = (x: number, y: number) =>
-        x >= 0 && y >= 0 && x < width && y < height ? heightUnits[y * width + x] : 0;
+    const field = new HeightfieldOutlines(heightUnits, width, height);
+    const writer = new FaceWriter(Math.max(width, height), pixelSize);
+    const topFaces = writeFlatFaces(field, writer, 'top');
+    if (topFaces < 0) return null;
+    const bottomFaces = writeFlatFaces(field, writer, 'bottom');
+    if (bottomFaces < 0) return null;
+    const horizontalWallFaces = writeWalls(field, writer, 'wall-x');
+    if (horizontalWallFaces < 0) return null;
+    const verticalWallFaces = writeWalls(field, writer, 'wall-y');
+    if (verticalWallFaces < 0) return null;
+    return {
+        triangles: writer.triangles,
+        stats: { topFaces, bottomFaces, horizontalWallFaces, verticalWallFaces },
+    };
+}
 
-    // Horizontal faces: regions of one height on top, the footprint below.
-    const addHorizontalFaces = (keys: Int32Array, kind: 'top' | 'bottom') => {
-        const { labels, regionCount } = labelRegions(keys, width, height);
-        const loops = traceLabelBoundaries(labels, width, height, () => false);
-        if (!loops) return false;
-        const regionLoops: number[][][] = Array.from({ length: regionCount }, () => []);
-        const regionPlane = new Int32Array(regionCount);
-        for (const loop of loops) {
-            const points: number[] = [];
-            for (let index = 0; index < loop.xs.length; index++) {
-                points.push(loop.xs[index], loop.ys[index]);
-            }
-            if (loop.area2 > 0) regionLoops[loop.region].unshift(points);
-            else regionLoops[loop.region].push(points);
+type FaceKind = 'top' | 'bottom' | 'wall-x' | 'wall-y';
+
+/** Triangulates one flat face at a time, given by its outline in its own plane. */
+class FaceWriter {
+    readonly triangles = new TriangleCorners();
+    private readonly cap = new CapTriangulator();
+    private readonly floatAreaEpsilon: number;
+    // Every grid line's place: in mm, as the mesh stores it, and in exported units.
+    private readonly gridPlaces: Float64Array;
+    private readonly gridFloats: Float64Array;
+    private readonly gridUnits: Float64Array;
+    /** The outline's points in mm, along the face's two axes. */
+    private us = new Float64Array(0);
+    private vs = new Float64Array(0);
+
+    constructor(lines: number, pixelSize: number) {
+        this.floatAreaEpsilon = Math.max(Number.EPSILON, 1e-8 * pixelSize * pixelSize);
+        this.gridPlaces = Float64Array.from({ length: lines + 1 }, (_, line) => line * pixelSize);
+        this.gridFloats = this.gridPlaces.map(Math.fround);
+        this.gridUnits = this.gridFloats.map((place) => Math.round(place * COORD_SCALE));
+    }
+
+    /** Starts a face; `points` is the most its loops can have. */
+    begin(points: number) {
+        this.cap.clear();
+        this.cap.reserve(points);
+        if (this.us.length < points) {
+            this.us = new Float64Array(2 * points);
+            this.vs = new Float64Array(2 * points);
         }
-        for (let index = 0; index < labels.length; index++) {
-            if (labels[index] >= 0) regionPlane[labels[index]] = heightUnits[index];
-        }
-        for (let region = 0; region < regionCount; region++) {
-            faces.push({
-                kind,
-                plane: kind === 'top' ? regionPlane[region] : 0,
-                flip: kind === 'bottom',
-                loops: regionLoops[region],
-            });
+    }
+
+    /** Starts a loop: the outer outline first, then holes, with the face on the left. */
+    startLoop() {
+        this.cap.startLoop();
+    }
+
+    /** Adds a point of a horizontal face, at two grid lines. */
+    addGridPoint(x: number, y: number) {
+        const { cap, gridPlaces, gridFloats, gridUnits } = this;
+        const at = cap.count++;
+        cap.xs[at] = gridUnits[x];
+        cap.ys[at] = gridUnits[y];
+        cap.floatXs[at] = gridFloats[x];
+        cap.floatYs[at] = gridFloats[y];
+        this.us[at] = gridPlaces[x];
+        this.vs[at] = gridPlaces[y];
+    }
+
+    /** Adds a point of a wall, at a grid line along it and a height. */
+    addWallPoint(line: number, units: number) {
+        const { cap } = this;
+        const at = cap.count++;
+        const z = units / COORD_SCALE;
+        cap.xs[at] = this.gridUnits[line];
+        cap.ys[at] = units;
+        cap.floatXs[at] = this.gridFloats[line];
+        cap.floatYs[at] = Math.fround(z);
+        this.us[at] = this.gridPlaces[line];
+        this.vs[at] = z;
+    }
+
+    /**
+     * Writes the face's triangles, or returns false if it has no exact ones. Its plane is a height
+     * for horizontal faces and a grid line for walls; `flip` reverses the winding so that its
+     * normal points out of the solid.
+     */
+    write(kind: FaceKind, plane: number, flip: boolean): boolean {
+        const { cap, triangles, us, vs } = this;
+        const length = cap.triangulate(this.floatAreaEpsilon);
+        if (length < 0) return false;
+        const corners = cap.triangles;
+        const isWall = kind === 'wall-x' || kind === 'wall-y';
+        const place = isWall ? this.gridPlaces[plane] : plane / COORD_SCALE;
+        for (let first = 0; first < length; first += 3) {
+            const a = corners[first];
+            const b = corners[flip ? first + 2 : first + 1];
+            const c = corners[flip ? first + 1 : first + 2];
+            const [ua, ub, uc] = [us[a], us[b], us[c]];
+            const [va, vb, vc] = [vs[a], vs[b], vs[c]];
+            if (!isWall) triangles.pushTriangle(ua, va, place, ub, vb, place, uc, vc, place);
+            else if (kind === 'wall-x')
+                triangles.pushTriangle(ua, place, va, ub, place, vb, uc, place, vc);
+            else triangles.pushTriangle(place, ua, va, place, ub, vb, place, uc, vc);
         }
         return true;
-    };
-    const topKeys = new Int32Array(width * height);
-    const footprintKeys = new Int32Array(width * height);
-    for (let index = 0; index < topKeys.length; index++) {
-        topKeys[index] = heightUnits[index] > 0 ? heightUnits[index] : -1;
-        footprintKeys[index] = heightUnits[index] > 0 ? 0 : -1;
     }
-    if (!addHorizontalFaces(topKeys, 'top') || !addHorizontalFaces(footprintKeys, 'bottom')) {
-        return null;
-    }
+}
 
-    // Walls: along each grid line, unit walls that face the same way and share
-    // part of a vertical edge form one face, outlined in (along-line, height).
-    const addWallFaces = (kind: 'wall-x' | 'wall-y', lines: number, steps: number) => {
-        let start = 0;
-        const lows: number[] = [];
-        const highs: number[] = [];
-        let facingLow = false;
-        const flush = (line: number) => {
-            if (lows.length === 0) return;
-            const end = start + lows.length;
-            const outline: number[] = [start, lows[0]];
-            for (let k = 0; k + 1 < lows.length; k++) {
-                if (lows[k] !== lows[k + 1])
-                    outline.push(start + k + 1, lows[k], start + k + 1, lows[k + 1]);
+/** Writes all horizontal faces on one side. Returns how many, or -1 if one cannot be written. */
+function writeFlatFaces(field: HeightfieldOutlines, writer: FaceWriter, side: 'top' | 'bottom') {
+    const { vertices, loopStarts, planes, faceStarts, faceLoops } = field.flatFaces(side);
+    for (let face = 0; face < planes.length; face++) {
+        let points = 0;
+        for (let at = faceStarts[face]; at < faceStarts[face + 1]; at++) {
+            points += loopStarts[faceLoops[at] + 1] - loopStarts[faceLoops[at]];
+        }
+        writer.begin(points);
+        for (let at = faceStarts[face]; at < faceStarts[face + 1]; at++) {
+            const loop = faceLoops[at];
+            writer.startLoop();
+            for (let index = loopStarts[loop]; index < loopStarts[loop + 1]; index++) {
+                const y = Math.floor(vertices[index] / field.stride);
+                writer.addGridPoint(vertices[index] - y * field.stride, y);
             }
-            outline.push(end, lows[lows.length - 1], end, highs[highs.length - 1]);
-            for (let k = highs.length - 1; k > 0; k--) {
-                if (highs[k] !== highs[k - 1])
-                    outline.push(start + k, highs[k], start + k, highs[k - 1]);
-            }
-            outline.push(start, highs[0]);
-            // Counter-clockwise in (along-line, height) faces -y for x walls and +x for y walls.
-            faces.push({
-                kind,
-                plane: line,
-                flip: kind === 'wall-x' ? !facingLow : facingLow,
-                loops: [outline],
-            });
-            lows.length = 0;
-            highs.length = 0;
+        }
+        if (!writer.write(side, planes[face], side === 'bottom')) return -1;
+    }
+    return planes.length;
+}
+
+/**
+ * Writes the walls along the grid lines in one direction, `wall-x` for the lines along x. Unit
+ * walls of a line that face the same way and share part of a vertical edge form one face,
+ * outlined in (along-line, height). Returns how many faces, or -1 if one cannot be written.
+ */
+function writeWalls(field: HeightfieldOutlines, writer: FaceWriter, kind: 'wall-x' | 'wall-y') {
+    const { heights, stride, width, height } = field;
+    const alongX = kind === 'wall-x';
+    const lines = alongX ? height : width;
+    const steps = alongX ? width : height;
+    const step = alongX ? 1 : stride;
+    // From the vertex at the start of a unit wall to the pixels on the low and high side of its line.
+    const toBefore = alongX ? 1 : stride;
+    const toAfter = stride + 1;
+    const beforePixel = alongX ? NORTH_EAST : SOUTH_WEST;
+    const afterPixel = SOUTH_EAST;
+    const between = new Int32Array(5);
+    let faces = 0;
+
+    /** Writes the face of the unit walls from vertex `first` to `last`. */
+    const writeFace = (line: number, start: number, end: number, first: number) => {
+        // A vertex has at most four corners, on both edges.
+        writer.begin(8 * (end - start + 1));
+        writer.startLoop();
+        const facesBefore = heights[first + toAfter] > heights[first + toBefore];
+        const toLow = facesBefore ? toBefore : toAfter;
+        const toHigh = facesBefore ? toAfter : toBefore;
+        const lowPixel = facesBefore ? beforePixel : afterPixel;
+        const highPixel = facesBefore ? afterPixel : beforePixel;
+        const addRise = (at: number, vertex: number, from: number, to: number) => {
+            writer.addWallPoint(at, from);
+            const count = field.cornersBetween(vertex, from, to, between);
+            for (let index = 0; index < count; index++) writer.addWallPoint(at, between[index]);
+            writer.addWallPoint(at, to);
         };
-        for (let line = 0; line <= lines; line++) {
-            for (let step = 0; step < steps; step++) {
-                // Heights on the low and high side of the line.
-                const below =
-                    kind === 'wall-x' ? heightAt(step, line - 1) : heightAt(line - 1, step);
-                const above = kind === 'wall-x' ? heightAt(step, line) : heightAt(line, step);
-                if (below === above) {
-                    flush(line);
-                    continue;
-                }
-                const low = Math.min(below, above);
-                const high = Math.max(below, above);
-                // The wall faces the lower side.
-                const facesLowSide = above > below;
-                const joins =
-                    lows.length > 0 &&
-                    facesLowSide === facingLow &&
-                    Math.min(high, highs[highs.length - 1]) > Math.max(low, lows[lows.length - 1]);
-                if (!joins) {
-                    flush(line);
-                    start = step;
-                    facingLow = facesLowSide;
-                }
-                lows.push(low);
-                highs.push(high);
+        // Along the lower edge and back along the upper one.
+        const last = first + (end - start) * step;
+        const low = heights[first + toLow];
+        const high = heights[first + toHigh];
+        writer.addWallPoint(start, low);
+        for (let at = start + 1, vertex = first + step; at < end; at++, vertex += step) {
+            const before = heights[vertex - step + toLow];
+            const after = heights[vertex + toLow];
+            if (before !== after) addRise(at, vertex, before, after);
+            else if (field.hasCorner(vertex, lowPixel)) writer.addWallPoint(at, after);
+        }
+        addRise(end, last, heights[last - step + toLow], heights[last - step + toHigh]);
+        for (let at = end - 1, vertex = last - step; at > start; at--, vertex -= step) {
+            const before = heights[vertex + toHigh];
+            const after = heights[vertex - step + toHigh];
+            if (before !== after) addRise(at, vertex, before, after);
+            else if (field.hasCorner(vertex, highPixel)) writer.addWallPoint(at, after);
+        }
+        writer.addWallPoint(start, high);
+        const count = field.cornersBetween(first, high, low, between);
+        for (let index = 0; index < count; index++) writer.addWallPoint(start, between[index]);
+        // Counter-clockwise in (along-line, height) faces -y for x walls and +x for y walls.
+        faces++;
+        return writer.write(kind, line, alongX !== facesBefore);
+    };
+
+    for (let line = 0; line <= lines; line++) {
+        const origin = alongX ? line * stride : line;
+        let start = -1;
+        // The last unit wall's heights, equal where there is none.
+        let lastBefore = 0;
+        let lastAfter = 0;
+        for (let at = 0, vertex = origin; at <= steps; at++, vertex += step) {
+            // One past the line's end lies outside the image, where there is no wall.
+            const before = heights[vertex + toBefore];
+            const after = heights[vertex + toAfter];
+            if (before === after) {
+                if (start >= 0 && !writeFace(line, start, at, origin + start * step)) return -1;
+                start = -1;
+            } else if (start < 0) start = at;
+            else if (!wallsJoin(lastBefore, lastAfter, before, after)) {
+                if (!writeFace(line, start, at, origin + start * step)) return -1;
+                start = at;
             }
-            flush(line);
+            lastBefore = before;
+            lastAfter = after;
         }
-    };
-    addWallFaces('wall-x', height, width);
-    addWallFaces('wall-y', width, height);
-
-    // Every face corner, indexed by the axis-parallel line through it. Lines have dense integer
-    // keys, so each axis keeps its corners in one typed array, grouped by line, rather than a
-    // Map of small arrays: a large photo has millions of lines, and the arrays alone filled the
-    // JS heap during STL export.
-    const levels = new Map<number, number>();
-    const levelOf = (units: number) => {
-        let level = levels.get(units);
-        if (level === undefined) {
-            level = levels.size;
-            levels.set(units, level);
-        }
-        return level;
-    };
-    const toPoint = (face: Face, u: number, v: number): [number, number, number] =>
-        face.kind === 'top' || face.kind === 'bottom'
-            ? [u, v, face.plane]
-            : face.kind === 'wall-x'
-              ? [u, face.plane, v]
-              : [face.plane, u, v];
-    const forEachCorner = (visit: (x: number, y: number, z: number) => void) => {
-        for (const face of faces) {
-            const horizontal = face.kind === 'top' || face.kind === 'bottom';
-            const wallX = face.kind === 'wall-x';
-            for (const loop of face.loops) {
-                for (let index = 0; index < loop.length; index += 2) {
-                    const u = loop[index];
-                    const v = loop[index + 1];
-                    if (horizontal) visit(u, v, face.plane);
-                    else if (wallX) visit(u, face.plane, v);
-                    else visit(face.plane, u, v);
-                }
-            }
-        }
-    };
-    forEachCorner((_x, _y, z) => levelOf(z));
-    const lineKeyX = (y: number, z: number) => levelOf(z) * (height + 1) + y;
-    const lineKeyY = (x: number, z: number) => levelOf(z) * (width + 1) + x;
-    const lineKeyZ = (x: number, y: number) => y * (width + 1) + x;
-    const alongX = new LineCorners(levels.size * (height + 1));
-    const alongY = new LineCorners(levels.size * (width + 1));
-    const alongZ = new LineCorners((width + 1) * (height + 1));
-    forEachCorner((x, y, z) => {
-        alongX.count(lineKeyX(y, z));
-        alongY.count(lineKeyY(x, z));
-        alongZ.count(lineKeyZ(x, y));
-    });
-    alongX.allocate();
-    alongY.allocate();
-    alongZ.allocate();
-    forEachCorner((x, y, z) => {
-        alongX.add(lineKeyX(y, z), x);
-        alongY.add(lineKeyY(x, z), y);
-        alongZ.add(lineKeyZ(x, y), z);
-    });
-    alongX.sortLines();
-    alongY.sortLines();
-    alongZ.sortLines();
-    // Corners strictly between two outline vertices, in walking order.
-    const between = (lines: LineCorners, key: number, from: number, to: number, out: number[]) => {
-        const { values } = lines;
-        const low = Math.min(from, to);
-        const high = Math.max(from, to);
-        const first = lines.start(key);
-        const last = lines.end(key);
-        let lo = first;
-        let hi = last;
-        while (lo < hi) {
-            const mid = (lo + hi) >> 1;
-            if (values[mid] <= low) lo = mid + 1;
-            else hi = mid;
-        }
-        let stop = lo;
-        while (stop < last && values[stop] < high) stop++;
-        if (from > to) for (let index = stop - 1; index >= lo; index--) out.push(values[index]);
-        else for (let index = lo; index < stop; index++) out.push(values[index]);
-    };
-
-    const triangles = new TriangleCorners();
-    const stats: HeightfieldFaceStats = {
-        topFaces: 0,
-        bottomFaces: 0,
-        horizontalWallFaces: 0,
-        verticalWallFaces: 0,
-    };
-    const floatAreaEpsilon = Math.max(Number.EPSILON, 1e-8 * pixelSize * pixelSize);
-    const scaleAlong = (value: number) => Math.fround(value * pixelSize);
-    for (const face of faces) {
-        const horizontal = face.kind === 'top' || face.kind === 'bottom';
-        const us: number[] = [];
-        const vs: number[] = [];
-        const loopStarts: number[] = [];
-        for (const loop of face.loops) {
-            loopStarts.push(us.length);
-            for (let index = 0; index < loop.length; index += 2) {
-                const u = loop[index];
-                const v = loop[index + 1];
-                const nextIndex = (index + 2) % loop.length;
-                const nextU = loop[nextIndex];
-                const nextV = loop[nextIndex + 1];
-                us.push(u);
-                vs.push(v);
-                const [x, y, z] = toPoint(face, u, v);
-                const inserted: number[] = [];
-                if (v === nextV) {
-                    // Runs along u: x for tops, bottoms and x walls; y for y walls.
-                    if (face.kind === 'wall-y') between(alongY, lineKeyY(x, z), u, nextU, inserted);
-                    else between(alongX, lineKeyX(y, z), u, nextU, inserted);
-                    for (const value of inserted) {
-                        us.push(value);
-                        vs.push(v);
-                    }
-                } else {
-                    // Runs along v: y for tops and bottoms; height for walls.
-                    if (horizontal) between(alongY, lineKeyY(x, z), v, nextV, inserted);
-                    else between(alongZ, lineKeyZ(x, y), v, nextV, inserted);
-                    for (const value of inserted) {
-                        us.push(u);
-                        vs.push(value);
-                    }
-                }
-            }
-        }
-
-        const floatXs = us.map(scaleAlong);
-        const floatYs = horizontal
-            ? vs.map(scaleAlong)
-            : vs.map((v) => Math.fround(v / COORD_SCALE));
-        const faceTriangles = triangulateCapRegion(
-            {
-                xs: floatXs.map((value) => Math.round(value * COORD_SCALE)),
-                ys: horizontal ? floatYs.map((value) => Math.round(value * COORD_SCALE)) : vs,
-                floatXs,
-                floatYs,
-                loopStarts,
-            },
-            floatAreaEpsilon
-        );
-        if (!faceTriangles) return null;
-
-        const pushVertex = (index: number) => {
-            const [x, y, z] = toPoint(face, us[index], vs[index]);
-            triangles.push(x * pixelSize, y * pixelSize, z / COORD_SCALE);
-        };
-        for (let offset = 0; offset < faceTriangles.length; offset += 3) {
-            pushVertex(faceTriangles[offset]);
-            pushVertex(faceTriangles[offset + (face.flip ? 2 : 1)]);
-            pushVertex(faceTriangles[offset + (face.flip ? 1 : 2)]);
-        }
-        if (face.kind === 'top') stats.topFaces++;
-        else if (face.kind === 'bottom') stats.bottomFaces++;
-        else if (face.kind === 'wall-x') stats.horizontalWallFaces++;
-        else stats.verticalWallFaces++;
     }
-    return { triangles, stats };
+    return faces;
 }

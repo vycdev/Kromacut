@@ -2,13 +2,15 @@ import * as THREE from 'three';
 import { printableFirstLayerHeight, snapToPrintableGrid } from './colorSliceHeight.ts';
 
 const HEIGHT_EPSILON = 1e-6;
-interface ClippedGeometry {
-    original: THREE.BufferAttribute;
-    preview?: THREE.BufferAttribute;
-    min: number;
-    max: number;
+/** The cut of a part that shows whole, far beyond any model. Shaders may not know infinity. */
+const UNCUT = new THREE.Vector2(-1e9, 1e9);
+interface LayerCut {
+    /** Lowest and highest height shown, as the shader reads it. */
+    range: THREE.Vector2;
+    /** The bounds of the whole part. */
+    whole: THREE.Box3;
 }
-const clippedGeometries = new WeakMap<THREE.BufferGeometry, ClippedGeometry>();
+const layerCuts = new WeakMap<THREE.BufferGeometry, LayerCut>();
 
 /** Physical boundaries, including the thicker first layer and the exact model top. */
 export function previewLayerHeights(total: number, layerHeight: number, firstLayerHeight: number) {
@@ -51,45 +53,50 @@ export function snapPreviewRangeHeight(
     });
 }
 
-/** Wireframe edges must be built from the full slab, even while it is cut. */
-export function previewSourcePosition(geometry: THREE.BufferGeometry) {
-    return clippedGeometries.get(geometry)?.original ?? geometry.getAttribute('position');
+/**
+ * Lets the layer range cut what `material` draws. Every material of the model needs this, so it
+ * looks the same in each view and under the pointer.
+ *
+ * Slabs and relief layers are extrusions: moving both caps to the cut boundaries preserves a
+ * closed solid. The graphics card moves them, because a large part has millions of vertices and
+ * playback cuts dozens of parts at every step.
+ */
+export function cutWithLayers<T extends THREE.Material>(material: T): T {
+    const uniform = { value: UNCUT };
+    material.onBeforeCompile = (shader) => {
+        shader.uniforms.layerCut = uniform;
+        shader.vertexShader =
+            'uniform vec2 layerCut;\n' +
+            shader.vertexShader.replace(
+                '#include <begin_vertex>',
+                '#include <begin_vertex>\n' +
+                    'transformed.z = clamp(transformed.z, layerCut.x, layerCut.y);'
+            );
+    };
+    material.customProgramCacheKey = () => 'layerCut';
+    material.onBeforeRender = (_renderer, _scene, _camera, geometry) => {
+        uniform.value = layerCuts.get(geometry)?.range ?? UNCUT;
+    };
+    return material;
 }
 
-function clipSlabGeometry(geometry: THREE.BufferGeometry, min: number, max: number) {
-    let state = clippedGeometries.get(geometry);
-    if (!state) {
-        const position = geometry.getAttribute('position');
-        if (!(position instanceof THREE.BufferAttribute)) return;
-        const original = new THREE.BufferAttribute(
-            position.array,
-            position.itemSize,
-            position.normalized
-        );
-        state = { original, min: -Infinity, max: Infinity };
-        clippedGeometries.set(geometry, state);
+/** Cuts a part in the preview only: its vertices stay as built, for exports and wireframes. */
+function cutGeometry(geometry: THREE.BufferGeometry, { x: min, y: max }: THREE.Vector2) {
+    let cut = layerCuts.get(geometry);
+    if (!cut) {
+        if (min === UNCUT.x && max === UNCUT.y) return;
+        if (!geometry.boundingBox) geometry.computeBoundingBox();
+        cut = { range: UNCUT.clone(), whole: geometry.boundingBox!.clone() };
+        layerCuts.set(geometry, cut);
     }
-    if (state.min === min && state.max === max) return;
-    state.min = min;
-    state.max = max;
-    // Detach the render array from export positions once, retaining the same
-    // BufferAttribute/GPU buffer when cutting and restoring the preview.
-    if (!state.preview) {
-        state.preview = geometry.getAttribute('position') as THREE.BufferAttribute;
-        state.preview.array = state.original.array.slice();
-    }
-    if (min === -Infinity && max === Infinity) {
-        state.preview.copyArray(state.original.array);
-    } else {
-        // Slabs and relief layers are extrusions: moving both caps to the cut boundaries
-        // preserves a closed solid without changing the source for export.
-        for (let i = 0; i < state.original.count; i++) {
-            state.preview.setZ(i, Math.max(min, Math.min(max, state.original.getZ(i))));
-        }
-    }
-    state.preview.needsUpdate = true;
-    geometry.computeBoundingBox();
-    geometry.computeBoundingSphere();
+    if (cut.range.x === min && cut.range.y === max) return;
+    cut.range.set(min, max);
+    // The renderer sorts parts by the middle of what they show.
+    const shown = cut.whole.clone();
+    shown.min.z = Math.max(min, Math.min(max, shown.min.z));
+    shown.max.z = Math.max(min, Math.min(max, shown.max.z));
+    geometry.boundingBox = shown;
+    geometry.boundingSphere = shown.getBoundingSphere(new THREE.Sphere());
 }
 
 /** Keep scene-only wireframe edges at the same cut as their source slab. */
@@ -97,8 +104,7 @@ export function syncPreviewGeometryRange(
     source: THREE.BufferGeometry,
     target: THREE.BufferGeometry
 ) {
-    const range = clippedGeometries.get(source);
-    clipSlabGeometry(target, range?.min ?? -Infinity, range?.max ?? Infinity);
+    cutGeometry(target, layerCuts.get(source)?.range ?? UNCUT);
 }
 
 export function applyPreviewLayerRange(root: THREE.Object3D, low: number, high: number) {
@@ -109,16 +115,18 @@ export function applyPreviewLayerRange(root: THREE.Object3D, low: number, high: 
         const base = Number(child.userData.baseZ);
         const top = Number(child.userData.topZ ?? base);
         child.visible = Math.min(top, max) - Math.max(base, min) > HEIGHT_EPSILON;
-        // A hidden part is cut once it shows again; cutting it now would slow playback.
         if (!child.visible) return;
         // A relief color can span several printed layers, so it is cut like the slabs are.
         const scale = child.userData.kromacutFlatPaintHeightScale ?? 1;
         const cutBottom = min > base + HEIGHT_EPSILON;
         const cutTop = max < top - HEIGHT_EPSILON;
-        clipSlabGeometry(
+        cutGeometry(
             child.geometry,
-            cutBottom ? min * scale : -Infinity,
-            cutTop ? max * scale : Infinity
+            // Rounded like the vertices are.
+            new THREE.Vector2(
+                cutBottom ? Math.fround(min * scale) : UNCUT.x,
+                cutTop ? Math.fround(max * scale) : UNCUT.y
+            )
         );
     });
 }

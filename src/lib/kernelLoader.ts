@@ -1,7 +1,10 @@
 /** How long a job waits for the file; a working connection needs a fraction of it. */
 const JOB_WAIT_MS = 3_000;
-/** How long a download may take when no job waits for it. */
-export const BACKGROUND_WAIT_MS = 60_000;
+/**
+ * How long a download may take when no job waits for it. While one hangs, jobs run in JavaScript, so
+ * this also limits how long that lasts once the connection is back.
+ */
+export const BACKGROUND_WAIT_MS = 10_000;
 
 /**
  * Loads the WebAssembly kernels once and keeps them. A download that failed or took too long is
@@ -17,6 +20,7 @@ export function createKernelLoader<T>(
     start: (file: Response) => Promise<T>
 ) {
     let loaded: Promise<T> | undefined;
+    let retired: Promise<T> | undefined;
     let missed = false;
 
     async function downloadAndStart(limitMs: number) {
@@ -27,7 +31,8 @@ export function createKernelLoader<T>(
             // All of it, so that whatever fails after this is not the connection.
             await file.clone().arrayBuffer();
         } catch (error) {
-            loaded = undefined;
+            // Kernels retired during the download stay retired.
+            loaded = retired;
             throw error;
         }
         return start(file);
@@ -45,9 +50,9 @@ export function createKernelLoader<T>(
     return {
         load,
         retire(error: Error) {
-            loaded = Promise.reject(error);
+            loaded = retired = Promise.reject(error);
             // Only callers of `load` observe the rejection.
-            loaded.catch(() => {});
+            retired.catch(() => {});
         },
         noteMiss() {
             missed = true;

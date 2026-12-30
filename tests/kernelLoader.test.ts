@@ -85,6 +85,16 @@ test('kernels that cannot start, or were retired, are not loaded again', async (
     crashed.loader.retire(new Error('trapped'));
     await assert.rejects(crashed.loader.load(), /trapped/);
     assert.equal(crashed.downloads.length, 0);
+
+    // Also when a download that was still running fails afterwards.
+    const late = manualLoader();
+    const running = late.loader.load();
+    late.loader.retire(new Error('trapped'));
+    late.downloads[0].reject(new TypeError('Failed to fetch'));
+    await assert.rejects(running, /Failed to fetch/);
+    const next = late.loader.load();
+    assert.equal(late.downloads.length, 1);
+    await assert.rejects(next, /trapped/);
 });
 
 /** Runs quantize jobs here, with `loadWasm` for the kernels, as the worker would. */

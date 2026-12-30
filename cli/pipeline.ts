@@ -3,7 +3,7 @@
  * manual or Auto-paint stack exactly as the 3D panel's Apply does.
  */
 import * as THREE from 'three';
-import type { AutoPaintProfile } from '../src/lib/profileManager.ts';
+import { appearanceForFilaments, type AutoPaintProfile } from '../src/lib/profileManager.ts';
 import {
     buildStateHeadSchedule,
     buildStateSwapPlan,
@@ -261,7 +261,7 @@ export async function prepareBuild(
             image: source.image,
             filtered,
             filaments,
-            appearance: profile.appearance,
+            appearance: appearanceForFilaments(profile, filaments),
             print,
             autoPaint: settings,
             importantArea,

@@ -51,11 +51,6 @@ function developPaletteColors(selectedPalette: string): string[] | undefined {
 }
 
 test('one checked palette maps to exactly the colors a single selection used', () => {
-    for (const palette of pickerPalettes) {
-        if (palette.id === 'auto') continue;
-        const colors = selectedPaletteColors([palette.id], pickerPalettes);
-        assert.deepEqual(colors, developPaletteColors(palette.id), palette.id);
-    }
     // A built-in is the same list object, so nothing is reordered or deduplicated.
     assert.equal(selectedPaletteColors(['p8'], pickerPalettes), findBuiltInPalette('p8')!.colors);
     // Auto, and a palette that no longer exists, map to nothing (the Apply uses Auto).

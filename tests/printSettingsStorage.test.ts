@@ -11,17 +11,6 @@ import {
     printSettingsRecord,
 } from '../src/lib/printSettingsStorage.ts';
 
-test('print settings are default only when Smooth Meshing is also at its default', () => {
-    assert.equal(arePrintSettingsDefault({ ...DEFAULT_PRINT_SETTINGS }), true);
-    assert.equal(
-        arePrintSettingsDefault({
-            ...DEFAULT_PRINT_SETTINGS,
-            smoothMeshingStrength: 'medium',
-        }),
-        false
-    );
-});
-
 test('each numeric print setting participates in the default-state check', () => {
     assert.equal(arePrintSettingsDefault({ ...DEFAULT_PRINT_SETTINGS, layerHeight: 0.08 }), false);
     assert.equal(

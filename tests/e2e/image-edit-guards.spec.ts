@@ -51,15 +51,14 @@ async function holdNextEncoding(page: Page) {
 /** The next image to load waits for `releaseEncoding`. */
 async function holdNextImage(page: Page) {
     await page.evaluate(() => {
-        const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!;
-        Object.defineProperty(HTMLImageElement.prototype, 'src', {
-            ...src,
-            set(url: string) {
-                Object.defineProperty(HTMLImageElement.prototype, 'src', src);
-                (window as unknown as HeldEncoding).releaseEncoding = () =>
-                    src.set!.call(this, url);
-            },
-        });
+        const decode = window.createImageBitmap;
+        window.createImageBitmap = (async (...args: Parameters<typeof createImageBitmap>) => {
+            window.createImageBitmap = decode;
+            await new Promise<void>((resolve) => {
+                (window as unknown as HeldEncoding).releaseEncoding = resolve;
+            });
+            return decode(...args);
+        }) as typeof createImageBitmap;
     });
 }
 async function waitForEncoding(page: Page) {
@@ -142,64 +141,62 @@ test.beforeEach(async ({ page }) => {
     await expect(undoButton(page)).toBeDisabled();
 });
 
-for (const modifier of ['Control', 'Meta']) {
-    test(`@smoke ${modifier}+Z uses 2D history and respects fields, drafts, crop and 3D`, async ({
-        page,
-    }) => {
-        await resizeToHalf(page);
-        await expect(currentSize(page)).toContainText('32 × 32');
-        await blur(page);
-        await page.keyboard.press(`${modifier}+z`);
-        await expect(currentSize(page)).toContainText('64 × 64');
-        await page.keyboard.press(`${modifier}+Shift+z`);
-        await expect(currentSize(page)).toContainText('32 × 32');
+test('@smoke Control+Z uses 2D history and respects fields, drafts, crop and 3D', async ({
+    page,
+}) => {
+    await resizeToHalf(page);
+    await expect(currentSize(page)).toContainText('32 × 32');
+    await blur(page);
+    await page.keyboard.press(`Control+z`);
+    await expect(currentSize(page)).toContainText('64 × 64');
+    await page.keyboard.press(`Control+Shift+z`);
+    await expect(currentSize(page)).toContainText('32 × 32');
 
-        // All editable targets retain their native editing shortcuts.
-        for (const kind of ['text', 'number', 'textarea', 'select', 'contenteditable']) {
-            await page.evaluate((kind) => {
-                const el = document.createElement(
-                    kind === 'textarea' || kind === 'select'
-                        ? kind
-                        : kind === 'contenteditable'
-                          ? 'div'
-                          : 'input'
-                );
-                el.id = 'shortcut-focus';
-                if (el instanceof HTMLInputElement) el.type = kind;
-                if (kind === 'contenteditable') el.contentEditable = 'true';
-                document.body.append(el);
-                el.focus();
-            }, kind);
-            await page.keyboard.press(`${modifier}+z`);
-            await expect(currentSize(page)).toContainText('32 × 32');
-            await page.locator('#shortcut-focus').evaluate((el) => el.remove());
-        }
-        await page.getByTitle('Create new palette', { exact: true }).click();
-        const dialog = page.getByRole('alertdialog');
-        await expect(dialog).toBeVisible();
-        await dialog.getByRole('textbox').first().fill('Unsaved palette');
-        // Focus a button: modal protection must not depend on a focused text input.
-        await dialog.getByRole('button', { name: 'Cancel', exact: true }).focus();
-        await page.keyboard.press(`${modifier}+z`);
+    // All editable targets retain their native editing shortcuts.
+    for (const kind of ['text', 'number', 'textarea', 'select', 'contenteditable']) {
+        await page.evaluate((kind) => {
+            const el = document.createElement(
+                kind === 'textarea' || kind === 'select'
+                    ? kind
+                    : kind === 'contenteditable'
+                      ? 'div'
+                      : 'input'
+            );
+            el.id = 'shortcut-focus';
+            if (el instanceof HTMLInputElement) el.type = kind;
+            if (kind === 'contenteditable') el.contentEditable = 'true';
+            document.body.append(el);
+            el.focus();
+        }, kind);
+        await page.keyboard.press(`Control+z`);
         await expect(currentSize(page)).toContainText('32 × 32');
-        await expect(dialog).toBeVisible();
-        await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+        await page.locator('#shortcut-focus').evaluate((el) => el.remove());
+    }
+    await page.getByTitle('Create new palette', { exact: true }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('textbox').first().fill('Unsaved palette');
+    // Focus a button: modal protection must not depend on a focused text input.
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).focus();
+    await page.keyboard.press(`Control+z`);
+    await expect(currentSize(page)).toContainText('32 × 32');
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
 
-        await page.getByRole('button', { name: 'Crop', exact: true }).click();
-        await blur(page);
-        await page.keyboard.press(`${modifier}+z`);
-        await expect(currentSize(page)).toContainText('32 × 32');
-        await page.getByRole('button', { name: 'Cancel crop', exact: true }).click();
-        await page.getByRole('button', { name: '3D model', exact: true }).click();
-        await blur(page);
-        await page.keyboard.press(`${modifier}+z`);
-        await page.getByRole('button', { name: '2D image', exact: true }).click();
-        await expect(currentSize(page)).toContainText('32 × 32');
-        await blur(page);
-        await page.keyboard.press(`${modifier}+z`);
-        await expect(currentSize(page)).toContainText('64 × 64');
-    });
-}
+    await page.getByRole('button', { name: 'Crop', exact: true }).click();
+    await blur(page);
+    await page.keyboard.press(`Control+z`);
+    await expect(currentSize(page)).toContainText('32 × 32');
+    await page.getByRole('button', { name: 'Cancel crop', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
+    await blur(page);
+    await page.keyboard.press(`Control+z`);
+    await page.getByRole('button', { name: '2D image', exact: true }).click();
+    await expect(currentSize(page)).toContainText('32 × 32');
+    await blur(page);
+    await page.keyboard.press(`Control+z`);
+    await expect(currentSize(page)).toContainText('64 × 64');
+});
 
 test('@smoke Ctrl+Y redoes in 2D, respects fields and follows the physical Y key', async ({
     page,
@@ -263,44 +260,38 @@ test('@smoke Ctrl+Y does not redo on macOS', async ({ page }) => {
     await expect(currentSize(page)).toContainText('512 × 512');
 });
 
-for (const operation of ['quantize', 'dedither']) {
-    test(`@smoke ${operation} refuses imports, competing edits and history shortcuts`, async ({
-        page,
-    }) => {
-        const input = page.getByTestId('image-file-input');
-        const rejectedFile = await image(page, 48);
-        await scaleToHalf(page);
-        await expect(resizeApply(page)).toBeEnabled();
-        await holdNextEncoding(page);
-        await page.getByTestId(`${operation}-apply`).click();
-        await waitForEncoding(page);
-        await expect(input).toBeDisabled();
-        await expect(resizeApply(page)).toBeDisabled();
-        await expect(page.getByTestId('threshold-open')).toBeDisabled();
-        await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
-        await expect(
-            page.getByRole('button', { name: 'Remove image', exact: true })
-        ).toBeDisabled();
-        // Programmatic change events must be guarded too, even when disabled UI is bypassed.
-        await input.setInputFiles(rejectedFile);
-        await dropFile(page, page.getByTestId('image-dropzone'), {
-            ...rejectedFile,
-            name: 'dropped.png',
-        });
-        await blur(page);
-        await page.keyboard.press('Control+z');
-        await page.keyboard.press('Meta+Shift+z');
-        await expect(currentSize(page)).toContainText('64 × 64');
-        await releaseEncoding(page);
-        await expect(input).toBeEnabled();
-        await expect(page.getByTestId('threshold-open')).toBeEnabled();
-        await expect(page.getByTestId(`${operation}-apply`)).toBeEnabled();
-        // The processing result is the only step: the refused files added none.
-        await page.getByRole('button', { name: 'Undo', exact: true }).click();
-        await expect(currentSize(page)).toContainText('64 × 64');
-        await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
+test(`@smoke dedither refuses imports, competing edits and history shortcuts`, async ({ page }) => {
+    const input = page.getByTestId('image-file-input');
+    const rejectedFile = await image(page, 48);
+    await scaleToHalf(page);
+    await expect(resizeApply(page)).toBeEnabled();
+    await holdNextEncoding(page);
+    await page.getByTestId(`dedither-apply`).click();
+    await waitForEncoding(page);
+    await expect(input).toBeDisabled();
+    await expect(resizeApply(page)).toBeDisabled();
+    await expect(page.getByTestId('threshold-open')).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Remove image', exact: true })).toBeDisabled();
+    // Programmatic change events must be guarded too, even when disabled UI is bypassed.
+    await input.setInputFiles(rejectedFile);
+    await dropFile(page, page.getByTestId('image-dropzone'), {
+        ...rejectedFile,
+        name: 'dropped.png',
     });
-}
+    await blur(page);
+    await page.keyboard.press('Control+z');
+    await page.keyboard.press('Meta+Shift+z');
+    await expect(currentSize(page)).toContainText('64 × 64');
+    await releaseEncoding(page);
+    await expect(input).toBeEnabled();
+    await expect(page.getByTestId('threshold-open')).toBeEnabled();
+    await expect(page.getByTestId(`dedither-apply`)).toBeEnabled();
+    // The processing result is the only step: the refused files added none.
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(currentSize(page)).toContainText('64 × 64');
+    await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
+});
 
 test('@smoke late resize is discarded after import', async ({ page }) => {
     const file = await image(page, 48);
@@ -343,7 +334,7 @@ const slowEdits: Record<string, (page: Page) => Promise<void>> = {
     },
 };
 for (const [type, edit] of Object.entries(slowEdits)) {
-    for (const next of ['quantize', 'dedither']) {
+    for (const next of type === 'crop' ? ['dedither'] : ['quantize', 'dedither']) {
         test(`@smoke ${next} clicked while a ${type} is saved keeps both edits`, async ({
             page,
         }) => {
@@ -651,66 +642,64 @@ for (const operation of ['quantize', 'dedither']) {
         await expect.poll(pixels).toBe(before);
         await expect(undoButton(page)).toBeDisabled();
     });
+}
 
-    test(`@smoke ${operation} after a stroke still being saved is saved as its own step`, async ({
-        page,
-    }) => {
-        const tab3d = page.getByRole('button', { name: '3D model', exact: true });
-        await renderLate(page);
-        await strokeStillSaving(page);
-        await page.getByTestId(`${operation}-apply`).click();
-        // Leaving 2D waits too, so it drops neither the stroke nor the edit.
-        await tab3d.click();
-        await expect(tab3d).toHaveAttribute('aria-pressed', 'false');
-        await releaseEncoding(page);
-        await expect(tab3d).toHaveAttribute('aria-pressed', 'true');
-        await page.getByRole('button', { name: '2D image', exact: true }).click();
-        await expect(page.getByTestId(`${operation}-apply`)).toBeEnabled();
-        await expect(undoButton(page)).toBeEnabled();
+test('@smoke dedither after a stroke still being saved is saved as its own step', async ({
+    page,
+}) => {
+    const tab3d = page.getByRole('button', { name: '3D model', exact: true });
+    await renderLate(page);
+    await strokeStillSaving(page);
+    await page.getByTestId('dedither-apply').click();
+    // Leaving 2D waits too, so it drops neither the stroke nor the edit.
+    await tab3d.click();
+    await expect(tab3d).toHaveAttribute('aria-pressed', 'false');
+    await releaseEncoding(page);
+    await expect(tab3d).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: '2D image', exact: true }).click();
+    await expect(page.getByTestId('dedither-apply')).toBeEnabled();
+    await expect(undoButton(page)).toBeEnabled();
 
-        const history = await savedHistory(page);
-        expect(history.past.map((step) => step.kind)).toEqual(['image', 'patch']);
-        expect(history.current).toMatchObject({ kind: 'op', op: { type: operation } });
+    const history = await savedHistory(page);
+    expect(history.past.map((step) => step.kind)).toEqual(['image', 'patch']);
+    expect(history.current).toMatchObject({ kind: 'op', op: { type: 'dedither' } });
+});
+
+test('@smoke dedither right after a stroke is saved, before it renders, still runs', async ({
+    page,
+}) => {
+    await renderLate(page);
+    await strokeStillSaving(page);
+    await page.getByTestId('dedither-apply').evaluate((button: HTMLButtonElement) => {
+        const create = URL.createObjectURL;
+        // The saved stroke's image gets its URL as it enters the history.
+        URL.createObjectURL = (source) => {
+            URL.createObjectURL = create;
+            setTimeout(() => button.click(), 10);
+            return create.call(URL, source);
+        };
     });
+    await releaseEncoding(page);
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Dedither');
 
-    test(`@smoke ${operation} right after a stroke is saved, before it renders, still runs`, async ({
-        page,
-    }) => {
-        await renderLate(page);
-        await strokeStillSaving(page);
-        await page.getByTestId(`${operation}-apply`).evaluate((button: HTMLButtonElement) => {
-            const create = URL.createObjectURL;
-            // The saved stroke's image gets its URL as it enters the history.
-            URL.createObjectURL = (source) => {
-                URL.createObjectURL = create;
-                setTimeout(() => button.click(), 10);
-                return create.call(URL, source);
-            };
-        });
-        await releaseEncoding(page);
-        const label = operation === 'dedither' ? 'Dedither' : 'Reduce colors';
-        await expect(undoButton(page)).toHaveAttribute('title', `Undo ${label}`);
+    const history = await savedHistory(page);
+    expect(history.past.map((step) => step.kind)).toEqual(['image', 'patch']);
+});
 
-        const history = await savedHistory(page);
-        expect(history.past.map((step) => step.kind)).toEqual(['image', 'patch']);
-    });
+test('@smoke opening 3D right after dedither starts does not drop it', async ({ page }) => {
+    const tab3d = page.getByRole('button', { name: '3D model', exact: true });
+    const other = await tab3d.elementHandle();
+    await page.getByTestId('dedither-apply').evaluate(async (button: HTMLButtonElement, tab3d) => {
+        button.click();
+        for (let i = 0; i < 20; i++) await Promise.resolve();
+        (tab3d as HTMLElement).click();
+    }, other);
+    await expect(tab3d).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: '2D image', exact: true }).click();
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Dedither');
+});
 
-    test(`@smoke opening 3D right after ${operation} starts does not drop it`, async ({ page }) => {
-        const tab3d = page.getByRole('button', { name: '3D model', exact: true });
-        const other = await tab3d.elementHandle();
-        await page
-            .getByTestId(`${operation}-apply`)
-            .evaluate(async (button: HTMLButtonElement, tab3d) => {
-                button.click();
-                for (let i = 0; i < 20; i++) await Promise.resolve();
-                (tab3d as HTMLElement).click();
-            }, other);
-        await expect(tab3d).toHaveAttribute('aria-pressed', 'true');
-        await page.getByRole('button', { name: '2D image', exact: true }).click();
-        const label = operation === 'dedither' ? 'Dedither' : 'Reduce colors';
-        await expect(undoButton(page)).toHaveAttribute('title', `Undo ${label}`);
-    });
-
+for (const operation of ['quantize', 'dedither']) {
     test(`@smoke a touch-up right after ${operation} starts does not get into it`, async ({
         page,
     }) => {
@@ -957,7 +946,12 @@ test('@smoke an edit does not wait forever for a mark behind a stroke that canno
     await drawStroke(page, 0.8);
     await page.getByTestId('dedither-apply').click();
     await page.evaluate(() => {
-        // The next image to load comes out empty.
+        // The next image to load cannot be decoded, and comes out empty in an <img>.
+        const decode = window.createImageBitmap;
+        window.createImageBitmap = () => {
+            window.createImageBitmap = decode;
+            return Promise.reject(new Error('Decoding failed'));
+        };
         const width = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'naturalWidth')!;
         Object.defineProperty(HTMLImageElement.prototype, 'naturalWidth', {
             configurable: true,

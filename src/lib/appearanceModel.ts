@@ -18,7 +18,7 @@ import {
     type Rgb,
 } from './colorDifference.ts';
 import {
-    fingerprintAppearanceFilaments,
+    matrixMatchesFilaments,
     getPaletteProofEvaluationState,
     MAX_STACK_MATRIX_SAMPLES,
     type AppearanceProfileV1,
@@ -173,22 +173,11 @@ function sameMatrixProcess(
     record: NonNullable<AppearanceProfileV1['stackMatrices']>[number],
     context: AppearanceFitContext
 ): boolean {
-    const exactProfileMatch =
-        record.process.filamentProfileFingerprint === context.filamentProfileFingerprint;
-    const currentById = new Map(
-        (context.filaments ?? []).map((filament) => [filament.id, filament])
-    );
-    const currentSubset = record.filaments
-        .map((filament) => currentById.get(filament.id))
-        .filter((filament): filament is Filament => Boolean(filament));
-    const legacySubsetMatch =
-        currentSubset.length === record.filaments.length &&
-        fingerprintAppearanceFilaments(currentSubset) === record.process.filamentProfileFingerprint;
     return (
         record.status === 'complete' &&
         record.alignmentVerified !== false &&
-        (exactProfileMatch || legacySubsetMatch) &&
-        record.process.layerHeight === context.layerHeight
+        record.process.layerHeight === context.layerHeight &&
+        matrixMatchesFilaments(record, context.filamentProfileFingerprint, context.filaments)
     );
 }
 
@@ -1090,7 +1079,11 @@ function collectEmpiricalLuts(
                         filamentColor: backing.color,
                         thickness,
                     })),
-                    filamentIds: matrix.filaments.map((filament) => filament.id),
+                    filamentIds: matrix.filaments
+                        .map((filament) => filament.id)
+                        .filter(
+                            (id) => !context.filaments || context.filaments.some((f) => f.id === id)
+                        ),
                     alignmentWeight: evidence.alignmentWeight,
                     coverageWeight: evidence.coverageWeight,
                     recencyWeight: evidence.recencyWeight,

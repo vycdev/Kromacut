@@ -31,7 +31,13 @@ export function writeStlTriangle(
     let nx = aby * acz - abz * acy;
     let ny = abz * acx - abx * acz;
     let nz = abx * acy - aby * acx;
-    const normalLength = Math.hypot(nx, ny, nz);
+    // Most faces of a model are flat along an axis, and `hypot` is slow.
+    const normalLength =
+        nx === 0 && ny === 0
+            ? Math.abs(nz)
+            : nz === 0 && (nx === 0 || ny === 0)
+              ? Math.abs(nx + ny)
+              : Math.hypot(nx, ny, nz);
 
     if (normalLength > 0) {
         nx /= normalLength;

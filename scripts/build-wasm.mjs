@@ -1,7 +1,8 @@
 // Builds the WebAssembly kernels into src/wasm/pkg, where the dedither worker finds them.
 // Needs Rust with the wasm32-unknown-unknown target and wasm-bindgen-cli at the exact version of
 // the wasm-bindgen crate in wasm/Cargo.lock. Set KROMACUT_SKIP_WASM=1 to build without
-// WebAssembly; the app then uses its JavaScript kernels.
+// WebAssembly; the app then uses its JavaScript kernels. KROMACUT_WASM_PREBUILT=1 keeps the package
+// that is already there; CI sets it after restoring the package for exactly these sources.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -21,6 +22,14 @@ if (process.env.KROMACUT_SKIP_WASM === '1') {
 function fail(message) {
     console.error(`build-wasm: ${message}\nSet KROMACUT_SKIP_WASM=1 to build without WebAssembly.`);
     process.exit(1);
+}
+
+if (process.env.KROMACUT_WASM_PREBUILT === '1') {
+    for (const name of ['kromacut_wasm.js', 'kromacut_wasm_bg.wasm']) {
+        if (!existsSync(path.join(outDir, name))) fail(`KROMACUT_WASM_PREBUILT=1 but no ${name}`);
+    }
+    console.log('KROMACUT_WASM_PREBUILT=1: using the WebAssembly kernels already built.');
+    process.exit(0);
 }
 
 function run(command, args, options = {}) {

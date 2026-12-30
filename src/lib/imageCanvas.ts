@@ -6,6 +6,8 @@ import {
     type DecodedImage,
     type ImageFileValidation,
 } from './imageFile.ts';
+import { historyImageBlob } from './historyImageBlobs.ts';
+import { isPlainPng, PLAIN_PNG_START } from './pngIntegrity.ts';
 
 const BITMAP_OPTIONS = { premultiplyAlpha: 'none' } as const;
 
@@ -46,6 +48,33 @@ export function createImageCanvas(image: DecodedImage): HTMLCanvasElement {
     }
 }
 
+/** The decodes that have to end before the next two may start. */
+const editDecodes: Promise<unknown>[] = [Promise.resolve(), Promise.resolve()];
+
+/**
+ * Decodes an edited image away from the page's own thread where the browser can (Chromium), and
+ * without the copy of its pixels that Chromium keeps for every `<img>`. Only for plain
+ * PNGs, whose pixels are the same either way. Null when the `<img>` has to decode it instead.
+ *
+ * Two at a time: an `<img>` decodes only when it is drawn, but this decodes at once, so a run of
+ * quick undos would otherwise hold the pixels of every image it passes.
+ */
+function decodeEditedImage(
+    blob: Blob,
+    src: string,
+    isCurrent: () => boolean
+): Promise<DecodedImage | null> {
+    const previous = editDecodes.shift();
+    const decode = (async () => {
+        await previous;
+        const start = new Uint8Array(await blob.slice(0, PLAIN_PNG_START).arrayBuffer());
+        if (!isCurrent() || !isPlainPng(start)) return null;
+        return decodeImageBlob(blob, src);
+    })().catch(() => null);
+    editDecodes.push(decode);
+    return decode;
+}
+
 /** One URL decode for edits, history, and the starter image. */
 export async function loadImageCanvas(
     src: string,
@@ -65,6 +94,15 @@ export async function loadImageCanvas(
         return createImageCanvas(image);
     }
     // Edited PNG snapshots are already in the canvas's sRGB color space.
+    const edit = historyImageBlob(src);
+    if (edit && typeof createImageBitmap === 'function') {
+        const image = await decodeEditedImage(edit, src, isCurrent);
+        if (!isCurrent()) {
+            image?.close();
+            return null;
+        }
+        if (image) return createImageCanvas(image);
+    }
     const image = await decodeImage(src);
     if (!image || !isCurrent()) return null;
     return createImageCanvas({

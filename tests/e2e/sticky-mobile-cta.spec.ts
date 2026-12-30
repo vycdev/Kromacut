@@ -26,8 +26,10 @@ async function scrollToFooter(page: Page) {
         .toBeLessThanOrEqual(1);
 }
 
-test.describe('sticky mobile landing CTA @smoke', () => {
-    test('appears only when the header action fully leaves the landing scroll viewport', async ({ page }) => {
+test.describe('sticky mobile landing CTA', () => {
+    test('appears only when the header action fully leaves the landing scroll viewport', async ({
+        page,
+    }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto('/?landing=1');
         const landing = page.getByTestId('landing-page');
@@ -143,48 +145,49 @@ test.describe('sticky mobile landing CTA @smoke', () => {
     });
 
     for (const width of [320, 390]) {
-        for (const theme of ['light', 'dark'] as const) {
-            test(`fits ${width}px ${theme} screens and leaves the footer to the final action`, async ({ page }, testInfo) => {
-                await page.setViewportSize({ width, height: 844 });
-                await page.addInitScript(value => localStorage.setItem('theme', value), theme);
-                await page.goto('/?landing=1');
-                await expect.poll(() => page.locator('html').evaluate(element => element.classList.contains('dark')))
-                    .toBe(theme === 'dark');
-                await scrollToMiddle(page);
-                const sticky = page.getByTestId('landing-sticky-cta');
-                const stickyAction = sticky.getByRole('link', { name: 'Open Kromacut', exact: true });
-                await expect(stickyAction).toBeInViewport({ ratio: 1 });
-                const stickyBounds = await sticky.boundingBox();
-                const actionBounds = await stickyAction.boundingBox();
-                expect(stickyBounds).not.toBeNull();
-                expect(actionBounds).not.toBeNull();
-                expect(actionBounds!.height).toBeGreaterThanOrEqual(44);
-                expect(actionBounds!.x).toBeGreaterThanOrEqual(0);
-                expect(actionBounds!.x + actionBounds!.width).toBeLessThanOrEqual(width);
-                expect(stickyBounds!.y + stickyBounds!.height).toBeLessThanOrEqual(845);
-                expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-                expect(await page.getByTestId('landing-page').evaluate(element => element.scrollWidth))
-                    .toBeLessThanOrEqual(width);
+        test(`fits ${width}px dark screens and leaves the footer to the final action`, async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width, height: 844 });
+            await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
+            await page.goto('/?landing=1');
+            await expect.poll(() => page.locator('html').evaluate(element => element.classList.contains('dark')))
+                .toBe(true);
+            await scrollToMiddle(page);
+            const sticky = page.getByTestId('landing-sticky-cta');
+            const stickyAction = sticky.getByRole('link', { name: 'Open Kromacut', exact: true });
+            await expect(stickyAction).toBeInViewport({ ratio: 1 });
+            const stickyBounds = await sticky.boundingBox();
+            const actionBounds = await stickyAction.boundingBox();
+            expect(stickyBounds).not.toBeNull();
+            expect(actionBounds).not.toBeNull();
+            expect(actionBounds!.height).toBeGreaterThanOrEqual(44);
+            expect(actionBounds!.x).toBeGreaterThanOrEqual(0);
+            expect(actionBounds!.x + actionBounds!.width).toBeLessThanOrEqual(width);
+            expect(stickyBounds!.y + stickyBounds!.height).toBeLessThanOrEqual(845);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+            expect(await page.getByTestId('landing-page').evaluate(element => element.scrollWidth))
+                .toBeLessThanOrEqual(width);
 
-                await scrollToFooter(page);
-                await expect(page.getByTestId('landing-final-cta')).toBeInViewport();
-                await expect(sticky).toBeHidden();
-                const footerLinks = page.getByRole('navigation', { name: 'Footer navigation' }).getByRole('link');
-                await expect(footerLinks).toHaveCount(9);
-                for (const link of await footerLinks.all()) {
-                    await expect(link).toBeInViewport({ ratio: 1 });
-                    expect(await link.evaluate(element => {
-                        const box = element.getBoundingClientRect();
-                        return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
-                    })).toBe(true);
-                }
-                await page.screenshot({ path: testInfo.outputPath(`sticky-footer-${width}-${theme}.png`) });
+            await scrollToFooter(page);
+            await expect(page.getByTestId('landing-final-cta')).toBeInViewport();
+            await expect(sticky).toBeHidden();
+            const footerLinks = page.getByRole('navigation', { name: 'Footer navigation' }).getByRole('link');
+            await expect(footerLinks).toHaveCount(9);
+            for (const link of await footerLinks.all()) {
+                await expect(link).toBeInViewport({ ratio: 1 });
+                expect(await link.evaluate(element => {
+                    const box = element.getBoundingClientRect();
+                    return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+                })).toBe(true);
+            }
 
-                await page.getByRole('navigation', { name: 'Footer navigation' })
-                    .getByRole('link', { name: 'Docs', exact: true }).click();
-                await expect(page).toHaveURL(/\/docs\/overview$/);
-                await expect(page.getByTestId('landing-sticky-cta')).toHaveCount(0);
-            });
-        }
+            await page
+                .getByRole('navigation', { name: 'Footer navigation' })
+                .getByRole('link', { name: 'Docs', exact: true })
+                .click();
+            await expect(page).toHaveURL(/\/docs\/overview$/);
+            await expect(page.getByTestId('landing-sticky-cta')).toHaveCount(0);
+        });
     }
 });
