@@ -84,7 +84,17 @@ test('test:changed skips a test file only while everything it read is the same',
     assert.ok(due({ KROMACUT_QUICK_TESTS: '1' }), 'another setting');
     assert.equal(due(), false);
 
-    write('tests/a.test.ts', "import { spawnSync } from 'node:child_process'; spawnSync('git');");
-    assert.ok(run());
-    assert.ok(due(), 'nobody knows what another program read');
+    const unknown = {
+        'another program': "import { spawnSync } from 'node:child_process'; spawnSync('git');",
+        'a Node process with its own variables':
+            "import { spawnSync } from 'node:child_process';" +
+            "spawnSync(process.execPath, ['child.mjs'], { env: {} });",
+        'a copied folder':
+            "import { cpSync } from 'node:fs'; cpSync('data', 'copy', { recursive: true });",
+    };
+    for (const [name, source] of Object.entries(unknown)) {
+        write('tests/a.test.ts', source);
+        assert.ok(run());
+        assert.ok(due(), `nobody knows what is read by ${name}`);
+    }
 });

@@ -1,7 +1,7 @@
 // Remembers, for `npm run test:changed`, which files of the repository each unit test file read when
 // it last passed, and what was in them. As a `--import` module it records one test file, with the
-// Node processes and workers it starts. A test that starts any other program is never remembered,
-// because what that program read is unknown.
+// Node processes and workers it starts. A test that starts any other program, or reads in a way that
+// is not recorded, is never remembered, because what it read is unknown.
 import childProcess from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -75,8 +75,13 @@ function rememberPass(folder, test, pass) {
     mkdirSync(folder, { recursive: true });
     // Other worktrees share this folder, so never leave a half-written file.
     const partial = `${passesFile(folder, test)}.${process.pid}`;
-    writeFileSync(partial, JSON.stringify(passes.slice(0, KEPT_PASSES)));
-    renameSync(partial, passesFile(folder, test));
+    try {
+        writeFileSync(partial, JSON.stringify(passes.slice(0, KEPT_PASSES)));
+        renameSync(partial, passesFile(folder, test));
+    } catch {
+        // Windows refuses while another worktree reads the file. The test then just runs again.
+        rmSync(partial, { force: true });
+    }
 }
 
 function record() {
@@ -126,20 +131,40 @@ function record() {
             }, original);
         }
     };
+    const unknown = (what) => appendFileSync(log, `unknown ${what}\n`);
+    // These read whole folders, or files that only Node's own code sees.
+    for (const owner of [fs, fs.promises]) {
+        for (const name of ['cp', 'cpSync', 'glob', 'globSync']) {
+            const original = owner[name];
+            if (!original) continue;
+            owner[name] = function (...args) {
+                unknown(name);
+                return original.apply(this, args);
+            };
+        }
+    }
     const reads = ['copyFile', 'open', 'opendir', 'readdir', 'readFile'];
     const checks = ['access', 'lstat', 'realpath', 'stat'];
     const sync = (names) => names.map((name) => `${name}Sync`);
-    watch(fs, [...reads, ...sync(reads), 'createReadStream']);
+    watch(fs, [...reads, ...sync(reads), 'createReadStream', 'openAsBlob']);
     watch(fs, [...checks, ...sync(checks), 'exists', 'existsSync'], EXISTS);
     watch(fs.promises, reads);
     watch(fs.promises, checks, EXISTS);
-    for (const name of ['exec', 'execFile', 'execFileSync', 'execSync', 'spawn', 'spawnSync']) {
+    // A Node process started with variables of its own only records if they still say so.
+    const records = (args) => {
+        const env = args.find((arg) => arg?.env)?.env;
+        return (
+            !env || (env.KROMACUT_TEST_LOG === log && env.NODE_OPTIONS?.includes(import.meta.url))
+        );
+    };
+    const starters = ['exec', 'execFile', 'execFileSync', 'execSync', 'fork', 'spawn', 'spawnSync'];
+    for (const name of starters) {
         const original = childProcess[name];
         childProcess[name] = Object.assign(function (command, ...rest) {
-            // Vite passes esbuild its input, and Node processes load this module too.
-            const traced =
-                command === process.execPath || /[\\/]node_modules[\\/].*esbuild/.test(command);
-            if (!traced) appendFileSync(log, `unknown ${command}\n`);
+            const isNode = name === 'fork' || command === process.execPath;
+            // Vite passes esbuild its input.
+            const traced = isNode ? records(rest) : /[\\/]node_modules[\\/].*esbuild/.test(command);
+            if (!traced) unknown(command);
             return original.call(this, command, ...rest);
         }, original);
     }
