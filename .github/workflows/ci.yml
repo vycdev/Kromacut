@@ -192,9 +192,13 @@ jobs:
               uses: ./.github/actions/setup-playwright
 
     unit_tests:
-        name: Unit tests
+        name: Unit tests (${{ matrix.shard }})
         runs-on: ubuntu-24.04
         timeout-minutes: 30
+        strategy:
+            fail-fast: false
+            matrix:
+                shard: [1/2, 2/2]
         steps:
             - name: Checkout
               uses: actions/checkout@v4
@@ -208,9 +212,9 @@ jobs:
             - name: Get the WebAssembly kernels
               uses: ./.github/actions/wasm-package
 
-            # The same test files as npm test, each in its own process.
+            # The same test files as npm test, each in its own process, half of them per job.
             - name: Unit tests
-              run: npm run test:parallel
+              run: npm run test:parallel -- --shard=${{ matrix.shard }}
 
     e2e:
         name: E2E (${{ matrix.job.name }})
