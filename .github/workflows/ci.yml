@@ -45,7 +45,21 @@ jobs:
             e2e: ${{ steps.paths.outputs.e2e }}
             e2e_jobs: ${{ steps.e2e.outputs.jobs }}
         steps:
-            - name: Checkout
+            # GitHub sometimes stops answering during a checkout, which then waits up to 15 minutes.
+            # One takes 1 to 7 seconds, so after a minute a second one starts. Every job uses these
+            # two steps.
+            - &checkout
+              name: Checkout
+              id: checkout
+              uses: actions/checkout@v4
+              timeout-minutes: 1
+              continue-on-error: true
+              with:
+                  persist-credentials: false
+
+            - &checkout_again
+              name: Checkout again if the first one stalled
+              if: steps.checkout.outcome != 'success'
               uses: actions/checkout@v4
               with:
                   persist-credentials: false
@@ -160,10 +174,8 @@ jobs:
         runs-on: ubuntu-24.04
         timeout-minutes: 30
         steps:
-            - name: Checkout
-              uses: actions/checkout@v4
-              with:
-                  persist-credentials: false
+            - *checkout
+            - *checkout_again
 
             - name: Install npm dependencies
               uses: ./.github/actions/npm-install
@@ -200,10 +212,8 @@ jobs:
             matrix:
                 shard: [1/2, 2/2]
         steps:
-            - name: Checkout
-              uses: actions/checkout@v4
-              with:
-                  persist-credentials: false
+            - *checkout
+            - *checkout_again
 
             - name: Install npm dependencies
               uses: ./.github/actions/npm-install
@@ -227,10 +237,8 @@ jobs:
             matrix:
                 job: ${{ fromJSON(needs.plan.outputs.e2e_jobs) }}
         steps:
-            - name: Checkout
-              uses: actions/checkout@v4
-              with:
-                  persist-credentials: false
+            - *checkout
+            - *checkout_again
 
             - name: Install npm dependencies
               uses: ./.github/actions/npm-install
@@ -275,10 +283,8 @@ jobs:
                 # jobs below, so it can be retried.
                 os: [ubuntu-22.04, windows-latest]
         steps:
-            - name: Checkout
-              uses: actions/checkout@v4
-              with:
-                  persist-credentials: false
+            - *checkout
+            - *checkout_again
 
             - name: Run the Rust tests
               uses: ./.github/actions/rust-tests
@@ -294,10 +300,8 @@ jobs:
         runs-on: macos-latest
         timeout-minutes: 45
         steps:
-            - name: Checkout
-              uses: actions/checkout@v4
-              with:
-                  persist-credentials: false
+            - *checkout
+            - *checkout_again
 
             - name: Run the Rust tests
               uses: ./.github/actions/rust-tests
@@ -334,10 +338,8 @@ jobs:
                       fi
                   done <<<"$PREVIOUS_JOBS"
 
-            - name: Checkout
-              uses: actions/checkout@v4
-              with:
-                  persist-credentials: false
+            - *checkout
+            - *checkout_again
 
             - name: Run the Rust tests
               uses: ./.github/actions/rust-tests
@@ -375,10 +377,8 @@ jobs:
                       fi
                   done <<<"$PREVIOUS_JOBS"
 
-            - name: Checkout
-              uses: actions/checkout@v4
-              with:
-                  persist-credentials: false
+            - *checkout
+            - *checkout_again
 
             - name: Run the Rust tests
               uses: ./.github/actions/rust-tests
