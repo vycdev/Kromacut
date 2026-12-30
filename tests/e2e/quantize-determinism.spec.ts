@@ -163,8 +163,8 @@ test('@smoke comparing the algorithms previews each one and applies the chosen o
     await expect(page.getByRole('button', { name: /^Reduced to 16 colors/ })).toHaveCount(1);
 });
 
-test('@smoke comparing a photo does not wait for None', async ({ page }) => {
-    // Every pixel its own color: None merges them one by one for minutes.
+test('@smoke comparing a photo shows None last', async ({ page }) => {
+    // Every pixel its own color: None merges them one by one, which takes the longest.
     const png = await page.evaluate(() => {
         const canvas = document.createElement('canvas');
         canvas.width = canvas.height = 500;
@@ -183,10 +183,24 @@ test('@smoke comparing a photo does not wait for None', async ({ page }) => {
         buffer: Buffer.from(png, 'base64'),
     });
     await expect(currentSize(page)).toContainText('500 × 500');
+    // The algorithms in the order their previews appear.
+    const finished = await page.evaluateHandle(() => {
+        const names: string[] = [];
+        new MutationObserver(() => {
+            const tiles = '[data-testid="compare-algorithm"][aria-busy="false"]';
+            document.querySelectorAll(tiles).forEach((tile) => {
+                const name = tile.textContent ?? '';
+                if (!names.includes(name)) names.push(name);
+            });
+        }).observe(document.body, { subtree: true, childList: true, attributes: true });
+        return names;
+    });
     await page.getByRole('button', { name: 'Compare algorithms', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: 'Compare algorithms' });
-    await expect(dialog.locator('canvas')).toHaveCount(5);
-    await expect(dialog.locator('[aria-busy="true"]')).toHaveText('None (postprocess only)');
+    await expect.poll(async () => (await finished.jsonValue()).length, { timeout: 60_000 }).toBe(6);
+    expect((await finished.jsonValue()).at(-1)).toBe('None (postprocess only)');
+    await expect(
+        page.getByRole('dialog', { name: 'Compare algorithms' }).locator('canvas')
+    ).toHaveCount(6);
 });
 
 test('@smoke the quantization reset arrow restores Auto, 16 colors and K-means', async ({
