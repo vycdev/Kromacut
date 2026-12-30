@@ -428,3 +428,21 @@ test('patchedLayersToPlan — idealThickness equals actualThickness (no compress
             `idealThickness ${z.idealThickness} !== actualThickness ${z.actualThickness}`);
     }
 });
+
+test('buildPerColorLayerColors — colors of one group are blended once and look the same', () => {
+    const { filaments, layers } = coloredLayers();
+    const [path, other] = [
+        [0, 1, 1],
+        [0, 0, 1],
+    ];
+    const paths = new Map([
+        ['#a00000', path],
+        ['#00a000', other],
+        ['#0000a0', path],
+    ]);
+    const shared = buildPerColorLayerColors(layers, paths, filaments);
+    assert.equal(shared.get('#0000a0'), shared.get('#a00000'), 'one blend for one path');
+    // A copy of each path is blended by itself.
+    const copies = new Map([...paths].map(([hex, layerPath]) => [hex, [...layerPath]]));
+    assert.deepEqual([...shared], [...buildPerColorLayerColors(layers, copies, filaments)]);
+});
