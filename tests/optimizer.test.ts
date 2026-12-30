@@ -96,8 +96,10 @@ test('sequence scoring retains only bounded scalar results without changing scor
 });
 
 test('zone thicknesses stay bounded in a long search without changing scores', () => {
-    const unbounded = createSequenceScorer(context, 0, 0, Infinity);
-    const bounded = createSequenceScorer(context, 0, 0, 3);
+    // Orders that don't fit under the height limit are simulated in full.
+    const limited = { ...context, maxHeight: 0.5 };
+    const unbounded = createSequenceScorer(limited, 0, 0, Infinity);
+    const bounded = createSequenceScorer(limited, 0, 0, 3);
     const order: typeof filaments = [];
     const visit = () => {
         if (order.length > 0) assert.equal(bounded(order), unbounded(order));

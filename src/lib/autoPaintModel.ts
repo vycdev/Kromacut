@@ -961,7 +961,18 @@ const identityPredictionConfidenceCache = new WeakMap<
     AppearancePredictionConfidenceV1
 >();
 
-function getIdentityPredictionConfidence(
+/** Whether nothing measured or fitted changes the predicted colors. */
+export function isIdentityAppearance(appearanceModel: AppearanceRankModelV1): boolean {
+    return (
+        !appearanceModel.applied &&
+        !appearanceModel.effectiveOptics?.applied &&
+        (appearanceModel.exactAnchors?.length ?? 0) === 0 &&
+        (appearanceModel.localEvidence?.length ?? 0) === 0 &&
+        (appearanceModel.empiricalLuts?.length ?? 0) === 0
+    );
+}
+
+export function getIdentityPredictionConfidence(
     appearanceModel: AppearanceRankModelV1
 ): AppearancePredictionConfidenceV1 {
     const cached = identityPredictionConfidenceCache.get(appearanceModel);
@@ -1029,12 +1040,7 @@ export function buildAchievableColorPalette(
         transitionOver
     );
 
-    const identityAppearance =
-        !appearanceModel.applied &&
-        !appearanceModel.effectiveOptics?.applied &&
-        (appearanceModel.exactAnchors?.length ?? 0) === 0 &&
-        (appearanceModel.localEvidence?.length ?? 0) === 0 &&
-        (appearanceModel.empiricalLuts?.length ?? 0) === 0;
+    const identityAppearance = isIdentityAppearance(appearanceModel);
     // With no fitted or measured evidence, confidence is the same simulated
     // prior for every prefix. Resolve it once and skip recipe construction and
     // evidence-index traversal for every physical layer of every candidate.
@@ -2076,22 +2082,28 @@ export function weightedErrorPercentileInPlace(
 }
 
 /** Weight applied to the weighted-p95 realized-error tail in the objective. */
-const REALIZED_ERROR_TAIL_WEIGHT = 0.5;
+export const REALIZED_ERROR_TAIL_WEIGHT = 0.5;
 
 /** Percentile used for the realized-error tail term. */
-const REALIZED_ERROR_TAIL_PERCENTILE = 0.95;
+export const REALIZED_ERROR_TAIL_PERCENTILE = 0.95;
 
 /** Detail coverage: targets within this realized error are treated as retained. */
-const DETAIL_COVERAGE_DE = 6;
+export const DETAIL_COVERAGE_DE = 6;
 
 /** Prefer stacks that retain more weighted source-color detail. */
-const DETAIL_COVERAGE_PENALTY = 8;
+export const DETAIL_COVERAGE_PENALTY = 8;
 
 /** A printable palette entry counts as "used" if a target lands within this ΔE00. */
-const USEFUL_PALETTE_MATCH_DE = 8;
+export const USEFUL_PALETTE_MATCH_DE = 8;
 
 /** Keep local proof preferences meaningful without overwhelming measured color error. */
 const LOCAL_APPEARANCE_PREFERENCE_WEIGHT = 6;
+
+/** What each printable layer adds to the score. */
+export const LAYER_PENALTY = 0.005;
+
+/** What a layer adds on top when it is not a decent match for any target. */
+export const WASTED_LAYER_PENALTY = 0.015;
 
 /** Palette Proof comparisons only influence nearby target colors. */
 const LOCAL_APPEARANCE_TARGET_SIGMA = 12;
@@ -2320,14 +2332,14 @@ export function evaluateSequenceAgainstImage(
     //    A sequence with expensive transitions (dissimilar hues) produces many
     //    layers; smooth transitions (similar hues) produce few.
     //    This is deliberately small so color accuracy remains the deciding factor.
-    score += palette.length * 0.005;
+    score += palette.length * LAYER_PENALTY;
 
     // 5. Transition waste penalty: palette entries not matched by any target.
     //    If a printable palette entry is not the best match for any image target,
     //    the transition height that produced it is wasted model space.
     if (palette.length > 1) {
         const wastedEntries = palette.length - usedPaletteEntries.size;
-        score += wastedEntries * 0.015;
+        score += wastedEntries * WASTED_LAYER_PENALTY;
     }
 
     return {

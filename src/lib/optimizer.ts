@@ -30,6 +30,7 @@ import {
 import { BoundedCache } from './boundedCache.ts';
 import { MessageError } from './messageError.ts';
 import { activeFrontlitCalibration, channelHds } from './calibration.ts';
+import { createOrderLayers } from './orderLayers.ts';
 import { createPaletteMatcher } from './paletteMatcher.ts';
 
 // ============================================================================
@@ -183,6 +184,13 @@ export interface SequenceScorer {
     compare(left: Filament[], right: Filament[]): number;
     /** Return the compact semantic evaluation retained by the scorer. */
     evaluate(filaments: Filament[]): SequenceScoreEvaluation;
+    /** Whether `compare` looks at the scores first, and only at anything else when they tie. */
+    readonly lowestScoreWins: boolean;
+    /**
+     * A score that the order is certain not to beat or tie, found much quicker than the score
+     * itself; -Infinity when there is none.
+     */
+    atLeast(filaments: readonly Filament[]): number;
     /** Retained numeric scores; exposed for benchmarks and memory regressions. */
     cacheSize(): number;
     /** Retained evidence-aware prefix predictions. */
@@ -544,9 +552,9 @@ export function createSequenceScorer(
     const matcher = context.preserveSeparation
         ? undefined
         : createPaletteMatcher(context.imageColors);
+    const orderLayers = createOrderLayers(context);
 
-    const evaluate = (filaments: Filament[]): SequenceScoreEvaluation => {
-        if (filaments.length === 0) return { score: Infinity, printableLayerCount: 0 };
+    const cacheKeyOf = (filaments: readonly Filament[]): string => {
         let sequenceKey = '';
         for (let index = 0; index < filaments.length; index++) {
             const filament = filaments[index];
@@ -562,21 +570,29 @@ export function createSequenceScorer(
             }
             sequenceKey += token;
         }
-        const cached = evaluationCache.get(sequenceKey);
+        return sequenceKey;
+    };
+
+    const evaluate = (filaments: Filament[]): SequenceScoreEvaluation => {
+        if (filaments.length === 0) return { score: Infinity, printableLayerCount: 0 };
+        const key = cacheKeyOf(filaments);
+        const cached = evaluationCache.get(key);
         if (cached !== undefined) return cached;
         // Each entry is worked out from its key alone, so starting over only costs a little time.
         if (transitionThicknessCache.size >= maxCachedThicknesses) transitionThicknessCache.clear();
-        const palette = buildAchievableColorPalette(
-            filaments,
-            context.layerHeight,
-            context.firstLayerHeight,
-            context.maxHeight,
-            context.transitionOpacity,
-            transitionThicknessCache,
-            context.appearanceModel,
-            appearancePredictionCache,
-            context.baseFilament
-        );
+        const palette =
+            orderLayers?.palette(filaments) ??
+            buildAchievableColorPalette(
+                filaments,
+                context.layerHeight,
+                context.firstLayerHeight,
+                context.maxHeight,
+                context.transitionOpacity,
+                transitionThicknessCache,
+                context.appearanceModel,
+                appearancePredictionCache,
+                context.baseFilament
+            );
         const value: SequenceScoreEvaluation = {
             ...evaluateSequenceAgainstImage(palette, context.imageColors, {
                 preserveSeparation: context.preserveSeparation,
@@ -588,10 +604,12 @@ export function createSequenceScorer(
             }),
             filamentOccurrenceCount: filaments.length,
         };
-        evaluationCache.set(sequenceKey, value);
+        evaluationCache.set(key, value);
         return value;
     };
-    const score = ((filaments: Filament[]) => evaluate(filaments).score) as SequenceScorer;
+    const score = Object.assign((filaments: Filament[]) => evaluate(filaments).score, {
+        lowestScoreWins: !context.preserveSeparation,
+    }) as SequenceScorer;
     score.compare = (left, right) => {
         const leftEvaluation = evaluate(left);
         const rightEvaluation = evaluate(right);
@@ -611,6 +629,10 @@ export function createSequenceScorer(
         return compareSequenceKeys(left, right);
     };
     score.evaluate = evaluate;
+    score.atLeast = (order) =>
+        context.preserveSeparation || !orderLayers
+            ? -Infinity
+            : (evaluationCache.get(cacheKeyOf(order))?.score ?? orderLayers.atLeast(order));
     score.cacheSize = () => evaluationCache.size;
     score.appearanceCacheSize = () => appearancePredictionCache?.size ?? 0;
     score.thicknessCacheSize = () => transitionThicknessCache.size;
@@ -741,8 +763,17 @@ function isBetterCandidate(
     current: ScoredSequence | null,
     scoreSequence: SequenceScorer
 ): boolean {
-    if (!current) return true;
-    return scoreSequence.compare(candidate.order, current.order) < 0;
+    return !current || compareCandidates(candidate, current, scoreSequence) < 0;
+}
+
+/** `compare` for orders that were already scored. */
+function compareCandidates(
+    left: ScoredSequence,
+    right: ScoredSequence,
+    scoreSequence: SequenceScorer
+): number {
+    const byScore = scoreSequence.lowestScoreWins ? left.score - right.score : 0;
+    return byScore || scoreSequence.compare(left.order, right.order);
 }
 
 /**
@@ -878,7 +909,7 @@ function expandWithRepeatedFilaments(
 // Exhaustive Search (all ordered non-empty subsets)
 // ============================================================================
 
-function optimizeExhaustive(
+export function optimizeExhaustive(
     filaments: Filament[],
     scoreSequence: SequenceScorer,
     options: OptimizerOptions
@@ -904,7 +935,10 @@ function optimizeExhaustive(
     const sequence: Filament[] = [];
     const used = new Uint8Array(filaments.length);
     const visit = (): void => {
-        if (sequence.length > 0) {
+        if (sequence.length > 0 && best && scoreSequence.atLeast(sequence) > best.score) {
+            iterations++;
+            reportProgress(options, iterations, totalIterations, best.score);
+        } else if (sequence.length > 0) {
             const candidateScore = scoreSequence(sequence);
             iterations++;
             const candidate = { order: sequence, score: candidateScore };
@@ -954,7 +988,7 @@ function optimizeExhaustive(
 // Beam Search (deterministic variable-length search for medium profiles)
 // ============================================================================
 
-function optimizeBeamSearch(
+export function optimizeBeamSearch(
     filaments: Filament[],
     scoreSequence: SequenceScorer,
     options: OptimizerOptions
@@ -981,9 +1015,10 @@ function optimizeBeamSearch(
     });
     beam.sort((left, right) => scoreSequence.compare(left.order, right.order));
     beam = beam.slice(0, beamWidth);
+    let boundsHelp = true;
 
     for (let depth = 1; depth < maximumLength && beam.length > 0; depth++) {
-        const candidates = new Map<string, ScoredSequence>();
+        const orders = new Map<string, Filament[]>();
 
         // Orders that start alike come one after another, so the scorer can share their layers.
         beam.sort((left, right) => compareSequenceKeys(left.order, right.order));
@@ -1000,18 +1035,41 @@ function optimizeBeamSearch(
                 const order = [...state.order, filament];
                 if (!isValidSequence(order, maxExtraRepeats)) continue;
                 const key = sequenceKey(order);
-                if (candidates.has(key)) continue;
-
-                const candidate = { order, score: scoreSequence(order) };
-                candidates.set(key, candidate);
-                iterations++;
-                if (isBetterCandidate(candidate, best, scoreSequence)) best = candidate;
-                reportProgress(options, iterations, totalIterations, best?.score ?? Infinity);
+                if (!orders.has(key)) orders.set(key, order);
             }
         }
 
-        beam = [...candidates.values()]
-            .sort((left, right) => scoreSequence.compare(left.order, right.order))
+        const candidates: ScoredSequence[] = [];
+        const consider = (order: Filament[]) => {
+            const candidate = { order, score: scoreSequence(order) };
+            candidates.push(candidate);
+            iterations++;
+            if (isBetterCandidate(candidate, best, scoreSequence)) best = candidate;
+            reportProgress(options, iterations, totalIterations, best?.score ?? Infinity);
+        };
+        // Score the most promising orders first. They fill the beam, so the rest must beat the worst
+        // of them, which most are certain not to.
+        const bounded = [...orders.values()].map((order) => ({
+            order,
+            atLeast:
+                boundsHelp && orders.size > beamWidth ? scoreSequence.atLeast(order) : -Infinity,
+        }));
+        const limit = bounded.map(({ atLeast }) => atLeast).sort((a, b) => a - b)[beamWidth - 1];
+        const rest = bounded.filter(({ order, atLeast }) => {
+            if (atLeast > limit) return true;
+            consider(order);
+            return false;
+        });
+        const worst = candidates.map(({ score }) => score).sort((a, b) => a - b)[beamWidth - 1];
+        for (const { order, atLeast } of rest) {
+            if (atLeast > worst) iterations++;
+            else consider(order);
+        }
+        // Long orders score too much alike to tell them apart this way.
+        if (rest.length > 0) boundsHelp = candidates.length < orders.size * 0.9;
+
+        beam = candidates
+            .sort((left, right) => compareCandidates(left, right, scoreSequence))
             .slice(0, beamWidth);
     }
 
