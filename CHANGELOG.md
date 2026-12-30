@@ -15,6 +15,7 @@ All notable changes to Kromacut are documented in this file.
 - **Suggest next filament answers in seconds on photos.** With four filaments, a photo with 38,000 colors takes about 5 seconds instead of about 17 minutes, and an image with 4,000 colors less than a second instead of about 8. The suggestions and their numbers are the same.
 - **Faster wireframe view.** **Wireframe** opens four to five times faster on detailed photo models: about 5 seconds instead of 26 for one with 19 million triangles. Switching between **Blended colors** and **Filament colors** there is instant instead of taking as long again, and builds finish sooner while the view is on. The lines are the same.
 - **Faster Auto-paint plans for pictures with many colors.** Planning a photo you have not reduced to fewer colors takes about half as long: 0.5 instead of 1 second for an 11-megapixel photo, and 1.6 instead of 3 seconds for a picture with 137,000 colors. It also needs less memory, so a picture with 1.4 million colors gets a plan instead of stopping with **Not enough memory**. The plans stay the same.
+- **Another pixel size or line width keeps the Auto-paint plan.** **Build 3D model** stays ready instead of waiting for the same plan again, up to several seconds with a large photo. The first plan of a photo is also ready sooner. Only **Omit isolated color specks** still needs a new plan for another size.
 
 ### Fixed
 
