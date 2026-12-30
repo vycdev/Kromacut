@@ -13,6 +13,7 @@ All notable changes to Kromacut are documented in this file.
 - **Long jobs in a background tab.** Work keeps going when you switch to another tab. Resizing an 11 MP photo takes about 4 seconds there, where it could still be waiting after 20 minutes, and a 3MF with 5.4 million triangles about 12 seconds instead of 30.
 - **Accurate calibration no longer freezes the page.** After you typed or changed a reading, the Hiding Distance results froze for 4 to 7 seconds with 10 or more filaments. The page now keeps responding, and you can save about 1 second after a change instead of 5 to 8. The results are the same.
 - **Suggest next filament answers in seconds on photos.** With four filaments, a photo with 38,000 colors takes about 5 seconds instead of about 17 minutes, and an image with 4,000 colors less than a second instead of about 8. The suggestions and their numbers are the same.
+- **Faster wireframe view.** **Wireframe** opens four to five times faster on detailed photo models: about 5 seconds instead of 26 for one with 19 million triangles. Switching between **Blended colors** and **Filament colors** there is instant instead of taking as long again, and builds finish sooner while the view is on. The lines are the same.
 
 ### Fixed
 
