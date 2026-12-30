@@ -87,6 +87,10 @@ geometry, slicer behavior, and print instructions at the same time.
 
 ## Testing Guidance
 
+While you work, run `npm run test:changed`. It runs only the unit test files that have not passed yet
+with the current content of every file they read, and remembers passes for all worktrees of a clone
+(`tests/helpers/testInputs.mjs`). CI never uses it.
+
 The project uses a lightweight Node test runner with `node:test`. `npm test` runs every
 `tests/**/*.test.ts`, covering meshing and 3MF topology, auto-paint, projects and history, the CLI,
 i18n and the guides. Auto-paint, dedither and quantize golden files are refreshed with
@@ -100,7 +104,7 @@ CI runs every unit test, type check and e2e suite on the final commit of a pull 
 pull request into another branch gets no automatic run: start one with
 `gh workflow run ci.yml --ref <branch>`. Don't repeat the full runs on your own machine: agents often
 share one, and full runs side by side have pushed its load average past 100 and made tests time out.
-Locally, run only the unit test files and e2e specs your change affects. If you do need every unit
+Locally, run only the unit tests (`npm run test:changed`) and e2e specs your change affects. If you do need every unit
 test on a shared machine, `npm test` uses the least CPU; the parallel commands only finish sooner.
 Run one browser suite at a time, and stop the servers you start. Commit review fixes locally and push
 them together: every push starts CI again and throws away the run before it.

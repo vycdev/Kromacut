@@ -19,6 +19,7 @@
         "build:winner-badges": "node scripts/build-winner-badges.mjs",
         "test": "node --no-warnings --experimental-strip-types tests/run-tests.ts",
         "test:quick": "node --no-warnings --experimental-strip-types tests/run-tests.ts --quick --parallel",
+        "test:changed": "node --no-warnings --experimental-strip-types tests/run-tests.ts --changed",
         "test:parallel": "node --no-warnings --experimental-strip-types tests/run-tests.ts --parallel",
         "community:index": "node --no-warnings --experimental-strip-types scripts/community-index.ts",
         "cli": "node --no-warnings --experimental-strip-types cli/run.ts",
