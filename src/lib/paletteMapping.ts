@@ -83,9 +83,9 @@ export function nearestPaletteIndex(lab: Lab, paletteLab: Lab[]): number {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Timer-based yield helper: yields to the event loop via setTimeout(0) once 30 ms (by default) of
- * work has passed, so the browser can paint frames and the progress bar can update. Re-exported
- * for the color passes; it lives in `yield.ts`.
+ * Time-based yield helper: yields to the event loop once 30 ms (by default) of work has passed, so
+ * the browser can paint frames and the progress bar can update. Re-exported for the color passes; it
+ * lives in `yield.ts`.
  */
 export { createYielder } from './yield.ts';
 

@@ -10,6 +10,7 @@ All notable changes to Kromacut are documented in this file.
 - **Much smaller desktop downloads.** The macOS installer is about a fifth of its old size. It no longer packs pictures and pages that only the website shows. The guides still work offline in every language.
 - **Translated guide pages on the website load less.** Every diagram carried its own copy of the fonts it uses. Now a page loads each font once, and the diagrams show right away. The Chinese Auto-paint guide loads 2.6 MB instead of 6.6 MB, and slow connections open it up to twice as fast.
 - The Projects page shows its pictures at once when you open it again. Without a projects folder, as always in Firefox and Safari, it loaded every project whole again for its picture, and it made new pictures for projects from before v4.6.0 every time. The first visit after you start Kromacut takes as long as before. Searching hundreds of projects is quicker too.
+- **Long jobs in a background tab.** Work keeps going when you switch to another tab. Resizing an 11 MP photo takes about 4 seconds there, where it could still be waiting after 20 minutes, and a 3MF with 5.4 million triangles about 12 seconds instead of 30.
 
 ### Fixed
 
