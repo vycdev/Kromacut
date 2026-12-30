@@ -68,6 +68,8 @@ geometry, slicer behavior, and print instructions at the same time.
   `tsconfig.json` only references them), the Playwright configs in `tests/e2e/config/`, the
   Prettier and Knip settings in `package.json`, and the README, landing and badge images in
   `assets/`.
+- `npx tsc -b` checks types with TypeScript 7, installed as `@typescript/native`. The `typescript`
+  package is TypeScript 6, only for ESLint: typescript-eslint cannot use version 7 yet.
 
 ## Persistence And User Data
 

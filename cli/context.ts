@@ -39,7 +39,7 @@ export interface CommandContext {
     /** Throttled progress line for long steps; silent with --quiet. */
     progress(label: string, fraction: number): void;
     resolvePath(path: string): string;
-    readBytes(path: string): Promise<Uint8Array>;
+    readBytes(path: string): Promise<Uint8Array<ArrayBuffer>>;
     readText(path: string): Promise<string>;
     /** Write a file, creating parent folders. Returns the absolute path written. */
     writeBytes(path: string, bytes: Uint8Array | string): Promise<string>;
