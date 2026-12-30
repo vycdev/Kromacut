@@ -9,12 +9,14 @@ use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager, State};
 mod default_app;
+mod long_jobs;
 mod opened_files;
 mod project_folder;
 mod safe_save;
 mod slicer_apps;
 mod slicer_handoff;
 use default_app::open_with_default_app;
+use long_jobs::wait_for_long_jobs;
 use opened_files::{enqueue_and_notify, take_opened_file, OpenedFiles};
 use project_folder::{
     begin_project_save, choose_project_folder, delete_project, forget_project_folder,
@@ -332,7 +334,8 @@ pub fn run() {
             open_model_in_slicer,
             list_slicer_apps,
             find_slicer_app,
-            pick_slicer_app
+            pick_slicer_app,
+            wait_for_long_jobs
         ])
         .setup(|app| {
             #[cfg(any(target_os = "windows", target_os = "linux"))]

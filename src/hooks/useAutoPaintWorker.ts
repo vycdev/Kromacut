@@ -55,6 +55,7 @@ import {
 } from '../lib/autoPaintInputs.ts';
 import { createFinishedPlans } from '../lib/autoPaintPlans.ts';
 import type { ShadingBorders } from '../lib/shadingBorders.ts';
+import { keepRunningWhileHidden } from '../lib/longJobs.ts';
 import { runWorkerRequest } from '../lib/workerClient.ts';
 
 declare const __APP_VERSION__: string;
@@ -689,18 +690,20 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
 
                 const workerRequest = new AbortController();
                 workerRequestRef.current = workerRequest;
-                void runWorkerRequest<
-                    AutoPaintWorkerRequest,
-                    AutoPaintWorkerResponse,
-                    AutoPaintWorkerResponse
-                >(
-                    createAutoPaintWorker,
-                    AUTO_PAINT_WORKER,
-                    (workerId) => ({ ...request, id: workerId }),
-                    {
-                        signal: workerRequest.signal,
-                        handle: (resp) => handleWorkerResponse(id, resp),
-                    }
+                void keepRunningWhileHidden(
+                    runWorkerRequest<
+                        AutoPaintWorkerRequest,
+                        AutoPaintWorkerResponse,
+                        AutoPaintWorkerResponse
+                    >(
+                        createAutoPaintWorker,
+                        AUTO_PAINT_WORKER,
+                        (workerId) => ({ ...request, id: workerId }),
+                        {
+                            signal: workerRequest.signal,
+                            handle: (resp) => handleWorkerResponse(id, resp),
+                        }
+                    )
                 ).then(
                     (resp) => {
                         if (workerRequestRef.current === workerRequest) {

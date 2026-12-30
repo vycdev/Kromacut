@@ -29,6 +29,7 @@ All notable changes to Kromacut are documented in this file.
 - **The 3D view no longer works while nothing moves.** It redrew the model on every frame, even with nobody touching it. That kept the graphics card busy, or most of the processor on computers without one. It now draws only when something changes.
 - **Large files in the Mac app.** Saving a file over about 100 MB, such as an STL or 3MF of a detailed photo, stopped with "export failed" in the Mac desktop app. **Open in slicer** failed for the same models, and a good project over 100 MB was called damaged. All three work now; a 350 MB file takes about a second to write.
 - Auto-paint and the CLI now keep compatible Stack Matrix measurements when you remove filaments from a calibrated profile. Only recipes whose backing and layers use the remaining filaments contribute to color predictions.
+- **Long Auto-paint searches in the Mac app.** A search goes on while the window is minimized. macOS could stop it after about four minutes, until you came back.
 
 ## v4.6.0 - 2026-12-24
 
