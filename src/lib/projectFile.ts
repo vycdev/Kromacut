@@ -1,5 +1,6 @@
 import { unzipSync } from 'fflate';
 import type { BuildSettings, CustomPalette } from '../types/index.ts';
+import { readBlobBytes } from './blobBytes.ts';
 import { toHex6 } from './colorUtils.ts';
 import {
     normalizeColorNames,
@@ -925,7 +926,7 @@ export async function decodeProject(
     { history = true }: { history?: boolean } = {}
 ): Promise<ProjectFile> {
     if (file.size > PROJECT_MAX_BYTES) throw new Error('tooLarge');
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    const bytes = await readBlobBytes(file);
     checkZipDirectory(bytes);
     const archive = openProjectArchive(bytes);
     const raw = archive.read('project.json', MANIFEST_MAX_BYTES);

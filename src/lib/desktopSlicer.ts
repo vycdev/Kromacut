@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { readBlobBytes } from './blobBytes.ts';
 
 /** Must match `FILE_NAME_HEADER` in `src-tauri/src/slicer_handoff.rs`. */
 const SLICER_FILE_NAME_HEADER = 'X-Kromacut-File-Name';
@@ -47,7 +48,7 @@ export async function openModelInSlicer(
     fileName: string,
     slicer: SlicerApp | null = null
 ): Promise<string> {
-    const model = new Uint8Array(await blob.arrayBuffer());
+    const model = await readBlobBytes(blob);
     const headers: Record<string, string> = { [SLICER_FILE_NAME_HEADER]: fileName };
     if (slicer) headers[SLICER_APP_HEADER] = encodeURIComponent(slicer.path);
     return invoke<string>('open_model_in_slicer', model, { headers });

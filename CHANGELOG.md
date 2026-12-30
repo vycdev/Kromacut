@@ -17,6 +17,7 @@ All notable changes to Kromacut are documented in this file.
 - Renaming a project on the Projects page could lose the keyboard focus instead of returning it to the project's menu.
 - A link to the Projects page could show the workspace instead when the app was still starting.
 - **The 3D view no longer works while nothing moves.** It redrew the model on every frame, even with nobody touching it. That kept the graphics card busy, or most of the processor on computers without one. It now draws only when something changes.
+- **Large files in the Mac app.** Saving a file over about 100 MB, such as an STL or 3MF of a detailed photo, stopped with "export failed" in the Mac desktop app. **Open in slicer** failed for the same models, and a good project over 100 MB was called damaged. All three work now; a 350 MB file takes about a second to write.
 
 ## v4.6.0 - 2026-12-24
 
