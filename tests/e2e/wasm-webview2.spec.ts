@@ -354,9 +354,7 @@ for (const size of process.env.KROMACUT_E2E_LARGE_IMAGE ? [SMALL, LARGE] : [SMAL
     });
 }
 
-test('without the .wasm file, every step reports a fallback to JavaScript', async ({
-    appPage: page,
-}) => {
+test('without the .wasm file, every step runs in JavaScript', async ({ appPage: page }) => {
     const watch = await watchWasmJobs(page, 'blocked');
     const dialogs = await dismissNativeDialogs(page);
     await initAppStorage(page, { clearStorage: false, e2eHook: true });
@@ -367,12 +365,12 @@ test('without the .wasm file, every step reports a fallback to JavaScript', asyn
             const { job } = results[step];
             expect.soft(wasmProblems(step, results[step]), step).not.toEqual([]);
             expect.soft(job.kernelCalls, step).toEqual({});
-            // After the first failure the app no longer asks for the quantize kernels.
-            if (!['wu', 'octree', 'kmeans'].includes(step)) {
+            // After the first failure image edits no longer ask for the kernels, until the page has them.
+            if (step === 'dedither' || step === 'export') {
                 expect.soft(job.fallback, step).toBeTruthy();
             }
         }
-        for (const name of ['Quantize', 'Dedither', 'Color cleanup', '3MF export']) {
+        for (const name of ['Dedither', '3MF export']) {
             expect
                 .soft(watch.consoleProblems.join('\n'))
                 .toContain(`${name} used JavaScript instead of WebAssembly`);

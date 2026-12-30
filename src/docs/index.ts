@@ -2,7 +2,6 @@ import type { DocRecord } from '@/types/docs';
 import { createDocRecord } from '@/lib/docs/metadata';
 import { preserveCanonicalDocAnchors } from '@/lib/docs/localization';
 import type { AppLanguage } from '@/lib/languagePreferences';
-import { prepareLocalizedDocAssets } from './assets';
 
 const modules = import.meta.glob('./*.md', {
     eager: true,
@@ -23,6 +22,10 @@ const translatedModules = import.meta.glob('../locales/*/docs/*.md', {
 });
 const translatedDocs = new Map<string, Promise<DocRecord>>();
 
+/**
+ * A guide's text only: `useLocalizedDoc` prepares the diagrams of the guide it opens, so searching
+ * every guide does not build all of them.
+ */
 export async function loadTranslatedDoc(language: AppLanguage, slug: string): Promise<DocRecord> {
     const canonical = docs.find((doc) => doc.meta.slug === slug);
     if (!canonical) throw new Error(`Unknown document: ${slug}`);
@@ -34,11 +37,7 @@ export async function loadTranslatedDoc(language: AppLanguage, slug: string): Pr
     const load = translatedModules[path];
     if (!load) throw new Error(`Missing translated document: ${key}`);
     const pending = load()
-        .then(async (raw) => {
-            const doc = preserveCanonicalDocAnchors(canonical, createDocRecord(path, String(raw)));
-            await prepareLocalizedDocAssets(doc, language);
-            return doc;
-        })
+        .then((raw) => preserveCanonicalDocAnchors(canonical, createDocRecord(path, String(raw))))
         .catch((error) => {
             translatedDocs.delete(key);
             throw error;

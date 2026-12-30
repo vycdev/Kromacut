@@ -12,6 +12,7 @@ import { useCallback } from 'react';
 import type { DeditherSettings } from '../lib/dedither';
 import type { DeditherJobRequest, DeditherJobResponse } from '../lib/deditherJob';
 import { getWasmEnabled } from '../lib/experimentalFeatures';
+import { noteWasmMiss, wasmExpected } from '../lib/wasmKernels';
 import { runPixelJob, type PixelJob } from '../lib/workerClient';
 import { useWorkerJob } from './useWorkerJob';
 
@@ -54,6 +55,7 @@ export function deditherJob(
                 return;
             }
             if (response.type === 'error') throw new Error(response.error);
+            if (response.fallbackReason) noteWasmMiss();
             if (response.fallbackReason && !warnedFallback) {
                 warnedFallback = true;
                 console.warn(
@@ -68,7 +70,7 @@ export function deditherJob(
             height,
             pixels: buffer,
             settings,
-            backend: getWasmEnabled() ? 'wasm' : 'js',
+            backend: getWasmEnabled() && wasmExpected() ? 'wasm' : 'js',
         }),
     };
 }

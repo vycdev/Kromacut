@@ -284,3 +284,19 @@ test('@docs search finds sections in the current language and opens them', async
     await results.first().click();
     await expect(box).toBeHidden();
 });
+
+test('@docs searching translated guides downloads no diagram', async ({ page }) => {
+    const diagrams: string[] = [];
+    await page.goto('/ja/docs/overview');
+    // The open guide shows once its own diagrams are in.
+    await expect(page.locator('article.docs-markdown').getByRole('heading').first()).toBeVisible();
+    page.on('request', (request) => {
+        if (/\/assets\/\d\d_[^/]+\.(svg|js)$/.test(request.url())) diagrams.push(request.url());
+    });
+    await page.getByTestId('docs-search').fill('フィラメント');
+    await expect(page.getByTestId('docs-search-results').getByRole('link').first()).toContainText(
+        'フィラメント'
+    );
+    await page.waitForLoadState('networkidle');
+    expect(diagrams).toEqual([]);
+});
