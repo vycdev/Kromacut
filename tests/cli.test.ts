@@ -653,6 +653,28 @@ describe('cli: process', () => {
 });
 
 describe('cli: autopaint', () => {
+    test('--filaments retains compatible measurements from the full U1 profile', async () => {
+        const { code, json } = await cliJson(
+            'autopaint',
+            'stripes.png',
+            '-p',
+            'snapmaker/snapspeed-pla/u1-four-color',
+            '--filaments',
+            'White,Yellow,Red',
+            '--layer-height',
+            '0.08',
+            '--first-layer-height',
+            '0.2'
+        );
+        assert.equal(code, 0, JSON.stringify(json.error));
+        assert.equal(json.result.profile.filamentCount, 3);
+        assert.ok(
+            json.result.colors.some((color: { predictionMethod: string }) =>
+                ['exact', 'fitted', 'interpolated'].includes(color.predictionMethod)
+            )
+        );
+    });
+
     test('plans a stack with predicted colors, ΔE00 and a swap plan', async () => {
         const { code, json } = await cliJson(
             'autopaint',
