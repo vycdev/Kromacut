@@ -43,6 +43,7 @@ All notable changes to Kromacut are documented in this file.
 - Auto-paint and the CLI now keep compatible Stack Matrix measurements when you remove filaments from a calibrated profile. Only recipes whose backing and layers use the remaining filaments contribute to color predictions.
 - **Long Auto-paint searches in the Mac app.** A search goes on while the window is minimized. macOS could stop it after about four minutes, until you came back.
 - Multi-head models of photos that were not reduced to fewer colors build and save as 3MF instead of running out of memory.
+- **Very large models can be downloaded.** With photos of about 12 megapixels and some large Multi-head models, a 3MF or STL download could fail with "Not enough memory" in Chrome or crash the page in Safari.
 
 ## v4.6.0 - 2026-12-24
 
