@@ -232,7 +232,7 @@ export async function sampleNozzleSource(
     const counts = new Int32Array(MAX_BLOCK_COLORS);
     const firsts = new Int32Array(MAX_BLOCK_COLORS);
     const output = new Uint8ClampedArray(size.width * size.height * 4);
-    let strip = new Uint8ClampedArray(0);
+    let strip: Uint8ClampedArray = new Uint8ClampedArray(0);
     let stripTop = 0;
     let stripEnd = 0;
     for (let oy = 0; oy < size.height; oy++) {
