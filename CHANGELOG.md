@@ -11,6 +11,7 @@ All notable changes to Kromacut are documented in this file.
 - **Translated guide pages on the website load less.** Every diagram carried its own copy of the fonts it uses. Now a page loads each font once, and the diagrams show right away. The Chinese Auto-paint guide loads 2.6 MB instead of 6.6 MB, and slow connections open it up to twice as fast.
 - The Projects page shows its pictures at once when you open it again. Without a projects folder, as always in Firefox and Safari, it loaded every project whole again for its picture, and it made new pictures for projects from before v4.6.0 every time. The first visit after you start Kromacut takes as long as before. Searching hundreds of projects is quicker too.
 - **Long jobs in a background tab.** Work keeps going when you switch to another tab. Resizing an 11 MP photo takes about 4 seconds there, where it could still be waiting after 20 minutes, and a 3MF with 5.4 million triangles about 12 seconds instead of 30.
+- **Accurate calibration no longer freezes the page.** After you typed or changed a reading, the Hiding Distance results froze for 4 to 7 seconds with 10 or more filaments. The page now keeps responding, and you can save about 1 second after a change instead of 5 to 8. The results are the same.
 
 ### Fixed
 
