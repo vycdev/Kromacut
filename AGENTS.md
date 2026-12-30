@@ -118,7 +118,8 @@ jobs use changed (keep that list in `ci.yml` in step with files the Rust code re
 e2e suites when only root Markdown files, `.claude/CLAUDE.md`, `docs/` or `LICENSE` changed. The
 macOS Rust tests run only on pull requests into `main`, pushes to it and manual runs, because GitHub
 is often short of macOS runners, so a macOS-only break shows up there and not on `develop`. A push
-to `develop` skips the e2e suites when it merges a branch that already had all of `develop` and
+to `develop` skips the e2e suites, and the Rust tests if the branch did not need them, when it
+merges a branch that already had all of `develop` and
 whose CI ran those suites and passed. CI runs unit tests with `npm run test:parallel`: the same
 files as `npm test`, each in its own process. Its e2e jobs set `KROMACUT_E2E_BUNDLE_ONLY`, so the
 web servers run `npm run build:bundle` instead of `npm run build`, skipping the type and translation
