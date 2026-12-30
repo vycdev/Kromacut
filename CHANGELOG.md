@@ -7,6 +7,7 @@ All notable changes to Kromacut are documented in this file.
 ### Changed
 
 - **Quicker to open.** On a repeat visit the app is there in about 0.05 s instead of 0.33 s. The first time you open the guides or the action search (Ctrl+K, ⌘K) on a visit takes about 0.03 s instead of 0.31 s. They no longer wait out a fixed delay once they have loaded.
+- **Much smaller desktop downloads.** The macOS installer is about a fifth of its old size. It no longer packs pictures and pages that only the website shows. The guides still work offline in every language.
 
 ### Fixed
 
