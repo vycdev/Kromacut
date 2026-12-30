@@ -11,6 +11,7 @@ import { instructionsFile, printInstructionsText } from '../instructions.ts';
 import { inspect3mf, inspectStl } from '../meshReport.ts';
 import { buildModel, describeBuild, MANUAL_OPTIONS, prepareBuild } from '../pipeline.ts';
 import { buildSummaryText, SAVE_OPTIONS } from './autopaint.ts';
+import { loadWasmKernels, logWasmFailure } from '../wasmKernels.ts';
 import type { CommandResult } from './types.ts';
 
 export const exportSpec: CommandSpec = {
@@ -86,6 +87,8 @@ export async function runExport(
             format === '3mf'
                 ? await exportObjectTo3MFBlob(root, {
                       ...export3mfOptionsFromState(build.state),
+                      wasm: await loadWasmKernels(context),
+                      onWasmFailure: logWasmFailure(context),
                       onProgress: (fraction) => context.progress('Writing 3MF', fraction),
                   })
                 : await exportObjectToStlBlob(root, (fraction) =>
