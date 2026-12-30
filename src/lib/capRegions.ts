@@ -430,19 +430,23 @@ export interface CapPolygon {
  * A sweep-line triangulation alone leaves long slivers across a region, so
  * edges are then flipped toward a Delaunay triangulation. The result is
  * returned only if `tilesCapExactly` proves it; otherwise this returns null.
+ * With `sliversAllowed`, for small polygons, which have no long slivers, only
+ * triangles that are empty at stored precision are flipped away.
  */
 export function triangulateCapRegion(
     polygon: CapPolygon,
-    floatAreaEpsilon: number
+    floatAreaEpsilon: number,
+    sliversAllowed = false
 ): Int32Array | null {
     const { xs, ys, loopStarts } = polygon;
     if (!withinExactRange(polygon)) return null;
     const triangles = triangulatePolygon(xs, ys, loopStarts);
     if (!triangles) return null;
+    if (sliversAllowed && tilesCapExactly(polygon, triangles, floatAreaEpsilon)) return triangles;
     const neighbors = linkTriangles(triangles, xs.length);
     if (!neighbors) return null;
     const valid = validTriangle(polygon, floatAreaEpsilon);
-    flipTowardDelaunay(triangles, neighbors, xs, ys, valid);
+    flipTowardDelaunay(triangles, neighbors, xs, ys, valid, sliversAllowed);
     // Verify from scratch: flips keep a valid triangulation valid, not an invalid one.
     return tilesCapExactly(polygon, triangles, floatAreaEpsilon) ? triangles : null;
 }
@@ -571,11 +575,17 @@ function flipTowardDelaunay(
     neighbors: Int32Array,
     xs: ArrayLike<number>,
     ys: ArrayLike<number>,
-    valid: (a: number, b: number, c: number) => boolean
+    valid: (a: number, b: number, c: number) => boolean,
+    /** Start only at the triangles that are not `valid` yet. */
+    onlyInvalid: boolean
 ) {
     const pending: number[] = [];
     for (let edge = 0; edge < triangles.length; edge++) {
-        if (neighbors[edge] > edge) pending.push(edge);
+        if (onlyInvalid) {
+            const first = edge - (edge % 3);
+            if (valid(triangles[first], triangles[first + 1], triangles[first + 2])) continue;
+            if (neighbors[edge] >= 0) pending.push(edge);
+        } else if (neighbors[edge] > edge) pending.push(edge);
     }
     const link = (edge: number, other: number) => {
         neighbors[edge] = other;

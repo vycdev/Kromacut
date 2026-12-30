@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createFlatPaintMesher, createFlatPaintSolidMesher } from '../src/lib/flatPaintMeshing.ts';
-import { mergePieces, UNMERGED } from '../src/lib/flatPaintPieces.ts';
-import { createFlatPaintTessellation, Outline } from '../src/lib/flatPaintTessellation.ts';
+import { mergePieces } from '../src/lib/flatPaintPieces.ts';
+import {
+    createFlatPaintTessellation,
+    Outline,
+    type FlatPaintTessellation,
+} from '../src/lib/flatPaintTessellation.ts';
 import type { MeshData } from '../src/lib/meshing.ts';
 import type { SmoothMeshingStrength } from '../src/types/index.ts';
 import { seededRandom } from './helpers/randomShapes.ts';
@@ -232,11 +236,171 @@ for (const [name, pattern] of Object.entries(patterns)) {
     });
 }
 
+/** How many faces a cap takes from its largest rectangles whatever their classes, as before merging. */
+function rectangleFaces(
+    { labels, width }: Layout,
+    { specialCells, outlineCell }: FlatPaintTessellation,
+    covered: (cell: number) => boolean
+) {
+    const outline = new Outline();
+    const open = Uint8Array.from(labels, (_, cell) => (covered(cell) ? 1 : 0));
+    const free = (cell: number) => open[cell] === 1 && specialCells[cell] === 0;
+    let faces = 0;
+    for (let cell = 0; cell < labels.length; cell++) {
+        if (!open[cell]) continue;
+        const x = cell % width;
+        if (specialCells[cell]) {
+            outlineCell(outline, x, Math.floor(cell / width), true);
+            faces += outline.count - 2;
+            continue;
+        }
+        let w = 1;
+        while (x + w < width && free(cell + w)) w++;
+        let h = 0;
+        for (let row = cell; row < labels.length; row += width, h++) {
+            const cells = Array.from({ length: w }, (_, dx) => row + dx);
+            if (!cells.every(free)) break;
+            open.fill(0, row, row + w);
+        }
+        faces += 2 * (w + h) - 2;
+    }
+    return faces;
+}
+
+/** Counts the triangles that lie flat, per height and side. */
+function flatFaces({ positions, indices }: MeshData) {
+    const counts = new Map<string, number>();
+    for (let i = 0; i < indices.length; i += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) => indices[i + k] * 3);
+        const z = positions[a + 2];
+        if (z !== positions[b + 2] || z !== positions[c + 2]) continue;
+        const area =
+            (positions[b] - positions[a]) * (positions[c + 1] - positions[a + 1]) -
+            (positions[b + 1] - positions[a + 1]) * (positions[c] - positions[a]);
+        const key = `${z} ${area > 0 ? 'up' : 'down'}`;
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return counts;
+}
+
+const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const noise = seededRandom(12);
+const noisy = Float64Array.from({ length: 200 * 130 }, () => noise.next());
+const dots = (pitch: number, size: number) => (x: number, y: number) =>
+    x % pitch < size && y % pitch < size ? 2 + ((Math.floor(x / pitch) * 7 + y) % 2) : 1;
+/** Small shapes on one color, which cut up its pieces, and layouts that merge well. */
+const busyPatterns: Record<string, (x: number, y: number) => number> = {
+    ...Object.fromEntries(
+        [
+            [2, 1],
+            [3, 1],
+            [4, 1],
+            [5, 1],
+            [5, 2],
+            [7, 3],
+            [8, 2],
+            [12, 5],
+            [16, 1],
+            [16, 3],
+        ].map(([pitch, size]) => [`${size}-pixel dots every ${pitch}`, dots(pitch, size)])
+    ),
+    'holes every 9': (x, y) => (x % 9 < 2 && y % 9 < 2 ? 0 : 1),
+    'a light ordered dither': (x, y) => (bayer[(y % 4) * 4 + (x % 4)] < 1 ? 2 : 1),
+    'a half ordered dither': (x, y) => (bayer[(y % 4) * 4 + (x % 4)] < 8 ? 2 : 1),
+    '2% noise': (x, y) => (noisy[y * 200 + x] < 0.02 ? 2 : 1),
+    '12% noise': (x, y) => (noisy[y * 200 + x] < 0.12 ? 2 : 1),
+    '50% noise': (x, y) => (noisy[y * 200 + x] < 0.5 ? 2 : 1),
+    'a checkerboard': (x, y) => 1 + ((x + y) % 2),
+    'large checks': (x, y) => 1 + ((Math.floor(x / 5) + Math.floor(y / 5)) % 2),
+    lines: (_, y) => (y % 5 === 0 ? 2 : 1),
+    'a grid': (x, y) => (x % 8 === 0 || y % 8 === 0 ? 2 : 1),
+    // Around each pair of holes, the raised colors touch themselves at a corner.
+    'holes that touch': (x, y) => {
+        const [column, row] = [x % 32, y % 32];
+        if (column === row && (row === 15 || row === 16)) return row - 15;
+        return column % 5 === 3 && row % 5 === 3 ? 4 : row < 16 ? 2 : 3;
+    },
+    rings: (x, y) => 1 + (Math.floor(Math.hypot(x - 90, y - 60) / 6) % 3),
+    'flat areas': (x, y) => (x < 70 ? 1 : y < 50 ? 2 : 3),
+};
+
+test('merged slab faces keep the exact shape under small shapes', async () => {
+    const [width, height] = [200, 130];
+    for (const name of [
+        '1-pixel dots every 5',
+        '3-pixel dots every 16',
+        '2% noise',
+        'a grid',
+        'holes that touch',
+    ]) {
+        const labels = Uint16Array.from({ length: width * height }, (_, cell) =>
+            busyPatterns[name](cell % width, Math.floor(cell / width))
+        );
+        for (const strength of ['none', 'medium'] as const) {
+            const layout = { labels, width, height, pixelSize: 0.1, strength };
+            await checkLayout(layout, seededRandom(1), `${name}, ${strength}`);
+        }
+    }
+});
+
+test('no layer takes more triangles than its largest rectangles would', async () => {
+    const [width, height] = [200, 130];
+    let mergedLayouts = 0;
+    for (const [name, pattern] of Object.entries(busyPatterns)) {
+        const labels = Uint16Array.from({ length: width * height }, (_, cell) =>
+            pattern(cell % width, Math.floor(cell / width))
+        );
+        const classes = [...new Set(labels)].filter((label) => label > 0).sort();
+        for (const strength of ['none', 'medium'] as const) {
+            const layout = { labels, width, height, pixelSize: 0.1, strength };
+            const input = [labels, width, height, 0.1, strength, noYield] as const;
+            const tessellation = await createFlatPaintTessellation(...input);
+            const limit = (members: readonly number[]) =>
+                rectangleFaces(layout, tessellation, (cell) => members.includes(labels[cell]));
+            let fewer = false;
+            const check = (mesh: MeshData, caps: Record<string, readonly number[]>) => {
+                const faces = flatFaces(mesh);
+                assert.deepEqual([...faces.keys()].sort(), Object.keys(caps).sort());
+                for (const [key, members] of Object.entries(caps)) {
+                    const [count, most] = [faces.get(key)!, limit(members)];
+                    assert.ok(count <= most, `${count} > ${most}: ${name}, ${strength}, ${key}`);
+                    if (count < most) fewer = true;
+                }
+            };
+            const meshMask = await createFlatPaintMesher(...input);
+            for (const members of [...classes.map((label) => [label]), classes]) {
+                const mask = Uint8Array.from(labels, (label) => (members.includes(label) ? 1 : 0));
+                check(await meshMask(mask, noYield), { '0 down': members, '1 up': members });
+            }
+            // A solid base, then one class ends at each level.
+            const meshSolid = await createFlatPaintSolidMesher(...input);
+            const solid = await meshSolid(
+                {
+                    levels: [0, 1, 2, 3, 4, 5],
+                    profiles: Int32Array.from(labels, (label) => label - 1),
+                    runs: classes.map((label) => (label > 1 ? [0, 1, 2, label + 1] : [0, 1])),
+                },
+                noYield
+            );
+            const raised = classes.filter((label) => label > 1);
+            check(solid, {
+                '0 down': classes,
+                '1 up': classes,
+                ...(raised.length > 0 && { '2 down': raised }),
+                ...Object.fromEntries(raised.map((label) => [`${label + 1} up`, [label]])),
+            });
+            if (fewer) mergedLayouts++;
+        }
+    }
+    assert.ok(mergedLayouts >= 20, `${mergedLayouts} layouts take fewer`);
+});
+
 test('merged slab faces keep the exact shape of random layouts', async () => {
     const random = seededRandom(2026);
     for (let sample = 0; sample < 120; sample++) {
-        const width = 1 + random.below(80);
-        const height = 1 + random.below(30);
+        // Small layouts are only merged when they hold next to nothing.
+        const width = 1 + random.below(180);
+        const height = 1 + random.below(90);
         const colors = 1 + random.below(4);
         // Rectangles over each other, from single pixels to most of the image, and some noise.
         const labels = new Uint16Array(width * height).fill(random.below(2));
@@ -267,12 +431,11 @@ test('large flat areas take a few triangles, not one per pixel edge', async () =
     assert.ok(triangles < 1000, `${triangles} triangles`);
 });
 
-test('areas with little to merge, or that cannot be, keep every grid vertex', async () => {
-    const roles = async ({ labels, width, height, pixelSize, strength }: Layout) => {
+test('layouts with little to merge, or that cannot be, keep every grid vertex', async () => {
+    const isMerged = async ({ labels, width, height, pixelSize, strength }: Layout) => {
         const input = [labels, width, height, pixelSize, strength] as const;
-        const tessellation = await createFlatPaintTessellation(...input, noYield);
-        const pieces = await mergePieces(
-            tessellation,
+        const { pieces, dropped } = await mergePieces(
+            await createFlatPaintTessellation(...input, noYield),
             labels,
             undefined,
             width,
@@ -280,33 +443,31 @@ test('areas with little to merge, or that cannot be, keep every grid vertex', as
             pixelSize,
             async () => undefined
         );
-        return pieces.roles;
+        assert.equal(dropped.includes(1), pieces.count > 0);
+        return pieces.count > 0;
     };
-    const share = (cells: Uint8Array) => cells.filter((r) => r === UNMERGED).length / cells.length;
+    for (const [name, merged] of [
+        ['a half ordered dither', false],
+        ['50% noise', false],
+        ['rings', true],
+        ['1-pixel dots every 16', true],
+    ] as const) {
+        const labels = Uint16Array.from({ length: 200 * 130 }, (_, cell) =>
+            busyPatterns[name](cell % 200, Math.floor(cell / 200))
+        );
+        const size = { width: 200, height: 130, pixelSize: 0.1 };
+        assert.equal(await isMerged({ labels, ...size, strength: 'none' }), merged, name);
+    }
 
-    // One image, half dither and half flat: each half is treated on its own.
-    const [width, height] = [128, 64];
-    const mixed = Uint16Array.from({ length: width * height }, (_, cell) =>
-        cell % width < 64 ? 1 + ((cell + Math.floor(cell / width)) % 2) : 3
+    // Past 671 mm the triangulation cannot be proven exact.
+    const [width, height] = [200, 64];
+    const labels = Uint16Array.from({ length: width * height }, (_, cell) =>
+        Math.hypot((cell % width) - 60, Math.floor(cell / width) - 30) < 20 ? 2 : 1
     );
-    const dithered = { labels: mixed, width, height, pixelSize: 0.1, strength: 'none' } as const;
-    assert.equal(share(await roles(dithered)), 0.5);
-
-    // Past 671 mm the triangulation cannot be proven exact, so those tiles fall back, and the tile
-    // before them has to keep every vertex on the side they share.
-    const wide = Uint16Array.from({ length: 200 * 64 }, (_, cell) =>
-        Math.hypot((cell % 200) - 60, Math.floor(cell / 200) - 30) < 20 ? 2 : 1
-    );
-    const layout = {
-        labels: wide,
-        width: 200,
-        height: 64,
-        pixelSize: 7,
-        strength: 'none',
-    } as const;
-    const fallback = await roles(layout);
-    assert.equal(share(fallback), (200 - 64) / 200);
-    assert.ok(fallback.subarray(0, 64).every((role) => role !== UNMERGED));
-    for (const strength of strengths)
-        await checkLayout({ ...layout, strength }, seededRandom(4), `past 671 mm, ${strength}`);
+    for (const strength of strengths) {
+        const layout = { labels, width, height, strength };
+        assert.ok(await isMerged({ ...layout, pixelSize: 3 }));
+        assert.ok(!(await isMerged({ ...layout, pixelSize: 7 })));
+        await checkLayout({ ...layout, pixelSize: 7 }, seededRandom(4), `past 671 mm, ${strength}`);
+    }
 });

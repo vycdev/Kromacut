@@ -198,6 +198,8 @@ export async function createFlatPaintTessellation(
     // expanded, and no whole source pixel is recolored or added.
     /** Per grid vertex, its diamond's number plus one, or 0. */
     const diamondAt = new PagedInt32(gridPointCount);
+    /** Per diamond, its grid vertex. */
+    const centers = growableInt32();
     const owners = growableInt32();
     const specialCells = new Uint8Array(width * height);
     const repairRow = (y: number) => {
@@ -216,6 +218,7 @@ export async function createFlatPaintTessellation(
             const ne = b > 0 && c > 0 && ((b === c && b !== a && b !== d) || (!a && !d));
             if (!nw && !ne) continue;
             owners.push(nw && (!ne || a < b) ? above + x - 1 : above + x);
+            centers.push(y * stride + x);
             diamondAt.set(y * stride + x, owners.length);
             specialCells[above + x - 1] = 1;
             specialCells[above + x] = 1;
@@ -271,6 +274,9 @@ export async function createFlatPaintTessellation(
         const diamond = diamondAt.get(vertex);
         return diamond === 0 ? vertex : gridPointCount + (diamond - 1) * 4 + direction;
     };
+    /** The grid vertex a point stands at or beside. */
+    const vertexOf = (point: number) =>
+        point < gridPointCount ? point : centers.data[(point - gridPointCount) >> 2];
     const addDiamondPoint = (
         outline: Outline,
         x: number,
@@ -391,6 +397,7 @@ export async function createFlatPaintTessellation(
         gridY,
         touchesAt,
         pointFrom,
+        vertexOf,
         outlineRectangle,
         outlineCell,
         emitSpecialCell,
