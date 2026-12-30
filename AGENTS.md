@@ -116,7 +116,10 @@ same file, so a test must not depend on another one or on being alone; local run
 spec file, or the job that gets it finishes last. On pull requests CI skips the Rust tests unless
 `src-tauri`, `wasm`, `scripts/build-wasm.mjs`, `public/version.json`, `ci.yml` or an action the Rust
 jobs use changed (keep that list in `ci.yml` in step with files the Rust code reads), and skips the
-e2e suites when only root Markdown files, `.claude/CLAUDE.md`, `docs/` or `LICENSE` changed. The
+e2e suites when only root Markdown files, `.claude/CLAUDE.md`, `docs/` or `LICENSE` changed. It also
+skips the e2e suites while a pull request is a draft and runs them when it is marked ready
+(`gh pr ready`), so keep a pull request a draft while you still expect to push to it, such as during
+review rounds. To run them on a draft anyway, start the CI workflow by hand on its branch. The
 macOS Rust tests run only on pull requests into `main`, pushes to it and manual runs, because GitHub
 is often short of macOS runners, so a macOS-only break shows up there and not on `develop`. A push
 to `develop` skips the e2e suites, and the Rust tests if the branch did not need them, when it
