@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 import base, { buildAndServe, repoRoot } from './playwright.config';
 
 // Image imports in Chromium, Firefox (#188) and WebKit, which the macOS and Linux desktop apps use
-// (#289), and image recovery after a restart in WebKit. Not part of test:e2e:all or CI; run it with
+// (#289), image recovery after a restart in WebKit, and undo steps of opened projects. Not part of test:e2e:all or CI; run it with
 // `npm run test:e2e:firefox` after `npx playwright install firefox webkit` when import or recovery
 // code changes. Set KROMACUT_E2E_FIREFOX_CHANNEL=moz-firefox to test an installed Firefox instead
 // of Playwright's build.
@@ -23,7 +23,11 @@ const firefoxEnv = Object.fromEntries(
 
 export default defineConfig({
     ...base,
-    testMatch: ['image-import-browsers.spec.ts', 'image-recovery-webkit.spec.ts'],
+    testMatch: [
+        'image-import-browsers.spec.ts',
+        'image-recovery-webkit.spec.ts',
+        'project-undo-rebuild.spec.ts',
+    ],
     use: { ...base.use, baseURL },
     webServer: {
         command: buildAndServe(`npm run preview -- --host 127.0.0.1 --port ${port} --strictPort`),
