@@ -42,10 +42,6 @@ test('@docs multi-head guide and illustrations load in every language', async ({
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
             page.viewportSize()!.width
         );
-        await article.locator('h1').scrollIntoViewIfNeeded();
-        await page.screenshot({
-            path: test.info().outputPath(`multi-head-${code}.png`),
-        });
     }
 });
 
@@ -89,11 +85,6 @@ for (const viewport of [
                 const bounds = await illustration.boundingBox();
                 expect(bounds!.width).toBeLessThanOrEqual(viewport.width);
                 expect(bounds!.x).toBeGreaterThanOrEqual(0);
-                if (viewport.width === 1440) {
-                    await illustration.screenshot({
-                        path: test.info().outputPath(`${doc.slug}-${doc.images.indexOf(alt)}.png`),
-                    });
-                }
             }
             expect(
                 await page.evaluate(() => document.documentElement.scrollWidth)
@@ -102,8 +93,6 @@ for (const viewport of [
             expect(
                 await page.evaluate(() => document.documentElement.scrollHeight)
             ).toBeLessThanOrEqual(viewport.height);
-            await article.locator('h1').scrollIntoViewIfNeeded();
-            await page.screenshot({ path: test.info().outputPath(`${doc.slug}-page.png`) });
         }
     });
 }
@@ -294,4 +283,20 @@ test('@docs search finds sections in the current language and opens them', async
     await expect(results.first()).toContainText(/Düse/i);
     await results.first().click();
     await expect(box).toBeHidden();
+});
+
+test('@docs searching translated guides downloads no diagram', async ({ page }) => {
+    const diagrams: string[] = [];
+    await page.goto('/ja/docs/overview');
+    // The open guide shows once its own diagrams are in.
+    await expect(page.locator('article.docs-markdown').getByRole('heading').first()).toBeVisible();
+    page.on('request', (request) => {
+        if (/\/assets\/\d\d_[^/]+\.(svg|js)$/.test(request.url())) diagrams.push(request.url());
+    });
+    await page.getByTestId('docs-search').fill('フィラメント');
+    await expect(page.getByTestId('docs-search-results').getByRole('link').first()).toContainText(
+        'フィラメント'
+    );
+    await page.waitForLoadState('networkidle');
+    expect(diagrams).toEqual([]);
 });

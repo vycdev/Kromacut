@@ -83,7 +83,7 @@ Loading a saved profile replaces the working filament set. **Unsaved changes** m
 | **Export as .kfil file**                   | Export the current set. Desktop opens Save As; browser uses its download flow. Cancelling does not change calibration.           |
 | **Delete profile**                         | Remove the saved profile. Export a backup first if needed.                                                                       |
 
-Appearance evidence belongs to an exact filament setup. While a selected profile has unsaved edits, its saved appearance evidence is not passed into Auto-paint. Exporting those edits creates a separately named profile without incompatible appearance evidence from the old set. Active per-filament HD calibration is separate from profile-level matrix and proof evidence. See [profile compatibility and import handling](settings-and-controls#filament-profile-files).
+If you only remove filaments from a selected profile, Auto-paint keeps compatible matrix measurements for recipes whose backing and layers use the remaining filaments. Other unsaved changes disable the profile’s appearance evidence. Palette proofs require the unchanged profile. Exporting those edits creates a separately named profile without incompatible appearance evidence from the old set. Active per-filament HD calibration is separate from profile-level matrix and proof evidence. See [profile compatibility and import handling](settings-and-controls#filament-profile-files).
 
 ### Community profiles
 

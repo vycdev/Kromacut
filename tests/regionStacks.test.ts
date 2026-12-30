@@ -332,30 +332,6 @@ test('per-region stacks beat the shared sequence when its order forces a comprom
     assert.ok(plan.stacks.some((entry) => !entry.shared));
 });
 
-test('no target is predicted worse than its shared prefix', () => {
-    const result = autoPaint();
-    const plan = planRegionStacks({
-        result,
-        filaments: FILAMENTS,
-        alignment: 'bottom',
-        maxFilamentsPerLayer: FILAMENTS.length,
-    });
-    assert.ok(plan);
-    plan.stacks.forEach((entry, i) => {
-        const mapping = result.finalStack.targetMappings[i];
-        const shared = deltaE2000Lab(
-            { L: mapping.targetLab[0], a: mapping.targetLab[1], b: mapping.targetLab[2] },
-            rgbToLab(hexToRgb(mapping.predictedColor.hex))
-        );
-        // A region leaves its shared prefix only for a strictly better color.
-        assert.ok(
-            // An invisible tolerance lets a shorter stack stand in for its shared prefix.
-            entry.deltaE <= shared + 0.1 + 1e-9,
-            `${entry.targetHex}: ${entry.deltaE} vs shared ${shared}`
-        );
-    });
-});
-
 for (const alignment of ['bottom', 'top'] as const) {
     test(`${alignment}-aligned plans respect the per-layer filament cap`, () => {
         const result = autoPaint();

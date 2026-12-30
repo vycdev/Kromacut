@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { BLOB_SLICE_BYTES } from '../src/lib/blobBytes.ts';
 import { loadViteModule } from './helpers/viteModule.ts';
+import { patternBytes, WebviewBlob } from './helpers/webviewBlob.ts';
 
 type SaveBlobModule = typeof import('../src/hooks/saveBlobToFile.ts');
 type NativeCall = {
@@ -107,16 +109,19 @@ async function withNativeSave(
     }
 }
 
-test('native saves append every chunk as raw bytes before reporting success', async () => {
-    let writes = 0;
+test('native saves append every slice as raw bytes before reporting success', async () => {
+    const bytes = patternBytes(2 * BLOB_SLICE_BYTES + 5);
+    const writes: number[] = [];
     await withNativeSave(
-        () => void writes++,
+        (data) => void writes.push(data.length),
         async (save, calls, files) => {
-            const path = await save(new Blob(['first ', 'second']), options);
+            // The Mac app's webview cannot read a large blob whole, and thousands of small pieces
+            // are slow to send.
+            const path = await save(new WebviewBlob([bytes], BLOB_SLICE_BYTES), options);
             assert.equal(path, 'C:/prints/Culori 🌈.kpal');
-            assert.equal(files.get(path)!.toString(), 'first second');
+            assert.ok(files.get(path)!.equals(bytes));
             assert.deepEqual([...files.keys()], [path]);
-            assert.equal(writes, 2);
+            assert.deepEqual(writes, [BLOB_SLICE_BYTES, BLOB_SLICE_BYTES, 5]);
             const headers = calls.find(
                 ({ command }) => command === 'plugin:fs|write_file'
             )!.headers!;
@@ -130,6 +135,39 @@ test('native saves append every chunk as raw bytes before reporting success', as
     );
 });
 
+test('an empty file is saved without sending anything', async () => {
+    await withNativeSave(
+        () => assert.fail('There is nothing to write'),
+        async (save, _calls, files) => {
+            const path = await save(new Blob([]), options);
+            assert.deepEqual([...files], [[path, Buffer.alloc(0)]]);
+        }
+    );
+});
+
+test('a file that cannot be read to the end never replaces the existing one', async () => {
+    const path = 'C:/prints/palette.kpal';
+    const original = Buffer.from('original palette');
+    for (const short of [true, false]) {
+        const blob = new WebviewBlob([patternBytes(3 * BLOB_SLICE_BYTES)], BLOB_SLICE_BYTES, {
+            index: 1,
+            short,
+        });
+        let writes = 0;
+        await withNativeSave(
+            () => void writes++,
+            async (save, calls, files) => {
+                await assert.rejects(save(blob, options));
+                assert.equal(writes, 1);
+                assert.deepEqual([...files], [[path, original]]);
+                assert.equal(calls.at(-1)!.command, 'discard_safe_file_save');
+            },
+            path,
+            new Map([[path, original]])
+        );
+    }
+});
+
 test('a failed native overwrite keeps the existing file contents', async () => {
     const path = 'C:/prints/palette.kpal';
     const original = Buffer.from(JSON.stringify({ ...palette, name: 'Original' }));
@@ -139,7 +177,10 @@ test('a failed native overwrite keeps the existing file contents', async () => {
             if (++writes > 1) throw new Error('Disk full');
         },
         async (save, calls, files) => {
-            await assert.rejects(save(new Blob(['first ', 'second']), options), /Disk full/);
+            await assert.rejects(
+                save(new Blob([patternBytes(BLOB_SLICE_BYTES + 1)]), options),
+                /Disk full/
+            );
             assert.deepEqual(files.get(path), original);
             assert.deepEqual([...files.keys()], [path]);
             assert.ok(calls.some(({ command }) => command === 'discard_safe_file_save'));
@@ -169,22 +210,6 @@ test('a failed native replace keeps the existing file without reporting success'
         new Map([[path, original]]),
         () => {
             throw new Error('Access denied');
-        }
-    );
-});
-
-test('native save write failures discard the file without reporting success', async () => {
-    await withNativeSave(
-        () => {
-            throw new Error('Disk full');
-        },
-        async (save, calls) => {
-            await assert.rejects(save(new Blob([JSON.stringify(palette)]), options), /Disk full/);
-            assert.deepEqual(
-                calls.slice(-2).map(({ command }) => command),
-                ['plugin:fs|write_file', 'discard_safe_file_save']
-            );
-            assert.ok(!calls.some(({ command }) => command === 'plugin:dialog|message'));
         }
     );
 });

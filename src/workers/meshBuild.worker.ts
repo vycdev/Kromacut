@@ -3,6 +3,7 @@
  * large images don't block the page. The work itself lives in `lib/meshBuildHost.ts`.
  */
 import { createMeshBuildHost } from '../lib/meshBuildHost';
+import { BACKGROUND_WAIT_MS } from '../lib/kernelLoader';
 import type { MeshWorkerRequest, MeshWorkerResponse } from '../lib/meshWorkerProtocol';
 import { loadWasmKernels, retireWasmKernels } from '../lib/wasmKernels';
 
@@ -20,7 +21,12 @@ const yieldToEvents = () =>
 const host = createMeshBuildHost(
     (message: MeshWorkerResponse, transfer?: Transferable[]) =>
         self.postMessage(message, { transfer: transfer ?? [] }),
-    { yieldToEvents, loadWasm: loadWasmKernels, retireWasm: retireWasmKernels }
+    {
+        yieldToEvents,
+        // An export does not wait for a slow download, so it can take its time.
+        loadWasm: () => loadWasmKernels(BACKGROUND_WAIT_MS),
+        retireWasm: retireWasmKernels,
+    }
 );
 
 self.onmessage = (event: MessageEvent<MeshWorkerRequest>) => {

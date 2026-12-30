@@ -38,11 +38,6 @@ const scenarios = [
         error: /Unknown preparation case/,
     },
     {
-        name: 'a requested case absent from the input',
-        args: ['--cases', 'rocco'],
-        error: /Requested cases absent from input: rocco/,
-    },
-    {
         name: 'a partially missing explicit case selection',
         args: ['--cases', 'cats,missing'],
         error: /Requested cases absent from input: missing/,

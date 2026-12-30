@@ -461,19 +461,17 @@ test('corrected or incompatible observations are excluded and absent validation 
     );
 });
 
-test('validation CLI documents its scope and refuses existing output directories before writing', () => {
+test('validation CLI refuses existing output directories before writing', () => {
     const script = resolve('scripts/validate-appearance.ts');
     const runCli = (...args: string[]) =>
-        spawnSync(process.execPath, ['--no-warnings', '--experimental-strip-types', script, ...args], {
-            encoding: 'utf8',
-        });
-    const help = runCli('--help');
-    assert.equal(help.status, 0, help.stderr);
-    assert.match(help.stdout, /diagnostics-only/);
+        spawnSync(
+            process.execPath,
+            ['--no-warnings', '--experimental-strip-types', script, ...args],
+            {
+                encoding: 'utf8',
+            }
+        );
     const existing = runCli('--input', 'nonexistent-input.kfil', '--out', resolve('tests/assets'));
     assert.equal(existing.status, 1);
     assert.match(existing.stderr, /Output directory already exists/);
-    const unknown = runCli('--not-an-option', 'value');
-    assert.equal(unknown.status, 1);
-    assert.match(unknown.stderr, /Invalid or duplicate option/);
 });

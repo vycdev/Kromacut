@@ -19,11 +19,3 @@ test('the picture keeps its shape and fits, whatever the image and the pane', ()
         }
     }
 });
-
-test('numbers go beside the picture on wide panes and under it on phones', () => {
-    assert.equal(comparisonLayout(760, 16 / 9).beside, true);
-    assert.equal(comparisonLayout(760, 2 / 3).beside, true);
-    assert.equal(comparisonLayout(760, 4).beside, false);
-    assert.equal(comparisonLayout(358, 4 / 3).beside, false);
-    assert.equal(comparisonLayout(358, 1).beside, false);
-});

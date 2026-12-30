@@ -23,6 +23,8 @@ export function useWorkspacePages(workspacePath: string) {
         };
         window.addEventListener('hashchange', syncLocation);
         window.addEventListener('popstate', syncLocation);
+        // The address may have changed since the first render.
+        syncLocation();
         return () => {
             window.removeEventListener('hashchange', syncLocation);
             window.removeEventListener('popstate', syncLocation);

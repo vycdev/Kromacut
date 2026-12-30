@@ -377,3 +377,12 @@ export function keepCameraOutsideBounds(
     if (changed) camera.updateProjectionMatrix();
     return changed;
 }
+
+/**
+ * Whether two view-projection matrices show the same picture. OrbitControls recomputes the camera
+ * on every update and its last digits keep changing, by far less than any pixel.
+ */
+export function sameView(a: THREE.Matrix4, b: THREE.Matrix4): boolean {
+    const largest = a.elements.reduce((max, value) => Math.max(max, Math.abs(value)), 0);
+    return a.elements.every((value, i) => Math.abs(value - b.elements[i]) <= largest * 1e-9);
+}

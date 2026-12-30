@@ -1,12 +1,17 @@
 import type { AppearanceEffectiveOpticsModelV1 } from '../types/appearance.ts';
 import type { Filament } from '../types/index.ts';
 import { blendColors, type RGB } from './autoPaint.ts';
-import { channelHdsForSubstrate, type CalibrationRgb } from './calibration.ts';
+import {
+    activeFrontlitCalibration,
+    channelHdsForSubstrate,
+    type CalibrationRgb,
+} from './calibration.ts';
 import {
     deltaE76 as deltaELab,
     formatHexRgb,
     labToRgb,
     parseHexRgb,
+    srgbChannelToLinear,
     srgbChannelsToLab,
     type Lab,
 } from './colorSpace.ts';
@@ -15,6 +20,7 @@ import {
     resolveEffectiveTransitionOptics,
     type EffectiveTransitionOptics,
 } from './effectiveOptics.ts';
+import { findBestCandidate, type CandidateSearch } from './nextBestColorSearch.ts';
 
 // Color math is the shared `colorSpace` module and blending is Auto-paint's own `blendColors`, so
 // a suggestion is scored with the same Lab conversion and optical model Auto-paint prints with.
@@ -26,6 +32,10 @@ function hexToRgb(hex: string): RGB {
 
 function rgbToLab(rgb: RGB): Lab {
     return srgbChannelsToLab(rgb.r, rgb.g, rgb.b);
+}
+
+function formatRgb({ r, g, b }: RGB): string {
+    return formatHexRgb(r, g, b);
 }
 
 function labToHex(lab: Lab): string {
@@ -117,7 +127,7 @@ const BLEND_CURVE_STEPS = 16;
  * HD). Call once per filament pair, then use minCurveDE for each swatch — avoids repeating the
  * expensive rgbToLab conversion M times for the same blend curve.
  */
-function buildBlendCurve(bgRgb: RGB, optics: PairOptics): Lab[] {
+export function buildBlendCurve(bgRgb: RGB, optics: PairOptics): Lab[] {
     const maxChannelTd = Math.max(
         Math.max(...optics.hds) * optics.substrateHdMultiplier,
         optics.transition ? Math.max(...optics.transition.fallbackHdChannels) : 0
@@ -128,6 +138,90 @@ function buildBlendCurve(bgRgb: RGB, optics: PairOptics): Lab[] {
         labs.push(rgbToLab(blendPair(bgRgb, optics, (i / BLEND_CURVE_STEPS) * maxT)));
     }
     return labs;
+}
+
+type LinearRgb = [number, number, number];
+
+export function rgbToLinear({ r, g, b }: RGB): LinearRgb {
+    return [srgbChannelToLinear(r), srgbChannelToLinear(g), srgbChannelToLinear(b)];
+}
+
+/**
+ * How much of the background each channel lets through at every step of `buildBlendCurve`, for
+ * optics without a fitted transition: `blendColors` without repeating its powers per color.
+ */
+export function curveTransmissions(hds: CalibrationRgb): Float64Array {
+    const transmissions = new Float64Array(3 * BLEND_CURVE_STEPS);
+    // Like `blendColors`, an unusable hiding distance is opaque.
+    if (hds.some((hd) => !Number.isFinite(hd) || hd <= 0)) return transmissions;
+    const step = (3 * Math.max(...hds, 0.01)) / BLEND_CURVE_STEPS;
+    for (let channel = 0; channel < 3; channel++) {
+        const perStep = Math.pow(0.1, step / hds[channel]);
+        let transmission = 1;
+        for (let i = channel; i < transmissions.length; i += 3) {
+            transmission *= perStep;
+            transmissions[i] = transmission;
+        }
+    }
+    return transmissions;
+}
+
+/** The nonlinear part of `srgbChannelsToLab`. */
+const labCurve = (t: number) => (t > 0.008856 ? Math.cbrt(t) : (903.3 * t + 16) / 116);
+
+/**
+ * Writes the Lab values of `buildBlendCurve` after its background into `out` from `offset`, and
+ * returns the offset after them. It stays in linear light instead of converting to sRGB and back,
+ * so the values differ in the last digits; `scoreCandidate` has the final say.
+ */
+export function writeBlendCurve(
+    background: LinearRgb,
+    foreground: LinearRgb,
+    transmissions: Float64Array,
+    out: Float64Array,
+    offset: number
+): number {
+    const [r, g, b] = foreground;
+    const dr = background[0] - r;
+    const dg = background[1] - g;
+    const db = background[2] - b;
+    let at = offset;
+    for (let i = 0; i < transmissions.length; i += 3) {
+        const red = r + dr * transmissions[i];
+        const green = g + dg * transmissions[i + 1];
+        const blue = b + db * transmissions[i + 2];
+        const x = labCurve((red * 0.4124564 + green * 0.3575761 + blue * 0.1804375) / 0.95047);
+        const y = labCurve(red * 0.2126729 + green * 0.7151522 + blue * 0.072175);
+        const z = labCurve((red * 0.0193339 + green * 0.119192 + blue * 0.9503041) / 1.08883);
+        out[at++] = 116 * y - 16;
+        out[at++] = 500 * (x - y);
+        out[at++] = 200 * (y - z);
+    }
+    return at;
+}
+
+/**
+ * `curveTransmissions` of an existing filament over a candidate. The candidate's color only
+ * matters when the filament was calibrated over that very color, so the rest share one result.
+ */
+function transmissionsOverCandidates(
+    filament: Filament
+): (candidate: PairFilament) => Float64Array {
+    const over = (candidate: PairFilament) =>
+        curveTransmissions(resolvePairOptics(filament, candidate).hds);
+    const calibration = activeFrontlitCalibration(filament);
+    const calibratedOver = new Set(
+        calibration
+            ? [calibration, ...(calibration.reads ?? [])].map((read) =>
+                  formatRgb(hexToRgb(read.baseColor))
+              )
+            : []
+    );
+    let shared: Float64Array | undefined;
+    return (candidate) =>
+        calibratedOver.size > 0 && calibratedOver.has(formatRgb(hexToRgb(candidate.color)))
+            ? over(candidate)
+            : (shared ??= over(candidate));
 }
 
 function minCurveDE(sLab: Lab, curveLabs: Lab[]): number {
@@ -323,16 +417,6 @@ export function nextBestColor(
     // -------------------------------------------------------------------------
     // Score every candidate.
     // -------------------------------------------------------------------------
-    interface CandidateScore {
-        lab: Lab;
-        hex: string;
-        weightedGain: number;
-        rawGain: number;
-        nearestFilamentDE: number;
-        estimatedTd: number;
-    }
-    const scores: CandidateScore[] = [];
-
     // Blend curves between a candidate and every filament. The candidate is a hypothetical
     // uncalibrated filament with the borrowed scalar HD, which no profile describes, so both
     // directions use the prior Auto-paint would start from once it is added.
@@ -349,7 +433,8 @@ export function nextBestColor(
         return curves;
     };
 
-    for (const { lab, hex } of pool) {
+    // The nearest filament of every candidate lends it its hiding distance.
+    const nearestFilaments = pool.map(({ lab }) => {
         let nearestFilamentDE = Infinity;
         let estimatedTd = filaments[0].td;
         for (let fi = 0; fi < filamentLabs.length; fi++) {
@@ -359,9 +444,20 @@ export function nextBestColor(
                 estimatedTd = filamentTds[fi];
             }
         }
-        // Pre-compute candidate↔filament blend curves once, then check all swatches against them.
-        const candCurves = candidateCurves(hex, estimatedTd);
+        return { nearestFilamentDE, estimatedTd };
+    });
 
+    const swatchWeight = (i: number) =>
+        effectiveReachable[i] >= maxReachable
+            ? 3.0
+            : effectiveReachable[i] >= p90Threshold
+              ? 2.0
+              : 1.0;
+
+    const scoreCandidate = (index: number) => {
+        const { lab, hex } = pool[index];
+        // Pre-compute candidate↔filament blend curves once, then check all swatches against them.
+        const candCurves = candidateCurves(hex, nearestFilaments[index].estimatedTd);
         let weightedGain = 0;
         let rawGain = 0;
         for (let i = 0; i < swatchLabs.length; i++) {
@@ -372,31 +468,71 @@ export function nextBestColor(
             }
             const improvement = effectiveReachable[i] - newReachable;
             if (improvement > 0) {
-                const w =
-                    effectiveReachable[i] >= maxReachable
-                        ? 3.0
-                        : effectiveReachable[i] >= p90Threshold
-                          ? 2.0
-                          : 1.0;
-                weightedGain += improvement * counts[i] * w;
+                weightedGain += improvement * counts[i] * swatchWeight(i);
                 rawGain += improvement * counts[i];
             }
         }
+        return { weightedGain, rawGain };
+    };
+    const scores = new Map<number, ReturnType<typeof scoreCandidate>>();
 
-        scores.push({ lab, hex, weightedGain, rawGain, nearestFilamentDE, estimatedTd });
-    }
+    const prepareSearch = (): CandidateSearch => {
+        // Covered swatches cannot improve.
+        const open = swatchLabs.flatMap((_, i) =>
+            effectiveReachable[i] > 0 && counts[i] > 0 ? [i] : []
+        );
+        const filamentLinear = filamentRgbs.map(rgbToLinear);
+        const filamentTransmissions = filaments.map(transmissionsOverCandidates);
+        return {
+            labs: Float64Array.from(
+                open.flatMap((i) => [swatchLabs[i].L, swatchLabs[i].a, swatchLabs[i].b])
+            ),
+            reachable: Float64Array.from(open, (i) => currentReachable[i]),
+            weights: Float64Array.from(open, (i) => counts[i] * swatchWeight(i)),
+            // The same colors as `candidateCurves`, without the filaments themselves: every
+            // swatch reaches those already.
+            writePoints: (index, out) => {
+                const { lab, hex } = pool[index];
+                const candidate = { color: hex, td: nearestFilaments[index].estimatedTd };
+                const linear = rgbToLinear(hexToRgb(hex));
+                const own = curveTransmissions(resolvePairOptics(candidate, filaments[0]).hds);
+                out[0] = lab.L;
+                out[1] = lab.a;
+                out[2] = lab.b;
+                let at = 3;
+                for (let fi = 0; fi < filaments.length; fi++) {
+                    const over = filamentTransmissions[fi](candidate);
+                    at = writeBlendCurve(filamentLinear[fi], linear, own, out, at);
+                    at = writeBlendCurve(linear, filamentLinear[fi], over, out, at);
+                }
+                return at / 3;
+            },
+        };
+    };
 
-    if (scores.length === 0) return { candidate: null, baselineAvgDeltaE, totalPixels };
+    // Rank by weighted gain; report improvement from unweighted gain so improvementPct ∈ [0,100].
+    const winnerIndex = findBestCandidate(
+        pool.length,
+        1 + filaments.length * 2 * BLEND_CURVE_STEPS,
+        (index) => {
+            const score = scoreCandidate(index);
+            scores.set(index, score);
+            return score.weightedGain;
+        },
+        prepareSearch
+    );
+    const winner = {
+        ...pool[winnerIndex],
+        ...nearestFilaments[winnerIndex],
+        rawGain: scores.get(winnerIndex)!.rawGain,
+    };
 
     // Isolation score is informational — blend-aware gain already rewards isolated
     // candidates (longer C↔F segments cover more Lab space).
-    const maxIsolation = Math.max(...scores.map((s) => s.nearestFilamentDE));
-
-    // Rank by weighted gain; report improvement from unweighted gain so improvementPct ∈ [0,100].
-    const winner = scores.reduce(
-        (best, s) => (s.weightedGain > best.weightedGain ? s : best),
-        scores[0]
-    );
+    let maxIsolation = 0;
+    for (const { nearestFilamentDE } of nearestFilaments) {
+        maxIsolation = Math.max(maxIsolation, nearestFilamentDE);
+    }
 
     // -------------------------------------------------------------------------
     // Build the result for the winning candidate.

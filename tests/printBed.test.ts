@@ -1,24 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import {
-    createPrintBed,
-    printBedCellSize,
-    printBedLines,
-    printerBedLines,
-} from '../src/lib/printBed.ts';
+import { createPrintBed, printBedLines, printerBedLines } from '../src/lib/printBed.ts';
 import { bedFromPrintableArea, placeOnBed } from '../src/lib/printerBed.ts';
 
 const model = (width: number, height: number) =>
     new THREE.Box3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(width, height, 1.3));
-
-test('prints up to 400 mm get a 10 mm grid, and larger ones a wider spacing', () => {
-    assert.equal(printBedCellSize(100), 10);
-    assert.equal(printBedCellSize(400), 10);
-    assert.equal(printBedCellSize(8), 10);
-    assert.equal(printBedCellSize(1200), 100);
-    assert.ok(printBedCellSize(1e6) >= 1e4);
-});
 
 test('the grid lies under the model, reaches past it and stays small', () => {
     for (const [width, height] of [

@@ -55,12 +55,23 @@ export interface QuantizeRunnerDeps {
     mainThreadWasm: () => Promise<WasmColorPasses | undefined>;
     /** The passes ran in JavaScript instead of WebAssembly, for `reason`. */
     onWasmFallback: (reason: string) => void;
+    /** False while the kernels cannot be downloaded: jobs then run in JavaScript at once. */
+    wasmExpected: () => boolean;
+    /** The worker could not load the kernels. */
+    onWasmMiss: () => void;
     /** A kernel failed while running; stop using WebAssembly on the main thread too. */
     retireMainThreadWasm: (reason: string) => void;
 }
 
-/** Set once the worker could not use WebAssembly; later runs ask it for JavaScript only. */
+/** Set once a kernel failed while running; later runs ask the worker for JavaScript only. */
 let workerWasmUnavailable = false;
+
+/**
+ * So does missing the kernels this often although they were expected: the browser then keeps no
+ * copy of the file for the worker, and each miss can cost seconds.
+ */
+const MAX_WASM_MISSES = 3;
+let wasmMisses = 0;
 
 const STOPPED = Symbol('quantize stopped');
 
@@ -134,6 +145,7 @@ export function createQuantizeRunner(deps: QuantizeRunnerDeps) {
                 }
             });
         };
+        const wasm = options.wasm && !workerWasmUnavailable && deps.wasmExpected();
         const response = await getClient().request<
             Extract<QuantizeJobResponse, { type: 'result' }>
         >(
@@ -143,7 +155,7 @@ export function createQuantizeRunner(deps: QuantizeRunnerDeps) {
                 height,
                 pixels: buffer,
                 settings: options.settings,
-                backend: options.wasm && !workerWasmUnavailable ? 'wasm' : 'js',
+                backend: wasm ? 'wasm' : 'js',
                 swatches: options.swatches,
             }),
             {
@@ -175,8 +187,13 @@ export function createQuantizeRunner(deps: QuantizeRunnerDeps) {
                             );
                             return;
                         case 'wasm-fallback':
-                            workerWasmUnavailable = true;
-                            if (message.retired) deps.retireMainThreadWasm(message.reason);
+                            if (message.retired) {
+                                workerWasmUnavailable = true;
+                                deps.retireMainThreadWasm(message.reason);
+                            } else {
+                                workerWasmUnavailable = ++wasmMisses >= MAX_WASM_MISSES;
+                                deps.onWasmMiss();
+                            }
                             deps.onWasmFallback(message.reason);
                             return;
                         case 'error':
@@ -205,7 +222,9 @@ export function createQuantizeRunner(deps: QuantizeRunnerDeps) {
     ): Promise<QuantizeRunResult | null> {
         const current = () => !signal.aborted && (options.isCurrent?.() ?? true);
         const image = await options.readPixels();
-        const wasm = options.wasm ? await deps.mainThreadWasm() : undefined;
+        const askForWasm = options.wasm && deps.wasmExpected();
+        const wasm = askForWasm ? await deps.mainThreadWasm() : undefined;
+        if (askForWasm && !wasm) deps.onWasmMiss();
         if (!current()) return null;
         let gap: PaletteGap | null = null;
         const finished = await quantizeImageData(image, options.settings, {

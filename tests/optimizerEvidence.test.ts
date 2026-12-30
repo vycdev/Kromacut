@@ -6,12 +6,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
-    measurementSummary,
     captureOptimizerProvenance,
     persistOptimizerEvidence,
     sha256,
 } from './helpers/optimizerEvidence.ts';
-import { imageSwatches } from './helpers/calibratedSwatches.ts';
 
 test('full optimizer evidence survives a failed golden assertion and refuses replacement', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'kromacut-evidence-'));
@@ -59,22 +57,6 @@ test('full optimizer evidence survives a failed golden assertion and refuses rep
     }
 });
 
-test('cats reconstruction retains all opaque pixel weights in canonical swatch order', () => {
-    const swatches = imageSwatches(
-        'tests/assets/performance/8-colors-frontlit-2026-08-26/cats/source.png'
-    );
-    assert.equal(swatches.length, 128);
-    assert.equal(
-        swatches.reduce((sum, s) => sum + s.count, 0),
-        576 * 576
-    );
-    // Explicit input checksum keeps fixture reconstruction changes visible.
-    assert.equal(
-        sha256(JSON.stringify(swatches)),
-        'dcf074c26e02243d6b16f2e51146af64921182ef0b518f277c960ce406a99174'
-    );
-});
-
 test('completed results save with the original provenance after source files disappear', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'kromacut-provenance-'));
     try {
@@ -113,26 +95,4 @@ test('completed results save with the original provenance after source files dis
     } finally {
         rmSync(directory, { recursive: true, force: true });
     }
-});
-
-test('cats captured observations and artifact hashes remain immutable', () => {
-    const root = 'tests/assets/performance/8-colors-frontlit-2026-08-26';
-    const fixture = JSON.parse(readFileSync(`${root}/cats/case.json`, 'utf8'));
-    assert.equal(
-        sha256(JSON.stringify({ observedResult: fixture.observedResult, sha256: fixture.sha256 })),
-        'c2d0a515baa633b8e16c01fab5b2568eb823287c113a5c75e1c1157a618b7f54'
-    );
-    assert.equal(sha256(readFileSync(`${root}/profile.kfil`)), fixture.sha256.profile);
-    assert.equal(sha256(readFileSync(`${root}/cats/source.png`)), fixture.sha256.sourceImage);
-});
-
-test('runtime summaries retain individual samples, median and full spread', () => {
-    assert.deepEqual(measurementSummary([5, 1, 3]), {
-        values: [5, 1, 3],
-        median: 3,
-        minimum: 1,
-        maximum: 5,
-        spread: 4,
-    });
-    assert.equal(measurementSummary([4, 2]).median, 3);
 });

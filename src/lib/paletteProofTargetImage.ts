@@ -28,14 +28,6 @@ export function paletteProofTargetKeyAt(
     return paletteProofRgbKey(pixels[offset], pixels[offset + 1], pixels[offset + 2]);
 }
 
-export function buildPaletteProofTargetHighlight(
-    pixels: Uint8ClampedArray,
-    selectedRgbKeys: ReadonlySet<number>,
-    dimFactor = 0.22
-): Uint8ClampedArray {
-    return buildPaletteProofTargetPreview(pixels, new Map(), selectedRgbKeys, dimFactor);
-}
-
 export function buildPaletteProofTargetPreview(
     pixels: Uint8ClampedArray,
     displayRgbBySourceKey: ReadonlyMap<number, readonly [number, number, number]>,

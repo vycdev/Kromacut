@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import base, { buildCommand, repoRoot } from './playwright.config';
+import base, { buildAndServe, repoRoot } from './playwright.config';
 
 // Image imports in Chromium, Firefox (#188) and WebKit, which the macOS and Linux desktop apps use
 // (#289), and image recovery after a restart in WebKit. Not part of test:e2e:all or CI; run it with
@@ -26,7 +26,7 @@ export default defineConfig({
     testMatch: ['image-import-browsers.spec.ts', 'image-recovery-webkit.spec.ts'],
     use: { ...base.use, baseURL },
     webServer: {
-        command: `${buildCommand} && npm run preview -- --host 127.0.0.1 --port ${port} --strictPort`,
+        command: buildAndServe(`npm run preview -- --host 127.0.0.1 --port ${port} --strictPort`),
         cwd: repoRoot,
         url: baseURL,
         reuseExistingServer: false,

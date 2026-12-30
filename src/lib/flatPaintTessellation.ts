@@ -1,11 +1,7 @@
 import type { SmoothMeshingStrength } from '../types/index.ts';
+import { SMOOTH_PRESETS } from './gridSmoothing.ts';
 import { growableFloat64, growableInt32, PagedInt32 } from './growable.ts';
-import {
-    createCapTriangulator,
-    SMOOTHING_STEP,
-    SMOOTH_PRESETS,
-    type MeshYieldOptions,
-} from './meshing.ts';
+import { createCapTriangulator, SMOOTHING_STEP, type MeshYieldOptions } from './meshing.ts';
 import { nextAnimationFrame } from './yield.ts';
 
 export type Rect = { x: number; y: number; w: number; h: number };
