@@ -621,9 +621,14 @@ export function compressZones(
 
 export const PRINTABLE_HEIGHT_EPSILON = 1e-8;
 
-const MAX_PRINTABLE_AUTO_PAINT_LAYERS = 500;
+export const MAX_PRINTABLE_AUTO_PAINT_LAYERS = 500;
 
 export function roundPrintableHeight(height: number): number {
+    // Dividing a whole number by 1e8 gives the double nearest to that decimal, which is what
+    // reading the text gives too. Only a value halfway between two of them needs the exact text.
+    const scaled = height * 1e8;
+    const whole = Math.round(scaled);
+    if (whole > 0 && whole < 2 ** 40 && Math.abs(scaled - whole) < 0.49) return whole / 1e8;
     return Number(height.toFixed(8));
 }
 
@@ -1210,7 +1215,7 @@ export function predictionConfidenceValue(entry: AchievableColor): number {
 }
 
 export function exactAnchorMapping(
-    palette: AchievableColor[],
+    palette: readonly AchievableColor[],
     target: WeightedLab
 ): MappedTarget | null {
     let bestIndex = -1;
@@ -1644,7 +1649,7 @@ export function mapTargetsWithSeparation(
 /** Hard cap for the discrete post-projection neighborhood evaluated per target. */
 export const HYBRID_RERANK_MAX_CANDIDATES = 12;
 
-const HYBRID_GLOBAL_FIRST_STAGE_CANDIDATES = 4;
+export const HYBRID_GLOBAL_FIRST_STAGE_CANDIDATES = 4;
 
 /** Choose the lowest-cost realized printable color with a stable index tie-break. */
 export function selectHybridPrintableCandidateIndex(
@@ -1719,6 +1724,80 @@ function selectHybridPrintableCandidate(
     return { paletteIndex, realizedDeltaE };
 }
 
+/** Gives the same mapping as `mapTargetsToPrintablePalette`, for the targets it was made with. */
+export interface PaletteMatcher {
+    /** The result is reused by the next call. */
+    map(palette: readonly AchievableColor[]): MappedTarget[];
+    /** CIEDE2000 of each mapping of the last call, in target order. */
+    readonly realizedErrors: ArrayLike<number>;
+}
+
+/** Consecutive printable layers of nearly one color, which the preview draws as one flat zone. */
+export interface PaletteNode {
+    lab: Lab;
+    minHeight: number;
+    maxHeight: number;
+    paletteIndex: number;
+    firstPaletteIndex: number;
+    lastPaletteIndex: number;
+}
+
+/**
+ * Collapse consecutive near-identical layers into flat-zone nodes (ΔE<0.5),
+ * matching ThreeDView. Each node keeps its height range and an averaged Lab.
+ * `nodes` are the known ones of the lowest layers; the rest are added to them.
+ */
+export function collapsePalette(
+    palette: readonly AchievableColor[],
+    nodes: PaletteNode[] = []
+): PaletteNode[] {
+    const COLLAPSE_DE_SQ = 0.25; // 0.5^2
+    let runStart = nodes.length > 0 ? nodes[nodes.length - 1].lastPaletteIndex + 1 : 0;
+    for (let i = runStart + 1; i <= palette.length; i++) {
+        let split = i === palette.length;
+        if (!split) {
+            const ref = palette[runStart].lab;
+            const cur = palette[i].lab;
+            const deSq = (cur.L - ref.L) ** 2 + (cur.a - ref.a) ** 2 + (cur.b - ref.b) ** 2;
+            split = deSq >= COLLAPSE_DE_SQ;
+        }
+        if (split) {
+            let sL = 0;
+            let sa = 0;
+            let sb = 0;
+            for (let j = runStart; j < i; j++) {
+                sL += palette[j].lab.L;
+                sa += palette[j].lab.a;
+                sb += palette[j].lab.b;
+            }
+            const n = i - runStart;
+            let representativeIndex = runStart;
+            for (let index = runStart + 1; index < i; index++) {
+                const representative = palette[representativeIndex];
+                const candidate = palette[index];
+                if (
+                    (candidate.exactAnchorId && !representative.exactAnchorId) ||
+                    (Boolean(candidate.exactAnchorId) === Boolean(representative.exactAnchorId) &&
+                        predictionConfidenceValue(candidate) >
+                            predictionConfidenceValue(representative))
+                ) {
+                    representativeIndex = index;
+                }
+            }
+            nodes.push({
+                lab: { L: sL / n, a: sa / n, b: sb / n },
+                minHeight: palette[runStart].height,
+                maxHeight: palette[i - 1].height,
+                paletteIndex: representativeIndex,
+                firstPaletteIndex: runStart,
+                lastPaletteIndex: i - 1,
+            });
+            runStart = i;
+        }
+    }
+    return nodes;
+}
+
 /**
  * Map each weighted image target onto the printable palette exactly the way the
  * 3D preview does, so the optimizer scores the colors the model actually shows.
@@ -1767,60 +1846,7 @@ export function mapTargetsToPrintablePalette(
         ),
     };
 
-    // Collapse consecutive near-identical layers into flat-zone nodes (ΔE<0.5),
-    // matching ThreeDView. Each node keeps its height range and an averaged Lab.
-    const COLLAPSE_DE_SQ = 0.25; // 0.5^2
-    const nodes: Array<{
-        lab: Lab;
-        minHeight: number;
-        maxHeight: number;
-        paletteIndex: number;
-        firstPaletteIndex: number;
-        lastPaletteIndex: number;
-    }> = [];
-    let runStart = 0;
-    for (let i = 1; i <= palette.length; i++) {
-        let split = i === palette.length;
-        if (!split) {
-            const ref = palette[runStart].lab;
-            const cur = palette[i].lab;
-            const deSq = (cur.L - ref.L) ** 2 + (cur.a - ref.a) ** 2 + (cur.b - ref.b) ** 2;
-            split = deSq >= COLLAPSE_DE_SQ;
-        }
-        if (split) {
-            let sL = 0;
-            let sa = 0;
-            let sb = 0;
-            for (let j = runStart; j < i; j++) {
-                sL += palette[j].lab.L;
-                sa += palette[j].lab.a;
-                sb += palette[j].lab.b;
-            }
-            const n = i - runStart;
-            let representativeIndex = runStart;
-            for (let index = runStart + 1; index < i; index++) {
-                const representative = palette[representativeIndex];
-                const candidate = palette[index];
-                if (
-                    (candidate.exactAnchorId && !representative.exactAnchorId) ||
-                    (Boolean(candidate.exactAnchorId) === Boolean(representative.exactAnchorId) &&
-                        predictionConfidenceValue(candidate) >
-                            predictionConfidenceValue(representative))
-                ) {
-                    representativeIndex = index;
-                }
-            }
-            nodes.push({
-                lab: { L: sL / n, a: sa / n, b: sb / n },
-                minHeight: palette[runStart].height,
-                maxHeight: palette[i - 1].height,
-                paletteIndex: representativeIndex,
-                firstPaletteIndex: runStart,
-                lastPaletteIndex: i - 1,
-            });
-            runStart = i;
-        }
-    }
+    const nodes = collapsePalette(palette);
 
     // Transition segments connect the end of one flat zone to the start of the
     // next, tracing the blend path through the printable layers between them.
@@ -2011,14 +2037,42 @@ export function weightedErrorPercentileFromOrdered(
     return ordered[ordered.length - 1].value;
 }
 
-/** Scoring owns its sample array, so it can avoid an extra copy before sorting. */
-function weightedErrorPercentileInPlace(
+/** What the percentile below looks at first: bands of this many per unit of error. */
+const ERROR_BANDS_PER_UNIT = 4;
+const errorBands = new Float64Array(256);
+
+/**
+ * The same as sorting all samples and using `weightedErrorPercentileFromOrdered`, but it only sorts
+ * the band of errors the percentile falls in. Weights are then added in another order, which can
+ * change the last digits of a sum, so a close call sorts everything after all.
+ */
+export function weightedErrorPercentileInPlace(
     samples: Array<{ value: number; weight: number }>,
     quantile: number,
     totalWeight: number
 ): number {
-    samples.sort((left, right) => left.value - right.value);
-    return weightedErrorPercentileFromOrdered(samples, quantile, totalWeight);
+    const byValue = (left: { value: number }, right: { value: number }) => left.value - right.value;
+    const bandOf = (value: number) =>
+        Math.min(errorBands.length - 1, Math.floor(value * ERROR_BANDS_PER_UNIT));
+    const threshold = totalWeight * quantile;
+    const closeCall = totalWeight * 1e-9;
+    errorBands.fill(0);
+    for (const { value, weight } of samples) errorBands[bandOf(value)] += weight;
+    let band = 0;
+    let cumulative = 0;
+    while (band < errorBands.length - 1 && cumulative + errorBands[band] < threshold) {
+        cumulative += errorBands[band++];
+    }
+    if (threshold - cumulative > closeCall) {
+        for (const { value, weight } of samples
+            .filter((sample) => bandOf(sample.value) === band)
+            .sort(byValue)) {
+            cumulative += weight;
+            if (Math.abs(cumulative - threshold) <= closeCall) break;
+            if (cumulative > threshold) return value;
+        }
+    }
+    return weightedErrorPercentileFromOrdered(samples.sort(byValue), quantile, totalWeight);
 }
 
 /** Weight applied to the weighted-p95 realized-error tail in the objective. */
@@ -2106,6 +2160,8 @@ export function evaluateSequenceAgainstImage(
         exactAnchorTargets?: readonly Lab[];
         exactAnchorTargetSet?: ReadonlySet<WeightedLab>;
         workspace?: SequenceScoringWorkspace;
+        /** Maps `imageTargets` instead of `mapTargetsToPrintablePalette`, faster over many calls. */
+        matcher?: PaletteMatcher;
     } = {}
 ): SequenceScoreEvaluation {
     if (palette.length === 0 || imageTargets.length === 0) {
@@ -2122,10 +2178,14 @@ export function evaluateSequenceAgainstImage(
         : undefined;
     const mapped =
         separation?.mappedTargets ??
+        options.matcher?.map(palette) ??
         mapTargetsToPrintablePalette(palette, imageTargets, {
             ...options,
             realizedErrors: options.workspace?.realizedErrors,
         });
+    const realizedErrors: ArrayLike<number> | undefined = separation
+        ? undefined
+        : (options.matcher ?? options.workspace)?.realizedErrors;
 
     const physicallyUsedMappings = separation
         ? mapped.filter((entry) => entry.preservedWithinThreshold === true)
@@ -2181,8 +2241,7 @@ export function evaluateSequenceAgainstImage(
         // The winning rerank already computed this exact value. Separation and
         // exact-anchor mappings fall back to the original full calculation.
         const realizedDeltaE =
-            (!separation ? options.workspace?.realizedErrors[index] : undefined) ??
-            realizedColorError(entry.mappedLab, entry.target);
+            realizedErrors?.[index] ?? realizedColorError(entry.mappedLab, entry.target);
         const weight = entry.target.weight;
         weightedErrorSum += realizedDeltaE * weight;
         totalWeight += weight;
