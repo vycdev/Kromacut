@@ -50,6 +50,7 @@ import {
     type RgbaPixels,
     type RgbaRowSource,
 } from './png.ts';
+import { ExportGeometry } from './exportGeometry.ts';
 import { applyMatrix4ToPoint, meshMatrix } from './exportMesh.ts';
 import { exportModelFromObject } from './exportObjectModel.ts';
 import type * as THREE from 'three';
@@ -61,6 +62,7 @@ import { FLAT_PAINT_CARRIER_GROUP } from './flatPaint.ts';
 import { applySlicerPresetLinks } from './slicerPresetLinks.ts';
 import type { ZipEntryWasm } from './zipEntryWasm.ts';
 import type { ZipEntryWriter } from './zipWriter.ts';
+import { VertexWelder } from './vertexWelder.ts';
 import { yieldToEventLoop } from './yield.ts';
 
 export {
@@ -222,11 +224,6 @@ async function makeThumbnails(source: RgbaRowSource | null): Promise<Thumbnails 
         return null;
     }
 }
-
-type TriangleIndexChunk = {
-    data: Uint32Array;
-    length: number;
-};
 
 /**
  * Meshes with the same `exportGroup` are merged into a single 3MF object (used by Flat Paint to
@@ -628,72 +625,10 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
             const VERTEX_WRITE_END = writePhase(0.68);
             const TRIANGLE_WRITE_END = writePhase(1);
 
-            // Shared output buffers for the whole object. Vertex welding is
-            // reset per member mesh so each member stays an independent
-            // closed shell inside the exported object.
-            let exportVertexCoords = new Float64Array(3 * 1024);
-            let exportVertexLength = 0;
-            const pushExportVertex = (x: number, y: number, z: number) => {
-                if (exportVertexLength + 3 > exportVertexCoords.length) {
-                    const grown = new Float64Array(exportVertexCoords.length * 2);
-                    grown.set(exportVertexCoords);
-                    exportVertexCoords = grown;
-                }
-                exportVertexCoords[exportVertexLength++] = x;
-                exportVertexCoords[exportVertexLength++] = y;
-                exportVertexCoords[exportVertexLength++] = z;
-            };
-            const triangleChunks: TriangleIndexChunk[] = [];
-            const TRIANGLE_CHUNK_INDICES = 300000;
-            let currentTriangleChunk = new Uint32Array(TRIANGLE_CHUNK_INDICES);
-            let currentTriangleChunkLength = 0;
-            let exportTriangleCount = 0;
-
-            const flushTriangleChunk = () => {
-                if (currentTriangleChunkLength === 0) return;
-                triangleChunks.push({
-                    data: currentTriangleChunk,
-                    length: currentTriangleChunkLength,
-                });
-                currentTriangleChunk = new Uint32Array(TRIANGLE_CHUNK_INDICES);
-                currentTriangleChunkLength = 0;
-            };
-
-            const pushExportTriangle = (v1: number, v2: number, v3: number) => {
-                if (currentTriangleChunkLength + 3 > currentTriangleChunk.length) {
-                    flushTriangleChunk();
-                }
-
-                currentTriangleChunk[currentTriangleChunkLength++] = v1;
-                currentTriangleChunk[currentTriangleChunkLength++] = v2;
-                currentTriangleChunk[currentTriangleChunkLength++] = v3;
-                exportTriangleCount++;
-            };
-
-            const addExportTriangleByIndex = (v1: number, v2: number, v3: number) => {
-                if (v1 < 0 || v2 < 0 || v3 < 0 || v1 === v2 || v2 === v3 || v1 === v3) {
-                    return;
-                }
-
-                const p1 = v1 * 3;
-                const p2 = v2 * 3;
-                const p3 = v3 * 3;
-                const abx = exportVertexCoords[p2] - exportVertexCoords[p1];
-                const aby = exportVertexCoords[p2 + 1] - exportVertexCoords[p1 + 1];
-                const abz = exportVertexCoords[p2 + 2] - exportVertexCoords[p1 + 2];
-                const acx = exportVertexCoords[p3] - exportVertexCoords[p1];
-                const acy = exportVertexCoords[p3 + 1] - exportVertexCoords[p1 + 1];
-                const acz = exportVertexCoords[p3 + 2] - exportVertexCoords[p1 + 2];
-                const crossX = aby * acz - abz * acy;
-                const crossY = abz * acx - abx * acz;
-                const crossZ = abx * acy - aby * acx;
-
-                if (crossX === 0 && crossY === 0 && crossZ === 0) {
-                    return;
-                }
-
-                pushExportTriangle(v1, v2, v3);
-            };
+            // Shared by the whole object. Vertex welding is reset per member
+            // mesh so each member stays an independent closed shell inside
+            // the exported object.
+            const geometry = new ExportGeometry(toCoordUnits);
 
             const memberCount = groupMeshes.length;
             const collectSpan = COLLECT_END - COLLECT_START;
@@ -738,110 +673,29 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                     throw new Error('Export geometry loader returned no indices');
                 }
 
-                // Per-member welding map. Voxel surfaces retain their indexed fans
-                // even when separate sheets touch at identical coordinates.
-                const exportVertexMap = new Map<string, number>();
-
-                const addCoordVertex = (
-                    coordX: number,
-                    coordY: number,
-                    coordZ: number,
-                    sourceIndex?: number
-                ) => {
-                    // A source index is seen once: its caller caches the result.
-                    if (sourceIndex !== undefined) {
-                        pushExportVertex(coordX, coordY, coordZ);
-                        return exportVertexLength / 3 - 1;
-                    }
-                    const key = `${coordX},${coordY},${coordZ}`;
-                    let exportIndex = exportVertexMap.get(key);
-
-                    if (exportIndex === undefined) {
-                        exportIndex = exportVertexLength / 3;
-                        exportVertexMap.set(key, exportIndex);
-                        pushExportVertex(coordX, coordY, coordZ);
-                    }
-
-                    return exportIndex;
-                };
-
                 if (source?.indices) {
-                    const positions = source.positions;
-                    const indices = source.indices;
-                    // Keep the multi-head and merged slab meshers' vertex
-                    // indexing instead of re-welding by coordinate.
-                    const preserveVertexIndices = mesh.preserveVertexIndices === true;
-                    const itemSize = source.itemSize ?? 3;
-                    const matrixElements = matrix;
-                    const sourceVertexCount = Math.floor(positions.length / itemSize);
-                    const sourceTriangleCount = Math.floor(indices.length / 3);
-                    const sourceToExportVertex = new Int32Array(sourceVertexCount);
-                    sourceToExportVertex.fill(-1);
-
-                    const getSourceExportVertex = (sourceIndex: number) => {
-                        if (
-                            !Number.isInteger(sourceIndex) ||
-                            sourceIndex < 0 ||
-                            sourceIndex >= sourceVertexCount
-                        ) {
-                            return -1;
-                        }
-
-                        const cached = sourceToExportVertex[sourceIndex];
-                        if (cached !== -1) {
-                            return cached >= 0 ? cached : -1;
-                        }
-
-                        const sourceOffset = sourceIndex * itemSize;
-                        const x = positions[sourceOffset];
-                        const y = positions[sourceOffset + 1];
-                        const z = positions[sourceOffset + 2];
-
-                        if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
-                            sourceToExportVertex[sourceIndex] = -2;
-                            return -1;
-                        }
-
-                        const transformedX =
-                            matrixElements[0] * x +
-                            matrixElements[4] * y +
-                            matrixElements[8] * z +
-                            matrixElements[12];
-                        const transformedY =
-                            matrixElements[1] * x +
-                            matrixElements[5] * y +
-                            matrixElements[9] * z +
-                            matrixElements[13];
-                        const transformedZ =
-                            matrixElements[2] * x +
-                            matrixElements[6] * y +
-                            matrixElements[10] * z +
-                            matrixElements[14];
-
-                        const exportIndex = addCoordVertex(
-                            toCoordUnits(transformedX),
-                            toCoordUnits(transformedY),
-                            toCoordUnits(transformedZ),
-                            preserveVertexIndices ? sourceIndex : undefined
+                    const sourceTriangleCount = Math.floor(source.indices.length / 3);
+                    // Multi-head and merged slab meshes keep their mesher's vertex
+                    // indexing: voxel surfaces retain their indexed fans even when
+                    // separate sheets touch at identical coordinates.
+                    const indexed = geometry.source(
+                        source.positions,
+                        source.indices,
+                        source.itemSize ?? 3,
+                        matrix,
+                        mesh.preserveVertexIndices === true
+                    );
+                    for (let j = 0; j < sourceTriangleCount; ) {
+                        const end = Math.min(
+                            sourceTriangleCount,
+                            j + YIELD_EVERY + 1 - opsSinceYield
                         );
-
-                        sourceToExportVertex[sourceIndex] = exportIndex;
-                        return exportIndex;
-                    };
-
-                    for (let j = 0; j < sourceTriangleCount; j++) {
-                        addExportTriangleByIndex(
-                            getSourceExportVertex(indices[j * 3]),
-                            getSourceExportVertex(indices[j * 3 + 1]),
-                            getSourceExportVertex(indices[j * 3 + 2])
-                        );
-
-                        opsSinceYield++;
+                        geometry.addIndexed(indexed, j, end);
+                        opsSinceYield += end - j;
+                        j = end;
                         if (opsSinceYield > YIELD_EVERY) {
                             opsSinceYield = 0;
-                            reportCollect(
-                                sourceTriangleCount > 0 ? (j + 1) / sourceTriangleCount : 1
-                            );
+                            reportCollect(j / sourceTriangleCount);
                             await yieldToEventLoop();
                         }
                     }
@@ -849,6 +703,7 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                     // A plain geometry, read through its attributes as three.js would.
                     const pos = mesh.positions ?? [];
                     const index = mesh.indices;
+                    const welder = new VertexWelder();
                     const getExportVertex = (vertexIndex: number) => {
                         const offset = vertexIndex * 3;
                         applyMatrix4ToPoint(
@@ -858,7 +713,8 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                             pos[offset + 2],
                             v
                         );
-                        return addCoordVertex(
+                        return geometry.addPoint(
+                            welder,
                             toCoordUnits(v[0]),
                             toCoordUnits(v[1]),
                             toCoordUnits(v[2])
@@ -866,7 +722,7 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                     };
 
                     const addAttributeTriangle = (a: number, b: number, c: number) => {
-                        addExportTriangleByIndex(
+                        geometry.addTriangle(
                             getExportVertex(a),
                             getExportVertex(b),
                             getExportVertex(c)
@@ -897,23 +753,21 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                         }
                     }
                 }
-
-                exportVertexMap.clear();
             }
 
-            flushTriangleChunk();
+            const { coords, length: coordCount, triangleCount } = geometry;
             reportMeshProgress(i, COLLECT_END);
 
             write(`  <vertices>
 `);
 
-            for (let j = 0; j < exportVertexLength; j += 3) {
-                addPlatePoint(plateBounds, exportVertexCoords[j], exportVertexCoords[j + 1]);
-                if (exportVertexCoords[j + 2] > modelTop) modelTop = exportVertexCoords[j + 2];
+            for (let j = 0; j < coordCount; j += 3) {
+                addPlatePoint(plateBounds, coords[j], coords[j + 1]);
+                if (coords[j + 2] > modelTop) modelTop = coords[j + 2];
             }
-            for (let j = 0; j < exportVertexLength; j += 3 * ROWS_PER_WRITE) {
-                const end = Math.min(exportVertexLength, j + 3 * ROWS_PER_WRITE);
-                writeRows({ kind: 'vertices', values: exportVertexCoords.subarray(j, end) });
+            for (let j = 0; j < coordCount; j += 3 * ROWS_PER_WRITE) {
+                const end = Math.min(coordCount, j + 3 * ROWS_PER_WRITE);
+                writeRows({ kind: 'vertices', values: coords.subarray(j, end) });
                 opsSinceYield += (end - j) / 3;
                 if (opsSinceYield > YIELD_EVERY) {
                     opsSinceYield = 0;
@@ -922,7 +776,7 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                         progressInSpan(
                             COLLECT_END,
                             VERTEX_WRITE_END - COLLECT_END,
-                            end / exportVertexLength
+                            end / coordCount
                         )
                     );
                     await yieldToEventLoop();
@@ -933,13 +787,13 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
 `);
             write(`  <triangles>
 `);
-            modelTriangles += exportTriangleCount;
+            modelTriangles += triangleCount;
 
             let trianglesWritten = 0;
-            for (const chunk of triangleChunks) {
+            for (const chunk of geometry.triangleChunks()) {
                 for (let j = 0; j < chunk.length; j += 3 * ROWS_PER_WRITE) {
                     const end = Math.min(chunk.length, j + 3 * ROWS_PER_WRITE);
-                    writeRows({ kind: 'triangles', values: chunk.data.subarray(j, end) });
+                    writeRows({ kind: 'triangles', values: chunk.subarray(j, end) });
                     trianglesWritten += (end - j) / 3;
                     opsSinceYield += (end - j) / 3;
                     if (opsSinceYield > YIELD_EVERY) {
@@ -949,7 +803,7 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                             progressInSpan(
                                 VERTEX_WRITE_END,
                                 TRIANGLE_WRITE_END - VERTEX_WRITE_END,
-                                trianglesWritten / exportTriangleCount
+                                trianglesWritten / triangleCount
                             )
                         );
                         await yieldToEventLoop();
@@ -964,10 +818,6 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
 `);
             write(`</object>
 `);
-            exportVertexCoords = new Float64Array(0);
-            exportVertexLength = 0;
-            triangleChunks.length = 0;
-            currentTriangleChunk = new Uint32Array(0);
         };
 
         await writeMeshGroupObject(group.meshes, objectId, objectName, 0, 1);

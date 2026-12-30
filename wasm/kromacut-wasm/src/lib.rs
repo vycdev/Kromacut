@@ -6,6 +6,8 @@ pub mod dedither;
 pub mod edge_clean;
 pub mod kmeans;
 pub mod median_cut;
+pub mod row_deflate;
+pub mod row_text;
 pub mod zip_entry;
 
 use wasm_bindgen::prelude::*;
