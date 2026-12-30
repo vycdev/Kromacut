@@ -272,3 +272,22 @@ test('@smoke the 3D preview draws only what changed, and never shows an old pict
         });
     }
 });
+
+test('@smoke stopping the camera on its way to a view no longer shows that view as chosen', async ({
+    page,
+}) => {
+    await open3D(page);
+    await build3DModel(page, { timeout: 60_000 });
+    const box = (await sceneCanvas(page).boundingBox())!;
+    const front = page.getByTestId('3d-view-front');
+    // A slow machine may press only after the short glide has ended, where Front is right.
+    await expect(async () => {
+        await page.getByTestId('3d-view-top').click();
+        await page.waitForTimeout(600);
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await front.evaluate((button: HTMLElement) => button.click());
+        await page.mouse.down();
+        await page.mouse.up();
+        await expect(front).toHaveAttribute('aria-pressed', 'false', { timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
+});

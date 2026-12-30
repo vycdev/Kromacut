@@ -322,7 +322,11 @@ export function useThreeScene(
                     approachAsked++;
                 };
                 // Turning, panning or zooming by hand takes over from where the camera is.
-                controls.addEventListener('start', () => dropMove());
+                controls.addEventListener('start', () => {
+                    dropMove();
+                    // The view it was on its way to is no longer the chosen one.
+                    requestRender();
+                });
                 // A double-click on the model moves closer to that spot; one beside it fits the
                 // model again.
                 const onDoubleClick = async (event: MouseEvent) => {
