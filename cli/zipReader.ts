@@ -4,6 +4,9 @@
  * 3D/3dmodel.model) can still be scanned. Handles stored and deflated entries and Zip64, which
  * the app's exporter writes for large models.
  */
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { createInflateRaw } from 'node:zlib';
 import { Inflate } from 'fflate';
 
 export interface ZipEntry {
@@ -111,16 +114,16 @@ export function readZipDirectory(bytes: Uint8Array): ZipEntry[] {
     return entries;
 }
 
-/**
- * Hand an entry's uncompressed bytes to `onData` in chunks of at most about `chunkSize`
- * compressed bytes each, never holding the whole entry at once.
- */
-export function readZipEntry(
+/** Hands an entry's uncompressed bytes to `onData` in chunks, never holding all of it at once. */
+export type ZipEntryReader = (
     bytes: Uint8Array,
     entry: ZipEntry,
     onData: (chunk: Uint8Array) => void,
-    chunkSize = ZIP_READ_CHUNK
-): void {
+    chunkSize?: number
+) => void | Promise<void>;
+
+/** The entry's bytes as they are in the archive. */
+function entryBytes(bytes: Uint8Array, entry: ZipEntry): Uint8Array {
     if (entry.encrypted) throw new ZipFormatError(`${entry.name} is encrypted`);
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const header = entry.localOffset;
@@ -131,29 +134,78 @@ export function readZipEntry(
         header + 30 + view.getUint16(header + 26, true) + view.getUint16(header + 28, true);
     const end = start + entry.compressedSize;
     if (end > bytes.length) throw new ZipFormatError(`${entry.name}: truncated entry`);
-    const step = Math.max(1, Math.floor(chunkSize));
+    return bytes.subarray(start, end);
+}
+
+function* slices(data: Uint8Array, step: number) {
+    for (let at = 0; at < data.length; at += step) yield data.subarray(at, at + step);
+}
+
+/** Passes chunks on while checking that they add up to the size the archive declares. */
+function sizeCheck(entry: ZipEntry, onData: (chunk: Uint8Array) => void) {
     let produced = 0;
-    const deliver = (chunk: Uint8Array) => {
-        if (!chunk.length) return;
-        produced += chunk.length;
-        if (produced > entry.size) throw new ZipFormatError(`${entry.name}: larger than declared`);
-        onData(chunk);
+    return {
+        deliver(chunk: Uint8Array) {
+            if (!chunk.length) return;
+            produced += chunk.length;
+            if (produced > entry.size) {
+                throw new ZipFormatError(`${entry.name}: larger than declared`);
+            }
+            onData(chunk);
+        },
+        finish() {
+            if (produced !== entry.size) throw new ZipFormatError(`${entry.name}: truncated data`);
+        },
     };
+}
+
+/** Reads an entry with fflate, inflating at most about `chunkSize` compressed bytes at a time. */
+export function readZipEntry(
+    bytes: Uint8Array,
+    entry: ZipEntry,
+    onData: (chunk: Uint8Array) => void,
+    chunkSize = ZIP_READ_CHUNK
+): void {
+    const data = entryBytes(bytes, entry);
+    const step = Math.max(1, Math.floor(chunkSize));
+    const { deliver, finish } = sizeCheck(entry, onData);
     if (entry.method === 0) {
-        for (let at = start; at < end; at += step) {
-            deliver(bytes.subarray(at, Math.min(end, at + step)));
-        }
+        for (const slice of slices(data, step)) deliver(slice);
     } else if (entry.method === 8) {
         const inflater = new Inflate((chunk) => deliver(chunk));
-        if (start === end) inflater.push(new Uint8Array(0), true);
-        for (let at = start; at < end; at += step) {
-            const next = Math.min(end, at + step);
-            inflater.push(bytes.subarray(at, next), next === end);
+        if (data.length === 0) inflater.push(data, true);
+        for (let at = 0; at < data.length; at += step) {
+            inflater.push(data.subarray(at, at + step), at + step >= data.length);
         }
     } else {
         throw new ZipFormatError(`${entry.name}: compression method ${entry.method}`);
     }
-    if (produced !== entry.size) throw new ZipFormatError(`${entry.name}: truncated data`);
+    finish();
+}
+
+/**
+ * Reads an entry as `readZipEntry` does, with Node's own zlib: several times faster on large
+ * entries, in chunks of at most `chunkSize` inflated bytes.
+ */
+export async function readZipEntryNative(
+    bytes: Uint8Array,
+    entry: ZipEntry,
+    onData: (chunk: Uint8Array) => void,
+    chunkSize = ZIP_READ_CHUNK
+): Promise<void> {
+    if (entry.method !== 8) return readZipEntry(bytes, entry, onData, chunkSize);
+    const data = entryBytes(bytes, entry);
+    const step = Math.max(1, Math.floor(chunkSize));
+    const { deliver, finish } = sizeCheck(entry, onData);
+    await pipeline(
+        Readable.from(slices(data, step)),
+        // zlib takes no smaller chunks than 64 bytes.
+        createInflateRaw({ chunkSize: Math.max(64, step) }),
+        async (chunks: AsyncIterable<Uint8Array>) => {
+            for await (const chunk of chunks) deliver(chunk);
+        }
+    );
+    finish();
 }
 
 /** Read a small entry whole; larger than `limit` bytes is an error. */

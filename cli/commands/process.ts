@@ -7,6 +7,7 @@ import {
     COLOR_CLEANUP_MAX_COLORS,
     countOpaqueColors,
 } from '../../src/lib/edgeClean.ts';
+import { WasmColorPasses } from '../../src/lib/colorPassesWasm.ts';
 import { calculateImageResizeDimensions } from '../../src/lib/imageResize.ts';
 import {
     applyImageStyle,
@@ -28,6 +29,7 @@ import type { CommandContext } from '../context.ts';
 import { CliError, usage } from '../errors.ts';
 import { encodePng, type RgbaImage } from '../image.ts';
 import { ALL_BUILTIN_PALETTES, loadSource, resolvePalettes } from '../inputs.ts';
+import { loadWasmKernels, logWasmFailure } from '../wasmKernels.ts';
 import { describeImage } from './inspect.ts';
 import type { CommandResult } from './types.ts';
 
@@ -211,6 +213,7 @@ async function quantize(
         finalColors: number;
         paletteColors: string[];
         keepDetail: boolean;
+        wasm: WasmColorPasses;
         onProgress: (fraction: number) => void;
     }
 ): Promise<{ gap: PaletteGap | null }> {
@@ -232,6 +235,7 @@ async function quantize(
                 : { kind: 'auto', finalColors: options.finalColors },
         },
         {
+            wasm: options.wasm,
             onAlgorithmProgress: (f) => options.onProgress(f * 0.6),
             onPostProgress: (f) => options.onProgress(0.6 + f * 0.4),
             onPaletteGap: (gap) => {
@@ -386,6 +390,7 @@ export async function runProcess(
             finalColors,
             paletteColors,
             keepDetail: !!options['keep-detail'],
+            wasm: new WasmColorPasses(await loadWasmKernels(context), logWasmFailure(context)),
             onProgress: (fraction) => context.progress('Reducing colors', fraction),
         });
         steps.push({
