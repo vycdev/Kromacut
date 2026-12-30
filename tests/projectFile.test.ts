@@ -336,10 +336,24 @@ test('opens projects the JSZip encoder saved, stored or deflated', async () => {
 
 test('an entry that declares more expanded bytes than its limit is refused unread', async () => {
     const archive = new JSZip();
-    archive.file('project.json', JSON.stringify({ format: 'kromacut-project', version: 1, state: {} }));
-    archive.file('image.png', new Uint8Array(129 * 1024 * 1024 + 1), { compression: 'DEFLATE' });
-    const file = await archive.generateAsync({ type: 'blob', compression: 'DEFLATE' });
-    assert.ok(file.size < 1024 * 1024);
+    archive.file(
+        'project.json',
+        JSON.stringify({ format: 'kromacut-project', version: 1, state: {} })
+    );
+    archive.file('image.png', new Uint8Array(16));
+    const bytes = new Uint8Array(await archive.generateAsync({ type: 'uint8array' }));
+    const view = new DataView(bytes.buffer);
+    const name = new TextEncoder().encode('image.png');
+    // Declares 129 MiB + 1 in image.png's central directory record, as an oversized entry would.
+    for (let at = 0; at + 46 + name.length < bytes.length; at++) {
+        if (
+            view.getUint32(at, true) === 0x02014b50 &&
+            name.every((byte, i) => bytes[at + 46 + i] === byte)
+        ) {
+            view.setUint32(at + 24, 129 * 1024 * 1024 + 1, true);
+        }
+    }
+    const file = new Blob([bytes]);
     await assert.rejects(decodeProject(file), { message: 'tooLarge' });
 });
 

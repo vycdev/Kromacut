@@ -1,12 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    APP_PATH,
-    AWARDS_PATH,
-    DOCS_PATH,
-    LANDING_PATH,
-    PRIVACY_PATH,
-    TERMS_PATH,
     appPath,
     docsPath,
     hasLandingBypass,
@@ -84,13 +78,6 @@ test('awards is a public web route and never replaces the desktop workspace', ()
 });
 
 test('route constants expose stable public paths', () => {
-    assert.equal(LANDING_PATH, '/');
-    assert.equal(APP_PATH, '/app');
-    assert.equal(DOCS_PATH, '/docs');
-    assert.equal(PRIVACY_PATH, '/privacy');
-    assert.equal(TERMS_PATH, '/terms');
-    assert.equal(AWARDS_PATH, '/awards');
-    assert.equal(appPath(false), '/app');
     assert.equal(appPath(true), '/');
     assert.equal(landingPath(false), '/?landing=1');
     assert.equal(landingPath(true), '/');

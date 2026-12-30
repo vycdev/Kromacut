@@ -1,12 +1,12 @@
 import { STORAGE_KEYS } from './storageKeys.ts';
 import { readStorage, writeStorage } from './storedPreference.ts';
 
-export const LANDING_PATH = '/';
+const LANDING_PATH = '/';
 export const APP_PATH = '/app';
 export const DOCS_PATH = '/docs';
-export const PRIVACY_PATH = '/privacy';
-export const TERMS_PATH = '/terms';
-export const AWARDS_PATH = '/awards';
+const PRIVACY_PATH = '/privacy';
+const TERMS_PATH = '/terms';
+const AWARDS_PATH = '/awards';
 
 /**
  * The Projects page (#329). A hash of the workspace's own route: it covers the open project, so it

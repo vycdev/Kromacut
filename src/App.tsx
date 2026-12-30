@@ -1,6 +1,4 @@
 import React, {
-    lazy,
-    Suspense,
     useCallback,
     useEffect,
     useLayoutEffect,
@@ -125,6 +123,8 @@ import { visiblePaletteGap, type AppliedPaletteGap } from './lib/paletteMapping'
 import { selectedPaletteColors } from './lib/paletteSelection';
 import { Header } from './components/Header';
 import { ActionSearch } from './components/ActionSearch';
+import { onDemand } from './components/onDemand';
+import { translate } from './lib/i18n';
 import { ModeTabs } from './components/ModeTabs';
 import { PreviewActions } from './components/PreviewActions';
 import { useImagePaste, usePreventFileNavigation, useWindowFileDrop } from './hooks/useDropzone';
@@ -191,7 +191,14 @@ import { useLibraryEditsWithoutControls } from './hooks/useFilamentLibrary';
 import { createBuildSettings } from './lib/buildSettings';
 
 // The guides, their diagrams and fonts load only when the docs open.
-const DocsPage = lazy(() => import('./components/docs/DocsPage'));
+const DocsPage = onDemand(
+    () => import('./components/docs/DocsPage'),
+    () => (
+        <main className="flex flex-1 flex-col items-center justify-center p-6">
+            <p role="status">{translate('public:docs.loading')}</p>
+        </main>
+    )
+);
 
 /** The processing overlay's step; until a job reports one, the overlay shows the job itself. */
 type ProcessingStepState = Omit<ProgressStep, 'label'> & { label?: MessageCode };
@@ -1887,15 +1894,7 @@ function App(): React.ReactElement | null {
                 )}
                 {docsOpen && (
                     <div className="flex flex-1 min-h-0 w-full">
-                        <Suspense
-                            fallback={
-                                <main className="flex flex-1 flex-col items-center justify-center p-6">
-                                    <p role="status">{t('public:docs.loading')}</p>
-                                </main>
-                            }
-                        >
-                            <DocsPage />
-                        </Suspense>
+                        <DocsPage />
                     </div>
                 )}
                 <div

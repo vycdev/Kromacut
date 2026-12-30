@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Slider } from '@/components/ui/slider';
 import { GripVertical, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -31,10 +31,13 @@ function ThreeDColorRowInner({ fi, hex, value, layerHeight, minHeight, onChange 
     const { t } = useTranslation('printing');
     const [tempValue, setTempValue] = useState<number>(value);
 
-    // Sync tempValue when the value prop changes (e.g., when layerHeight changes)
-    useEffect(() => {
+    // Follow the value prop when it changes (e.g., when layerHeight changes). Doing it here instead
+    // of in an effect saves every row a second render.
+    const [seenValue, setSeenValue] = useState<number>(value);
+    if (!Object.is(seenValue, value)) {
+        setSeenValue(value);
         setTempValue(value);
-    }, [value]);
+    }
 
     const handleChange = (v: number[]) => {
         setTempValue(v[0]);

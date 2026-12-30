@@ -70,11 +70,14 @@ const WASM_WAIT_MS = 100;
 /**
  * A part with buffers of its own to transfer. Meshers may share index arrays between parts,
  * and slab masks stay with the worker for the export solids, so everything is copied; the copy
- * costs the worker, not the page.
+ * costs the worker, not the page. The page has `sentIndices` already, so they are left out.
  */
-function transferablePart(part: ModelMeshPart): { part: ModelMeshPart; transfer: Transferable[] } {
+function transferablePart(
+    part: ModelMeshPart,
+    sentIndices: boolean
+): { part: ModelMeshPart; transfer: Transferable[] } {
     const positions = new Float32Array(part.positions);
-    const indices = Uint32Array.from(part.indices);
+    const indices = Uint32Array.from(sentIndices ? [] : part.indices);
     const transfer: Transferable[] = [positions.buffer, indices.buffer];
     let exportLayer = part.exportLayer;
     if (exportLayer) {
@@ -161,6 +164,9 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
         let step: ModelBuildStep | undefined;
         let progress: number | undefined;
         let triangles = 0;
+        let sentParts = 0;
+        /** The part each index array first went over with. */
+        const indicesSentWith = new WeakMap<object, number>();
         const report = throttled<true>(() => post({ type: 'progress', id, progress, step }));
         try {
             const result = await buildModelParts(
@@ -186,8 +192,11 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
                     onPart: (part) => {
                         report.flush();
                         triangles += part.indices.length / 3;
-                        const message = transferablePart(part);
-                        post({ type: 'part', id, part: message.part }, message.transfer);
+                        const indicesOf = indicesSentWith.get(part.indices);
+                        if (indicesOf === undefined) indicesSentWith.set(part.indices, sentParts);
+                        sentParts++;
+                        const message = transferablePart(part, indicesOf !== undefined);
+                        post({ type: 'part', id, part: message.part, indicesOf }, message.transfer);
                     },
                 }
             );

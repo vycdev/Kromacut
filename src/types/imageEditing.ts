@@ -100,7 +100,7 @@ export type ImageEditRequest =
           id: number;
           width: number;
           height: number;
-          data: Uint8ClampedArray;
+          data: Uint8ClampedArray<ArrayBuffer>;
           settings: NarrowMergeSettings;
       }
     | {
@@ -109,7 +109,7 @@ export type ImageEditRequest =
           id: number;
           width: number;
           height: number;
-          data: Uint8ClampedArray;
+          data: Uint8ClampedArray<ArrayBuffer>;
           adjustments: Record<string, number>;
       }
     | { kind: 'cancel'; id: number };
@@ -122,9 +122,9 @@ export type ImageEditResponse =
     | {
           id: number;
           kind: 'narrow-merge-pixels';
-          data: Uint8ClampedArray;
+          data: Uint8ClampedArray<ArrayBuffer>;
           mergedPixelCount: number;
       }
-    | { id: number; kind: 'adjust-pixels'; data: Uint8ClampedArray }
+    | { id: number; kind: 'adjust-pixels'; data: Uint8ClampedArray<ArrayBuffer> }
     | { id: number; kind: 'unsupported' }
     | { id: number; kind: 'error'; message: string };

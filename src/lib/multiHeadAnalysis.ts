@@ -69,6 +69,18 @@ interface PixelData {
     actualErr: number;
 }
 
+/** The layer printed with `filament` instead, at the same height. */
+export function assignedLayer(layer: PrinterLayer, filament: WindowFilament, fallbackIdx: number): PrinterLayer {
+    return {
+        filamentIdx: filament.filamentIdx ?? fallbackIdx,
+        filamentId: filament.filamentId,
+        filamentRgb: filament.rgb,
+        td: filament.td,
+        thickness: layer.thickness,
+        startZ: layer.startZ,
+    };
+}
+
 /** Expand transition zones into individual printer-layer entries. */
 export function expandZonesToPrinterLayers(
     result: AutoPaintResult,

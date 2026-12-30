@@ -111,11 +111,6 @@ test('valid PNGs of every color type, bit depth, and odd size pass, interlaced o
     }
 });
 
-test('a 16-bit RGBA PNG and an interlaced PNG pass', async () => {
-    assert.equal(await damage(png(64, 40, { depth: 16, colorType: 6 })), null);
-    assert.equal(await damage(png(64, 40, { ...RGB, interlaced: true })), null);
-});
-
 test('PNG fixtures from real encoders pass', async () => {
     const assets = new URL('./assets/', import.meta.url);
     const names = [
@@ -139,10 +134,6 @@ test('bytes flipped inside IDAT are refused, with or without a recomputed CRC', 
     assert.equal(await damage(stale), 'checksum');
     // Rewritten by a tool that recomputes CRCs: the deflate stream itself is corrupt.
     assert.equal(await damage(png(64, 40, RGB, flipped)), 'incompleteImageData');
-});
-
-test('a bad IDAT CRC is refused even when the image data is intact', async () => {
-    assert.equal(await damage(png(64, 40, RGB, undefined, { badCrc: true })), 'checksum');
 });
 
 test('a bad CRC in any IDAT chunk of a split stream is refused', async () => {

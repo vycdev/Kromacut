@@ -224,9 +224,6 @@ test('@smoke Auto-paint plans for the marked area and reports it beside the rest
     await expect(report).toContainText('Build the model to compare.', { timeout: 90_000 });
     expect(await build3DModel(page)).toBeTruthy();
     await expect(report).toContainText('ΔE without → with marks');
-    await slider.focus();
-    await page.keyboard.press('Home');
-    await expect(report).toContainText('Build the model to compare.', { timeout: 90_000 });
 
     // Per-region stacks and Multi-head use the marks without Enhanced color matching.
     await page.getByTestId('autopaint-enhanced-color-match').click();

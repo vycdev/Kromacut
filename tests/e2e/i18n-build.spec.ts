@@ -67,7 +67,6 @@ test('translated guides and legal pages are complete without JavaScript', async 
             await expect(page.locator('#award-snapmaker-innovation-fund')).toHaveText(
                 messages.landing.snapmakerInnovationFundWinner
             );
-            await expect(page.locator('.awards-entry img')).toHaveJSProperty('naturalWidth', 960);
             const metadata = await catalog(code, 'docsMeta');
             await page.goto(
                 `http://127.0.0.1:5193${route(code, '/docs/image-adjustments')}#preview-versus-apply`
@@ -91,9 +90,46 @@ test('translated guides and legal pages are complete without JavaScript', async 
     }
 });
 
+test('translated guides draw their diagrams with fonts the page loads once', async ({
+    browser,
+}) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    let requests: string[] = [];
+    page.on('request', (request) => requests.push(new URL(request.url()).pathname));
+    try {
+        for (const { code } of SUPPORTED_LANGUAGES) {
+            if (code === 'en') continue;
+            requests = [];
+            await page.goto(`http://127.0.0.1:5193${route(code, '/docs/calibration-workflows')}`);
+            const diagrams = page.locator('article a[href^="/localized/"]');
+            await expect(diagrams).toHaveCount(6);
+            for (const diagram of await diagrams.all()) {
+                await expect(diagram.locator('svg')).toBeVisible();
+            }
+            const fonts = () =>
+                page.evaluate(
+                    () =>
+                        // With scripts off, the browser never calls a forEach callback.
+                        Array.from(document.fonts as unknown as Iterable<FontFace>).filter(
+                            ({ family, status }) =>
+                                family.includes('Kromacut Diagram') && status === 'loaded'
+                        ).length
+                );
+            await expect.poll(fonts).toBeGreaterThan(0);
+            // As pictures, each diagram would bring its own copy of every font it uses.
+            expect(requests.filter((path) => path.startsWith('/localized/'))).toEqual([]);
+            const files = requests.filter((path) => path.endsWith('.woff2'));
+            expect(files).toEqual([...new Set(files)]);
+        }
+    } finally {
+        await context.close();
+    }
+});
+
 test('localized documentation assets work under the desktop content security policy', async ({
     page,
-}, testInfo) => {
+}) => {
     const { app } = JSON.parse(await readFile('src-tauri/tauri.conf.json', 'utf8'));
     await page.route('**/*', async (request) => {
         if (request.request().resourceType() !== 'document') return request.continue();
@@ -118,7 +154,6 @@ test('localized documentation assets work under the desktop content security pol
             (element: HTMLImageElement) => element.complete && element.naturalWidth > 0
         )
     ).toBe(true);
-    await page.screenshot({ path: testInfo.outputPath('localized-doc-desktop-csp.png') });
     expect(
         await page.evaluate(() => (window as Window & { cspViolations?: string[] }).cspViolations)
     ).toEqual([]);

@@ -5,6 +5,8 @@
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import type { Export3MFOptions } from '../src/lib/export3mf.ts';
 import { saveWasmEnabled } from '../src/lib/experimentalFeatures.ts';
 import { rememberLastFile } from '../src/lib/lastExportedFile.ts';
@@ -300,5 +302,24 @@ describe('the kept file', () => {
         const again = await reuseOrWrite({}, text('new'));
         assert.equal(await again.text(), 'new');
         assert.equal(await reuseOrWrite({}, text('newer')), again);
+    });
+
+    test('is let go before another file is written', async () => {
+        const reuseOrWrite = rememberLastFile();
+        let old: WeakRef<Blob> | undefined;
+        await reuseOrWrite({ name: 'old' }, async () => {
+            const file = new Blob(['old']);
+            old = new WeakRef(file);
+            return file;
+        });
+        setFlagsFromString('--expose-gc');
+        const collectGarbage = runInNewContext('gc') as () => void;
+        await reuseOrWrite({ name: 'new' }, async () => {
+            // A weak reference holds on to its target until the task that made it ends.
+            await new Promise((resolve) => setTimeout(resolve));
+            collectGarbage();
+            assert.equal(old!.deref(), undefined);
+            return new Blob(['new']);
+        });
     });
 });

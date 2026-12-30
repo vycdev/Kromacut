@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { build3DModel } from './helpers/model3d';
 import { chooseManualPaint } from './helpers/paintMode';
 import { renderRectsPng, uploadRectsPng } from './helpers/testImages';
-import { initAppStorage } from './helpers/workspace';
+import { importFilamentProfile, initAppStorage, openAutoPaintTab } from './helpers/workspace';
 
 /** Opens 3D with a picture: two blocks, or a busy one whose build takes many steps. */
 async function open3D(page: Page, busy = false, storage: Record<string, string> = {}) {
@@ -108,6 +108,69 @@ for (const worker of [true, false]) {
     });
 }
 
+/** What the wireframe view draws, in the order of the model's layers. */
+const wireframeLines = (page: Page) =>
+    page.evaluate(() => {
+        interface Drawn {
+            name: string;
+            uuid: string;
+            visible: boolean;
+            children: Drawn[];
+            parent: Drawn;
+            geometry: { attributes: { position: { count: number } } };
+            material: { color: { getHexString(): string } };
+        }
+        const model = (window as unknown as { __KROMACUT_LAST_MESH: Drawn }).__KROMACUT_LAST_MESH;
+        const overlay = model.parent.children.find(
+            ({ name }) => name === 'KromacutPreviewWireframe'
+        );
+        return {
+            layers: model.children.length,
+            lines: (overlay?.children ?? []).map(({ uuid, visible, geometry, material }) => ({
+                id: uuid,
+                visible,
+                points: geometry.attributes.position.count,
+                color: material.color.getHexString(),
+            })),
+        };
+    });
+
+test('@smoke changing the preview colors recolors the wireframe without finding its edges again', async ({
+    page,
+}) => {
+    await initAppStorage(page, { storage: { 'kromacut.language.v1': 'en' }, e2eHook: true });
+    await page.goto('/app');
+    // The filament stacked for this orange differs from the blended color.
+    await uploadRectsPng(page, 'blend.png', 60, 40, [
+        [0, 0, 36, 40, '#b05a2a'],
+        [36, 0, 24, 40, '#d8d8d8'],
+    ]);
+    await openAutoPaintTab(page);
+    await importFilamentProfile(page, 'tests/assets/filament-profiles/8_Colors.kapp');
+    await build3DModel(page, { timeout: 60_000 });
+
+    await page.getByTestId('preview-render-mode-trigger').click();
+    await page.getByTestId('preview-render-mode-wireframe').locator('..').click();
+    const drawn = () => wireframeLines(page).then(({ layers, lines }) => layers - lines.length);
+    await expect.poll(drawn).toBe(0);
+    const blended = (await wireframeLines(page)).lines;
+    expect(blended.every(({ visible, points }) => visible && points > 0)).toBe(true);
+
+    const choose = async (mode: string) => {
+        await page.getByTestId('preview-color-mode-trigger').click();
+        await page.getByTestId(`preview-color-mode-${mode}`).locator('..').click();
+    };
+    const colors = () =>
+        wireframeLines(page).then(({ lines }) => lines.map(({ color }) => color).join());
+    const blendedColors = await colors();
+    await choose('physical');
+    await expect.poll(colors).not.toBe(blendedColors);
+    const physical = (await wireframeLines(page)).lines;
+    expect(physical.map(({ id }) => id)).toEqual(blended.map(({ id }) => id));
+    await choose('simulated');
+    await expect.poll(async () => (await wireframeLines(page)).lines).toEqual(blended);
+});
+
 test('@smoke a lost graphics context explains itself, and the model comes back with it', async ({
     page,
 }) => {
@@ -187,4 +250,107 @@ test('@smoke the view buttons fit a small phone in every language', async ({ pag
             }
         }).toPass({ timeout: 5_000 });
     }
+});
+
+test('@smoke the 3D preview draws only what changed, and never shows an old picture', async ({
+    page,
+}) => {
+    await page.addInitScript(() => {
+        const counter = window as unknown as { draws: number };
+        counter.draws = 0;
+        const { clear } = WebGL2RenderingContext.prototype;
+        WebGL2RenderingContext.prototype.clear = function (mask) {
+            counter.draws++;
+            clear.call(this, mask);
+        };
+    });
+    await open3D(page);
+    await build3DModel(page, { timeout: 60_000 });
+    const draws = () => page.evaluate(() => (window as unknown as { draws: number }).draws);
+    /** Waits for glides and damping to end, after which nothing may be drawn. */
+    const settle = async () => {
+        let last = -1;
+        await expect
+            .poll(
+                async () => {
+                    const before = last;
+                    last = await draws();
+                    return last === before;
+                },
+                { intervals: [300] }
+            )
+            .toBe(true);
+    };
+    const canvas = sceneCanvas(page);
+    const box = (await canvas.boundingBox())!;
+    const center = [box.x + box.width / 2, box.y + box.height / 2] as const;
+    const chooseInViewMenu = async (testId: string) => {
+        await page.getByTestId('preview-render-mode-trigger').click();
+        await page.getByTestId(testId).click({ force: true });
+        await page.keyboard.press('Escape');
+    };
+    let last = '';
+    const steps: Record<string, () => Promise<void>> = {
+        build: async () => {},
+        drag: async () => {
+            await page.mouse.move(...center);
+            await page.mouse.down();
+            await page.mouse.move(center[0] + 120, center[1] - 40, { steps: 5 });
+            await page.mouse.up();
+        },
+        zoom: async () => {
+            await page.mouse.move(...center);
+            await page.mouse.wheel(0, 400);
+        },
+        'quick view': () => page.getByTestId('3d-view-front').click(),
+        height: () => chooseInViewMenu('relief-scale-3'),
+        wireframe: () => chooseInViewMenu('preview-render-mode-wireframe'),
+        layer: () => page.getByTestId('layer-preview-back').click(),
+        camera: () => page.getByRole('button', { name: /orthographic camera/i }).click(),
+        theme: () => page.evaluate(() => void document.documentElement.classList.toggle('dark')),
+        'back from 2D': async () => {
+            await page.getByRole('button', { name: '2D image', exact: true }).click();
+            await page.setViewportSize({ width: 1300, height: 900 });
+            await page.getByRole('button', { name: '3D model', exact: true }).click();
+        },
+        rebuild: () => build3DModel(page, { timeout: 60_000 }).then(() => {}),
+    };
+    for (const [name, step] of Object.entries(steps)) {
+        await test.step(name, async () => {
+            await step();
+            // The pointer names the spot under it, which draws one pixel to find out.
+            await page.mouse.move(2, 2);
+            await settle();
+            const shown = (await canvas.screenshot()).toString('base64');
+            expect(shown === last, 'the step changes the picture').toBe(false);
+            const idle = await draws();
+            await page.waitForTimeout(500);
+            expect(await draws()).toBe(idle);
+            // This event redraws whatever the scene holds now.
+            await canvas.dispatchEvent('webglcontextrestored');
+            await expect.poll(draws).toBeGreaterThan(idle);
+            await settle();
+            last = (await canvas.screenshot()).toString('base64');
+            expect(shown === last, 'a redraw shows the same picture').toBe(true);
+        });
+    }
+});
+
+test('@smoke stopping the camera on its way to a view no longer shows that view as chosen', async ({
+    page,
+}) => {
+    await open3D(page);
+    await build3DModel(page, { timeout: 60_000 });
+    const box = (await sceneCanvas(page).boundingBox())!;
+    const front = page.getByTestId('3d-view-front');
+    // A slow machine may press only after the short glide has ended, where Front is right.
+    await expect(async () => {
+        await page.getByTestId('3d-view-top').click();
+        await page.waitForTimeout(600);
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await front.evaluate((button: HTMLElement) => button.click());
+        await page.mouse.down();
+        await page.mouse.up();
+        await expect(front).toHaveAttribute('aria-pressed', 'false', { timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
 });

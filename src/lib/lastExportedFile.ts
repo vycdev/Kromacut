@@ -42,10 +42,10 @@ export function rememberLastFile(maxBytes = MAX_KEPT_FILE_BYTES) {
     let last: { inputs: string; file: Blob } | null = null;
     return async (inputs: Record<string, unknown>, write: () => Promise<Blob>): Promise<Blob> => {
         const text = isPlainData(inputs) ? JSON.stringify(inputs) : null;
-        const kept = last;
+        let kept = last;
         if (kept && kept.inputs === text && (await isReadable(kept.file))) return kept.file;
-        // Before writing, so an export needs no more memory than without a kept file.
-        last = null;
+        // Let go of the old file before writing, so an export needs no more memory than without one.
+        last = kept = null;
         const file = await write();
         if (text !== null && file.size <= maxBytes) last = { inputs: text, file };
         return file;
