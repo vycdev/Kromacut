@@ -76,7 +76,7 @@ jobs:
                           --jq '[.check_runs[] | select(.app.slug == "github-actions") | .conclusion] | unique | join(" ")') || return 1
                       # CI also passes without the e2e suites, when only documentation changed, and
                       # without the Rust tests, when nothing they build changed.
-                      passed=$(gh api "$repo/commits/$head/check-runs?filter=latest&per_page=100" \
+                      passed=$(gh api --paginate "$repo/commits/$head/check-runs?filter=latest&per_page=100" \
                           --jq '.check_runs[] | select(.app.slug == "github-actions" and .conclusion == "success") | .name') || return 1
                       e2e_passed=false
                       rust_passed=false
