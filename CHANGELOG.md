@@ -25,6 +25,7 @@ All notable changes to Kromacut are documented in this file.
 - **Multi-head models with many heads build much faster.** A model with 6 heads and 200 colors builds about 5 times faster. The more heads and colors, the bigger the difference; small models build as fast as before. The printed layers are exactly the same.
 - **Auto-paint models build up to 5 times faster.** Many printed layers of an Auto-paint model have exactly the same outline as the layer below, and each was worked out from scratch. Now each outline is worked out once. A 1-megapixel photo with 8 calibrated filaments at 0.08 mm layers went from 3.7 to 1.1 seconds, a 4-megapixel one with 4 colors from 17.7 to 3.3, and the page used about a third less memory afterwards. Plans with few layers gain less. The model and its STL and 3MF files are unchanged.
 - **Large Flat Paint models no longer run the app out of memory.** An 11-megapixel photo built as Flat Paint could close the page, and its 3MF failed to save; now it builds, and the web app saves it. Flat Paint and per-region models take about half to a third of the memory they did, so a finished model is also less likely to be lost when the Mac app stays in the background.
+- **STL files of Standard models are ready 2 to 4 times faster.** Finding the flat faces of the solid now takes a fraction of the time and a third of the memory. In Chrome, an 11-megapixel photo in 16 colors went from about 35 seconds to 9, and a 1000-pixel image from 1.5 seconds to 0.5. The files are unchanged.
 
 ### Fixed
 
