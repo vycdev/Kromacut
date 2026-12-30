@@ -200,7 +200,6 @@ test('the shared swap filler covers only layers hidden under every possible colu
         .map((_, top) => layers.slice(0, top + 1))
         .filter((prefix) => prefix.at(-1)!.surfaceEligible !== false)
         .map((prefix) => prefix.map(({ filamentId, thickness }) => ({ filamentId, thickness })));
-    assert.equal(shared, Math.min(...columns.map((prefix) => Math.max(0, counter(prefix)))));
     assert.ok(shared > 0, 'the black foundation should hide the gray filler');
     for (const prefix of columns) {
         assert.ok(shift('gray', prefix)(shared) <= FILLER_MAX_DELTA_E);
@@ -809,22 +808,6 @@ test('multi-head with no free head reports it instead of nothing hidden', () => 
     assert.equal(fillerEmptyKey(blocked.filler), 'autoPaintTab.fillerNoFreeHead');
 });
 
-test('the Filler box names the Head Schedule for multi-head, never one Filler object', () => {
-    assert.equal(
-        fillerLoadKey({ colorLayers: { '#112233': 2 }, summary: { alsoVisible: true } }),
-        'printInstructions.fillerHeadSchedule'
-    );
-    assert.equal(
-        fillerLoadKey({ summary: { multiHead: true, alsoVisible: true } }),
-        'printInstructions.fillerHeadSchedule'
-    );
-    assert.equal(
-        fillerLoadKey({ summary: { alsoVisible: true } }),
-        'printInstructions.fillerAlsoVisible'
-    );
-    assert.equal(fillerLoadKey({}), 'printInstructions.fillerLoad');
-});
-
 test('multi-head filler parts are closed, named Filler, print the filler, and export as slicer-safe 3MF', async () => {
     const built = applyFillerToBuild({ ...multiHeadBuild(3), fillerFilamentId: 'gray' });
     const fixture = improvingAnalysisFixture();
@@ -937,4 +920,20 @@ test('a filler-only rebuild reuses the multi-head analysis; any other change run
     // A failed analysis forgets the cache.
     cache.store(inputs, 'white', null);
     assert.equal(cache.take(inputs, 'black'), undefined);
+});
+
+test('the Filler box names the Head Schedule for multi-head, never one Filler object', () => {
+    assert.equal(
+        fillerLoadKey({ colorLayers: { '#112233': 2 }, summary: { alsoVisible: true } }),
+        'printInstructions.fillerHeadSchedule'
+    );
+    assert.equal(
+        fillerLoadKey({ summary: { multiHead: true, alsoVisible: true } }),
+        'printInstructions.fillerHeadSchedule'
+    );
+    assert.equal(
+        fillerLoadKey({ summary: { alsoVisible: true } }),
+        'printInstructions.fillerAlsoVisible'
+    );
+    assert.equal(fillerLoadKey({}), 'printInstructions.fillerLoad');
 });

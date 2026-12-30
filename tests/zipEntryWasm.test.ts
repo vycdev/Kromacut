@@ -56,23 +56,24 @@ function sampleRows(): MeshRows[] {
     ];
 }
 
-function writeSample(entry: ZipEntryWriter) {
+function writeSample(rows: MeshRows[], entry: ZipEntryWriter) {
     entry.write(text('<mesh>\n'));
-    for (const rows of sampleRows()) {
-        entry.writeRows(rows);
+    for (const part of rows) {
+        entry.writeRows(part);
         entry.write(text('<é/>\n'));
     }
     entry.write(new Uint8Array(0));
     // Larger than one kernel call takes, and a little more.
     entry.write(text('0123456789'.repeat(ZIP_INPUT_BYTES / 4)));
 }
-const sampleText = () =>
-    ['<mesh>\n', ...sampleRows().flatMap((rows) => [meshRowsXml(rows), '<é/>\n'])].join('') +
+const sampleText = (rows: MeshRows[]) =>
+    ['<mesh>\n', ...rows.flatMap((part) => [meshRowsXml(part), '<é/>\n'])].join('') +
     '0123456789'.repeat(ZIP_INPUT_BYTES / 4);
 
 test('the export kernel writes the same model text as JavaScript', { skip }, async () => {
-    const expected = sampleText();
-    const js = await written(null, writeSample);
+    const rows = sampleRows();
+    const expected = sampleText(rows);
+    const js = await written(null, (entry) => writeSample(rows, entry));
     assert.ok(js.contents === expected);
     const real = await loadExportKernel();
     let refused = 0;
@@ -83,7 +84,9 @@ test('the export kernel writes the same model text as JavaScript', { skip }, asy
             return length;
         }
     }
-    const wasm = await written({ memory: real.memory, ZipEntry: CountingEntry }, writeSample);
+    const wasm = await written({ memory: real.memory, ZipEntry: CountingEntry }, (entry) =>
+        writeSample(rows, entry)
+    );
     assert.deepEqual(wasm.reasons, []);
     assert.ok(wasm.contents === expected);
     assert.equal(refused, 6, 'only the odd coordinates go back to JavaScript');
@@ -323,6 +326,50 @@ function slab(cells: number): ExportMesh {
     }
     return { positions, indices } as unknown as ExportMesh;
 }
+
+/** A copy of the numbers that starts and ends inside a larger buffer full of other numbers. */
+function viewInLargerBuffer<T extends Float32Array | Float64Array | Uint32Array | Uint8Array>(
+    values: T
+): T {
+    const Values = values.constructor as new (length: number) => T;
+    const packed = new Values(values.length + 12).fill(7);
+    packed.set(values, 5);
+    return packed.subarray(5, 5 + values.length) as T;
+}
+
+test('meshes and rows packed into larger buffers export the same', { skip }, async () => {
+    const wasm = await loadExportKernel();
+    const random = seededRandom(31);
+    const meshes = [slab(40), ...Array.from({ length: 12 }, () => randomMesh(random))];
+    const packed = meshes.map((mesh) => {
+        const positions = viewInLargerBuffer(Float32Array.from(mesh.positions!));
+        const indices = viewInLargerBuffer(Uint32Array.from(mesh.indices!));
+        assert.ok(positions.byteOffset > 0 && indices.byteOffset > 0);
+        return { ...mesh, positions, indices };
+    });
+    const alone = packed.map((mesh) => ({
+        ...mesh,
+        positions: mesh.positions.slice(),
+        indices: mesh.indices.slice(),
+    }));
+    const rows = sampleRows();
+    const packedRows = rows.map(
+        ({ kind, values }) => ({ kind, values: viewInLargerBuffer(values) }) as MeshRows
+    );
+    const packedText = viewInLargerBuffer(text('<packed/>'));
+    for (const kernel of [null, wasm]) {
+        const actual = await exported(packed, kernel);
+        assert.deepEqual(actual.reasons, []);
+        assert.deepEqual(actual.files, (await exported(alone, kernel)).files);
+
+        const { contents, reasons } = await written(kernel, (entry) => {
+            packedRows.forEach(entry.writeRows);
+            entry.write(packedText);
+        });
+        assert.deepEqual(reasons, []);
+        assert.ok(contents === rows.map(meshRowsXml).join('') + '<packed/>');
+    }
+});
 
 test('an export compresses its rows from the numbers, not from text', { skip }, async () => {
     const real = await loadExportKernel();

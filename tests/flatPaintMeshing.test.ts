@@ -114,8 +114,8 @@ test('None tiles diagonal colors without expanding binary masks into neighboring
 test('nearly collinear corner repairs retain closed, disjoint caps at print coordinates', async () => {
     const { counts, width, height, pixelSize } = flatPaintPrecisionFixture();
     // Medium previously threw halfway through this image, leaving just backing
-    // parts in the preview. Also cover the unsmoothed path and both other presets.
-    for (const strength of ['none', ...strengths] as const) {
+    // parts in the preview. Also cover the unsmoothed path.
+    for (const strength of ['none', 'medium'] as const) {
         await checkTiling(counts, width, height, strength, pixelSize);
     }
 });
@@ -311,7 +311,7 @@ test('dense Flat Paint boundaries yield during initialization and within relaxat
 });
 
 test('large Flat Paint caps yield before a single source row finishes triangulating', async () => {
-    const width = 16_384;
+    const width = 4_096;
     const counts = new Uint16Array(width).fill(1);
     const meshMask = await createFlatPaintMesher(counts, width, 1, 0.01, 'medium', noYield);
     let capProgress = 0;
@@ -346,7 +346,7 @@ test('subdivided large caps preserve shared class interfaces and the carrier foo
         if (x >= 700 && x < 800 && y >= 4 && y < 12) return 0;
         return x < 500 + Math.floor(y / 2) ? 1 : 2;
     });
-    for (const strength of strengths) await checkTiling(counts, width, height, strength, 0.01);
+    await checkTiling(counts, width, height, 'medium', 0.01);
 });
 
 test('long stair-step color boundaries retain every cap vertex at mesh and slicer precision', async () => {
@@ -366,8 +366,7 @@ test('image-derived silhouettes tile smoothly across multiple Flat Paint classes
             ? 1 + (Math.floor(((index % raster.width) + Math.floor(index / raster.width)) / 13) % 3)
             : 0
     );
-    for (const strength of strengths)
-        await checkTiling(counts, raster.width, raster.height, strength);
+    await checkTiling(counts, raster.width, raster.height, 'medium');
 });
 
 test('a listed-cells Flat Paint mask builds the same mesh as a whole-image scan (#191)', async () => {

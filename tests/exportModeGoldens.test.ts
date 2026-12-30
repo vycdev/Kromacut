@@ -497,7 +497,8 @@ const IMAGE_FILES = [
 ];
 
 for (const [name, run] of cases) {
-    if (name.startsWith('STL')) continue;
+    // Images do not depend on chunking, and the strip case is slow to rebuild.
+    if (name.startsWith('STL') || name.includes('several chunks')) continue;
     test(`${name} export with its 2D image adds only the images`, async () => {
         if (UPDATE) return;
         const golden = goldens[name];

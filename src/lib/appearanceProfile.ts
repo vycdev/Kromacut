@@ -620,6 +620,22 @@ export function fingerprintAppearanceFilaments(filaments: readonly Filament[]): 
     );
 }
 
+/** Older boards fingerprinted just the filaments on the board, in board order. */
+export function matrixMatchesFilaments(
+    record: StackMatrixCalibrationV1,
+    fingerprint: string,
+    filaments: readonly Filament[] = []
+): boolean {
+    const saved = record.process.filamentProfileFingerprint;
+    if (saved === fingerprint) return true;
+    const byId = new Map(filaments.map((filament) => [filament.id, filament]));
+    const subset = record.filaments.map((filament) => byId.get(filament.id));
+    return (
+        subset.every((filament) => filament !== undefined) &&
+        fingerprintAppearanceFilaments(subset) === saved
+    );
+}
+
 export function createEmptyAppearanceProfile(): AppearanceProfileV1 {
     return {
         schemaVersion: APPEARANCE_PROFILE_SCHEMA_VERSION,

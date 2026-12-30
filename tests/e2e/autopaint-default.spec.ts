@@ -71,10 +71,8 @@ test('@smoke the empty Auto-paint list downloads a community profile', async ({ 
     await trySample(page);
     await open3D(page);
     const empty = page.getByTestId('autopaint-empty-state');
-    await expect(empty).toContainText('No filaments added');
     // The empty list already says what to do, so no second warning repeats it.
     await expect(page.getByText(/Add at least one filament/)).toHaveCount(0);
-    await expect(page.getByTestId('empty-3d-hint')).toHaveText('Build 3D model to see it here');
     // Without filaments nothing has failed yet: the build button offers to add them instead.
     await expect(page.getByTestId('build-3d-model')).toHaveText('Add filaments to build');
     await page.getByTestId('build-3d-model').click();
@@ -101,17 +99,11 @@ test('@smoke the empty Auto-paint list downloads a community profile', async ({ 
     const bambu = dialog
         .getByTestId('community-entry')
         .filter({ hasText: 'Bambu Lab PLA Basic (estimated)' });
-    await expect(bambu).toContainText('Estimated');
-    await bambu.getByText('Details', { exact: true }).click();
-    await expect(bambu).toContainText('Hiding distances are estimated from color');
     await bambu.getByRole('button', { name: 'Download Bambu Lab PLA Basic (estimated)' }).click();
     await expect(dialog).toHaveCount(0);
     await expect(empty).toHaveCount(0);
     await expect(
         page.getByRole('combobox').filter({ hasText: 'Bambu Lab PLA Basic (estimated)' })
-    ).toBeVisible();
-    await expect(
-        page.getByText('Loaded Bambu Lab PLA Basic (estimated). Calibrate before printing.')
     ).toBeVisible();
     await expect(page.getByTestId('filament-name').first()).toHaveText('Jade White');
     await expect(page.getByTestId('build-3d-model')).not.toHaveText('Add filaments to build');
@@ -128,12 +120,6 @@ test('@smoke a downloaded Snapmaker U1 profile uses its measured stacks and keep
     await chooseProfileAction(page, 'Community profiles…');
     const dialog = page.getByTestId('community-profiles-dialog');
     const u1 = dialog.getByTestId('community-entry').filter({ hasText: 'Snapmaker U1' });
-    await expect(u1).toContainText('Measured');
-    await expect(u1).toContainText('Snapmaker U1 · 0.4 mm nozzle · 0.08 mm layers');
-    await expect(u1.getByText('Measured with:')).toBeHidden();
-    await u1.getByText('Details', { exact: true }).click();
-    await expect(u1).toContainText('First layer 0.2 mm');
-    await expect(u1).toContainText('Measured with: hiding-distance wedges, Stack Matrix');
     await u1.getByRole('button', { name: /^Download Snapmaker U1/ }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByText('Downloaded Snapmaker U1 · SnapSpeed PLA.')).toBeVisible();

@@ -83,7 +83,7 @@ Funcționează doar cu colorarea automată, pentru că modul Manual imprimă cul
 | **Exportă ca fișier .kfil**                     | Exportă setul curent. Desktop deschide Salvează ca; browserul folosește fluxul său de descărcare. Anularea nu schimbă calibrarea. |
 | **Șterge profilul**          | Elimină profilul salvat. Exportă mai întâi o copie de siguranță dacă este necesar. |
 
-Datele de aspect aparțin unei configurații exacte de filamente. Cât timp profilul selectat are editări nesalvate, datele sale de aspect nu sunt transmise către colorarea automată. Exportarea editărilor creează un profil denumit separat, fără date de aspect incompatibile din vechiul set. Calibrarea HD activă pentru fiecare filament este separată de datele matricelor și probelor la nivel de profil. Consultă [compatibilitatea profilurilor și gestionarea importului](settings-and-controls#filament-profile-files).
+Dacă doar elimini filamente din profilul selectat, colorarea automată păstrează măsurătorile compatibile din matrice pentru rețetele care folosesc filamentele rămase atât pentru bază, cât și pentru straturi. Alte modificări nesalvate dezactivează datele de aspect ale profilului. Probele de paletă necesită profilul nemodificat. Exportarea editărilor creează un profil denumit separat, fără date de aspect incompatibile din vechiul set. Calibrarea HD activă pentru fiecare filament este separată de datele matricelor și probelor la nivel de profil. Consultă [compatibilitatea profilurilor și gestionarea importului](settings-and-controls#filament-profile-files).
 
 ### Profiluri ale comunității
 

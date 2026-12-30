@@ -6,7 +6,7 @@
 
 import type { AutoPaintResult } from './autoPaint.ts';
 import type { Filament, LayerPixels, MultiHeadDitherContext, MultiHeadRangeAssignment } from '../types';
-import type { AppearanceEffectiveOpticsModelV1, AppearanceRankModelV1 } from '../types/appearance';
+import type { AppearanceAnchorLayer, AppearanceEffectiveOpticsModelV1, AppearanceRankModelV1 } from '../types/appearance';
 import {
     hexToRgb,
     deltaE,
@@ -23,6 +23,7 @@ import {
     appendColorStackLayer,
     correctedStackColor,
     toAppearanceLayer,
+    assignedLayer,
     type PrinterLayer,
     type WindowFilament,
     type WindowResult,
@@ -30,6 +31,7 @@ import {
 import { channelHds } from './calibration.ts';
 import { createPriorEffectiveOpticsModel, resolveEffectiveTransitionOptics } from './effectiveOptics.ts';
 import { deltaE2000Lab, type Lab } from './colorDifference.ts';
+import { sweepWindowOrders, type RankedOrder, type SweepTarget } from './multiHeadSweep.ts';
 import { multiHeadColorPrintedLayers } from './multiHeadColorHeights.ts';
 
 /**
@@ -150,79 +152,6 @@ const COMBO_BUDGET_BY_DEPTH: Record<'fast' | 'balanced' | 'thorough', number> = 
 
 /** Full-model evaluations per window/group, plus the always-retained current order. */
 export const APPEARANCE_SHORTLIST_SIZE = 32;
-
-/** Encode a slot entry as its base-K combination index (slot 0 = least significant digit). */
-function entryToComboIndex(entry: number[], K: number): number {
-    let idx = 0;
-    let pow = 1;
-    for (let j = 0; j < entry.length; j++) {
-        idx += entry[j] * pow;
-        pow *= K;
-    }
-    return idx;
-}
-
-/**
- * Assignments that differ from `current` only inside one block of `block`
- * neighbouring slots, each counted once: a block at position p (below the
- * last position) must change slot p, so it never repeats a later block.
- */
-function blockNeighborhoodSize(K: number, N: number, block: number): number {
-    return (N - block) * (K - 1) * K ** (block - 1) + K ** block - 1;
-}
-
-/**
- * Combination indices to evaluate for a K^N window: every index in [0, K^N)
- * when K^N ≤ budget. Otherwise the current entry, then every assignment that
- * changes only the longest block of neighbouring slots fitting in half the
- * budget, then evenly-spaced indices (both endpoints included) for the rest.
- * The evaluation count stays within budget + 1. Deterministic.
- */
-export function* windowComboIndices(
-    K: number,
-    N: number,
-    budget: number,
-    currentEntry?: number[]
-): Generator<number> {
-    const total = K ** N;
-    const alwaysInclude = currentEntry ? entryToComboIndex(currentEntry, K) : 0;
-    yield alwaysInclude;
-    if (total <= budget) {
-        for (let i = 0; i < total; i++) {
-            if (i !== alwaysInclude) yield i;
-        }
-        return;
-    }
-    let neighbors = 0;
-    if (currentEntry) {
-        let block = 0;
-        while (block + 1 < N && blockNeighborhoodSize(K, N, block + 1) <= Math.floor(budget / 2)) block++;
-        if (block > 0) {
-            neighbors = blockNeighborhoodSize(K, N, block);
-            const powers = Array.from({ length: N }, (_, j) => K ** j);
-            for (let p = 0; p <= N - block; p++) {
-                let base = alwaysInclude;
-                for (let t = 0; t < block; t++) base -= currentEntry[p + t] * powers[p + t];
-                for (let v = 0; v < K ** block; v++) {
-                    let idx = base;
-                    let rest = v;
-                    for (let t = 0; t < block; t++) {
-                        idx += (rest % K) * powers[p + t];
-                        rest = Math.floor(rest / K);
-                    }
-                    if (idx === alwaysInclude) continue;
-                    // Below the last block position, only blocks that change their first slot.
-                    if (p < N - block && v % K === currentEntry[p]) continue;
-                    yield idx;
-                }
-            }
-        }
-    }
-    const samples = budget - neighbors;
-    const span = total - 1;
-    const denom = Math.max(1, samples - 1);
-    for (let i = 0; i < samples; i++) yield Math.round((i * span) / denom);
-}
 
 interface ColorGroupResult {
     pixels: ColorFirstPixel[];
@@ -380,17 +309,6 @@ export function buildColorRuns(layers: PrinterLayer[]): ColorRun[] {
     return runs;
 }
 
-function assignedLayer(layer: PrinterLayer, filament: WindowFilament, fallbackIdx: number): PrinterLayer {
-    return {
-        filamentIdx: filament.filamentIdx ?? fallbackIdx,
-        filamentId: filament.filamentId,
-        filamentRgb: filament.rgb,
-        td: filament.td,
-        thickness: layer.thickness,
-        startZ: layer.startZ,
-    };
-}
-
 /** Cache resolved substrates so buildColorStack and exported layers agree. */
 function refreshTransitionOptics(layers: PrinterLayer[], model: AppearanceEffectiveOpticsModelV1): void {
     for (let i = 1; i < layers.length; i++) {
@@ -403,43 +321,21 @@ function refreshTransitionOptics(layers: PrinterLayer[], model: AppearanceEffect
     }
 }
 
-/** Stable top-k: first visited wins ties, including the current order. */
-class AppearanceShortlist {
-    entries: { entry: number[]; error: number }[] = [];
-    private readonly visibleRuns: number;
-
-    constructor(visibleRuns: number) { this.visibleRuns = visibleRuns; }
-
-    add(entry: number[], error: number): void {
-        const last = this.entries[this.entries.length - 1];
-        if (this.entries.length >= APPEARANCE_SHORTLIST_SIZE && error >= last.error) return;
-        // Orders differing only above the scored surface are the same candidate.
-        // Sampled broad scans may also visit the very same order twice.
-        if (this.entries.some((candidate) => {
-            for (let r = 0; r < this.visibleRuns; r++) if (entry[r] !== candidate.entry[r]) return false;
-            return true;
-        })) return;
-        const at = this.entries.findIndex((candidate) => error < candidate.error);
-        this.entries.splice(at < 0 ? this.entries.length : at, 0, { entry, error });
-        if (this.entries.length > APPEARANCE_SHORTLIST_SIZE) this.entries.pop();
-    }
+/** Preview and the gain gate publish uint8 colors, including uncorrected ones. */
+function publishedLab(color: RGB): Lab {
+    return rgbToLab(hexToRgb(rgbToHex(color)));
 }
 
-function fullModelError(pixel: ColorFirstPixel, color: RGB): number {
-    // Preview and the gain gate publish uint8 colors, including uncorrected ones.
-    const lab = rgbToLab(hexToRgb(rgbToHex(color)));
+function fullModelError(pixel: ColorFirstPixel, lab: Lab): number {
     if (!pixel.targets?.length || pixel.count <= 0) return deltaE2000Lab(rgbToLab(pixel.targetRgb), lab);
     return pixel.targets.reduce((sum, target) => sum + deltaE2000Lab(target.lab, lab) * target.count, 0) / pixel.count;
 }
 
-/** Evaluate only shortlisted physical prefixes; never called from the broad sweep. */
+/** Full-model error of every group on the stack as it is. */
 function appearanceErrors(
     layers: PrinterLayer[],
     pixels: ColorFirstPixel[],
-    model: AppearanceRankModelV1,
-    windowRuns: ColorRun[] = [],
-    windowFilaments: WindowFilament[] = [],
-    entry: number[] = []
+    model: AppearanceRankModelV1
 ): number[] {
     const errors = new Array<number>(pixels.length).fill(0);
     const atLayer = new Map<number, number[]>();
@@ -453,49 +349,137 @@ function appearanceErrors(
     }
     const state = startColorStack(layers[0]);
     const prefix = [];
-    let r = 0;
     for (let i = 0; i <= lastLayer; i++) {
-        while (r < windowRuns.length && i > windowRuns[r].endLayerIdx) r++;
-        const run = windowRuns[r];
-        const layer = run && i >= run.startLayerIdx
-            ? assignedLayer(layers[i], windowFilaments[entry[r]], entry[r]) : layers[i];
-        if (i > 0) appendColorStackLayer(state, layer, model.effectiveOptics);
-        prefix.push(toAppearanceLayer(layer));
+        if (i > 0) appendColorStackLayer(state, layers[i], model.effectiveOptics);
+        prefix.push(toAppearanceLayer(layers[i]));
         const bucket = atLayer.get(i);
         if (!bucket) continue;
-        const color = correctedStackColor(state.color, model, prefix);
-        for (const p of bucket) errors[p] = fullModelError(pixels[p], color);
+        const lab = publishedLab(correctedStackColor(state.color, model, prefix));
+        for (const p of bucket) errors[p] = fullModelError(pixels[p], lab);
     }
     return errors;
 }
 
+/**
+ * Full-model surface colors of shortlisted window orders; never called from the broad sweep.
+ * Groups on one surface share its color, and so do orders that differ only above it.
+ */
+class WindowSurfaceColors {
+    private readonly layers: PrinterLayer[];
+    private readonly model: AppearanceRankModelV1;
+    private readonly windowRuns: ColorRun[];
+    private readonly windowFilaments: WindowFilament[];
+    private readonly wStart: number;
+    private readonly below: ReturnType<typeof startColorStack>;
+    private readonly belowPrefix: AppearanceAnchorLayer[];
+    private readonly colors = new Map<number, Lab>();
+    private readonly assigned = new Map<number, { layer: PrinterLayer; anchor: AppearanceAnchorLayer }>();
+    /** The last simulated order, up to and including `layer`. */
+    private last: { entry: number[]; layer: number; state: ReturnType<typeof startColorStack>; prefix: AppearanceAnchorLayer[] } | null = null;
+
+    constructor(
+        layers: PrinterLayer[],
+        model: AppearanceRankModelV1,
+        windowRuns: ColorRun[],
+        windowFilaments: WindowFilament[]
+    ) {
+        this.layers = layers;
+        this.model = model;
+        this.windowRuns = windowRuns;
+        this.windowFilaments = windowFilaments;
+        this.wStart = windowRuns[0].startLayerIdx;
+        this.below = startColorStack(layers[0]);
+        for (let i = 1; i < this.wStart; i++) appendColorStackLayer(this.below, layers[i], model.effectiveOptics);
+        this.belowPrefix = layers.slice(0, this.wStart).map(toAppearanceLayer);
+    }
+
+    private runsUpTo(surface: number): number {
+        let runs = 0;
+        while (runs < this.windowRuns.length && this.windowRuns[runs].startLayerIdx <= surface) runs++;
+        return runs;
+    }
+
+    /** `slot` is the filament choice of the window run at layer i, or -1 above the window. */
+    private layerAt(i: number, slot: number) {
+        const K = this.windowFilaments.length;
+        const key = i * (K + 1) + slot + 1;
+        let known = this.assigned.get(key);
+        if (!known) {
+            const layer = slot < 0 ? this.layers[i] : assignedLayer(this.layers[i], this.windowFilaments[slot], slot);
+            known = { layer, anchor: toAppearanceLayer(layer) };
+            this.assigned.set(key, known);
+        }
+        return known;
+    }
+
+    /** Color of a surface at or above the window's first layer. */
+    lab(entry: number[], surface: number): Lab {
+        const { windowRuns, windowFilaments, layers, model } = this;
+        const runs = this.runsUpTo(surface);
+        let key = 0;
+        for (let r = 0; r < runs; r++) key = key * windowFilaments.length + entry[r];
+        key = key * layers.length + surface;
+        const known = this.colors.get(key);
+        if (known) return known;
+
+        // Continue the last order when it reaches this surface the same way.
+        let path = this.last;
+        if (!path || path.layer > surface || path.entry.some((slot, r) => r < runs && slot !== entry[r])) {
+            path = { entry, layer: this.wStart - 1, state: { ...this.below }, prefix: this.belowPrefix.slice() };
+        }
+        let r = Math.max(0, this.runsUpTo(path.layer) - 1);
+        for (let i = path.layer + 1; i <= surface; i++) {
+            while (r < windowRuns.length && i > windowRuns[r].endLayerIdx) r++;
+            const { layer, anchor } = this.layerAt(i, r < windowRuns.length ? entry[r] : -1);
+            appendColorStackLayer(path.state, layer, model.effectiveOptics);
+            path.prefix.push(anchor);
+        }
+        this.last = { ...path, entry, layer: surface };
+        const lab = publishedLab(correctedStackColor(path.state.color, model, path.prefix));
+        this.colors.set(key, lab);
+        return lab;
+    }
+
+    /** Summed weighted error of all groups the window can change. */
+    totalError(entry: number[], pixels: ColorFirstPixel[]): number {
+        // Bottom up, so one simulation serves every surface.
+        const surfaces = [...new Set(pixels.map((pixel) => pixel.layerIdx))]
+            .filter((surface) => surface >= this.wStart).sort((a, b) => a - b);
+        for (const surface of surfaces) this.lab(entry, surface);
+        return pixels.reduce((sum, pixel) => sum + (pixel.layerIdx >= this.wStart
+            ? fullModelError(pixel, this.lab(entry, pixel.layerIdx)) * pixel.count : 0), 0);
+    }
+}
+
 /** Full-model per-group choices, always retaining the current realized path. */
 function rerankAssignments(
-    shortlists: AppearanceShortlist[],
-    layers: PrinterLayer[],
+    shortlists: RankedOrder[][],
+    colors: WindowSurfaceColors,
     pixels: ColorFirstPixel[],
-    appearanceModel: AppearanceRankModelV1,
-    windowRuns: ColorRun[],
-    windowFilaments: WindowFilament[],
+    wStart: number,
     currentEntry?: number[]
 ): { errors: number[]; assignments: (number[] | null)[] } {
     const errors = new Array<number>(pixels.length).fill(Infinity);
     const assignments: (number[] | null)[] = new Array(pixels.length).fill(null);
     for (let p = 0; p < pixels.length; p++) {
-        if (pixels[p].layerIdx < windowRuns[0].startLayerIdx) continue;
-        const score = (entry: number[]) => appearanceErrors(
-            layers, [pixels[p]], appearanceModel, windowRuns, windowFilaments, entry
-        )[0];
+        const pixel = pixels[p];
+        if (pixel.layerIdx < wStart) continue;
+        const score = (entry: number[]) => fullModelError(pixel, colors.lab(entry, pixel.layerIdx));
         if (currentEntry) {
             errors[p] = score(currentEntry);
             assignments[p] = currentEntry.slice();
         }
-        for (const candidate of shortlists[p].entries) {
+        for (const candidate of shortlists[p]) {
             const error = score(candidate.entry);
             if (error < errors[p]) { errors[p] = error; assignments[p] = candidate.entry; }
         }
     }
     return { errors, assignments };
+}
+
+/** The cheap search aims for each group's centroid. */
+function sweepTargets(pixels: ColorFirstPixel[]): SweepTarget[] {
+    return pixels.map(({ targetRgb, layerIdx, count }) => ({ layerIdx, count, lab: rgbToLab(targetRgb) }));
 }
 
 type AssignmentCache = Map<string, { entry: number[]; error: number }>;
@@ -509,17 +493,12 @@ function windowContext(layers: PrinterLayer[], surface: number, runs: ColorRun[]
 }
 
 /**
- * Simulate all K^N filament combinations for a run-based window, finding the
- * optimal slot assignment for every color in a single pass per combination.
- *
- * Loop order: K^N combinations (outer) × colors (inner, updated at their layer).
- * Each combination is simulated once, advancing layer-by-layer through the window
- * and above. Every color's running minimum is updated the moment the simulation
- * reaches its target layerIdx — no per-color restart from baseColor.
+ * Find the optimal slot assignment of a run-based window for every color, among the
+ * K^N filament orders within the budget (see `sweepWindowOrders`).
  *
  * With appearanceModel, rerank a bounded cheap shortlist per group with the full
  * model and weighted member CIEDE2000. Otherwise return the cheap CIE76 optimum.
- * Returns direct slot assignments and the frequency-weighted errorFactor.
+ * Returns direct slot assignments, their errors and the frequency-weighted errorFactor.
  */
 export function computeColorOptimalAssignments(
     windowRuns: ColorRun[],
@@ -534,100 +513,42 @@ export function computeColorOptimalAssignments(
     currentEntry?: number[],
     model?: AppearanceEffectiveOpticsModelV1,
     appearanceModel?: AppearanceRankModelV1
-): { errorFactor: number; affectedCount: number; assignments: (number[] | null)[] } {
-    const K = windowFilaments.length;
-    const N = windowRuns.length;
+): { errorFactor: number; affectedCount: number; errors: number[]; assignments: (number[] | null)[] } {
     const wStart = windowRuns[0].startLayerIdx;
-
-    // Index pixels by layerIdx for O(1) lookup during the simulation sweep.
-    const pixelsAtLayer = new Map<number, number[]>();
-    const minErr = new Float64Array(pixels.length).fill(Infinity);
-    const assignments: (number[] | null)[] = new Array(pixels.length).fill(null);
-    const shortlists = pixels.map((pixel) => new AppearanceShortlist(
-        windowRuns.filter((run) => run.startLayerIdx <= pixel.layerIdx).length
-    ));
-    // Precompute each target's Lab once; the K^N × layers loop below reuses it
-    // instead of re-running rgbToLab on the fixed target every combination.
-    const targetLab = pixels.map((p) => rgbToLab(p.targetRgb));
     let totalActualError = 0;
     let affectedCount = 0;
-    let maxAffectedLayer = wStart - 1;
-
-    for (let pxIdx = 0; pxIdx < pixels.length; pxIdx++) {
-        const px = pixels[pxIdx];
+    for (const px of pixels) {
         if (px.layerIdx < wStart) continue;
-        if (currentEntry) {
-            minErr[pxIdx] = appearanceModel ? Infinity : px.actualErr;
-            assignments[pxIdx] = currentEntry.slice();
-        }
         affectedCount += px.count;
         totalActualError += px.actualErr * px.count;
-        if (px.layerIdx > maxAffectedLayer) maxAffectedLayer = px.layerIdx;
-        const bucket = pixelsAtLayer.get(px.layerIdx);
-        if (bucket) bucket.push(pxIdx);
-        else pixelsAtLayer.set(px.layerIdx, [pxIdx]);
     }
 
-    const prefix = startColorStack(layers[0]);
-    for (let i = 1; i < wStart; i++) appendColorStackLayer(prefix, layers[i], model);
-    prefix.color = baseColor;
-
-    for (const combo of windowComboIndices(K, N, comboBudget, currentEntry)) {
-        // Decode combo to slot assignments (base-K digits).
-        const entry: number[] = new Array(N);
-        let v = combo;
-        for (let j = 0; j < N; j++) { entry[j] = v % K; v = Math.floor(v / K); }
-
-        // Single incremental simulation through the window runs.
-        const state = { ...prefix };
-        for (let r = 0; r < N; r++) {
-            const run = windowRuns[r];
-            const filament = windowFilaments[entry[r]];
-            for (let i = run.startLayerIdx; i <= run.endLayerIdx; i++) {
-                appendColorStackLayer(state, assignedLayer(layers[i], filament, entry[r]), model);
-                const bucket = pixelsAtLayer.get(i);
-                if (bucket) {
-                    const cLab = rgbToLab(state.color);
-                    for (const pxIdx of bucket) {
-                        const err = deltaELab(targetLab[pxIdx], cLab);
-                        if (appearanceModel) shortlists[pxIdx].add(entry, err);
-                        if (err < minErr[pxIdx]) { minErr[pxIdx] = err; assignments[pxIdx] = entry.slice(); }
-                    }
-                }
-            }
-        }
-
-        // Continue above the window for colors whose layerIdx > wEnd.
-        for (let i = wEnd + 1; i <= maxAffectedLayer; i++) {
-            appendColorStackLayer(state, layers[i], model);
-            const bucket = pixelsAtLayer.get(i);
-            if (bucket) {
-                const cLab = rgbToLab(state.color);
-                for (const pxIdx of bucket) {
-                    const err = deltaELab(targetLab[pxIdx], cLab);
-                    if (appearanceModel) shortlists[pxIdx].add(entry, err);
-                    if (err < minErr[pxIdx]) { minErr[pxIdx] = err; assignments[pxIdx] = entry.slice(); }
-                }
-            }
-        }
-    }
-
+    const { regional } = sweepWindowOrders({
+        windowRuns, wEnd, layers, baseColor, windowFilaments, targets: sweepTargets(pixels),
+        comboBudget, currentEntry, model,
+        shortlistSize: appearanceModel ? APPEARANCE_SHORTLIST_SIZE : 1, rankShared: false,
+    });
+    let ranked: ReturnType<typeof rerankAssignments>;
     if (appearanceModel) {
-        const ranked = rerankAssignments(shortlists, layers, pixels, appearanceModel,
-            windowRuns, windowFilaments, currentEntry);
-        for (let p = 0; p < pixels.length; p++) {
-            if (pixels[p].layerIdx < wStart) continue;
-            minErr[p] = ranked.errors[p];
-            assignments[p] = ranked.assignments[p];
-        }
+        const colors = new WindowSurfaceColors(layers, appearanceModel, windowRuns, windowFilaments);
+        ranked = rerankAssignments(regional, colors, pixels, wStart, currentEntry);
+    } else {
+        ranked = { errors: [], assignments: [] };
+        pixels.forEach((px, p) => {
+            const best = regional[p][0] as RankedOrder | undefined;
+            const keep = px.layerIdx >= wStart && currentEntry && !(best && best.error < px.actualErr);
+            ranked.errors[p] = keep ? px.actualErr : best?.error ?? Infinity;
+            ranked.assignments[p] = keep ? currentEntry.slice() : best?.entry ?? null;
+        });
     }
+    const { errors, assignments } = ranked;
 
     let totalMinError = 0;
     for (let pxIdx = 0; pxIdx < pixels.length; pxIdx++) {
-        if (minErr[pxIdx] < Infinity) totalMinError += minErr[pxIdx] * pixels[pxIdx].count;
+        if (errors[pxIdx] < Infinity) totalMinError += errors[pxIdx] * pixels[pxIdx].count;
     }
 
-    return { errorFactor: totalActualError - totalMinError, affectedCount, assignments };
+    return { errorFactor: totalActualError - totalMinError, affectedCount, errors, assignments };
 }
 
 // ---------------------------------------------------------------------------
@@ -639,7 +560,7 @@ export function computeColorOptimalAssignments(
  * chooses a shared context for later windows, while the independent regional
  * opportunities determine whether this window is worth routing.
  */
-function findWindowCandidate(
+export function findWindowCandidate(
     windowRuns: ColorRun[],
     wEnd: number,
     layers: PrinterLayer[],
@@ -653,91 +574,31 @@ function findWindowCandidate(
     model: AppearanceEffectiveOpticsModelV1,
     appearanceModel: AppearanceRankModelV1
 ): { entry: number[]; errorFactor: number; affectedCount: number; regional: ReturnType<typeof rerankAssignments> } {
-    const K = windowFilaments.length;
-    const N = windowRuns.length;
     const wStart = windowRuns[0].startLayerIdx;
-
-    const pixelsAtLayer = new Map<number, number[]>();
     let totalActualError = 0;
     let affectedCount = 0;
-    let maxAffectedLayer = wStart - 1;
-
-    for (let pxIdx = 0; pxIdx < pixels.length; pxIdx++) {
-        const px = pixels[pxIdx];
+    for (const px of pixels) {
         if (px.layerIdx < wStart) continue;
         affectedCount += px.count;
         totalActualError += px.actualErr * px.count;
-        if (px.layerIdx > maxAffectedLayer) maxAffectedLayer = px.layerIdx;
-        const bucket = pixelsAtLayer.get(px.layerIdx);
-        if (bucket) bucket.push(pxIdx);
-        else pixelsAtLayer.set(px.layerIdx, [pxIdx]);
     }
 
-    // Precompute each target's Lab once (see computeColorOptimalAssignments).
-    const targetLab = pixels.map((p) => rgbToLab(p.targetRgb));
+    const nominated = sweepWindowOrders({
+        windowRuns, wEnd, layers, baseColor, windowFilaments, targets: sweepTargets(pixels),
+        comboBudget, currentEntry, model,
+        shortlistSize: APPEARANCE_SHORTLIST_SIZE, rankShared: true,
+    });
 
-    const prefix = startColorStack(layers[0]);
-    for (let i = 1; i < wStart; i++) appendColorStackLayer(prefix, layers[i], model);
-    prefix.color = baseColor;
-
-    const shortlist = new AppearanceShortlist(windowRuns.filter((run) => run.startLayerIdx <= maxAffectedLayer).length);
-    const regionalShortlists = pixels.map((pixel) => new AppearanceShortlist(
-        windowRuns.filter((run) => run.startLayerIdx <= pixel.layerIdx).length
-    ));
-
-    for (const combo of windowComboIndices(K, N, comboBudget, currentEntry)) {
-        const entry: number[] = new Array(N);
-        let v = combo;
-        for (let j = 0; j < N; j++) { entry[j] = v % K; v = Math.floor(v / K); }
-
-        let comboError = 0;
-        const state = { ...prefix };
-
-        for (let r = 0; r < N; r++) {
-            const run = windowRuns[r];
-            const filament = windowFilaments[entry[r]];
-            for (let i = run.startLayerIdx; i <= run.endLayerIdx; i++) {
-                appendColorStackLayer(state, assignedLayer(layers[i], filament, entry[r]), model);
-                const bucket = pixelsAtLayer.get(i);
-                if (bucket) {
-                    const cLab = rgbToLab(state.color);
-                    for (const pxIdx of bucket) {
-                        const error = deltaELab(targetLab[pxIdx], cLab);
-                        comboError += error * pixels[pxIdx].count;
-                        regionalShortlists[pxIdx].add(entry, error);
-                    }
-                }
-            }
-        }
-        for (let i = wEnd + 1; i <= maxAffectedLayer; i++) {
-            appendColorStackLayer(state, layers[i], model);
-            const bucket = pixelsAtLayer.get(i);
-            if (bucket) {
-                const cLab = rgbToLab(state.color);
-                for (const pxIdx of bucket) {
-                    const error = deltaELab(targetLab[pxIdx], cLab);
-                    comboError += error * pixels[pxIdx].count;
-                    regionalShortlists[pxIdx].add(entry, error);
-                }
-            }
-        }
-
-        shortlist.add(entry, comboError);
-    }
-
-    const score = (entry: number[]) => appearanceErrors(
-        layers, pixels, appearanceModel, windowRuns, windowFilaments, entry
-    ).reduce((sum, error, p) => sum + (pixels[p].layerIdx >= wStart ? error * pixels[p].count : 0), 0);
+    const colors = new WindowSurfaceColors(layers, appearanceModel, windowRuns, windowFilaments);
     let bestEntry = currentEntry.slice();
-    let bestError = score(bestEntry);
-    for (const candidate of shortlist.entries) {
-        const error = score(candidate.entry);
+    let bestError = colors.totalError(bestEntry, pixels);
+    for (const candidate of nominated.shared) {
+        const error = colors.totalError(candidate.entry, pixels);
         if (error < bestError) { bestError = error; bestEntry = candidate.entry; }
     }
     // Windows route regions independently. A useful window need not improve
     // one global ordering; rank its realizable per-region opportunities.
-    const regional = rerankAssignments(regionalShortlists, layers, pixels, appearanceModel,
-        windowRuns, windowFilaments, currentEntry);
+    const regional = rerankAssignments(nominated.regional, colors, pixels, wStart, currentEntry);
     bestError = regional.errors.reduce((sum, error, p) => sum + (
         pixels[p].layerIdx >= wStart ? error * pixels[p].count : 0
     ), 0);
@@ -1156,13 +1017,11 @@ export function runMultiHeadLayerAnalysisColorFirst(
                 const context = windowContext(realized, pixel.layerIdx, wRuns);
                 let cached = assignmentCache[p].get(context);
                 if (!cached) {
-                    const { assignments } = computeColorOptimalAssignments(
+                    const { assignments, errors } = computeColorOptimalAssignments(
                         wRuns, wRuns[wRuns.length - 1].endLayerIdx, realized, colors[wStart - 1],
                         windowFilaments, [{ ...pixel, actualErr }], comboBudget, entries[wi], model, appearanceModel
                     );
-                    const entry = assignments[0]!;
-                    cached = { entry, error: appearanceErrors(realized, [pixel], appearanceModel,
-                        wRuns, windowFilaments, entry)[0] };
+                    cached = { entry: assignments[0]!, error: errors[0] };
                     assignmentCache[p].set(context, cached);
                 }
                 const entry = cached.error < actualErr ? cached.entry : entries[wi];

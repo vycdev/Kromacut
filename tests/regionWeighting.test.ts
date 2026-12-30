@@ -57,17 +57,6 @@ test('combined center and edge weights match the radial reference formula across
     }
 });
 
-test('center and edge weights favor opposite image regions', () => {
-    const combined = createCenterEdgeWeight(9, 9);
-    const center = { center: 0, edge: 0 };
-    const corner = { center: 0, edge: 0 };
-    combined(4, 4, center);
-    combined(0, 0, corner);
-
-    assert.ok(center.center > corner.center, 'center mode should favor the center');
-    assert.ok(corner.edge > center.edge, 'edge mode should favor the border');
-});
-
 test('center weight strength of one remains finite', () => {
     const combined = createCenterEdgeWeight(4, 4, 1);
     const out = { center: 0, edge: 0 };

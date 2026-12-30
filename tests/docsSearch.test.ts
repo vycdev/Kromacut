@@ -7,7 +7,9 @@ import {
     searchDocs,
     searchTerms,
 } from '../src/lib/docs/search.ts';
+import { SUPPORTED_LANGUAGES, type AppLanguage } from '../src/lib/languagePreferences.ts';
 import type { DocRecord, MarkdownBlock } from '../src/types/docs.ts';
+import { withViteTestServer } from './helpers/viteModule.ts';
 
 const heading = (depth: number, id: string, text: string): MarkdownBlock => ({
     type: 'heading',
@@ -89,4 +91,32 @@ test('highlighting marks the original text of accented and composed characters',
             .join(''),
         'Any text'
     );
+});
+
+test('searching translated guides loads their text and no diagram', async (context) => {
+    const network = context.mock.method(globalThis, 'fetch', () => assert.fail('fetched a file'));
+    const blobs = context.mock.method(URL, 'createObjectURL', () => assert.fail('built a diagram'));
+    await withViteTestServer(async (server) => {
+        const { docs, loadTranslatedDoc } = (await server.ssrLoadModule('/src/docs/index.ts')) as {
+            docs: DocRecord[];
+            loadTranslatedDoc: (language: AppLanguage, slug: string) => Promise<DocRecord>;
+        };
+        for (const { code } of SUPPORTED_LANGUAGES) {
+            const guides = await Promise.all(
+                docs.map((guide) => loadTranslatedDoc(code, guide.meta.slug))
+            );
+            const { sections } = createDocSearchIndex(guides);
+            assert.deepEqual(
+                sections.map(({ section }) => [section.docSlug, section.headingSlug]),
+                docs.flatMap(docSections).map((section) => [section.docSlug, section.headingSlug]),
+                code
+            );
+        }
+        const loaded = [...server.moduleGraph.idToModuleMap.keys()];
+        assert.deepEqual(
+            loaded.filter((id) => /diagrams\/.*\.svg|language-fonts/.test(id)),
+            []
+        );
+    });
+    assert.equal(network.mock.callCount() + blobs.mock.callCount(), 0);
 });

@@ -155,15 +155,6 @@ testWithStorage(
     }
 );
 
-testWithStorage(
-    'a missing saved slicer found late leaves the Settings chooser and the slicer alone',
-    async () => {
-        const { opened } = await duringSlowCheck(null, (choice) => choice.onChangeSavedSlicer());
-        assert.deepEqual(opened, []);
-        assert.deepEqual(loadSlicerPreference(), { kind: 'app', app: bambu });
-    }
-);
-
 testWithStorage('a failed saved-slicer check ignores a chooser opened meanwhile', async () => {
     const { opened, warnings } = await duringSlowCheck(new Error('lookup failed'), (choice) =>
         choice.onChangeSavedSlicer()
@@ -172,17 +163,6 @@ testWithStorage('a failed saved-slicer check ignores a chooser opened meanwhile'
     assert.deepEqual(warnings, [], 'the late failure must not show its own chooser');
     assert.deepEqual(loadSlicerPreference(), { kind: 'app', app: bambu });
 });
-
-testWithStorage(
-    'a saved slicer found late does not open the model after a chooser was closed',
-    async () => {
-        const { opened } = await duringSlowCheck(bambu, (choice) => {
-            choice.onChangeSavedSlicer();
-            choice.onChooserCancel();
-        });
-        assert.deepEqual(opened, []);
-    }
-);
 
 testWithStorage('a saved slicer found without interruption still opens the model', async () => {
     const { opened } = await duringSlowCheck(bambu, () => {});

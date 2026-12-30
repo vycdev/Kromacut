@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { loadTranslatedDoc } from '@/docs';
+import { prepareLocalizedDocAssets } from '@/docs/assets';
 import type { AppLanguage } from '@/lib/languagePreferences';
 import type { DocRecord } from '@/types/docs';
 
@@ -12,7 +13,9 @@ export function useLocalizedDoc(canonical: DocRecord | undefined, language: AppL
         if (!slug || language === 'en') return;
         let cancelled = false;
         void loadTranslatedDoc(language, slug)
-            .then((doc) => {
+            .then(async (doc) => {
+                // A translated guide shows only once its diagrams are built.
+                await prepareLocalizedDocAssets(doc, language);
                 if (!cancelled) setResult({ key, doc });
             })
             .catch(() => {

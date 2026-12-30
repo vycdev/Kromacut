@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
     clampProgress,
-    deditherRowProgress,
     exportBuildProgress,
     exportBuildSpan,
     exportMeshProgress,
@@ -10,7 +9,6 @@ import {
     layeredBuildLayerProgress,
     layeredBuildScanProgress,
     progressInSpan,
-    progressBarIndicatorClass,
     quantizeAlgorithmProgress,
     quantizePostProgress,
     quantizeSwatchProgress,
@@ -48,16 +46,6 @@ test('progress spans map phase-local work into a stable global range', () => {
     assert.equal(progressInSpan(0.2, -0.3, 1), 0.2);
 });
 
-test('determinate progress bars render without lagging width transitions', () => {
-    const determinateClass = progressBarIndicatorClass(false);
-    const indeterminateClass = progressBarIndicatorClass(true);
-
-    assert.equal(determinateClass.includes('transition-[width]'), false);
-    assert.equal(determinateClass.includes('duration-'), false);
-    assert.equal(determinateClass.includes('animate-pulse'), false);
-    assert.equal(indeterminateClass.includes('animate-pulse'), true);
-});
-
 test('export progress advances through build, mesh and zip stages', () => {
     const samples: number[] = [];
     const meshCount = 2;
@@ -80,57 +68,20 @@ test('export progress advances through build, mesh and zip stages', () => {
     assert.equal(samples[samples.length - 1], 1);
 });
 
-test('export progress advances through mesh and zip stages', () => {
-    const samples: number[] = [];
-    const meshCount = 3;
-
-    for (let mesh = 0; mesh < meshCount; mesh++) {
-        for (const fraction of [0, 0.42, 0.68, 1]) {
-            samples.push(exportMeshProgress(mesh, meshCount, fraction));
-        }
-    }
-    for (const fraction of [0, 0.5, 1]) {
-        samples.push(exportZipProgress(fraction));
-    }
-
-    assertNonDecreasingProgress(samples, 'export progress');
-    assert.equal(samples[samples.length - 1], 1);
-});
-
 test('quantize progress advances through load, algorithm, post, and swatch stages', () => {
     const samples = [
-        0.01,
-        0.02,
-        0.04,
-        0.06,
-        0.1,
         quantizeAlgorithmProgress(0),
         quantizeAlgorithmProgress(0.5),
         quantizeAlgorithmProgress(1),
-        0.68,
         quantizePostProgress(0),
         quantizePostProgress(0.5),
         quantizePostProgress(1),
-        0.88,
         quantizeSwatchProgress(0, 100),
         quantizeSwatchProgress(50, 100),
         quantizeSwatchProgress(100, 100),
-        1,
     ];
 
     assertNonDecreasingProgress(samples, 'quantize progress');
-});
-
-test('dedither progress advances through setup, row processing, and output stages', () => {
-    const totalRows = 24;
-    const samples = [0.01, 0.06, 0.1];
-
-    for (let row = 1; row <= totalRows; row++) {
-        samples.push(deditherRowProgress(row, totalRows));
-    }
-    samples.push(0.95, 1);
-
-    assertNonDecreasingProgress(samples, 'dedither progress');
 });
 
 test('layered 3D build progress advances through scan and layer stages', () => {

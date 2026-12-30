@@ -55,6 +55,59 @@ test('reusing rerank errors preserves exact scores through palette, anchor, and 
     }
 });
 
+test('random searches of every tier find the plan of the full scorer', async () => {
+    const baseline = await (reference ??= loadAutoPaintScoringReference());
+    let state = 2026;
+    const integer = (below: number) => {
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+        return Math.floor((state / 2 ** 32) * below);
+    };
+    const hex = () => `#${integer(0x1000000).toString(16).padStart(6, '0')}`;
+    const tiers = ['fast', 'balanced', 'thorough', 'exact', 'simulated-annealing'] as const;
+    for (let index = 0; index < 75; index++) {
+        const algorithm = tiers[index % tiers.length];
+        const filaments = Array.from(
+            { length: 1 + integer(algorithm === 'thorough' ? 3 : 5) },
+            (_, filament) => ({
+                id: `f${filament}`,
+                color: hex(),
+                td: 0.05 + integer(60) / 100,
+            })
+        );
+        // Two spools of one filament tie everywhere, so only their names decide.
+        if (filaments.length > 1 && integer(3) === 0) {
+            filaments[1] = { ...filaments[0], id: 'f1' };
+        }
+        const swatches = Array.from({ length: [1, 5, 20, 60][integer(4)] }, () => ({
+            hex: hex(),
+            count: 1 + integer(500),
+        }));
+        const maxRepeats = integer(3) === 0 ? 1 : 0;
+        const maxHeight = index % 4 === 0 ? 1.2 + integer(20) / 10 : undefined;
+        const generate = (module: AutoPaintModule) =>
+            module.generateAutoLayers(
+                filaments,
+                swatches,
+                [0.08, 0.12, 0.2][index % 3],
+                [0.2, 0.3][index % 2],
+                maxHeight,
+                true,
+                maxRepeats > 0,
+                {
+                    algorithm,
+                    maxExtraRepeats: maxRepeats,
+                    preserveSeparation: index % 7 === 0,
+                    separationMaxDeltaE: 100,
+                    failOnSeparationError: false,
+                    cachingEnabled: false,
+                },
+                undefined,
+                index % 5 === 0 ? filaments[0].id : null
+            );
+        assert.deepEqual(generate(current), generate(baseline), `plan ${index}, ${algorithm}`);
+    }
+});
+
 test(
     'seed 12345 retains pre-optimization final stacks with and without repeats',
     slowTest,

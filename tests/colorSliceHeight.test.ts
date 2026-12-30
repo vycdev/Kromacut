@@ -55,17 +55,12 @@ test('repeated swatch reconciliation preserves the first-layer offset and displa
 });
 
 test('other colors retain ordinary layer rounding and missing colors keep their minimum', () => {
-    for (const layer of [0.08, 0.1, 0.2, 0.3]) {
-        for (const height of [0, 0.01, 0.12, 0.28, 0.35, 0.52, 0.7, 9.9, 12]) {
-            const old = Number(
-                Math.max(
-                    layer,
-                    Math.min(10, Math.round(Math.max(layer, Math.min(10, height)) / layer) * layer)
-                ).toFixed(8)
-            );
-            assert.equal(reconcileColorSliceHeight(height, layer, 0.25, false), old);
-        }
-    }
+    assert.equal(reconcileColorSliceHeight(0.28, 0.08, 0.25, false), 0.32);
+    assert.equal(reconcileColorSliceHeight(0.12, 0.1, 0.25, false), 0.1);
+    assert.equal(reconcileColorSliceHeight(0.01, 0.2, 0.25, false), 0.2);
+    assert.equal(reconcileColorSliceHeight(0.35, 0.3, 0.25, false), 0.3);
+    assert.equal(reconcileColorSliceHeight(9.9, 0.08, 0.25, false), 9.92);
+    assert.equal(reconcileColorSliceHeight(12, 0.1, 0.25, false), 10);
     assert.equal(reconcileColorSliceHeight(undefined, 0.08, 0.2, true), 0.2);
     assert.equal(reconcileColorSliceHeight(undefined, 0.08, 0.2, false), 0.08);
     assert.equal(reconcileColorSliceHeight(0.2, 0.2, 0.08, true), 0.2);

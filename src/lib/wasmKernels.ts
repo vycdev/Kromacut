@@ -11,15 +11,14 @@
 import type { ColorPassWasm } from './colorPassesWasm.ts';
 import type { DeditherWasm } from './deditherWasm.ts';
 import type { EdgeCleanWasm } from './edgeCleanWasm.ts';
+import { createKernelLoader } from './kernelLoader.ts';
 import type { ZipEntryWasm } from './zipEntryWasm.ts';
 
 /** Every kernel class of the package, with the shared memory. */
 export type WasmKernels = DeditherWasm & ColorPassWasm & EdgeCleanWasm & ZipEntryWasm;
 
 interface KernelPackage {
-    default: (options: {
-        module_or_path: Promise<Response>;
-    }) => Promise<{ memory: WebAssembly.Memory }>;
+    default: (options: { module_or_path: Response }) => Promise<{ memory: WebAssembly.Memory }>;
     Dedither: WasmKernels['Dedither'];
     ColorHistogram: WasmKernels['ColorHistogram'];
     ColorLookup: WasmKernels['ColorLookup'];
@@ -36,20 +35,13 @@ const wasmUrls = import.meta.glob<string>('../wasm/pkg/kromacut_wasm_bg.wasm', {
     eager: true,
 });
 
-// A stalled download would hold the edit open; give up and let the job run in JavaScript. The file
-// is about 50 KB, so a working connection needs a fraction of this.
-const FETCH_TIMEOUT_MS = 3_000;
+const kernels = Object.values(packages)[0];
+const url = Object.values(wasmUrls)[0];
 
-let loaded: Promise<WasmKernels | null> | undefined;
-
-export function loadWasmKernels(): Promise<WasmKernels | null> {
-    loaded ??= (async () => {
-        const kernels = Object.values(packages)[0];
-        const url = Object.values(wasmUrls)[0];
-        if (!kernels || !url) return null;
-        const { memory } = await kernels.default({
-            module_or_path: fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) }),
-        });
+const loader = createKernelLoader<WasmKernels>(
+    (limitMs) => fetch(url, { signal: AbortSignal.timeout(limitMs) }),
+    async (file) => {
+        const { memory } = await kernels.default({ module_or_path: file });
         return {
             memory,
             Dedither: kernels.Dedither,
@@ -60,9 +52,21 @@ export function loadWasmKernels(): Promise<WasmKernels | null> {
             EdgeClean: kernels.EdgeClean,
             ZipEntry: kernels.ZipEntry,
         };
-    })();
-    return loaded;
+    }
+);
+
+/** The kernels, or null when this build has none. Rejects when they cannot load in `limitMs`. */
+export async function loadWasmKernels(limitMs?: number): Promise<WasmKernels | null> {
+    return kernels && url ? loader.load(limitMs) : null;
 }
+
+/** On the page: a worker ran in JavaScript because it could not load the kernels. */
+export function noteWasmMiss() {
+    if (kernels && url) loader.noteMiss();
+}
+
+/** On the page: false while a worker would only wait for a file that is hard to get. */
+export const wasmExpected = loader.expected;
 
 /**
  * Stops handing out the kernels in this context: later loads reject with `reason`. After a kernel
@@ -70,10 +74,5 @@ export function loadWasmKernels(): Promise<WasmKernels | null> {
  * main thread and the mesh worker use this; a dedither worker is discarded after each job instead.
  */
 export function retireWasmKernels(reason: string) {
-    const retired = Promise.reject<WasmKernels | null>(
-        new Error(`WebAssembly was turned off after an earlier failure (${reason})`)
-    );
-    // Only callers of loadWasmKernels observe the rejection.
-    retired.catch(() => {});
-    loaded = retired;
+    loader.retire(new Error(`WebAssembly was turned off after an earlier failure (${reason})`));
 }

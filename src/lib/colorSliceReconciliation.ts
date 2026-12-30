@@ -168,8 +168,9 @@ export function snapDisplayedSliceHeights(
 
 /** Indices of `filtered` from dark to light: the order Reset heights restores. */
 export function luminanceSliceOrder(filtered: readonly SwatchIdentity[]): number[] {
+    const luminance = Float64Array.from(filtered, (swatch) => hexLuminance(swatch.hex));
     const indices = filtered.map((_, i) => i);
-    indices.sort((a, b) => hexLuminance(filtered[a].hex) - hexLuminance(filtered[b].hex));
+    indices.sort((a, b) => luminance[a] - luminance[b]);
     return indices;
 }
 
@@ -226,22 +227,21 @@ export function reorderSliceHeights(
     return next;
 }
 
-/** Whether order and heights already match what Reset heights would produce. */
+/** Whether order and heights already match what Reset heights would produce from `resetOrder`. */
 export function isResetSliceState(
-    filtered: readonly SwatchIdentity[],
+    resetOrder: readonly number[],
     displayOrder: readonly number[],
     heights: readonly number[],
     layerHeight: number,
     firstLayerHeight: number
 ): boolean {
-    if (filtered.length === 0) return true;
-    const lumOrder = luminanceSliceOrder(filtered);
-    if (displayOrder.length !== lumOrder.length) return false;
-    for (let i = 0; i < lumOrder.length; i++) {
-        if (displayOrder[i] !== lumOrder[i]) return false;
+    if (resetOrder.length === 0) return true;
+    if (displayOrder.length !== resetOrder.length) return false;
+    for (let i = 0; i < resetOrder.length; i++) {
+        if (displayOrder[i] !== resetOrder[i]) return false;
     }
-    for (let idx = 0; idx < lumOrder.length; idx++) {
-        const fi = lumOrder[idx];
+    for (let idx = 0; idx < resetOrder.length; idx++) {
+        const fi = resetOrder[idx];
         const expected =
             idx === 0 ? printableFirstLayerHeight(layerHeight, firstLayerHeight) : layerHeight;
         const actual = heights[fi] ?? layerHeight;

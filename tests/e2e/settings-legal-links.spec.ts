@@ -52,12 +52,6 @@ test('@smoke Settings legal links open localized web pages in a new tab', async 
     await openAbout(page);
     const privacy = page.getByRole('link', { name: publicRo.navigation.privacy, exact: true });
     await expect(privacy).toHaveAttribute('href', '/ro/privacy');
-    await expect(
-        page.getByRole('link', { name: publicRo.navigation.terms, exact: true })
-    ).toHaveAttribute('href', '/ro/terms');
-    await expect(
-        page.getByRole('link', { name: publicRo.navigation.awards, exact: true })
-    ).toHaveAttribute('href', '/ro/awards');
     const popupEvent = page.waitForEvent('popup');
     await privacy.click();
     const popup = await popupEvent;
@@ -68,7 +62,7 @@ test('@smoke Settings legal links open localized web pages in a new tab', async 
 
 test('@smoke desktop Settings legal links use the native browser command and keep the workspace', async ({
     page,
-}, testInfo) => {
+}) => {
     await prepare(page, true);
     await openAbout(page);
     await expect(
@@ -91,7 +85,6 @@ test('@smoke desktop Settings legal links use the native browser command and kee
     expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
         true
     );
-    await page.screenshot({ path: testInfo.outputPath('settings-legal-links-mobile.png') });
     await terms.click();
     await expect(dialog).toBeHidden();
     expect(

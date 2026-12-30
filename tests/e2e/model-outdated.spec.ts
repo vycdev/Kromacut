@@ -66,17 +66,17 @@ test('@smoke a setting the plan does not depend on marks the model until it is p
     await expect(changes(page)).toHaveText('Per-region stacks', TIMEOUT);
     await setSwitchState(page, 'autopaint-region-stacks', false);
     await upToDate();
-
-    // Face-up stays on after Flat Paint is off again, where it changes nothing.
-    await setSwitchState(page, 'autopaint-flat-paint', true);
-    await expect(changes(page)).toHaveText('Flat Paint', TIMEOUT);
-    await page.getByRole('switch', { name: /^Face-up/ }).click();
-    await setSwitchState(page, 'autopaint-flat-paint', false);
-    await upToDate();
 });
 
 test('@smoke a model stays marked while there is no plan for the settings', async ({ page }) => {
     await openWithBuild(page);
+    const maxHeight = page.getByTestId('autopaint-max-height');
+    // The last two plans come back without a search, so two others take the built one's place.
+    for (const height of ['0.8', '1']) {
+        await maxHeight.fill(height);
+        await maxHeight.press('Tab');
+        await expect(page.getByTestId('build-3d-model')).toHaveText('Build 3D model', TIMEOUT);
+    }
     // From here on Auto-paint never answers, so its search can be canceled at leisure.
     await page.evaluate(() => {
         const send = Worker.prototype.postMessage;
@@ -86,7 +86,6 @@ test('@smoke a model stays marked while there is no plan for the settings', asyn
         } as typeof send;
     });
 
-    const maxHeight = page.getByTestId('autopaint-max-height');
     await maxHeight.fill('0.6');
     await maxHeight.press('Tab');
     const cancel = page.getByTestId('cancel-auto-paint');

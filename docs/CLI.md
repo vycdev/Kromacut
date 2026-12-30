@@ -118,7 +118,7 @@ Plans filament stacks for an image or project, as the 3D panel's Apply does.
 - **Filaments:** pass `--profile/-p` with a community profile id (`kromacut profiles`) or a `.kfil`/`.kapp`/
   `.json`/`.csv` file. A `.kproj` saved with filaments needs no `--profile`.
     - `--profile-name` picks one profile in a file that holds several.
-    - `--filaments id,name,#hex,...` uses only some of the filaments.
+    - `--filaments id,name,#hex,...` uses only some of the filaments. Supply the original calibrated profile with `-p` to keep compatible Stack Matrix measurements. For example, `--filaments White,Yellow,Red` excludes every recipe with a black backing or layer. Palette proofs require the full profile.
 - **Layout:** `--mode relief|flat-paint|per-region|per-region-flat|multi-head`. Related options:
     - `--face-up` for Flat Paint.
     - `--heads`, `--head-search` and `--head-color-mode` for multi-head.

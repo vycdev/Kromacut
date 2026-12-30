@@ -220,6 +220,17 @@ async function buildSmoothReliefStlSolid(
     }
 }
 
+/** Raises a layer's pixels to its top, where they are lower. */
+function raiseActivePixels(
+    heightUnits: Int32Array,
+    activePixels: ArrayLike<number | boolean>,
+    topUnits: number
+) {
+    for (let i = 0; i < heightUnits.length; i++) {
+        if (activePixels[i] && topUnits > heightUnits[i]) heightUnits[i] = topUnits;
+    }
+}
+
 function buildKromacutHeightfieldQuads(meshes: ExportMesh[]): CompactHeightfieldResult | null {
     const layerSources: Required<
         Pick<ExportGeometrySource, 'activePixels' | 'width' | 'height' | 'pixelSize' | 'topZ'>
@@ -274,20 +285,16 @@ function buildKromacutHeightfieldQuads(meshes: ExportMesh[]): CompactHeightfield
     const uniqueHeights = new Set<number>();
 
     for (const source of layerSources) {
-        const topUnits = toHeightUnits(source.topZ);
-        if (topUnits <= 0) continue;
-
-        for (let i = 0; i < heightUnits.length; i++) {
-            if (source.activePixels[i] && topUnits > heightUnits[i]) {
-                heightUnits[i] = topUnits;
-            }
-        }
+        raiseActivePixels(heightUnits, source.activePixels, toHeightUnits(source.topZ));
     }
 
     repairHeightfieldCornerContacts(heightUnits, width, height);
 
-    for (const heightUnit of heightUnits) {
-        if (heightUnit > 0) uniqueHeights.add(heightUnit);
+    let lastUnit = 0;
+    for (let i = 0; i < heightUnits.length; i++) {
+        const heightUnit = heightUnits[i];
+        if (heightUnit > 0 && heightUnit !== lastUnit) uniqueHeights.add(heightUnit);
+        lastUnit = heightUnit;
     }
 
     if (uniqueHeights.size === 0) {
