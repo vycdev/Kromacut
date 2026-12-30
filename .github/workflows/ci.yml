@@ -389,7 +389,9 @@ jobs:
 
     # One stable check to require in branch protection, however many jobs the run has.
     ci_passed:
-        name: CI passed
+        # A draft gets another name, so its green check is never taken for a full run: not by people,
+        # and not by the plan of a push to develop, which may skip the e2e suites because of it.
+        name: ${{ github.event.pull_request.draft && 'CI passed (draft, without e2e suites)' || 'CI passed' }}
         if: always()
         needs:
             - plan
