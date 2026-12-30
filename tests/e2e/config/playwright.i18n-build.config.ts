@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { buildCommand, repoRoot, testDir } from './playwright.config';
+import { buildAndServe, repoRoot, testDir } from './playwright.config';
 
 export default defineConfig({
     testDir,
@@ -13,7 +13,7 @@ export default defineConfig({
         screenshot: 'only-on-failure',
     },
     webServer: {
-        command: `${buildCommand} && node tests/helpers/pagesPreviewServer.mjs`,
+        command: buildAndServe('node tests/helpers/pagesPreviewServer.mjs'),
         cwd: repoRoot,
         env: { PORT: '5193' },
         url: 'http://127.0.0.1:5193',
