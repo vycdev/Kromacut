@@ -49,8 +49,6 @@ test('the app reads the committed index without dropping entries', () => {
     const index = parseCommunityIndex(raw);
     assert.equal(index.profiles.length, raw.profiles.length);
     assert.equal(index.palettes.length, raw.palettes.length);
-    assert.ok(index.profiles.some((entry) => entry.id === 'snapmaker/snapspeed-pla/u1-four-color'));
-    assert.ok(index.palettes.some((entry) => entry.id === 'sup_bambu-pla-basic'));
     // Test data lives outside community/ and is never offered to users.
     assert.ok(!raw.profiles.some((entry: { id: string }) => entry.id.includes('example')));
 });

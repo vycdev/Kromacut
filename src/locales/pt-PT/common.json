@@ -134,6 +134,7 @@
     "imageTooLargeNoImage": "«{{name}}» tem {{width}}×{{height}} píxeis e é demasiado grande para abrir. Reduza-a para {{maxSize}} píxeis ou menos e tente novamente.",
     "dismissImageImportError": "Fechar erro de imagem",
     "preparingControls": "A preparar os controlos 3D…",
+    "controlsLoadFailed": "Não foi possível carregar os controlos 3D. Verifique a ligação ou recarregue a página.",
     "tabReady": "Pronto",
     "performanceWarning": "Aviso de desempenho",
     "slowBuild": "A criação do modelo 3D pode ser lenta pelos seguintes motivos:",

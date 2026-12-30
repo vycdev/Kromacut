@@ -28,11 +28,16 @@ const ON_DEMAND_SUITES = ['test:e2e:firefox', 'test:e2e:webview2'];
 // over all the jobs, and the area jobs take fewer of its files. Everything is balanced by the
 // seconds in e2e-durations.json, measured on CI. Those numbers only balance the jobs: a spec file
 // or suite missing from them still runs, counted as a typical one.
+// scripts/update-e2e-durations.mjs refreshes them from finished CI runs.
 const SMOKE_SCRIPT = 'test:e2e';
-const CI_JOBS = 8;
+// With the other jobs this keeps one run within the 20 jobs GitHub runs at once.
+const CI_JOBS = 16;
 const AREA_JOBS = 2;
-// Building the app and starting the server of the @smoke suite, which every job does once.
+// Building the app, which every job does once, and starting the server of the @smoke suite.
 const SMOKE_START_SECONDS = 20;
+// CI machines have four cores, so each job runs two tests at once, also from the same file. A third
+// was no faster. Local runs keep one, because the machine is usually doing something else.
+const CI_BROWSERS = 2;
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const CONFIG_DIR = 'tests/e2e/config';
@@ -177,23 +182,37 @@ function escapeRegExp(text) {
 // The @smoke spec files of one job, as Playwright file filters that match only that file.
 function smokeShard(jobs, job) {
     const files = listReport(suiteArgs(SMOKE_SCRIPT)).suites.map((suite) => suite.file);
-    const loads = jobs.map(({ load }) => load);
+    // A file's seconds are the sum of its tests, which take half as long with two at once.
+    const loads = jobs.map(({ load }) => load * CI_BROWSERS);
     const shard = balance(files, readDurations().smokeFiles, loads)[jobs.indexOf(job)];
     return shard.items.map((file) => `/(^|[\\\\/])${escapeRegExp(file)}$/`);
 }
 
 // Runs one CI job from ciJobs().
-function runCiJob(id, extraArgs) {
+function runCiJob(id, userArgs) {
+    const extraArgs = [`--workers=${CI_BROWSERS}`, '--fully-parallel', ...userArgs];
     const jobs = ciJobs();
     const job = jobs.find((candidate) => candidate.id === id);
     if (!job) throw new Error(`no CI e2e job "${id}"; --list prints them`);
     const files = smokeShard(jobs, job);
+    buildApp();
     const failures = runSuites(job.suites, extraArgs);
     // Without file filters Playwright would run the whole @smoke suite.
     if (files.length > 0) {
         failures.push(...runSuites([SMOKE_SCRIPT], [...files, ...extraArgs], `smoke-${id}`));
     }
     return { failures, count: job.suites.length + (files.length > 0 ? 1 : 0) };
+}
+
+// Every suite but i18n, which uses the dev server, serves the same dist/. Building it once instead
+// of in each suite's web server saves six builds in test:e2e:all.
+function buildApp() {
+    console.log('\n=== build\n');
+    const result = spawnSync(process.execPath, ['scripts/build-for-e2e.mjs'], {
+        cwd: root,
+        stdio: 'inherit',
+    });
+    if (result.status !== 0) throw new Error('the build failed');
 }
 
 function runSuites(suites, extraArgs, label) {
@@ -210,6 +229,7 @@ function runSuites(suites, extraArgs, label) {
                 env: {
                     ...process.env,
                     KROMACUT_E2E_FRESH_SERVERS: '1',
+                    KROMACUT_E2E_PREBUILT: '1',
                     PLAYWRIGHT_HTML_OUTPUT_DIR: `playwright-report/${name}`,
                 },
             }
@@ -250,6 +270,7 @@ if (args[0] === '--list') {
             );
         }
     } else {
+        buildApp();
         report(runSuites(E2E_SUITES, args), E2E_SUITES.length);
     }
     if (coverageErrors.length > 0) process.exitCode = 1;

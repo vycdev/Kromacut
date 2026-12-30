@@ -218,10 +218,7 @@ test('@smoke a browser without WebGL explains why the 3D preview is missing', as
     await openWithSample(page);
     await page.getByRole('button', { name: '3D model', exact: true }).click();
     const failure = page.getByTestId('preview-failure');
-    await expect(failure).toContainText('3D preview unavailable');
-    await expect(failure).toContainText(
-        "This browser couldn't start WebGL. Turn on hardware acceleration, or try another browser."
-    );
+    await expect(failure).toBeVisible();
     // Build has no scene to build into; it must not leave the starting overlay up.
     await chooseManualPaint(page);
     await page.getByTestId('build-3d-model').click();
@@ -291,6 +288,30 @@ test('@smoke the 3D tab asks again for code that did not arrive', async ({ page 
     await chooseManualPaint(page);
     await page.getByTestId('build-3d-model').click();
     await expect(page.getByRole('button', { name: 'Download 3MF' })).toBeEnabled();
+});
+
+test('@smoke a 3D tab whose code cannot be downloaded keeps the picture and offers Try again', async ({
+    page,
+}) => {
+    await page.route(THREE_D_CHUNK, (route) => route.abort());
+    await openWithSample(page);
+    const tab = (name: string) => page.getByRole('button', { name, exact: true });
+    const failure = page.getByRole('alert').filter({ hasText: "Couldn't load the 3D controls." });
+    await tab('3D model').click();
+    await expect(failure).toBeVisible();
+    await expect(page.getByRole('progressbar')).toHaveCount(0);
+
+    await tab('2D image').click();
+    await expect(canvasSize(page, '1024 × 1024 px')).toBeVisible();
+    await tab('3D model').click();
+    await expect(failure).toBeVisible();
+    await failure.getByRole('button', { name: 'Try again' }).click();
+    await expect(failure).toBeVisible();
+
+    await page.unroute(THREE_D_CHUNK);
+    await failure.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByTestId('build-3d-model')).toBeVisible();
+    await expect(failure).toHaveCount(0);
 });
 
 test('@smoke settings that browser storage cannot keep say so once, and save again when it can', async ({

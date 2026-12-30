@@ -1,6 +1,4 @@
 import React, {
-    lazy,
-    Suspense,
     useCallback,
     useEffect,
     useLayoutEffect,
@@ -124,6 +122,8 @@ import { visiblePaletteGap, type AppliedPaletteGap } from './lib/paletteMapping'
 import { selectedPaletteColors } from './lib/paletteSelection';
 import { Header } from './components/Header';
 import { ActionSearch } from './components/ActionSearch';
+import { onDemand } from './components/onDemand';
+import { translate } from './lib/i18n';
 import { ModeTabs } from './components/ModeTabs';
 import { PreviewActions } from './components/PreviewActions';
 import { useImagePaste, usePreventFileNavigation, useWindowFileDrop } from './hooks/useDropzone';
@@ -183,14 +183,22 @@ import { takeHandedOverFile } from './lib/landingFile';
 import { appPath } from './lib/routes';
 import { isTauri } from '@tauri-apps/api/core';
 import { loadFilamentLibrary, prewarmAutoPaintProfiles } from './lib/profileManager';
-import { Loader } from 'lucide-react';
+import { Loader, WifiOff } from 'lucide-react';
+import { Button } from './components/ui/button';
 import { afterNextPaint, delay } from './lib/yield';
 import { BuildSettingsContext, useBuildSettingsStore } from './hooks/useBuildSettings';
 import { useLibraryEditsWithoutControls } from './hooks/useFilamentLibrary';
 import { createBuildSettings } from './lib/buildSettings';
 
 // The guides, their diagrams and fonts load only when the docs open.
-const DocsPage = lazy(() => import('./components/docs/DocsPage'));
+const DocsPage = onDemand(
+    () => import('./components/docs/DocsPage'),
+    () => (
+        <main className="flex flex-1 flex-col items-center justify-center p-6">
+            <p role="status">{translate('public:docs.loading')}</p>
+        </main>
+    )
+);
 
 /** The processing overlay's step; until a job reports one, the overlay shows the job itself. */
 type ProcessingStepState = Omit<ProgressStep, 'label'> & { label?: MessageCode };
@@ -474,6 +482,7 @@ function App(): React.ReactElement | null {
     const [threeDWorkspace, setThreeDWorkspace] = useState<Awaited<
         ReturnType<typeof loadThreeDWorkspace>
     > | null>(null);
+    const [threeDLoadFailed, setThreeDLoadFailed] = useState(false);
     // Ahead of the first click on 3D model, which asks again if this fails.
     useEffect(() => void loadThreeDWorkspace().catch(() => {}), []);
     const [, startThreeDControlsTransition] = useTransition();
@@ -501,6 +510,7 @@ function App(): React.ReactElement | null {
 
             if (!hasMountedThreeDControls && !cancelThreeDMountRef.current) {
                 let cancelled = false;
+                setThreeDLoadFailed(false);
                 const cancelFrames = scheduleAfterTwoAnimationFrames(() => {
                     loadThreeDWorkspace()
                         .then((workspace) => {
@@ -511,12 +521,11 @@ function App(): React.ReactElement | null {
                                 setHasMountedThreeDControls(true);
                             });
                         })
-                        .catch((error: unknown) => {
-                            // Its download failed: the crash screen offers Reload.
+                        .catch(() => {
                             if (cancelled) return;
-                            setThreeDWorkspace(() => {
-                                throw error;
-                            });
+                            // The next change to 3D, or Try again, starts over.
+                            cancelThreeDMountRef.current = null;
+                            setThreeDLoadFailed(true);
                         });
                 });
                 cancelThreeDMountRef.current = () => {
@@ -1911,15 +1920,7 @@ function App(): React.ReactElement | null {
                 )}
                 {docsOpen && (
                     <div className="flex flex-1 min-h-0 w-full">
-                        <Suspense
-                            fallback={
-                                <main className="flex flex-1 flex-col items-center justify-center p-6">
-                                    <p role="status">{t('public:docs.loading')}</p>
-                                </main>
-                            }
-                        >
-                            <DocsPage />
-                        </Suspense>
+                        <DocsPage />
                     </div>
                 )}
                 <div
@@ -2156,11 +2157,35 @@ function App(): React.ReactElement | null {
                                         </fieldset>
                                     </>
                                 )}
-                                {mode === '3d' && !hasMountedThreeDControls && (
-                                    <div className="flex min-h-32 items-center justify-center text-sm text-muted-foreground">
-                                        {t('app.preparingControls')}
-                                    </div>
-                                )}
+                                {mode === '3d' &&
+                                    !hasMountedThreeDControls &&
+                                    (threeDLoadFailed ? (
+                                        <div
+                                            role="alert"
+                                            className="flex flex-col items-center gap-3 px-4 py-8 text-center text-sm"
+                                        >
+                                            <WifiOff
+                                                className="size-7 text-muted-foreground"
+                                                strokeWidth={1.75}
+                                                aria-hidden
+                                            />
+                                            <p className="text-muted-foreground">
+                                                {t('app.controlsLoadFailed')}
+                                            </p>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => void handleModeChange('3d')}
+                                            >
+                                                {t('workspace:communityLibrary.retry')}
+                                            </Button>
+                                        </div>
+                                    ) : (
+                                        <div className="flex min-h-32 items-center justify-center text-sm text-muted-foreground">
+                                            {t('app.preparingControls')}
+                                        </div>
+                                    ))}
                                 {hasMountedThreeDControls && threeDWorkspace && (
                                     <div className={mode === '3d' ? undefined : 'hidden'}>
                                         <threeDWorkspace.ThreeDControls
@@ -2235,14 +2260,16 @@ function App(): React.ReactElement | null {
                                     } as React.CSSProperties
                                 }
                             >
-                                {mode === '3d' && !hasMountedThreeDControls && (
-                                    <ProgressOverlay
-                                        title={WORKSPACE_PROGRESS.title}
-                                        stepLabel={WORKSPACE_PROGRESS.stepLabel}
-                                        progress={0}
-                                        indeterminate
-                                    />
-                                )}
+                                {mode === '3d' &&
+                                    !hasMountedThreeDControls &&
+                                    !threeDLoadFailed && (
+                                        <ProgressOverlay
+                                            title={WORKSPACE_PROGRESS.title}
+                                            stepLabel={WORKSPACE_PROGRESS.stepLabel}
+                                            progress={0}
+                                            indeterminate
+                                        />
+                                    )}
                                 {mode === '2d' && (
                                     <>
                                         <CanvasPreview

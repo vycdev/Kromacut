@@ -100,16 +100,10 @@ and explicit cancellation are essential.
 
 ## Equivalence and UX regression gates
 
-- `autoPaintSearchEquivalence.test.ts` compares complete final stacks, fingerprints,
-  and exact scores against frozen pre-change scoring functions for all 12 existing
-  enhanced image/profile cases (2/4/8 filaments, logo/JPEG, repeats on/off) and four
-  synthetic searches with seed 12345. The reference contains the baseline commit's
-  CIEDE2000, reranking, mapping, and evaluation functions, protected by a checksum
-  and loaded in a separate module graph. Both paths execute on the runtime under
-  test: literal fingerprints captured on Windows/Node 24 differ from Linux/Node 22
-  and are unsuitable as portable goldens. Comparisons remain exact, with no numeric
-  tolerance. The reference also checks reused workspaces through palette-size,
-  exact-anchor, surface-eligibility, and separation changes.
+- At the time of this change, a separate test compared complete final stacks, fingerprints and
+  exact scores against a frozen copy of the pre-change scoring functions, for 12 image/profile
+  cases and four synthetic searches. It passed and was removed later: the code it froze is no
+  longer the reference, and the Auto-paint goldens below cover the results.
 - Existing Auto-paint goldens remain unchanged.
 - `autoPaintSearchPolicy.test.ts` checks the revised exact boundary and standard-matching
   bypass; `auto-paint-search.spec.ts` checks the pre-search gate, the cheaper

@@ -170,9 +170,10 @@ function pickBlockPixel(
 
 /**
  * Crops to every pixel with any alpha (alpha > 0, so faint anti-aliased edges count) and
- * samples the crop to a bounded size (see `nozzleSampleSize`). Reads in bounded strips and then
- * one band of rows per sampled row, so a large image never needs a full-frame pixel copy. When
- * the image is reduced, each sample looks at the whole block it covers so thin lines survive.
+ * samples the crop to a bounded size (see `nozzleSampleSize`). Reads in bounded strips, so a large
+ * image never needs a full-frame pixel copy, but never one sampled row at a time: a single read of
+ * a large worker canvas can copy all of it (Firefox does). When the image is reduced, each sample
+ * looks at the whole block it covers so thin lines survive.
  */
 export async function sampleNozzleSource(
     read: NozzlePixelReader,
@@ -231,11 +232,24 @@ export async function sampleNozzleSource(
     const counts = new Int32Array(MAX_BLOCK_COLORS);
     const firsts = new Int32Array(MAX_BLOCK_COLORS);
     const output = new Uint8ClampedArray(size.width * size.height * 4);
+    let strip: Uint8ClampedArray = new Uint8ClampedArray(0);
+    let stripTop = 0;
+    let stripEnd = 0;
     for (let oy = 0; oy < size.height; oy++) {
         await maybeYield();
         const top = ySpans[oy];
         const bandHeight = ySpans[oy + 1] - top;
-        const band = read(minX, minY + top, cropWidth, bandHeight);
+        if (ySpans[oy + 1] > stripEnd) {
+            // As many whole sampled rows as fit in a strip, and at least this one.
+            let last = oy + 1;
+            while (last < size.height && (ySpans[last + 1] - top) * cropWidth <= STRIP_PIXELS) {
+                last++;
+            }
+            stripTop = top;
+            stripEnd = ySpans[last];
+            strip = read(minX, minY + top, cropWidth, stripEnd - top);
+        }
+        const band = strip.subarray((top - stripTop) * cropWidth * 4);
         const centerRow = (ys[oy] - top) * cropWidth;
         let at = oy * size.width * 4;
         for (let ox = 0; ox < size.width; ox++, at += 4) {
@@ -521,7 +535,7 @@ class TransparencyQuery {
 }
 
 /** A copy of `list` with twice the room. */
-function grown(list: Int32Array): Int32Array {
+function grown(list: Int32Array): Int32Array<ArrayBuffer> {
     const copy = new Int32Array(list.length * 2);
     copy.set(list);
     return copy;
@@ -1084,7 +1098,7 @@ export function renderNozzleView(
     view: NozzlePreviewView,
     source: NozzleSourceImage,
     result?: NozzlePreviewResult
-): Uint8ClampedArray {
+): Uint8ClampedArray<ArrayBuffer> {
     if (view === 'original' || !result) return new Uint8ClampedArray(source.data);
     if (view === 'estimate') return new Uint8ClampedArray(result.appearance);
     if (view === 'merged') return new Uint8ClampedArray(result.merged);

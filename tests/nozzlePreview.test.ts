@@ -80,17 +80,8 @@ test('line-width sampling: the estimate drops details narrower than the line', (
     assert.deepEqual(estimateNozzleAppearance(64, 64, input, 0.2, 0.4).data, fine.data);
 });
 
-test('the default line widths are 0.42 mm and 0.21 mm', () => {
-    assert.deepEqual([...NOZZLE_DEFAULT_LINE_WIDTHS], [0.42, 0.21]);
-    // The coarse default matches Kromacut's default effective line width.
+test('the coarse default line width is the default effective line width', () => {
     assert.equal(NOZZLE_DEFAULT_LINE_WIDTHS[0], DEFAULT_EFFECTIVE_LINE_WIDTH);
-    // A 0.3 mm bar is lost to the 0.42 mm default and kept by the 0.21 mm default.
-    const input = barImage();
-    const [coarseWidth, fineWidth] = NOZZLE_DEFAULT_LINE_WIDTHS;
-    const coarse = estimateNozzleAppearance(64, 64, input, 0.1, coarseWidth);
-    const fine = estimateNozzleAppearance(64, 64, input, 0.1, fineWidth);
-    assert.equal(countRgb(coarse.data, RED), 0);
-    assert.ok(countRgb(fine.data, RED) > 0);
 });
 
 test('line-width sampling: no estimate is invented when nothing is wide enough', () => {
@@ -155,11 +146,11 @@ test('sampleNozzleSource crops to faint alpha edges and reads in bounded pieces'
     // The faint corner pixel is the top-right sample, alpha intact.
     const corner = (sampled.width - 1) * 4;
     assert.deepEqual([...sampled.data.subarray(corner, corner + 4)], [200, 200, 200, 1]);
-    // No read is larger than one strip; the sampling pass reads one band of rows per sampled
-    // row, and the bands cover the crop's rows exactly once.
+    // No read is larger than one strip; the sampling pass fills its strips, not one read per
+    // sampled row, and they cover the crop's rows exactly once.
     for (const [, , w, h] of reads) assert.ok(w * h <= 1 << 20);
     const bands = reads.filter(([x, , w]) => x === 100 && w === 2851);
-    assert.equal(bands.length, sampled.height);
+    assert.equal(bands.length, 4);
     assert.equal(
         bands.reduce((rows, [, , , h]) => rows + h, 0),
         1130

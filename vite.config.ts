@@ -82,10 +82,39 @@ function languageFontStylesheets(): Plugin {
     };
 }
 
+/**
+ * `vite build --mode desktop` leaves out the two website pages that carry the photos of finished
+ * prints: the desktop app shows only the workspace and the guides (selectRoute in
+ * src/lib/routes.ts). Only the imports in main.tsx are replaced, and Vite packs whatever the rest
+ * of the code still imports, so nothing the app itself uses can go missing.
+ */
+function desktopWithoutWebsitePages(): Plugin {
+    const entry = /[\\/]src[\\/]main\.tsx$/;
+    const pages = ['./components/LandingPage.tsx', './components/AwardsPage.tsx'];
+    const emptyPage = '\0website-page';
+    return {
+        name: 'desktop-without-website-pages',
+        enforce: 'pre',
+        apply: (_, { command, mode }) => command === 'build' && mode === 'desktop',
+        resolveId(id, importer) {
+            return importer && entry.test(importer) && pages.includes(id) ? emptyPage : undefined;
+        },
+        load(id) {
+            return id === emptyPage ? 'export default () => null;' : undefined;
+        },
+    };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
     base: '/',
-    plugins: [languageFontStylesheets(), react(), tailwindcss(), localizedManifests()],
+    plugins: [
+        desktopWithoutWebsitePages(),
+        languageFontStylesheets(),
+        react(),
+        tailwindcss(),
+        localizedManifests(),
+    ],
     define: {
         __APP_VERSION__: JSON.stringify(packageJson.version),
     },

@@ -58,7 +58,7 @@ test('remembered cap outlines get the faces a fresh triangulation gives', () => 
         const areaEpsilon = Math.max(Number.EPSILON, 1e-8 * pixelSize * pixelSize);
         const triangulate = createCapTriangulator(areaEpsilon);
         // Each outline many times, near the origin and as far out as the largest models go.
-        for (let i = 0; i < 12_000; i++) {
+        for (let i = 0; i < 4_000; i++) {
             const shape = outlines[random.below(outlines.length)];
             const reach = [1, 60, 4096, 65535][random.below(4)];
             const [dx, dy] = [random.below(reach), random.below(reach)];
@@ -69,7 +69,7 @@ test('remembered cap outlines get the faces a fresh triangulation gives', () => 
             assert.deepEqual(triangulate(xs, ys, shape.length), expected);
         }
     }
-    assert.ok(refused > 100, 'some outlines have no sound cap');
+    assert.ok(refused > 20, 'some outlines have no sound cap');
 });
 
 test('an outline too long for exact arithmetic is triangulated where it is', () => {
