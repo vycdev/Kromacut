@@ -207,15 +207,12 @@ function runCiJob(id, userArgs) {
 // Every suite but i18n, which uses the dev server, serves the same dist/. Building it once instead
 // of in each suite's web server saves six builds in test:e2e:all.
 function buildApp() {
-    const script = process.env.KROMACUT_E2E_BUNDLE_ONLY ? 'build:bundle' : 'build';
-    console.log(`\n=== ${script}\n`);
-    const result = spawnSync('npm', ['run', script], {
+    console.log('\n=== build\n');
+    const result = spawnSync(process.execPath, ['scripts/build-for-e2e.mjs'], {
         cwd: root,
         stdio: 'inherit',
-        // npm is a .cmd file on Windows.
-        shell: process.platform === 'win32',
     });
-    if (result.status !== 0) throw new Error(`npm run ${script} failed`);
+    if (result.status !== 0) throw new Error('the build failed');
 }
 
 function runSuites(suites, extraArgs, label) {
