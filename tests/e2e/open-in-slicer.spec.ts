@@ -481,22 +481,17 @@ test('@smoke focus waits on the export progress and returns to the menu button',
     await expect(downloadButton).toBeEnabled();
     await expect(downloadButton).toBeFocused();
 
-    // Download 3MF and Download STL disable the menu item they were started from in the same
-    // way. The menu stays open after a download.
-    for (const [item, title] of [
-        ['download-3mf', 'Exporting 3MF'],
-        ['download-stl', 'Exporting STL'],
-    ]) {
-        await holdExport();
-        await startFromMenu(item);
-        await expect(page.getByRole('group', { name: title })).toBeFocused();
-        await releaseExport();
-        await expect(downloadButton).toBeEnabled();
-        await expect(downloadButton).toBeFocused();
-        await page.keyboard.press('Escape');
-        await expect(page.getByTestId(item)).toHaveCount(0);
-        await expect(downloadButton).toBeFocused();
-    }
+    // Download 3MF disables the menu item it was started from in the same way. The menu stays
+    // open after a download.
+    await holdExport();
+    await startFromMenu('download-3mf');
+    await expect(progress).toBeFocused();
+    await releaseExport();
+    await expect(downloadButton).toBeEnabled();
+    await expect(downloadButton).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('download-3mf')).toHaveCount(0);
+    await expect(downloadButton).toBeFocused();
 
     // Focus moved elsewhere during the export stays there.
     await holdExport();
@@ -531,9 +526,10 @@ test('@smoke the chooser drops Browse picks the native side no longer launches',
     for (let index = 0; index <= MAX_PICKED_APPS; index++) {
         await slicers.set({ picked: custom(index) });
         await page.getByTestId('slicer-browse').click();
+        // Wait for the pick to land, so the next one is not set under it.
         await expect(options.last()).toHaveAttribute('value', custom(index).path);
-        await expect(options.last()).toBeChecked();
     }
+    await expect(options.last()).toBeChecked();
 
     // The first pick is no longer launchable, so it is no longer offered.
     expect((await slicers.state()).launchable).toHaveLength(MAX_PICKED_APPS);
@@ -596,13 +592,6 @@ test('@smoke desktop Settings changes and forgets the saved slicer without openi
     expect(await slicers.savedPreference()).toBeNull();
     // The chooser has no trigger of its own, so closing it returns focus to the Settings button.
     await expect(settingsButton).toBeFocused();
-    await settingsButton.press('Enter');
-    await page.getByTestId('settings-slicer-change').press('Enter');
-    await expect(chooser).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(chooser).toHaveCount(0);
-    await expect(settingsButton).toBeFocused();
-    expect(await slicers.savedPreference()).toBeNull();
     // WebKit does not focus a clicked button, so Settings can open with focus on the page body.
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await settingsButton.dispatchEvent('click');

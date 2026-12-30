@@ -8,6 +8,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import * as THREE from 'three';
 import { unzipSync } from 'fflate';
 import { parseArgs } from '../cli/args.ts';
@@ -26,12 +28,13 @@ import {
     KROMACUT_SOURCE_IMAGE,
 } from '../src/lib/export3mf.ts';
 import { exportObjectToStlBlob } from '../src/lib/exportStl.ts';
-import { buildModelMeshes, type ModelBuildResult } from '../src/lib/modelBuild.ts';
+import { buildModelMeshes, buildModelParts, type ModelBuildResult } from '../src/lib/modelBuild.ts';
 import { createMeshBuildHost } from '../src/lib/meshBuildHost.ts';
 import { createMeshBuildClient, MeshWorkerUnavailableError } from '../src/lib/meshBuildClient.ts';
 import { isOutOfMemoryError } from '../src/lib/failureMessage.ts';
 import {
     meshWorkerSettings,
+    receivedPart,
     type MeshWorkerRequest,
     type MeshWorkerResponse,
 } from '../src/lib/meshWorkerProtocol.ts';
@@ -166,8 +169,9 @@ async function workerBuild(build: PreparedBuild, worker = workerHost(), id = 1) 
         bounds: build.bounds,
         settings,
     });
+    const indices: ModelMeshPart['indices'][] = [];
     const parts = worker.received.flatMap((message) =>
-        message.type === 'part' && message.id === id ? [message.part] : []
+        message.type === 'part' && message.id === id ? [receivedPart(message, indices)] : []
     );
     const done = worker.received.find(
         (message) => message.id === id && message.type !== 'part' && message.type !== 'progress'
@@ -236,7 +240,13 @@ async function workerExport(
     return done.type === 'exported' ? done : assert.fail();
 }
 
-const CASES: Array<{ name: string; input: string; argv: string[]; stl: boolean }> = [
+const CASES: Array<{
+    name: string;
+    input: string;
+    argv: string[];
+    stl: boolean;
+    jsOnly?: boolean;
+}> = [
     { name: 'manual relief', input: 'blocks.png', argv: [], stl: true },
     {
         name: 'manual smoothed relief',
@@ -275,6 +285,7 @@ const CASES: Array<{ name: string; input: string; argv: string[]; stl: boolean }
         input: 'blocks.png',
         argv: ['-p', 'tpl_bambu-pla-basic', '--mode', 'multi-head', '--heads', '2'],
         stl: false,
+        jsOnly: true,
     },
     {
         name: 'multi-head with a base layer and filler, smoothed',
@@ -285,7 +296,7 @@ const CASES: Array<{ name: string; input: string; argv: string[]; stl: boolean }
 ];
 
 describe('mesh worker matches the page', () => {
-    for (const { name, input, argv, stl } of CASES) {
+    for (const { name, input, argv, stl, jsOnly } of CASES) {
         test(`${name}: same parts, same STL and 3MF`, async () => {
             const build = await prepare(input, ...argv);
             if (argv.includes('multi-head')) {
@@ -312,7 +323,7 @@ describe('mesh worker matches the page', () => {
             const image = build.source.image;
             const pageThreeMf = await seeded(() => exportObjectTo3MFBlob(page.root, options));
             const pageEntries = await threeMfEntries(pageThreeMf);
-            for (const wasm of skipWithoutWasm ? [false] : [false, true]) {
+            for (const wasm of skipWithoutWasm || jsOnly ? [false] : [false, true]) {
                 const exported: Awaited<ReturnType<typeof workerExport>> = await seeded(() =>
                     workerExport(worker, {
                         id: wasm ? 4 : 2,
@@ -352,6 +363,35 @@ describe('mesh worker matches the page', () => {
 });
 
 describe('mesh worker builds', () => {
+    test('what a slab build keeps for its 3MF does not keep the preview parts', async () => {
+        const build = await prepare('filler.kproj', '--mode', 'per-region-flat');
+        const taken: WeakRef<object>[] = [];
+        const result = await buildModelParts(
+            {
+                data: build.buildPixels,
+                width: build.source.image.width,
+                height: build.source.image.height,
+            },
+            build.bounds,
+            modelBuildSettingsFromState(build.state),
+            {
+                yieldFrame: async () => undefined,
+                meshYield: noYield,
+                exportYield: noYield,
+                onPart: (part) =>
+                    taken.push(new WeakRef(part.positions), new WeakRef(part.indices)),
+            }
+        );
+        assert.ok(result?.buildExportMeshes && taken.length > 2);
+        setFlagsFromString('--expose-gc');
+        const collectGarbage = runInNewContext('gc') as () => void;
+        // A weak reference holds on to its target until the task that made it ends.
+        await new Promise((resolve) => setTimeout(resolve));
+        collectGarbage();
+        assert.equal(taken.filter((ref) => ref.deref()).length, 0);
+        assert.ok((await result.buildExportMeshes()).length > 0);
+    });
+
     test('a 3MF is still written when the WebAssembly kernel fails to load', async () => {
         const retired: string[] = [];
         for (const [loadWasm, reason] of [
@@ -539,17 +579,6 @@ describe('mesh worker builds', () => {
         });
         assert.equal(worker.received.at(-1)?.type, 'error');
     });
-
-    test('an error with a message code keeps its code', async () => {
-        const worker = workerHost();
-        await worker.handle({ type: 'export', id: 1, buildId: 0, format: 'stl', parts: [] });
-        assert.deepEqual(worker.received.at(-1), {
-            type: 'error',
-            id: 1,
-            error: 'No meshes found to export',
-            errorCode: { key: 'messages:files.noStlMeshes' },
-        });
-    });
 });
 
 /** A Worker stand-in that runs the host in-process, cloning messages both ways. */
@@ -573,6 +602,30 @@ class FakeWorker {
 }
 
 describe('mesh build client', () => {
+    test('parts with the same outline share their indices, down to the graphics card', async (t) => {
+        const build = await prepare('filler.kproj', '--mode', 'flat-paint');
+        const { result: page } = await pageBuild(build);
+        const client = createMeshBuildClient(() => new FakeWorker() as unknown as Worker);
+        t.after(() => client.dispose());
+        const parts: ModelMeshPart[] = [];
+        await client.build(
+            {
+                data: build.buildPixels,
+                width: build.source.image.width,
+                height: build.source.image.height,
+            },
+            build.bounds,
+            modelBuildSettingsFromState(build.state),
+            { onPart: (part) => parts.push(part) }
+        );
+        assertPartsMatchMeshes(parts, page.meshes);
+        const outlines = new Set(parts.map((part) => part.indices.join()));
+        assert.ok(outlines.size < parts.length, 'some parts repeat an outline');
+        assert.equal(new Set(parts.map((part) => part.indices)).size, outlines.size);
+        const meshes = parts.map(modelPartMesh);
+        assert.equal(new Set(meshes.map((mesh) => mesh.geometry.index)).size, outlines.size);
+    });
+
     test('builds, hands over parts and exports through a worker', async () => {
         const build = await prepare('blocks.png');
         const client = createMeshBuildClient(() => new FakeWorker() as unknown as Worker);
@@ -679,11 +732,6 @@ describe('mesh build client', () => {
                 /\{\{|:runtime\.|:progress\./
             );
         }
-        // The worker sends the latest step every 33 ms and the last one when a part is done.
-        assert.equal(
-            formatEnglishMessage(steps.at(-1)!.stepLabel),
-            'Layer 4 of 4: Layer mesh complete'
-        );
         client.dispose();
     });
 

@@ -34,11 +34,7 @@ test('@docs multi-head guide and illustrations load in every language', async ({
             await expect
                 .poll(() =>
                     illustration.evaluate(
-                        (img: HTMLImageElement, translated) =>
-                            img.complete &&
-                            img.naturalWidth > 0 &&
-                            (!translated || img.src.startsWith('blob:')),
-                        code !== 'en'
+                        (img: HTMLImageElement) => img.complete && img.naturalWidth > 0
                     )
                 )
                 .toBe(true);
@@ -46,10 +42,6 @@ test('@docs multi-head guide and illustrations load in every language', async ({
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
             page.viewportSize()!.width
         );
-        await article.locator('h1').scrollIntoViewIfNeeded();
-        await page.screenshot({
-            path: test.info().outputPath(`multi-head-${code}.png`),
-        });
     }
 });
 
@@ -93,11 +85,6 @@ for (const viewport of [
                 const bounds = await illustration.boundingBox();
                 expect(bounds!.width).toBeLessThanOrEqual(viewport.width);
                 expect(bounds!.x).toBeGreaterThanOrEqual(0);
-                if (viewport.width === 1440) {
-                    await illustration.screenshot({
-                        path: test.info().outputPath(`${doc.slug}-${doc.images.indexOf(alt)}.png`),
-                    });
-                }
             }
             expect(
                 await page.evaluate(() => document.documentElement.scrollWidth)
@@ -106,8 +93,6 @@ for (const viewport of [
             expect(
                 await page.evaluate(() => document.documentElement.scrollHeight)
             ).toBeLessThanOrEqual(viewport.height);
-            await article.locator('h1').scrollIntoViewIfNeeded();
-            await page.screenshot({ path: test.info().outputPath(`${doc.slug}-page.png`) });
         }
     });
 }
@@ -300,13 +285,13 @@ test('@docs search finds sections in the current language and opens them', async
     await expect(box).toBeHidden();
 });
 
-const DIAGRAM_FILE = /\/assets\/\d\d_[^/]+\.(svg|js)$/;
-
 test('@docs searching translated guides downloads no diagram', async ({ page }) => {
     const diagrams: string[] = [];
     await page.goto('/ja/docs/overview');
+    // The open guide shows once its own diagrams are in.
+    await expect(page.locator('article.docs-markdown').getByRole('heading').first()).toBeVisible();
     page.on('request', (request) => {
-        if (DIAGRAM_FILE.test(request.url())) diagrams.push(request.url());
+        if (/\/assets\/\d\d_[^/]+\.(svg|js)$/.test(request.url())) diagrams.push(request.url());
     });
     await page.getByTestId('docs-search').fill('フィラメント');
     await expect(page.getByTestId('docs-search-results').getByRole('link').first()).toContainText(
@@ -314,51 +299,4 @@ test('@docs searching translated guides downloads no diagram', async ({ page }) 
     );
     await page.waitForLoadState('networkidle');
     expect(diagrams).toEqual([]);
-});
-
-test('@docs a translated guide shows its text first and keeps it in place as diagrams arrive', async ({
-    page,
-}) => {
-    let release: (offline: boolean) => void = () => {};
-    let diagrams = new Promise<boolean>((resolve) => (release = resolve));
-    await page.route(DIAGRAM_FILE, async (route) =>
-        (await diagrams) ? route.abort() : route.continue()
-    );
-    await page.goto('/ja/docs/3d-mode#preview-controls', { waitUntil: 'commit' });
-    const article = page.locator('article.docs-markdown');
-    const heading = article.locator('#preview-controls');
-    await expect(heading).toBeInViewport();
-    await page.evaluate(() => document.fonts.ready);
-    const images = article.locator('img');
-    await expect(images).toHaveCount(4);
-    // An empty picture holds each place. The English one never shows.
-    const sources = () =>
-        images.evaluateAll((all) => all.map((img) => (img as HTMLImageElement).src.split(':')[0]));
-    expect(await sources()).toEqual(['data', 'data', 'data', 'data']);
-    const layout = () =>
-        article.evaluate((root) => {
-            const top = root.getBoundingClientRect().top;
-            return Array.from(root.querySelectorAll('h1, h2, h3, p, li, img'), (element) => {
-                const box = element.getBoundingClientRect();
-                return [box.top - top, box.height];
-            });
-        });
-    const before = await layout();
-
-    // The connection drops: the guide stays readable, and one retry loads what is missing.
-    release(true);
-    const retry = article.getByRole('button', { name: '再試行', exact: true });
-    await expect(retry).toHaveCount(4);
-    await expect(heading).toBeInViewport();
-    expect(await layout()).toEqual(before);
-    diagrams = Promise.resolve(false);
-    await retry.first().click();
-    await expect.poll(sources).toEqual(['blob', 'blob', 'blob', 'blob']);
-    await expect(retry).toHaveCount(0);
-    for (const image of await images.all()) {
-        await image.scrollIntoViewIfNeeded();
-        await expect(image.locator('..')).toHaveAttribute('href', /^blob:/);
-        await image.evaluate((img: HTMLImageElement) => img.decode());
-    }
-    expect(await layout()).toEqual(before);
 });

@@ -23,8 +23,8 @@ const translatedModules = import.meta.glob('../locales/*/docs/*.md', {
 const translatedDocs = new Map<string, Promise<DocRecord>>();
 
 /**
- * A guide's text only. Its diagrams are downloaded when the guide is shown, so searching every
- * guide does not build all of them.
+ * A guide's text only: `useLocalizedDoc` prepares the diagrams of the guide it opens, so searching
+ * every guide does not build all of them.
  */
 export async function loadTranslatedDoc(language: AppLanguage, slug: string): Promise<DocRecord> {
     const canonical = docs.find((doc) => doc.meta.slug === slug);

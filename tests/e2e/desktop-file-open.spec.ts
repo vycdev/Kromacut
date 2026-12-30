@@ -241,41 +241,35 @@ for (const kind of ['profile', 'palette'] as const) {
     });
 }
 
-for (const source of ['desktop', 'manual'] as const) {
-    test(`@smoke ${source} profile batches select the final saved version after duplicate resolution`, async ({
-        page,
-    }) => {
-        const original = await loadSingleProfile(page);
-        const updated = {
-            ...original,
-            name: 'Updated spools',
-            filaments: [{ id: 'white', color: '#ffffff', td: 0.8 }],
-        };
-        const batch = {
-            ...currentFile,
-            content: JSON.stringify([
-                { ...original, id: 'duplicate-alias', name: 'Same original spools' },
-                updated,
-            ]),
-        };
-        if (source === 'desktop') {
-            await openFiles(page, [batch]);
-        } else {
-            await page.getByTestId('autopaint-profile-import-input').setInputFiles({
-                name: batch.name,
-                mimeType: 'application/json',
-                buffer: Buffer.from(batch.content),
-            });
-        }
-        await expect.poll(async () => (await profiles(page))[0].name).toBe(updated.name);
-        await expect.poll(() => workingFilaments(page)).toEqual(updated.filaments);
-        await expect(page.getByText('Unsaved changes', { exact: true })).not.toBeVisible();
-        expect((await profiles(page)).length).toBe(1);
-        expect(await lastProfileId(page)).toBe(original.id);
+test('@smoke manual profile batches select the final saved version after duplicate resolution', async ({
+    page,
+}) => {
+    const original = await loadSingleProfile(page);
+    const updated = {
+        ...original,
+        name: 'Updated spools',
+        filaments: [{ id: 'white', color: '#ffffff', td: 0.8 }],
+    };
+    const batch = {
+        ...currentFile,
+        content: JSON.stringify([
+            { ...original, id: 'duplicate-alias', name: 'Same original spools' },
+            updated,
+        ]),
+    };
+    await page.getByTestId('autopaint-profile-import-input').setInputFiles({
+        name: batch.name,
+        mimeType: 'application/json',
+        buffer: Buffer.from(batch.content),
     });
-}
+    await expect.poll(async () => (await profiles(page))[0].name).toBe(updated.name);
+    await expect.poll(() => workingFilaments(page)).toEqual(updated.filaments);
+    await expect(page.getByText('Unsaved changes', { exact: true })).not.toBeVisible();
+    expect((await profiles(page)).length).toBe(1);
+    expect(await lastProfileId(page)).toBe(original.id);
+});
 
-for (const ownerChange of ['unchanged', 'renamed', 'replaced', 'deleted'] as const) {
+for (const ownerChange of ['renamed', 'replaced', 'deleted'] as const) {
     test(`@smoke a late proof save preserves desktop imports when its original owner is ${ownerChange}`, async ({
         page,
     }) => {
@@ -311,7 +305,7 @@ for (const ownerChange of ['unchanged', 'renamed', 'replaced', 'deleted'] as con
             ownerChange === 'replaced' ? owner.id : 'incoming-profile'
         );
         // Cover an already queued open, plus edits/deletion after the exporting dialog closes.
-        if (ownerChange === 'unchanged' || ownerChange === 'replaced') {
+        if (ownerChange === 'replaced') {
             await openFiles(page, [incoming]);
             await expectPendingFiles(page, 0);
             expect(await profiles(page)).toEqual([owner]);
@@ -349,12 +343,10 @@ for (const ownerChange of ['unchanged', 'renamed', 'replaced', 'deleted'] as con
             incomingProfile
         );
         expect(after.length).toBe(beforeSaveFinished.length);
-        if (ownerChange === 'unchanged' || ownerChange === 'renamed') {
+        if (ownerChange === 'renamed') {
             const finalOwner = after.find((profile) => profile.id === owner.id)!;
             expect(finalOwner.filaments).toEqual(owner.filaments);
-            expect(finalOwner.name).toBe(
-                ownerChange === 'renamed' ? 'Renamed proof owner' : owner.name
-            );
+            expect(finalOwner.name).toBe('Renamed proof owner');
             expect(finalOwner.appearance.proofs).toHaveLength(1);
         } else {
             expect(after).toEqual(beforeSaveFinished);

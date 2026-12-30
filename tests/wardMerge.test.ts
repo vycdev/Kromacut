@@ -11,6 +11,7 @@ import {
     srgbToLab,
 } from '../src/lib/algorithms.ts';
 import { autoAlgorithmWeight } from '../src/lib/algorithmWeight.ts';
+import { wardMergeSteps, type WardColor } from '../src/lib/wardMerge.ts';
 import { readPngFixture, testAssetsRoot } from './imageFixtures.ts';
 import { CLASS, renderLineArtScene, scoreScene } from './helpers/lineArtScene.ts';
 
@@ -38,27 +39,16 @@ const labDist2 = (p: number[], q: number[]) => {
     return dl * dl + da * da + db * db;
 };
 
+const labOfKey = (k: number) => srgbToLab((k >> 16) & 0xff, (k >> 8) & 0xff, k & 0xff);
+
 /**
- * The Ward rule written the slow, obvious way: check every pair on every merge. Colors are indexed
- * in order of first appearance; the first cheapest pair wins and an equal-weight pair keeps the
- * lower index. Each source color then takes its nearest surviving color.
+ * The Ward rule written the slow, obvious way: check every pair on every merge. The first cheapest
+ * pair wins and an equal-weight pair keeps the lower index. Each color then takes its nearest
+ * surviving color, the lowest index on a tie. Returns the key each color ends up as.
  */
-function referenceWard(image: ImageData, target: number): ImageData {
-    const d = image.data;
-    const index = new Map<number, number>();
-    const count: number[] = [];
-    for (let i = 0; i < d.length; i += 4) {
-        if (d[i + 3] === 0) continue;
-        const key = keyAt(d, i);
-        let c = index.get(key);
-        if (c === undefined) {
-            index.set(key, (c = count.length));
-            count.push(0);
-        }
-        count[c]++;
-    }
-    const keys = [...index.keys()];
-    const lab = keys.map((k) => srgbToLab((k >> 16) & 0xff, (k >> 8) & 0xff, k & 0xff));
+function referenceKeys(keys: number[], pixels: number[], target: number): number[] {
+    const count = [...pixels];
+    const lab = keys.map(labOfKey);
     const alive = keys.map((_, i) => i);
     while (alive.length > target) {
         let best = Infinity;
@@ -83,17 +73,37 @@ function referenceWard(image: ImageData, target: number): ImageData {
         count[keep] += count[drop];
         alive.splice(alive.indexOf(drop), 1);
     }
+    return lab.map((color) => {
+        let nearest = alive[0];
+        for (const s of alive)
+            if (labDist2(color, lab[s]) < labDist2(color, lab[nearest])) nearest = s;
+        return keys[nearest];
+    });
+}
+
+/** `referenceKeys` on an image, its colors in order of first appearance. */
+function referenceWard(image: ImageData, target: number): ImageData {
+    const d = image.data;
+    const index = new Map<number, number>();
+    const count: number[] = [];
+    for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] === 0) continue;
+        const key = keyAt(d, i);
+        let c = index.get(key);
+        if (c === undefined) {
+            index.set(key, (c = count.length));
+            count.push(0);
+        }
+        count[c]++;
+    }
+    const reduced = referenceKeys([...index.keys()], count, target);
     const out = copy(image);
     for (let i = 0; i < d.length; i += 4) {
         const c = index.get(keyAt(d, i));
         if (c === undefined) continue;
-        // The nearest surviving color in Lab; the lowest index wins a tie.
-        let nearest = alive[0];
-        for (const s of alive)
-            if (labDist2(lab[c], lab[s]) < labDist2(lab[c], lab[nearest])) nearest = s;
-        out.data[i] = keys[nearest] >> 16;
-        out.data[i + 1] = (keys[nearest] >> 8) & 0xff;
-        out.data[i + 2] = keys[nearest] & 0xff;
+        out.data[i] = reduced[c] >> 16;
+        out.data[i + 1] = (reduced[c] >> 8) & 0xff;
+        out.data[i + 2] = reduced[c] & 0xff;
         if (out.data[i + 3] > 0 && out.data[i + 3] < 255) out.data[i + 3] = 255;
     }
     return out;
@@ -124,6 +134,107 @@ test('Ward merge matches the every-pair reference on random images', async () =>
             const async = await enforcePaletteSizeAsync(copy(image), target);
             assert.deepEqual(sync.data, expected.data, `seed ${seed}, target ${target}`);
             assert.deepEqual(async.data, expected.data, `async, seed ${seed}, target ${target}`);
+        }
+    }
+});
+
+const toEntries = (colors: Iterable<number>, pixels: (i: number) => number): WardColor[] =>
+    [...colors].map((key, i) => ({
+        key,
+        r: key >> 16,
+        g: (key >> 8) & 0xff,
+        b: key & 0xff,
+        count: pixels(i),
+    }));
+
+/** Runs the merge to its end; returns the output keys and the merge counts it yielded. */
+function runWard(entries: WardColor[], target: number, stats?: { costs: number }) {
+    const steps = wardMergeSteps(entries, target, stats);
+    const yielded: number[] = [];
+    let step = steps.next();
+    while (!step.done) {
+        yielded.push(step.value);
+        step = steps.next();
+    }
+    const lookup = step.value;
+    const keys = entries.map(({ key }) => {
+        const [r, g, b] = lookup.get(key)!;
+        return (r << 16) | (g << 8) | b;
+    });
+    return { keys, yielded };
+}
+
+/** Up to `n` different colors made by `color`. */
+function distinctColors(n: number, color: () => number): Set<number> {
+    const colors = new Set<number>();
+    for (let tries = 0; colors.size < n && tries < n * 20; tries++) colors.add(color());
+    return colors;
+}
+
+test('Ward merge matches the every-pair reference on awkward colors and pixel counts', () => {
+    const colorKinds: Record<string, (random: () => number) => Set<number>> = {
+        noise: (random) => distinctColors(90, () => Math.floor(random() * 2 ** 24)),
+        'dense cube': (random) =>
+            distinctColors(90, () => {
+                const channel = () => 100 + Math.floor(random() * 5);
+                return (channel() << 16) | (channel() << 8) | channel();
+            }),
+        greys: (random) => distinctColors(90, () => Math.floor(random() * 256) * 0x010101),
+        // Near black, Lab is linear in blue, so steps of the same size cost exactly the same.
+        'exact ties': () => new Set(Array.from({ length: 28 }, (_, blue) => (blue * 11) % 28)),
+    };
+    const countKinds: Record<string, (random: () => number, i: number) => number> = {
+        equal: () => 1,
+        few: (random) => 1 + Math.floor(random() * 3),
+        'heavy and light': (random, i) => (i % 7 ? 1 : 2 ** 29 - Math.floor(random() * 3)),
+        'one light': (_, i) => (i ? 1e6 : 1),
+        'every size': (random) => 2 ** Math.floor(random() * 30),
+    };
+    let seed = 0;
+    for (const [colorKind, colors] of Object.entries(colorKinds)) {
+        for (const [countKind, count] of Object.entries(countKinds)) {
+            const random = createSeededRandom(++seed);
+            const entries = toEntries(colors(random), (i) => count(random, i));
+            for (const target of [2, 9, entries.length - 1]) {
+                assert.deepEqual(
+                    runWard(entries, target).keys,
+                    referenceKeys(
+                        entries.map((e) => e.key),
+                        entries.map((e) => e.count),
+                        target
+                    ),
+                    `${colorKind}, ${countKind}, target ${target}`
+                );
+            }
+        }
+    }
+});
+
+test('Ward merge works out few pair costs per color, however many colors there are', () => {
+    // Checking every pair once is already 2,500 costs per color here. These are counts, not times,
+    // so they are the same on every machine: 36 to 137 per color for 20,000 colors as well.
+    const n = 5_000;
+    const random = createSeededRandom(7);
+    const noise = distinctColors(n, () => Math.floor(random() * 2 ** 24));
+    const cube = Array.from(
+        { length: n },
+        (_, i) => ((60 + (i % 18)) << 16) | ((60 + (Math.floor(i / 18) % 18)) << 8) | (i / 324 + 60)
+    );
+    for (const [name, colors] of Object.entries({ noise, cube })) {
+        for (const [weights, count] of Object.entries({
+            equal: () => 1,
+            'one heavy': (i: number) => (i ? 1 : 1e6),
+            'one light': (i: number) => (i ? 1e6 : 1),
+            'every size': () => 2 ** Math.floor(random() * 27),
+        })) {
+            const stats = { costs: 0 };
+            const { yielded } = runWard(toEntries(colors, count), 16, stats);
+            const perColor = stats.costs / n;
+            assert.ok(perColor > 0 && perColor < 400, `${name}, ${weights}: ${perColor} per color`);
+            // It pauses often enough for progress, cancelling and a frame, and never goes back.
+            assert.ok(yielded.length >= n / 256, `${name}, ${weights}: ${yielded.length} pauses`);
+            assert.ok(yielded.every((v, i) => i === 0 || v >= yielded[i - 1]));
+            assert.ok(yielded[yielded.length - 1] <= n - 16);
         }
     }
 });

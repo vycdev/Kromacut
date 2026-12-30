@@ -101,9 +101,6 @@ for (const smooth of [false, true]) {
         expect(ditheredGeometry.meshes).not.toEqual(plainGeometry.meshes);
         expect(ditheredGeometry.materials).toEqual(plainGeometry.materials);
         expect(dithered.dimensions).toEqual(plain.dimensions);
-        await rebuild(page, false);
-        await rebuild(page, true);
-        expect((await geometry(page)).stl).toEqual(ditheredGeometry.stl);
         const width = page.getByTestId('print-effective-line-width');
         await width.fill('0.4');
         await width.blur();

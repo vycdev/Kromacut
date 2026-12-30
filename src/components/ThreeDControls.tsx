@@ -1,11 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
-import ThreeDColorRow from './ThreeDColorRow';
-import { SliceSortMenu } from './SliceSortMenu';
-import { AllColorLayers } from './AllColorLayers';
-import { Sortable, SortableContent, SortableOverlay } from '@/components/ui/sortable';
+import { CollapsibleCard } from '@/components/CollapsibleCard';
+import { ManualHeights } from './ManualHeights';
 import { Button } from '@/components/ui/button';
 import { Check, ImagePlus, Download, Loader2, RotateCw } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -45,7 +42,6 @@ import {
 import type { ColorFirstResult } from '../lib/multiHeadAnalysisColorFirst';
 import { baseLayerCount, effectiveBaseFilamentId } from '../lib/baseLayer';
 import { modelDepth } from '../lib/modelDepth';
-import { printableFirstLayerHeight } from '../lib/colorSliceHeight';
 import type {
     Filament,
     FillerResult,
@@ -343,6 +339,7 @@ export default function ThreeDControls({
     // --- Printable-feature simulation (shared by scoring, preview, and geometry) ---
     const {
         simulation: printableFeatureSimulation,
+        warnings: printableWarnings,
         printableSwatches,
         isComputing: isPrintableFeatureComputing,
         isSettled: isPrintableFeatureSettled,
@@ -1454,6 +1451,7 @@ export default function ThreeDControls({
                     progress={autoPaintProgress}
                     error={autoPaintError}
                     printableFeatureSimulation={printableFeatureSimulation}
+                    printableWarnings={printableWarnings}
                     printableFeatureIsComputing={isPrintableFeatureComputing}
                     filteredCount={printableSwatches.length}
                     hasImportantArea={!!importantArea}
@@ -1479,91 +1477,20 @@ export default function ThreeDControls({
 
                 {/* Manual Tab */}
                 <TabsContent value="manual" forceMount className="data-[state=inactive]:hidden">
-                    <CollapsibleCard
-                        id="color-slice-heights"
-                        title={t('threeDControls.colorSliceHeights')}
-                        subtitle={t('threeDControls.dragToReorderAdjustSlidersToCustomize')}
-                        headingLevel={4}
-                        collapsedSummary={
-                            !isResetState ? (
-                                <DirtyDot title={t('threeDControls.colorHeightsOrOrderModified')} />
-                            ) : undefined
-                        }
-                        actions={
-                            <>
-                                <ResetButton
-                                    onClick={handleResetHeights}
-                                    disabled={isResetState}
-                                    title={t('threeDControls.resetAllHeightsAndSortByLuminance')}
-                                    ariaLabel={t('threeDControls.resetAllHeightsAndSorting')}
-                                />
-                                <span className="px-2 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">
-                                    {t('threeDControls.colorCount', { count: filtered.length })}
-                                </span>
-                            </>
-                        }
-                    >
-                        {displayOrder.length > 1 && displayOrder.length <= 256 && (
-                            <AllColorLayers
-                                heights={colorSliceHeights}
-                                order={displayOrder}
-                                layerHeight={layerHeight}
-                                firstLayerHeight={slicerFirstLayerHeight}
-                                onChange={setAllLayers}
-                            >
-                                <SliceSortMenu onSort={sortColors} disabled={filtered.length < 2} />
-                            </AllColorLayers>
-                        )}
-                        <Sortable
-                            value={displayOrder.map(String)}
-                            onValueChange={handleColorOrderChange}
-                        >
-                            <SortableContent asChild>
-                                <div className="@container">
-                                    {displayOrder.length > 256 ? (
-                                        <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-md text-sm text-destructive-foreground">
-                                            <p className="font-semibold mb-2">
-                                                {t('threeDControls.tooManyColors', {
-                                                    count: displayOrder.length,
-                                                })}
-                                            </p>
-                                            <p>
-                                                {t(
-                                                    'threeDControls.theImageHasMoreThan64UniqueColorsPlease'
-                                                )}
-                                            </p>
-                                        </div>
-                                    ) : (
-                                        displayOrder.map((fi, idx) => {
-                                            const s = filtered[fi];
-                                            const val = colorSliceHeights[fi] ?? layerHeight;
-                                            const isFirst = idx === 0;
-                                            const minForRow = isFirst
-                                                ? printableFirstLayerHeight(
-                                                      layerHeight,
-                                                      slicerFirstLayerHeight
-                                                  )
-                                                : layerHeight;
-                                            return (
-                                                <ThreeDColorRow
-                                                    key={`${s.hex}-${fi}`}
-                                                    fi={fi}
-                                                    hex={s.hex}
-                                                    value={val}
-                                                    layerHeight={layerHeight}
-                                                    minHeight={minForRow}
-                                                    onChange={onRowChange}
-                                                />
-                                            );
-                                        })
-                                    )}
-                                </div>
-                            </SortableContent>
-                            <SortableOverlay>
-                                <div className="rounded-lg bg-primary/10 h-11" />
-                            </SortableOverlay>
-                        </Sortable>
-                    </CollapsibleCard>
+                    <ManualHeights
+                        shown={paintMode === 'manual'}
+                        filtered={filtered}
+                        order={displayOrder}
+                        heights={colorSliceHeights}
+                        layerHeight={layerHeight}
+                        firstLayerHeight={slicerFirstLayerHeight}
+                        isResetState={isResetState}
+                        onReset={handleResetHeights}
+                        onRowChange={onRowChange}
+                        onOrderChange={handleColorOrderChange}
+                        onSort={sortColors}
+                        onAllLayersChange={setAllLayers}
+                    />
                 </TabsContent>
             </Tabs>
 

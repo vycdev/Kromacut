@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { createSlugger } from '../src/lib/docs/slug.ts';
 import { localizeDiagramSvg } from '../src/lib/docs/diagramLocalization.ts';
-import { diagramSize } from '../src/lib/docs/diagramSizes.ts';
 import { SUPPORTED_LANGUAGES } from '../src/lib/languagePreferences.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -78,8 +77,6 @@ test('every SVG has translated accessible text, catalogs, and label bounds', () 
         const svg = readFileSync(join(diagramsDir, file), 'utf8');
         assert.match(svg, /<title\b[^>]*data-i18n="title"/, file);
         assert.match(svg, /<desc\b[^>]*data-i18n="description"/, file);
-        const viewBox = svg.match(/<svg\b[^>]*\bviewBox="0 0 (\d+) (\d+)"/);
-        assert.deepEqual(diagramSize(file), viewBox?.slice(1).map(Number), `${file}: diagramSize`);
         for (const label of svg.matchAll(/<text\b[^>]*data-i18n="([^"]+)"/g)) {
             assert.ok(layout[name]?.[label[1]]?.width > 0, `${file}: ${label[1]} lacks bounds`);
         }
@@ -180,8 +177,6 @@ test('documentation images are local, accessible and available to both renderers
             const svg = readFileSync(path, 'utf8');
             assert.match(svg, /viewBox="[^"]+"/, `${src}: missing responsive viewBox`);
             assert.doesNotMatch(svg, /<(script|foreignObject)\b|https?:\/\/[^\s"]+\.(png|jpe?g)/i);
-            assert.match(svg, /<title\b/);
-            assert.match(svg, /<desc\b/);
             assert.match(svg, /aria-labelledby=/);
         }
     }

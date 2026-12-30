@@ -2,7 +2,7 @@ import { createElement, useEffect, useState } from 'react';
 import { isTauri } from '@tauri-apps/api/core';
 import { ArrowRight, Check, Link } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { i18n, translate } from '@/lib/i18n';
+import { translate } from '@/lib/i18n';
 import type {
     DocLinkTarget,
     MarkdownBlock,
@@ -11,23 +11,20 @@ import type {
     MarkdownRendererProps,
 } from '@/types/docs';
 import { SITE_URL } from '@/lib/seo';
-import { resolveDocAsset, translatedDiagramFile } from '@/docs/assets';
+import { resolveDocAsset } from '@/docs/assets';
 import { cn } from '@/lib/utils';
 import { plainText } from '@/lib/docs/markdown';
-import TranslatedDiagram from './TranslatedDiagram';
 import { buildDocsPath, isSafeExternalHref, resolveDocHref } from '@/lib/docs/navigation';
-
-type RenderProps = MarkdownRendererProps & {
-    /** One "Try again" loads every diagram of the guide that failed. */
-    diagramAttempt: number;
-    onRetryDiagrams: () => void;
-};
 
 function linkClassName() {
     return 'font-semibold text-primary underline underline-offset-4 hover:text-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm';
 }
 
-function renderInlineNodes(nodes: MarkdownInlineNode[], props: RenderProps, keyPrefix: string) {
+function renderInlineNodes(
+    nodes: MarkdownInlineNode[],
+    props: MarkdownRendererProps,
+    keyPrefix: string
+) {
     return nodes.map((node, index) => {
         const key = `${keyPrefix}-${index}`;
         if (node.type === 'text') return node.value;
@@ -55,21 +52,6 @@ function renderInlineNodes(nodes: MarkdownInlineNode[], props: RenderProps, keyP
             return <del key={key}>{renderInlineNodes(node.children, props, key)}</del>;
         }
         if (node.type === 'image') {
-            const language = i18n.resolvedLanguage ?? 'en';
-            const diagram = translatedDiagramFile(node.src, language);
-            if (diagram) {
-                return (
-                    <TranslatedDiagram
-                        key={`${key}-${language}/${diagram}`}
-                        file={diagram}
-                        language={language}
-                        alt={node.alt}
-                        title={node.title}
-                        attempt={props.diagramAttempt}
-                        onRetry={props.onRetryDiagrams}
-                    />
-                );
-            }
             const src = resolveDocAsset(node.src);
             if (!src) {
                 return (
@@ -135,7 +117,7 @@ function renderInlineNodes(nodes: MarkdownInlineNode[], props: RenderProps, keyP
     });
 }
 
-function renderListItem(item: MarkdownListItem, props: RenderProps, key: string) {
+function renderListItem(item: MarkdownListItem, props: MarkdownRendererProps, key: string) {
     return (
         <li key={key} className="pl-1">
             <span>{renderInlineNodes(item.children, props, `${key}-inline`)}</span>
@@ -145,7 +127,10 @@ function renderListItem(item: MarkdownListItem, props: RenderProps, key: string)
 }
 
 /** A numbered list of `![picture](file) [Title](guide)` items: picture steps that open guides. */
-function pictureSteps(block: Extract<MarkdownBlock, { type: 'list' }>, props: RenderProps) {
+function pictureSteps(
+    block: Extract<MarkdownBlock, { type: 'list' }>,
+    props: MarkdownRendererProps
+) {
     if (!block.ordered) return null;
     const steps = [];
     for (const { children, nested } of block.items) {
@@ -234,7 +219,10 @@ function HeadingLink({
     );
 }
 
-function renderHeading(block: Extract<MarkdownBlock, { type: 'heading' }>, props: RenderProps) {
+function renderHeading(
+    block: Extract<MarkdownBlock, { type: 'heading' }>,
+    props: MarkdownRendererProps
+) {
     const target: DocLinkTarget = { docSlug: props.doc.meta.slug, headingSlug: block.id };
     const level = Math.min(6, Math.max(1, block.depth));
 
@@ -251,7 +239,7 @@ function renderHeading(block: Extract<MarkdownBlock, { type: 'heading' }>, props
     );
 }
 
-function renderBlock(block: MarkdownBlock, props: RenderProps, key: string) {
+function renderBlock(block: MarkdownBlock, props: MarkdownRendererProps, key: string) {
     if (block.type === 'heading') {
         return <div key={key}>{renderHeading(block, props)}</div>;
     }
@@ -399,7 +387,7 @@ function renderBlock(block: MarkdownBlock, props: RenderProps, key: string) {
 }
 
 // The last paragraph can point to one guide or offer several translated choices.
-function nextGuideLinks(props: RenderProps) {
+function nextGuideLinks(props: MarkdownRendererProps) {
     const last = props.doc.blocks.at(-1);
     if (last?.type !== 'paragraph' || last.children.length < 3 || last.children.length % 2 === 0)
         return null;
@@ -455,14 +443,8 @@ function nextGuideLinks(props: RenderProps) {
     );
 }
 
-export default function MarkdownRenderer(rendererProps: MarkdownRendererProps) {
+export default function MarkdownRenderer(props: MarkdownRendererProps) {
     useTranslation('public');
-    const [diagramAttempt, setDiagramAttempt] = useState(0);
-    const props: RenderProps = {
-        ...rendererProps,
-        diagramAttempt,
-        onRetryDiagrams: () => setDiagramAttempt((value) => value + 1),
-    };
     const { blocks } = props.doc;
     const next = nextGuideLinks(props);
     const body = next ? blocks.slice(0, blocks.at(-2)?.type === 'hr' ? -2 : -1) : blocks;

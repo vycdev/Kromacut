@@ -14,13 +14,15 @@ import {
 import {
     PRINTABLE_FEATURE_NEIGHBOR_TAKEOVER,
     PRINTABLE_FEATURE_NO_SUPPORT,
-    type PrintableFeatureSimulation,
+    type PrintablePicture,
+    type PrintableWarnings,
 } from '../lib/printableFeatures.ts';
 import { CornerClose } from '@/components/ui/corner-close';
 import { formatFixed } from '../lib/numberFormat';
 
 interface PrintableFeaturePreviewProps {
-    simulation?: PrintableFeatureSimulation;
+    simulation?: PrintablePicture;
+    warnings?: PrintableWarnings;
     isComputing: boolean;
     className?: string;
 }
@@ -29,6 +31,7 @@ type PreviewMode = 'result' | 'risk';
 
 export default function PrintableFeaturePreview({
     simulation,
+    warnings,
     isComputing,
     className = '',
 }: PrintableFeaturePreviewProps) {
@@ -38,7 +41,7 @@ export default function PrintableFeaturePreview({
     const [open, setOpen] = React.useState(false);
 
     React.useEffect(() => {
-        if (!canvas || !simulation || !open) return;
+        if (!canvas || !simulation || !warnings || !open) return;
         canvas.width = simulation.width;
         canvas.height = simulation.height;
         const context = canvas.getContext('2d');
@@ -58,9 +61,9 @@ export default function PrintableFeaturePreview({
         }
 
         const pixels = new Uint8ClampedArray(simulation.data);
-        for (let pixel = 0; pixel < simulation.changeMask.length; pixel++) {
+        for (let pixel = 0; pixel < warnings.changeMask.length; pixel++) {
             const offset = pixel * 4;
-            const change = simulation.changeMask[pixel];
+            const change = warnings.changeMask[pixel];
             if (change === PRINTABLE_FEATURE_NEIGHBOR_TAKEOVER) {
                 pixels[offset] = 245;
                 pixels[offset + 1] = 158;
@@ -78,9 +81,9 @@ export default function PrintableFeaturePreview({
             }
         }
         context.putImageData(new ImageData(pixels, simulation.width, simulation.height), 0, 0);
-    }, [canvas, mode, open, simulation]);
+    }, [canvas, mode, open, simulation, warnings]);
 
-    if (isComputing && !simulation) {
+    if (isComputing ? !simulation : simulation && !warnings) {
         return (
             <div
                 className={`flex min-h-7 items-center gap-2 text-[11px] text-muted-foreground ${className}`}
@@ -91,9 +94,9 @@ export default function PrintableFeaturePreview({
         );
     }
 
-    if (!simulation) return null;
+    if (!simulation || !warnings) return null;
 
-    const { diagnostics } = simulation;
+    const { diagnostics } = warnings;
     // The share of the image in areas nowhere as wide as the line width, after any cleanup.
     const thinPercent =
         diagnostics.sourceOpaquePixelCount > 0

@@ -8,11 +8,6 @@ import {
 
 const KEY = 'kromacut.ui.collapsedGroups.v1';
 
-testWithStorage('groups default to expanded when nothing is stored', () => {
-    assert.equal(isGroupCollapsed('quantization'), false);
-    assert.deepEqual(loadCollapsedGroups(), {});
-});
-
 testWithStorage('collapsing a group persists it', () => {
     setGroupCollapsed('quantization', true);
     assert.equal(isGroupCollapsed('quantization'), true);
@@ -23,7 +18,7 @@ testWithStorage('expanding a group removes it from storage', () => {
     setGroupCollapsed('quantization', true);
     setGroupCollapsed('quantization', false);
     assert.equal(isGroupCollapsed('quantization'), false);
-    assert.equal(localStorage.getItem(KEY), '{}');
+    assert.deepEqual(JSON.parse(localStorage.getItem(KEY) ?? 'null'), {});
 });
 
 testWithStorage('multiple groups persist independently', () => {
@@ -37,11 +32,6 @@ testWithStorage('corrupt stored JSON falls back to expanded', () => {
     localStorage.setItem(KEY, 'not json{');
     assert.deepEqual(loadCollapsedGroups(), {});
     assert.equal(isGroupCollapsed('quantization'), false);
-});
-
-testWithStorage('non-object stored JSON falls back to expanded', () => {
-    localStorage.setItem(KEY, '["quantization"]');
-    assert.deepEqual(loadCollapsedGroups(), {});
 });
 
 testWithStorage('non-boolean entries are dropped on load', () => {

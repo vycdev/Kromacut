@@ -70,7 +70,7 @@ import {
     MIN_MAX_FILAMENTS_PER_LAYER,
     normalizeMaxFilamentsPerLayer,
 } from '../lib/regionStacks';
-import type { PrintableFeatureSimulation } from '../lib/printableFeatures.ts';
+import type { PrintablePicture, PrintableWarnings } from '../lib/printableFeatures.ts';
 import PrintableFeaturePreview from './PrintableFeaturePreview';
 
 function SectionLabel({ children, first = false }: { children: React.ReactNode; first?: boolean }) {
@@ -664,7 +664,8 @@ interface AutoPaintTabProps {
     isComputing?: boolean;
     progress?: number;
     error?: RuntimeMessage;
-    printableFeatureSimulation?: PrintableFeatureSimulation;
+    printableFeatureSimulation?: PrintablePicture;
+    printableWarnings?: PrintableWarnings;
     printableFeatureIsComputing?: boolean;
     filteredCount: number;
     /** Part of the 2D image is marked as important. */
@@ -704,6 +705,7 @@ export default function AutoPaintTab({
     progress = 0,
     error,
     printableFeatureSimulation,
+    printableWarnings,
     printableFeatureIsComputing = false,
     filteredCount,
     hasImportantArea = false,
@@ -1280,6 +1282,7 @@ export default function AutoPaintTab({
                                 />
                                 <PrintableFeaturePreview
                                     simulation={printableFeatureSimulation}
+                                    warnings={printableWarnings}
                                     isComputing={printableFeatureIsComputing}
                                     className={SUBRULE}
                                 />

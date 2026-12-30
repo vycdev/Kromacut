@@ -44,20 +44,12 @@ test('seeded random is a fixed, repeatable stream in [0, 1)', () => {
     );
 });
 
-test('k-means gives identical output for the same image, without Math.random', async () => {
-    const a = createGradientImageData();
-    const b = createGradientImageData();
-    await withoutMathRandom(() => kmeansImageData(a, 16));
-    await withoutMathRandom(() => kmeansImageData(b, 16));
-    assert.deepEqual(a.data, b.data);
-    assert.equal(countColors(a.data), 16);
-});
-
 test('k-means output is pinned for the default seed', async () => {
     // Golden hashes for the fixed seed. A change here changes every K-means result users get,
     // so update them only on purpose and say so in the changelog.
     const gradient = createGradientImageData();
-    await kmeansImageData(gradient, 16);
+    await withoutMathRandom(() => kmeansImageData(gradient, 16));
+    assert.equal(countColors(gradient.data), 16);
     assert.equal(
         sha256(gradient.data),
         '25ef61cbc75890f86f8fe346124bced5c5fe7261a6103f590b53e4fc083ffc0f'

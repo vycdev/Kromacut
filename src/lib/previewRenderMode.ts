@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { PreviewRenderMode } from '../types';
+import { cutWithLayers } from './previewLayerRange.ts';
 
 export const TRANSPARENT_PREVIEW_OPACITY = 0.28;
 
@@ -80,7 +81,7 @@ function createColorAccurateMaterial(material: THREE.Material): THREE.Material {
     accurate.name = material.name;
     accurate.visible = material.visible;
     accurate.userData = { ...material.userData, kromacutColorAccurate: true };
-    return accurate;
+    return cutWithLayers(accurate);
 }
 
 function mapMeshMaterial(

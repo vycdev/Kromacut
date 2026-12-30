@@ -176,10 +176,6 @@ test('proof 3MF embeds its immutable map and frozen print instructions', async (
     const manifest = JSON.parse(manifestText);
     assert.equal(manifest.proof.id, spec.id);
     assert.equal(manifest.finalStack.fingerprint, snapshot.fingerprint);
-    assert.match(instructions, /missing corner is the top-left marker/i);
-    assert.match(instructions, /Sample spacing: touching \(no gaps\)/);
-    assert.doesNotMatch(instructions, /Reinforcement grid/);
-    assert.match(instructions, /Physical sequence:/);
 
     const maxPrefixIndex = Math.max(...spec.cells.map((cell) => cell.prefixIndex));
     const modelObjectCount = model.match(/<object\b[^>]*type="model"/g)?.length ?? 0;

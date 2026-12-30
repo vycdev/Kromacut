@@ -83,7 +83,7 @@ Charger un profil enregistré remplace le jeu de filaments de travail. **Modific
 | **Exporter en fichier .kfil**                       | Exporte le jeu actuel. Sur ordinateur, ouvre Enregistrer sous ; dans le navigateur, suit le téléchargement habituel. Annuler ne change pas l’étalonnage. |
 | **Supprimer le profil**             | Retire le profil enregistré. Exportez une sauvegarde d’abord si nécessaire. |
 
-Les observations d’apparence appartiennent à une configuration exacte de filaments. Tant qu’un profil sélectionné comporte des modifications non enregistrées, ses observations d’apparence sauvegardées ne sont pas transmises à la peinture automatique. Exporter ces modifications crée un profil nommé séparément, sans les observations incompatibles de l’ancien jeu. L’étalonnage HD actif par filament est distinct des observations de matrice et d’épreuve au niveau du profil. Consultez la [compatibilité des profils et la gestion des imports](settings-and-controls#filament-profile-files).
+Si vous retirez seulement des filaments du profil sélectionné, la peinture automatique conserve les mesures de matrice compatibles pour les recettes dont la base et les couches utilisent les filaments restants. Les autres modifications non enregistrées désactivent les observations d’apparence du profil. Les épreuves de palette exigent le profil intact. Exporter ces modifications crée un profil nommé séparément, sans les observations incompatibles de l’ancien jeu. L’étalonnage HD actif par filament est distinct des observations de matrice et d’épreuve au niveau du profil. Consultez la [compatibilité des profils et la gestion des imports](settings-and-controls#filament-profile-files).
 
 ### Profils de la communauté
 

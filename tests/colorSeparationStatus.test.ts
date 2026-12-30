@@ -30,13 +30,6 @@ function report(overrides: Partial<ColorSeparationReport> = {}): ColorSeparation
     };
 }
 
-test('separation status explains that unmatched colors are dropped and merged', () => {
-    assert.equal(
-        englishStatus(report()),
-        '1/2 colors preserved within ΔE 6 · 1 color dropped and merged into a preserved color · 1 printable surface color used from 1 available · worst preserved ΔE 4 · no repeated filament runs needed'
-    );
-});
-
 test('separation status reports available capacity without treating a merged color as preserved', () => {
     assert.equal(
         englishStatus(

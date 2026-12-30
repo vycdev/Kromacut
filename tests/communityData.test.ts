@@ -9,13 +9,17 @@ import {
 import {
     fingerprintAppearanceFilaments,
     fingerprintCompletedAppearanceEvidence,
+    serializeAppearanceProfile,
 } from '../src/lib/appearanceProfile.ts';
 import {
+    appearanceForFilaments,
     buildProfileExportSnapshot,
     createProfile,
     importProfiles,
 } from '../src/lib/profileManager.ts';
+import type { Filament } from '../src/types/index.ts';
 import { compatibleStackMatrices } from '../src/lib/appearanceModel.ts';
+import { fitAutoPaintAppearanceModel } from '../src/lib/autoPaintInputs.ts';
 
 // Pinned against Bambu Lab's official "Filament Hex Code Table" PDF
 // (retrieved 2026-08-05, 30 colors). A typo or dropped color fails loudly.
@@ -130,6 +134,81 @@ test('the U1 profile fits all four measured backings at the calibrated layer hei
         'completed-appearance-evidence-v1-53fe02ec63c8512e'
     );
     assert.equal(compatibleStackMatrices(appearance, { ...context, layerHeight: 0.12 }).length, 0);
+});
+
+test('removing black keeps only U1 measurements printable with the remaining filaments', () => {
+    const profile = downloadCommunityProfile('snapmaker/snapspeed-pla/u1-four-color');
+    const original = JSON.stringify(profile.appearance);
+    const filaments = profile.filaments.filter((f) => f.color !== '#000000');
+    const selected = appearanceForFilaments(profile, structuredClone(filaments));
+    const serialized = serializeAppearanceProfile(selected);
+    assert.ok(serialized);
+    const request = {
+        filaments,
+        appearance: JSON.parse(serialized),
+        layerHeight: 0.08,
+        firstLayerHeight: 0.2,
+    };
+    const { empiricalLuts } = fitAutoPaintAppearanceModel(request);
+    const ids = new Set(filaments.map((f) => f.id));
+    assert.deepEqual(new Set(empiricalLuts.map((lut) => lut.backingFilamentId)), ids);
+    assert.equal(
+        empiricalLuts.reduce((sum, lut) => sum + lut.samples.length, 0),
+        1557
+    );
+    for (const lut of empiricalLuts) {
+        assert.ok(lut.filamentIds.every((id) => ids.has(id)));
+        assert.ok(
+            lut.samples.every((sample) => sample.recipeFilamentIds.every((id) => ids.has(id)))
+        );
+    }
+    assert.equal(
+        fitAutoPaintAppearanceModel({ ...request, layerHeight: 0.12 }).empiricalLuts.length,
+        0
+    );
+    assert.equal(JSON.stringify(profile.appearance), original);
+    assert.equal(
+        appearanceForFilaments(profile, structuredClone(profile.filaments)),
+        profile.appearance
+    );
+    assert.equal(buildProfileExportSnapshot(profile, filaments, true).appearance, undefined);
+});
+
+test('a subset cannot revive stale matrix data or apply it to a changed filament', () => {
+    const profile = downloadCommunityProfile('snapmaker/snapspeed-pla/u1-four-color');
+    const [white, black, yellow] = profile.filaments;
+    assert.equal(
+        appearanceForFilaments(profile, [white, { ...yellow, td: yellow.td + 0.1 }]),
+        undefined
+    );
+    assert.equal(appearanceForFilaments(profile, [white, { ...yellow, id: 'foreign' }]), undefined);
+    assert.equal(appearanceForFilaments(profile, [white, white]), undefined);
+    assert.equal(appearanceForFilaments(profile, []), undefined);
+    const stale = {
+        ...profile,
+        filaments: profile.filaments.map((f) => (f === black ? { ...f, td: f.td + 0.1 } : f)),
+    };
+    assert.equal(appearanceForFilaments(stale, [white, yellow]), undefined);
+});
+
+test('a board measured before a filament was added still counts without that filament', () => {
+    const measured = downloadCommunityProfile('snapmaker/snapspeed-pla/u1-four-color');
+    const added = { id: 'added-later', color: '#00FF00', td: 0.5 };
+    // Not in the order of the board, which older boards are matched by.
+    const earlier = [...measured.filaments].reverse();
+    const appearance = structuredClone(measured.appearance);
+    assert.ok(appearance?.stackMatrices);
+    for (const matrix of appearance.stackMatrices) {
+        matrix.process.filamentProfileFingerprint = fingerprintAppearanceFilaments(earlier);
+    }
+    const boards = (filaments: Filament[]) =>
+        appearanceForFilaments(
+            { ...measured, appearance, filaments: [...filaments, added] },
+            structuredClone(filaments)
+        )?.stackMatrices?.length ?? 0;
+    assert.equal(boards(earlier), appearance.stackMatrices.length);
+    const [first, ...others] = earlier;
+    assert.equal(boards([{ ...first, td: first.td + 0.1 }, ...others]), 0);
 });
 
 test('a downloaded U1 profile keeps its measurements only for unchanged filaments', () => {

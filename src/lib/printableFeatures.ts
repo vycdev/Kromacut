@@ -35,17 +35,30 @@ export interface PrintableFeatureDiagnostics {
     pixelSizeMm: number;
 }
 
-export interface PrintableFeatureSimulation {
+/** The pixels a print is planned and built from. Only omitted specks make them depend on its size. */
+export interface PrintablePicture {
     width: number;
     height: number;
     data: Uint8ClampedArray;
-    changeMask: Uint8Array;
     colorStats: PrintableFeatureColorStat[];
     /** Where the printable colors touch, for Keep shading; only when asked for. */
     shadingBorders?: ShadingBorders;
+    /** The fingerprint's state after `data`, so another size needs no second pass over it. */
+    pixelHash: number;
+}
+
+/** Which pixels are too thin for the line width at this pixel size. */
+export interface PrintableWarnings {
+    changeMask: Uint8Array;
     diagnostics: PrintableFeatureDiagnostics;
+}
+
+/** A picture with the fingerprint of the settings it was analyzed for. */
+export interface AnalyzedPicture extends PrintablePicture {
     fingerprint: string;
 }
+
+export interface PrintableFeatureSimulation extends AnalyzedPicture, PrintableWarnings {}
 
 /**
  * Keep large pixel buffers directly accessible to Kromacut while excluding
@@ -54,7 +67,7 @@ export interface PrintableFeatureSimulation {
  * megapixel typed array there can block the UI and allocate gigabytes.
  */
 export function concealPrintableFeatureBuffers<
-    T extends { data: Uint8ClampedArray; changeMask?: Uint8Array },
+    T extends { data?: Uint8ClampedArray; changeMask?: Uint8Array },
 >(value: T): T {
     for (const key of ['data', 'changeMask'] as const) {
         const descriptor = Object.getOwnPropertyDescriptor(value, key);
@@ -65,22 +78,28 @@ export function concealPrintableFeatureBuffers<
     return value;
 }
 
-interface PrintableFeatureOptions {
+export interface PrintSize {
+    pixelSizeMm: number;
+    lineWidthMm: number;
+}
+
+interface PictureOptions {
     width: number;
     height: number;
     data: Uint8ClampedArray;
-    pixelSizeMm: number;
-    lineWidthMm: number;
-    omitAtRiskPixels?: boolean;
     /** Also measure where the printable colors touch. */
     measureShading?: boolean;
+    /** The marked part of this image, to count each color inside it. */
+    importantArea?: ImportantArea | null;
+}
+
+interface PrintableFeatureOptions extends PictureOptions, PrintSize {
+    omitAtRiskPixels?: boolean;
     /**
      * A precomputed `printableCorePixels` mask for the same data and line diameter, so a caller
      * that also needs the mask computes it once.
      */
     coreMask?: Uint8Array;
-    /** The marked part of this image, to count each color inside it. */
-    importantArea?: ImportantArea | null;
 }
 
 function sameRgb(data: Uint8ClampedArray, firstPixel: number, secondPixel: number): boolean {
@@ -260,25 +279,106 @@ function markComponentCores(
     }
 }
 
-function stableFingerprint(
-    data: Uint8ClampedArray,
-    width: number,
-    height: number,
-    pixelSizeMm: number,
-    lineWidthMm: number,
+function printSize({ pixelSizeMm, lineWidthMm }: PrintSize): PrintSize {
+    return {
+        pixelSizeMm: Number.isFinite(pixelSizeMm) ? Math.max(0.001, pixelSizeMm) : 0.1,
+        lineWidthMm: Number.isFinite(lineWidthMm) ? Math.max(0.001, lineWidthMm) : 0.42,
+    };
+}
+
+/** Identifies a picture's pixels together with the settings they were analyzed for. */
+export function printableFingerprint(
+    { width, height, pixelHash }: Pick<PrintablePicture, 'width' | 'height' | 'pixelHash'>,
+    size: PrintSize,
     omitAtRiskPixels: boolean
 ): string {
-    let hash = 0x811c9dc5;
+    const { pixelSizeMm, lineWidthMm } = printSize(size);
+    let hash = pixelHash;
     const update = (value: number) => {
         hash = Math.imul(hash ^ value, 0x01000193) >>> 0;
     };
 
-    for (let index = 0; index < data.length; index++) {
-        hash = Math.imul(hash ^ data[index], 0x01000193);
-    }
     const metadata = `${width}:${height}:${pixelSizeMm}:${lineWidthMm}:${omitAtRiskPixels ? 1 : 0}:v3`;
     for (let index = 0; index < metadata.length; index++) update(metadata.charCodeAt(index));
     return `printable-v1-${hash.toString(16).padStart(8, '0')}`;
+}
+
+function checkImageSize({ width, height, data }: PictureOptions): void {
+    if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0) {
+        throw new MessageError('messages:model.detailDimensions');
+    }
+    if (data.length !== width * height * 4) {
+        throw new MessageError('messages:model.detailPixels');
+    }
+}
+
+/** Count and weigh the colors of printable pixels, and measure where they touch. */
+export function describePrintablePicture(options: PictureOptions): PrintablePicture {
+    checkImageSize(options);
+    const { width, height, data } = options;
+    const spatialWeightFor = createCenterEdgeWeight(width, height);
+    const spatialWeights = { center: 0, edge: 0 };
+    const stats = new Map<number, Omit<PrintableFeatureColorStat, 'hex'>>();
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const pixel = y * width + x;
+            if (data[pixel * 4 + 3] === 0) continue;
+            const key = rgbKey(data, pixel);
+            spatialWeightFor(x, y, spatialWeights);
+            const existing = stats.get(key);
+            if (existing) {
+                existing.count++;
+                existing.centerWeight += spatialWeights.center;
+                existing.edgeWeight += spatialWeights.edge;
+            } else {
+                stats.set(key, {
+                    count: 1,
+                    centerWeight: spatialWeights.center,
+                    edgeWeight: spatialWeights.edge,
+                });
+            }
+        }
+    }
+
+    const marked = areaForSize(options.importantArea, options);
+    const markedCounts = marked && countMarkedColors(data, marked);
+    const colorStats = [...stats.entries()]
+        .sort(([left], [right]) => left - right)
+        .map(([key, stat]) => ({
+            hex: keyToHex(key),
+            ...stat,
+            ...(markedCounts ? { markedCount: markedCounts.get(key) ?? 0 } : {}),
+        }));
+    let pixelHash = 0x811c9dc5;
+    for (let index = 0; index < data.length; index++) {
+        pixelHash = Math.imul(pixelHash ^ data[index], 0x01000193);
+    }
+    return {
+        width,
+        height,
+        data,
+        colorStats,
+        ...(options.measureShading && {
+            shadingBorders: measureShadingBorders({ data, width, height }, colorStats, marked),
+        }),
+        pixelHash,
+    };
+}
+
+/** Everything about the printable pixels at one size: the picture and its warnings. */
+export function simulatePrintableFeatures(
+    options: PrintableFeatureOptions
+): PrintableFeatureSimulation {
+    const { data, ...warnings } = findPrintableWarnings(options);
+    const picture = describePrintablePicture({
+        ...options,
+        data: data ?? new Uint8ClampedArray(options.data),
+    });
+    return {
+        ...picture,
+        ...warnings,
+        fingerprint: printableFingerprint(picture, options, options.omitAtRiskPixels === true),
+    };
 }
 
 /**
@@ -290,24 +390,14 @@ function stableFingerprint(
  * Cleanup is limited to colors whose every component is smaller than the selected line width
  * in every direction and enclosed by one robust original neighbor component. Replacements
  * use original categorical colors and never alter alpha or cascade into other replacements.
+ * The result has `data`, the cleaned-up pixels, only with cleanup on.
  */
-export function simulatePrintableFeatures(
+export function findPrintableWarnings(
     options: PrintableFeatureOptions
-): PrintableFeatureSimulation {
+): PrintableWarnings & { data?: Uint8ClampedArray } {
+    checkImageSize(options);
     const { width, height, data } = options;
-    if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0) {
-        throw new MessageError('messages:model.detailDimensions');
-    }
-    if (data.length !== width * height * 4) {
-        throw new MessageError('messages:model.detailPixels');
-    }
-
-    const pixelSizeMm = Number.isFinite(options.pixelSizeMm)
-        ? Math.max(0.001, options.pixelSizeMm)
-        : 0.1;
-    const lineWidthMm = Number.isFinite(options.lineWidthMm)
-        ? Math.max(0.001, options.lineWidthMm)
-        : 0.42;
+    const { pixelSizeMm, lineWidthMm } = printSize(options);
     const effectiveDiameterPixels = lineWidthMm / pixelSizeMm;
     const omitAtRiskPixels = options.omitAtRiskPixels === true;
     const pixelCount = width * height;
@@ -431,7 +521,7 @@ export function simulatePrintableFeatures(
         if (!eligibleSpeck) protectedColors.add(components.colors[id]);
     }
 
-    const output = new Uint8ClampedArray(data);
+    const output = omitAtRiskPixels ? new Uint8ClampedArray(data) : undefined;
     const changeMask = new Uint8Array(pixelCount);
     let reassignedPixelCount = 0;
     let unsupportedPixelCount = 0;
@@ -457,7 +547,7 @@ export function simulatePrintableFeatures(
         )
             continue;
         eligibleSpeckPixelCount++;
-        if (omitAtRiskPixels) {
+        if (output) {
             const replacement = components.colors[components.surrounding[componentId]];
             output[offset] = (replacement >>> 16) & 0xff;
             output[offset + 1] = (replacement >>> 8) & 0xff;
@@ -466,59 +556,13 @@ export function simulatePrintableFeatures(
         }
     }
 
-    const spatialWeightFor = createCenterEdgeWeight(width, height);
-    const spatialWeights = { center: 0, edge: 0 };
-    const stats = new Map<number, Omit<PrintableFeatureColorStat, 'hex'>>();
-    for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-            const pixel = y * width + x;
-            if (output[pixel * 4 + 3] === 0) continue;
-            const key = rgbKey(output, pixel);
-            spatialWeightFor(x, y, spatialWeights);
-            const existing = stats.get(key);
-            if (existing) {
-                existing.count++;
-                existing.centerWeight += spatialWeights.center;
-                existing.edgeWeight += spatialWeights.edge;
-            } else {
-                stats.set(key, {
-                    count: 1,
-                    centerWeight: spatialWeights.center,
-                    edgeWeight: spatialWeights.edge,
-                });
-            }
-        }
-    }
-
-    const marked = areaForSize(options.importantArea, options);
-    const markedCounts = marked && countMarkedColors(output, marked);
-    const colorStats = [...stats.entries()]
-        .sort(([left], [right]) => left - right)
-        .map(([key, stat]) => ({
-            hex: keyToHex(key),
-            ...stat,
-            ...(markedCounts ? { markedCount: markedCounts.get(key) ?? 0 } : {}),
-        }));
-    const printableColors = new Set(stats.keys());
-    let lostColorCount = 0;
-    for (const color of sourceColors) {
-        if (!printableColors.has(color)) lostColorCount++;
-    }
+    // Cleanup replaces every pixel of a color that is not protected, always with one that is.
+    const printableColorCount = omitAtRiskPixels ? protectedColors.size : sourceColors.size;
     const changedPixelCount = reassignedPixelCount + unsupportedPixelCount;
 
     return {
-        width,
-        height,
-        data: output,
+        ...(output && { data: output }),
         changeMask,
-        colorStats,
-        ...(options.measureShading && {
-            shadingBorders: measureShadingBorders(
-                { data: output, width, height },
-                colorStats,
-                marked
-            ),
-        }),
         diagnostics: {
             sourceOpaquePixelCount,
             printableOpaquePixelCount: sourceOpaquePixelCount,
@@ -528,8 +572,8 @@ export function simulatePrintableFeatures(
             affectedFraction:
                 sourceOpaquePixelCount > 0 ? changedPixelCount / sourceOpaquePixelCount : 0,
             sourceColorCount: sourceColors.size,
-            printableColorCount: printableColors.size,
-            lostColorCount,
+            printableColorCount,
+            lostColorCount: sourceColors.size - printableColorCount,
             omittedPixelCount,
             eligibleSpeckPixelCount,
             retainedRiskPixelCount: changedPixelCount - omittedPixelCount,
@@ -538,13 +582,5 @@ export function simulatePrintableFeatures(
             lineWidthMm,
             pixelSizeMm,
         },
-        fingerprint: stableFingerprint(
-            output,
-            width,
-            height,
-            pixelSizeMm,
-            lineWidthMm,
-            omitAtRiskPixels
-        ),
     };
 }

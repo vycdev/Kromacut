@@ -40,7 +40,16 @@ interface MultiHeadGeometryOptions extends MeshYieldOptions {
     fillerStartLayer?: number;
 }
 
+/**
+ * The most colors one palette can have (several palettes checked at once can leave more in a
+ * picture). Up to it, every color has its own parts. A picture above it is mostly a photo nobody
+ * reduced and can make hundreds of thousands of parts, too many to build or slice, so its colors
+ * with equal stacks share them: it builds like the same picture with one color per stack.
+ */
+export const MAX_COLORS_WITH_OWN_PARTS = 4096;
+
 interface ColorRegion {
+    /** Its color, or one of its colors: all of them give the same layers. */
     hex: string;
     topLayer: number;
     pixels: number[];
@@ -72,9 +81,30 @@ export async function* generateMultiHeadMeshes(
     }
 }
 
+/** What a color prints and shows up to a top layer: each layer's filament, preview color and filler. */
+function stackName(
+    {
+        plan,
+        fillerLayers,
+        fillerStartLayer = 0,
+    }: Pick<MultiHeadGeometryOptions, 'plan' | 'fillerLayers' | 'fillerStartLayer'>,
+    hex: string,
+    topLayer: number
+): string {
+    const layerCount = topLayer + 1;
+    const fillerEnd = Math.min(layerCount, fillerLayers?.[hex] ?? 0);
+    return [
+        topLayer,
+        fillerEnd > fillerStartLayer ? fillerEnd : 0,
+        plan.colorLayerFilaments.get(hex)?.slice(0, layerCount),
+        plan.perColorLayerColors.get(hex)?.slice(0, layerCount),
+    ].join('/');
+}
+
 /**
- * Partition the image into stable color/height footprints, and extrude each on
- * every occupied printer layer using that color's actual filament path. One XY
+ * Partition the image into stable color/height footprints (stack footprints for
+ * pictures with many colors, see {@link MAX_COLORS_WITH_OWN_PARTS}), and extrude each
+ * on every occupied printer layer using its color's actual filament path. One XY
  * tessellation is shared by ALL regions and layers, including diagonal repairs,
  * so both smoothed and grid-aligned material boundaries remain joined.
  */
@@ -116,6 +146,8 @@ export async function* generateMultiHeadParts(
     const labels = new Uint32Array(width * height);
     const regions: ColorRegion[] = [];
     const regionByKey = new Map<string, number>();
+    const shareStacks = plan.colorLayerFilaments.size > MAX_COLORS_WITH_OWN_PARTS;
+    const regionByStack = new Map<string, number>();
     for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
             const source = ((minY + y) * imageWidth + minX + x) * 4;
@@ -139,9 +171,14 @@ export async function* generateMultiHeadParts(
             const key = `${hex}/${topLayer}`;
             let regionIndex = regionByKey.get(key);
             if (regionIndex === undefined) {
-                regionIndex = regions.length;
+                const stack = shareStacks ? stackName(options, hex, topLayer) : key;
+                regionIndex = regionByStack.get(stack);
+                if (regionIndex === undefined) {
+                    regionIndex = regions.length;
+                    regionByStack.set(stack, regionIndex);
+                    regions.push({ hex, topLayer, pixels: [] });
+                }
                 regionByKey.set(key, regionIndex);
-                regions.push({ hex, topLayer, pixels: [] });
             }
             const pixel = (height - 1 - y) * width + x;
             labels[pixel] = regionIndex + 1;

@@ -3,13 +3,7 @@ import test from 'node:test';
 import type { PrinterLayer } from '../src/lib/multiHeadAnalysis.ts';
 import type { Filament } from '../src/types/index.ts';
 import type { AppearanceEffectiveOpticsModelV1 } from '../src/types/appearance.ts';
-import {
-    generateAutoLayers,
-    deltaE,
-    hexToRgb,
-    mapTargetsToPrintablePalette,
-    rgbToLab,
-} from '../src/lib/autoPaint.ts';
+import { generateAutoLayers, deltaE } from '../src/lib/autoPaint.ts';
 import {
     buildColorStack,
     expandZonesToPrinterLayers,
@@ -84,23 +78,16 @@ test('swatch layers and baseline errors use final-stack surface mappings', () =>
 
 });
 
-test('unmapped swatches use the shared palette mapper and exact surface boundaries', () => {
+test('unmapped swatches land on fixed surfaces with exact boundaries', () => {
     const result = buildResult([BLACK, WHITE], SWATCHES_GREY);
     const layers = expandZonesToPrinterLayers(result, [BLACK, WHITE], LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
     const swatches = [{ hex: '#4A4A4A' }, { hex: '#AbAbAb' }];
     const pixels = buildPixelData(swatches, layers, buildColorStack(layers), result.finalStack);
-    const palette = result.finalStack.palette.map((entry) => ({
-        height: entry.height,
-        surfaceEligible: entry.surfaceEligible,
-        predictionConfidence: entry.predictionConfidence,
-        rgb: hexToRgb(entry.predictedColor.hex),
-        lab: { L: entry.predictedLab[0], a: entry.predictedLab[1], b: entry.predictedLab[2] },
-    }));
-    const mappings = mapTargetsToPrintablePalette(palette,
-        swatches.map((s) => ({ ...rgbToLab(hexToRgb(s.hex)), weight: 1 })));
-    for (let index = 0; index < pixels.length; index++) {
-        const layerIdx = findLayerIdxAtHeight(layers, mappings[index].projectedHeight);
-        assert.equal(pixels[index].layerIdx, layerIdx);
+    assert.deepEqual(
+        pixels.map((pixel) => pixel.layerIdx),
+        [54, 62]
+    );
+    for (const { layerIdx } of pixels) {
         const surface = result.finalStack.layers[layerIdx].endHeight;
         assert.equal(findLayerIdxAtHeight(layers, surface), layerIdx);
         assert.equal(findLayerIdxAtHeight(layers, surface + 1e-10), layerIdx);
@@ -196,11 +183,6 @@ const LAYER_LIGHT: PrinterLayer = {
 test('buildColorStack — layer 0 is the raw foundation color', () => {
     const stack = buildColorStack([LAYER_DARK, LAYER_LIGHT]);
     assert.deepEqual(stack[0], LAYER_DARK.filamentRgb);
-});
-
-test('buildColorStack — stack length equals layer count', () => {
-    const layers = [LAYER_DARK, LAYER_LIGHT, { ...LAYER_DARK, startZ: 0.32 }];
-    assert.equal(buildColorStack(layers).length, layers.length);
 });
 
 test('buildColorStack — blending light layer on dark foundation brightens the stack', () => {

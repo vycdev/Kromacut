@@ -1,4 +1,4 @@
-import { lazy, StrictMode, Suspense } from 'react';
+import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 import { i18n } from './lib/i18n';
@@ -9,6 +9,7 @@ import './styles/language-layout.css';
 import LandingPage from './components/LandingPage.tsx';
 import { QuickTips } from './components/QuickTips.tsx';
 import NotFoundPage from './components/NotFoundPage.tsx';
+import { onDemand } from './components/onDemand.ts';
 import { AppErrorBoundary } from './components/AppErrorBoundary.tsx';
 import { finishRequestedDeletion } from './lib/storedData';
 import { applyThemeMode, getStoredThemeMode } from './lib/theme';
@@ -43,16 +44,20 @@ if (
 }
 
 const route = selectRoute(window.location.pathname, desktopRuntime);
-const PrivacyPage = lazy(() => import('./components/PrivacyPage.tsx'));
-const TermsPage = lazy(() => import('./components/TermsPage.tsx'));
-const AwardsPage = lazy(() => import('./components/AwardsPage.tsx'));
+const pageLoading = () => (
+    <div className="min-h-screen bg-background" aria-label={i18n.t('navigation.loading')} />
+);
+const PrivacyPage = onDemand(() => import('./components/PrivacyPage.tsx'), pageLoading);
+const TermsPage = onDemand(() => import('./components/TermsPage.tsx'), pageLoading);
+const AwardsPage = onDemand(() => import('./components/AwardsPage.tsx'), pageLoading);
 // The workspace reads stored profiles and the recovered image on its first render.
-const App = lazy(() =>
-    Promise.all([
+const App = onDemand(async () => {
+    const [module] = await Promise.all([
         import('./App.tsx'),
         import('./lib/appStorage').then(({ prepareAppStorage }) => prepareAppStorage()),
-    ]).then(([module]) => module)
-);
+    ]);
+    return module;
+}, pageLoading);
 function syncEntrySeo() {
     const currentRoute = selectRoute(window.location.pathname, desktopRuntime);
     if (currentRoute === 'landing') applyHomeSeo();
@@ -89,25 +94,14 @@ void Promise.all([initializeAppLanguage(), deletion]).then(() => {
                             <LandingPage onOpenFile={openInApp} />
                         ) : page === 'not-found' ? (
                             <NotFoundPage />
+                        ) : page === 'privacy' ? (
+                            <PrivacyPage />
+                        ) : page === 'terms' ? (
+                            <TermsPage />
+                        ) : page === 'awards' ? (
+                            <AwardsPage />
                         ) : (
-                            <Suspense
-                                fallback={
-                                    <div
-                                        className="min-h-screen bg-background"
-                                        aria-label={i18n.t('navigation.loading')}
-                                    />
-                                }
-                            >
-                                {page === 'privacy' ? (
-                                    <PrivacyPage />
-                                ) : page === 'terms' ? (
-                                    <TermsPage />
-                                ) : page === 'awards' ? (
-                                    <AwardsPage />
-                                ) : (
-                                    <App />
-                                )}
-                            </Suspense>
+                            <App />
                         )}
                     </AppErrorBoundary>
                 </I18nextProvider>

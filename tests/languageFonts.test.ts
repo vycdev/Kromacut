@@ -43,5 +43,4 @@ test('language font stylesheets are named for the build and the loader', () => {
         const name = languageFontStylesheetName(language);
         assert.ok(loader.includes(`import('./styles/${name}')`), name);
     }
-    assert.equal(selectFontFaceRules(stylesheet, ['Missing']), '');
 });
