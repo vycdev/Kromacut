@@ -4,7 +4,8 @@
 //! Every row is the same text around three numbers, so where it repeats is known: the text before a
 //! number repeats the row above, and mostly so do the number's first digits. For each number this
 //! compares the same column of a few rows above, writes one copy from the best of them and then the
-//! digits left over. The work per row is bounded, whatever the numbers are.
+//! digits left over. If many are, a small table says where the whole number last stood, farther up.
+//! The work per row is bounded, whatever the numbers are.
 //!
 //! Each run of rows becomes a chunk of deflate blocks that ends on a byte boundary and copies from
 //! nothing before it, so a chunk depends on its own rows only, not on what else is in the file.
@@ -22,12 +23,16 @@ const SPARE: usize = 64;
 /// Steps per deflate block, each block with its own codes.
 const BLOCK_STEPS: usize = 12_000;
 
-/// The shortest and the longest that deflate can copy.
+/// The farthest back, the shortest and the longest that deflate can copy.
+const WINDOW: usize = 1 << 15;
 const MIN_COPY: usize = 3;
 const MAX_COPY: usize = 258;
-/// More than the farthest copy: the rows looked back and the one being written.
+/// More than the farthest copy from the rows looked back and the one being written. Copies from
+/// farther are rare, and their codes are worked out one at a time.
 const DISTANCES: usize = 1024;
 const _: () = assert!((ROWS_BACK + 1) * ROW_SPACE <= DISTANCES);
+/// Slots of the table of numbers seen, a power of two.
+const SEEN_BITS: u32 = 12;
 /// How many codes there are for literals, the end of a block and copy lengths, for copy distances,
 /// and for the lengths of the other codes.
 const LITERAL_CODES: usize = 286;
@@ -108,13 +113,26 @@ struct Step {
 const LONG: u16 = 1 << 15;
 
 /// Writes runs of rows; keeps its buffers between them.
-#[derive(Default)]
 pub struct RowDeflater {
     /// The text of the last rows, and room after it.
     text: Vec<u8>,
     len: usize,
     steps: Vec<Step>,
     tails: Tails,
+    /// Where numbers stood that no row near them helped with, by a hash of their characters.
+    seen: Box<[u32; 1 << SEEN_BITS]>,
+}
+
+impl Default for RowDeflater {
+    fn default() -> Self {
+        Self {
+            text: Vec::new(),
+            len: 0,
+            steps: Vec::new(),
+            tails: Tails::default(),
+            seen: Box::new([0; 1 << SEEN_BITS]),
+        }
+    }
 }
 
 impl RowDeflater {
@@ -152,6 +170,8 @@ impl RowDeflater {
         };
         let text = &mut self.text[..];
         let steps = &mut self.steps[..];
+        let seen = &mut self.seen;
+        seen.fill(0);
         let mut count = 0;
         // The first characters of each column's last numbers, and where they stand, by the row.
         let mut kept = [[(0u64, 0u32); ROWS_KEPT]; 3];
@@ -175,6 +195,8 @@ impl RowDeflater {
 
         // How many rows up the last copy came from, and how far.
         let (mut usual, mut last_distance) = (1, 0);
+        // Whether that copy came from the table, not from a row near it.
+        let mut went_far = false;
         // Bytes after the last copy.
         let mut literals = at;
         for (row, values) in (ROWS_KEPT..).zip(others) {
@@ -191,31 +213,50 @@ impl RowDeflater {
                 }
                 let Written { first, size } = R::put(text, at, value);
 
-                // The row with the most characters in common, of the first 8; of those the usual
-                // one, whose distance has a short code, or else the nearest.
                 let kept = &mut kept[column];
-                let mut best = 0;
-                for up in 1..=ROWS_BACK {
-                    let differences = first ^ kept[(row - up) % ROWS_KEPT].0;
-                    // The top bit of each byte before the first that differs, or of all 8. The
-                    // characters have none themselves.
-                    let same = (differences ^ differences.wrapping_sub(1)) & TOP_BITS;
-                    let rank = u64::from(up == usual) << 6 | ((7 - up) << 3 | up) as u64;
-                    best = best.max(same | rank);
-                }
-                usual = best as usize & 7;
-                let other = kept[(row - usual) % ROWS_KEPT].1 as usize;
-                kept[row % ROWS_KEPT] = (first, at as u32);
-                let mut same = 8 - (best & TOP_BITS).leading_zeros() as usize / 8;
-                if same == 8 {
-                    while same < size && text[at + same] == text[other + same] {
-                        same += 1;
+                let mut distance = last_distance;
+                let mut same = size;
+                // A far copy goes on while it can. It is one of rows that repeat after more than
+                // `ROWS_BACK`, and costs nothing more.
+                went_far =
+                    went_far && literals == 0 && repeats(text, end, at + size, last_distance);
+                if !went_far {
+                    // The row with the most characters in common, of the first 8; of those the
+                    // usual one, whose distance has a short code, or else the nearest.
+                    let mut best = 0;
+                    for up in 1..=ROWS_BACK {
+                        let differences = first ^ kept[(row - up) % ROWS_KEPT].0;
+                        // The top bit of each byte before the first that differs, or of all 8. The
+                        // characters have none themselves.
+                        let same = (differences ^ differences.wrapping_sub(1)) & TOP_BITS;
+                        let rank = u64::from(up == usual) << 6 | ((7 - up) << 3 | up) as u64;
+                        best = best.max(same | rank);
+                    }
+                    usual = best as usize & 7;
+                    let other = kept[(row - usual) % ROWS_KEPT].1 as usize;
+                    distance = at - other;
+                    same = 8 - (best & TOP_BITS).leading_zeros() as usize / 8;
+                    if same == 8 {
+                        while same < size && text[at + same] == text[other + same] {
+                            same += 1;
+                        }
+                    }
+                    same = same.min(size);
+
+                    // Or the last place the whole number stood.
+                    if same + MIN_COPY <= size {
+                        let slot = &mut seen[seen_slot(first, column)];
+                        let far = at - std::mem::replace(slot, at as u32) as usize;
+                        if far_pays(text, end, at, size, same, far) {
+                            went_far = true;
+                            distance = far;
+                            same = size;
+                        }
                     }
                 }
-                let same = same.min(size);
+                kept[row % ROWS_KEPT] = (first, at as u32);
 
                 // The text before the number is the same too, but the first row has less of it.
-                let distance = at - other;
                 let from = end.max(distance);
                 literals += from - end;
                 let length = at + same - from;
@@ -246,6 +287,35 @@ impl RowDeflater {
         };
         (at, count + 1)
     }
+}
+
+/// The slot of a number that starts with these characters.
+#[inline(always)]
+fn seen_slot(first: u64, column: usize) -> usize {
+    let mixed = (first ^ column as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    (mixed >> (64 - SEEN_BITS)) as usize
+}
+
+/// Whether a number of `size` characters at `at` also stands `far` before it, with the text from
+/// `end` on, and copying it saves enough over `same` characters from a near row to pay for the
+/// longer code.
+#[inline(never)]
+fn far_pays(text: &[u8], end: usize, at: usize, size: usize, same: usize, far: usize) -> bool {
+    let cost = MIN_COPY + usize::from(far > 512) + usize::from(far > 4096);
+    far <= WINDOW && same + cost <= size && repeats(text, end.max(far), at + size, far)
+}
+
+/// Whether the text between `from` and `to` is also what stands `distance` before it.
+#[inline(always)]
+fn repeats(text: &[u8], mut from: usize, to: usize, distance: usize) -> bool {
+    while from < to {
+        let differences = load(text, from) ^ load(text, from - distance);
+        if differences != 0 {
+            return from + differences.trailing_zeros() as usize / 8 >= to;
+        }
+        from += 8;
+    }
+    true
 }
 
 const TOP_BITS: u64 = 0x8080_8080_8080_8080;
@@ -309,6 +379,7 @@ fn block(
     let mut literal_counts = [0u32; LITERAL_CODES];
     let mut length_counts = [0u32; DISTANCES];
     let mut past_counts = [0u32; DISTANCES];
+    let mut distance_counts = [0u32; DISTANCE_CODES];
     let mut at = start;
     let mut long = 0;
     for step in steps.iter_mut() {
@@ -326,7 +397,10 @@ fn block(
         }
         at += count + step.length as usize;
         length_counts[step.length as usize % DISTANCES] += 1;
-        past_counts[step.past as usize % DISTANCES] += u32::from(step.length > 0);
+        match past_counts.get_mut(step.past as usize) {
+            Some(count) => *count += u32::from(step.length > 0),
+            None => distance_counts[distance_code(step.past.into()).0] += 1,
+        }
     }
     let end = at;
 
@@ -340,7 +414,6 @@ fn block(
     for length in MIN_COPY..=MAX_COPY {
         literal_counts[COPY_LENGTHS[length].0 as usize] += length_counts[length];
     }
-    let mut distance_counts = [0u32; DISTANCE_CODES];
     for (past, &count) in past_counts.iter().enumerate() {
         distance_counts[distance_code(past as u32).0] += count;
     }
@@ -350,7 +423,7 @@ fn block(
 
     let literals = codes(&literal_lengths);
     let distances = codes(&distance_lengths);
-    // Each length's and distance's code with its extra bits, and the longest in use.
+    // Each length's and near distance's code with its extra bits, and the longest in use.
     let mut lengths = [Code::default(); DISTANCES];
     let mut pasts = [Code::default(); DISTANCES];
     let (mut longest, mut farthest) = (0, 0);
@@ -403,7 +476,15 @@ fn block(
         at += count + step.length as usize;
         waiting.add(lengths[step.length as usize % DISTANCES]);
         if step.length > 0 {
-            waiting.add(pasts[step.past as usize % DISTANCES]);
+            match pasts.get(step.past as usize) {
+                Some(&code) => waiting.add(code),
+                None => {
+                    // `most` leaves no room for these.
+                    to = waiting.store(out, to);
+                    let (symbol, extra) = distance_code(step.past.into());
+                    waiting.add(distances[symbol].then(extra));
+                }
+            }
         }
         to = waiting.store(out, to);
     }
@@ -733,7 +814,7 @@ mod tests {
         for count in [0, 1, 2, 3, 4, 5, 6, 100, 5000, 20_000] {
             for range in [1, 4, 100, 1000, 3000, 1 << 28] {
                 // Rows that repeat, or numbers of a few hundred that stand in any column.
-                for period in [0, 1, 2, 3, 4, 5, 9, 700] {
+                for period in [0, 1, 2, 3, 4, 5, 7, 9, 16, 100, 700] {
                     let scale = 10i64.pow(random(&mut state) % 7);
                     let mut values: Vec<i64> = (0..count * 3)
                         .map(|_| i64::from(random(&mut state) % range) - i64::from(range / 3))
@@ -795,6 +876,27 @@ mod tests {
     }
 
     #[test]
+    fn rows_that_repeat_far_back_are_copied_whole() {
+        // Rows with nothing in common that repeat after more than are looked back.
+        let mut state = 7;
+        let mut deflater = RowDeflater::default();
+        for period in [7, 20, 500] {
+            let own: Vec<u32> = (0..3 * period).map(|_| random(&mut state)).collect();
+            let size_of = |deflater: &mut RowDeflater, rows: usize| {
+                let mut chunk = Vec::new();
+                let values: Vec<u32> = own.iter().copied().cycle().take(3 * rows).collect();
+                deflater.deflate::<TriangleRow>(&values, &mut chunk);
+                assert!(inflate(&chunk) == triangle_text(&values).as_bytes());
+                chunk.len()
+            };
+            let once = size_of(&mut deflater, period);
+            let often = size_of(&mut deflater, period + 5000);
+            // A copy of the most characters there can be takes two codes, and a row about 60.
+            assert!(often - once < 5000, "{period}: {once} and {often} bytes");
+        }
+    }
+
+    #[test]
     fn a_chunk_depends_on_its_own_rows_only() {
         let mut state = 5;
         let mut deflater = RowDeflater::default();
@@ -813,13 +915,17 @@ mod tests {
         let mut text: Vec<u8> = Vec::new();
         let mut steps = Vec::new();
         let mut character = || CHARACTERS[random(&mut state) as usize % CHARACTERS.len()];
-        text.extend((0..DISTANCES).map(|_| character()));
+        text.extend((0..WINDOW - 1).map(|_| character()));
         for i in 0..4 * DISTANCES {
-            let literals = if i == 0 { DISTANCES } else { i % 6 };
+            let literals = if i == 0 { WINDOW - 1 } else { i % 6 };
             if i > 0 {
                 text.extend((0..literals).map(|_| character()));
             }
-            let distance = 1 + i % DISTANCES;
+            // All the near ones, and some far ones up to the farthest.
+            let distance = match i % 5 {
+                4 if i > 5 => WINDOW - i * 31 % (WINDOW - DISTANCES),
+                _ => 1 + i % DISTANCES,
+            };
             let length = MIN_COPY + i % (MAX_COPY - MIN_COPY + 1);
             for _ in 0..length {
                 text.push(text[text.len() - distance]);
@@ -853,16 +959,21 @@ mod tests {
         // long codes. A few steps then join those, for sizes around the 64 bits that can wait.
         let mut state = 12;
         let mut tails = Tails::default();
+        // With the longest codes for near distances, and for far ones only.
+        let distances = [
+            [1, 2, 3, 4, 5, 6, 7, 9, 13, 200, 300, 500],
+            [1, 2, 3, 4, 5, 6, 7, 9, 13, 9000, 20_000, WINDOW],
+        ];
         for case in 0..60 {
-            let mut text = b"0".repeat(DISTANCES + MIN_COPY);
+            let mut text = b"0".repeat(WINDOW - 1 + MIN_COPY);
             let mut steps = vec![Step {
-                literals: DISTANCES as u16,
+                literals: (WINDOW - 1) as u16,
                 length: MIN_COPY as u16,
                 past: 0,
             }];
             for i in 0..8000 {
                 let rare = i % 1000 == 999;
-                let mut pick = |most: u32| {
+                let mut pick = |most: u32, rare: bool| {
                     let halvings = (random(&mut state) | 1 << 20).trailing_zeros();
                     let rarest = random(&mut state) % 3;
                     (if rare {
@@ -872,11 +983,12 @@ mod tests {
                     }) as usize
                 };
                 let literals = if rare { TAIL } else { 1 };
-                for _ in 0..literals {
-                    text.push(CHARACTERS[pick(11)]);
+                for nth in 0..literals {
+                    // Every other time one common character, so that the tail still fits.
+                    text.push(CHARACTERS[pick(11, rare && (nth > 0 || i % 2000 == 999))]);
                 }
-                let length = [3, 4, 5, 6, 7, 8, 9, 10, 12, 140, 180, 250][pick(11)];
-                let distance = [1, 2, 3, 4, 5, 7, 9, 13, 200, 300, 500][pick(10)];
+                let length = [3, 4, 5, 6, 7, 8, 9, 10, 12, 140, 180, 250][pick(11, rare)];
+                let distance = distances[case % 2][pick(11, rare)];
                 for _ in 0..length {
                     text.push(text[text.len() - distance]);
                 }
