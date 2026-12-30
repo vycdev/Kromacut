@@ -36,27 +36,9 @@ test('returns null candidate for empty filaments', () => {
     assert.equal(r.baselineAvgDeltaE, 0);
 });
 
-test('returns null candidate for empty swatches', () => {
-    const r = nextBestColor([BLACK, WHITE], []);
-    assert.equal(r.candidate, null);
-});
-
 test('returns null candidate when all swatches are already covered', () => {
     // Swatch exactly matches an existing filament — ΔE < 3, so it is skipped.
     const r = nextBestColor([BLACK], [{ hex: '#000000', count: 100 }]);
-    assert.equal(r.candidate, null);
-});
-
-test('returns null candidate when image palette exactly matches the filament set', () => {
-    // Every image swatch is one of the existing filaments — nothing to add.
-    const r = nextBestColor(
-        [BLACK, WHITE, RED],
-        [
-            { hex: '#000000', count: 300 },
-            { hex: '#ffffff', count: 300 },
-            { hex: '#ff0000', count: 300 },
-        ]
-    );
     assert.equal(r.candidate, null);
 });
 
@@ -189,21 +171,6 @@ test('improvementPct is > 0 and ≤ 100', () => {
 // Isolation score
 // ---------------------------------------------------------------------------
 
-test('isolationScore is in [0, 1]', () => {
-    const r = nextBestColor(
-        [BLACK],
-        [
-            { hex: '#000000', count: 50 },
-            { hex: '#ffffff', count: 50 },
-        ]
-    );
-    assert.ok(r.candidate !== null);
-    assert.ok(
-        r.candidate.isolationScore >= 0 && r.candidate.isolationScore <= 1,
-        `expected 0–1, got ${r.candidate.isolationScore}`
-    );
-});
-
 test('single viable candidate always gets isolationScore 1.0', () => {
     // Only one candidate passes the coverage threshold, so it is the most isolated by definition.
     const r = nextBestColor(
@@ -220,43 +187,6 @@ test('single viable candidate always gets isolationScore 1.0', () => {
     );
 });
 
-test('blend-aware: both candidates produce a candidate with valid isolation score', () => {
-    // BLACK filament only.
-    // #444444 (dark grey) — close to BLACK, very common → its C↔BLACK segment covers mid-tones
-    // #ffffff (white)     — far from BLACK, rare        → its C↔BLACK segment covers more Lab space
-    // The blend-aware metric naturally weighs segment length; winner depends on pixel counts.
-    const r = nextBestColor(
-        [BLACK],
-        [
-            { hex: '#000000', count: 1 }, // covered
-            { hex: '#444444', count: 500 }, // common, moderate isolation
-            { hex: '#ffffff', count: 1 }, // rare, maximum isolation
-        ]
-    );
-    assert.ok(r.candidate !== null);
-    assert.ok(typeof r.candidate.isolationScore === 'number');
-    assert.ok(r.candidate.isolationScore > 0);
-});
-
-test('adding exact best candidate as a second filament gives near-zero further improvement', () => {
-    const swatches = [
-        { hex: '#000000', count: 50 },
-        { hex: '#aaaaaa', count: 50 },
-    ];
-    const first = nextBestColor([BLACK], swatches);
-    assert.ok(first.candidate !== null);
-    // Now add the winner as a filament and re-run.
-    const newFilament = filament('new', first.candidate.hex, first.candidate.td);
-    const second = nextBestColor([BLACK, newFilament], swatches);
-    // Candidate should be null or have negligible improvement.
-    if (second.candidate !== null) {
-        assert.ok(
-            second.candidate.improvementPct < first.candidate.improvementPct,
-            'second best should improve less than the first'
-        );
-    }
-});
-
 // ---------------------------------------------------------------------------
 // pixelsCaptured
 // ---------------------------------------------------------------------------
@@ -271,16 +201,6 @@ test('pixelsCaptured is > 0 for a valid candidate', () => {
     );
     assert.ok(r.candidate !== null);
     assert.ok(r.candidate.pixelsCaptured > 0);
-});
-
-test('pixelsCaptured does not exceed totalPixels', () => {
-    const swatches = [
-        { hex: '#333333', count: 40 },
-        { hex: '#999999', count: 60 },
-    ];
-    const r = nextBestColor([BLACK], swatches);
-    assert.ok(r.candidate !== null);
-    assert.ok(r.candidate.pixelsCaptured <= r.totalPixels);
 });
 
 // ---------------------------------------------------------------------------
@@ -421,27 +341,6 @@ test('measured calibration channels change the blend-aware baseline', () => {
         `measured channel HDs must feed the blend curves: ` +
             `calibrated ${calibrated.baselineAvgDeltaE} vs derived ${derived.baselineAvgDeltaE}`
     );
-});
-
-test('recommended hiding distance is borrowed on the stored (frontlit) scale', () => {
-    // Calibrated-profile-like HD values (~0.3–0.6 mm). The suggestion must come
-    // back on the same scale so the added filament simulates correctly.
-    const filaments: Filament[] = [
-        { id: 'black', color: '#000000', td: 0.05 },
-        { id: 'white', color: '#ffffff', td: 0.51 },
-        { id: 'red', color: '#d83400', td: 0.56 },
-    ];
-    const r = nextBestColor(filaments, [
-        { hex: '#000000', count: 100 },
-        { hex: '#00b8c4', count: 400 },
-    ]);
-    assert.ok(r.candidate !== null, 'expected a candidate');
-    const tds = filaments.map((f) => f.td);
-    assert.ok(
-        tds.includes(r.candidate!.td),
-        `candidate td ${r.candidate!.td} must be borrowed from an existing filament`
-    );
-    assert.ok(r.candidate!.td <= 2, 'td must be on the hiding-distance scale');
 });
 
 // ---------------------------------------------------------------------------

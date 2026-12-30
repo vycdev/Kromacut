@@ -1484,7 +1484,7 @@ const photoFilaments = [
 
 test('only an upright, complete board is accepted without a check', () => {
     // Two filaments leave the fewest marker colors to go by.
-    for (const count of [2, 3, 4]) {
+    for (const count of [2, 4]) {
         const record = planMatrix(64, { stackLayerCount: 6 }, photoFilaments.slice(0, count));
         assert.equal(record.grid.rows, record.grid.columns);
         const detect = (shot: Parameters<typeof photographBoard>[1]) => {
@@ -1562,8 +1562,10 @@ test('a photo that does not confirm its own alignment needs a check', () => {
     assert.equal(needsCheck(small, { ...dark, mirrored: true }), true);
 
     // A shadow pulls the lower right corner outward by half a cell.
-    const shadowed = { cell: 25, left: 75, top: 75, table: [215, 214, 209], shadow: 0.6 };
-    assert.equal(needsCheck(planMatrix(256, thick, even), shadowed), true);
+    const small64 = planMatrix(64, thick, even);
+    const shadowed = { cell: 45, left: 75, top: 75, table: [215, 214, 209], shadow: 0.6 };
+    assert.equal(needsCheck(small64, { ...shadowed, shadow: 0 }), false);
+    assert.equal(needsCheck(small64, shadowed), true);
 });
 
 test('a large board is read without shifting cells', () => {

@@ -1,14 +1,19 @@
 import { ShapeUtils, Vector2 } from 'three';
 import type { MessageCode, SmoothMeshingStrength } from '../types/index.ts';
-import {
-    traceMaskBoundarySteps,
-    triangulateCapRegion,
-    type BoundaryLoop,
-    type CapPolygon,
-    type MaskBoundary,
-} from './capRegions.ts';
+import { triangulateCapRegion, type CapPolygon } from './capRegions.ts';
+import { traceOutlines, type GridOutlines } from './gridOutlines.ts';
+import { GridRectangles, RectangleOutline } from './gridRectangles.ts';
+import { smoothOutlines } from './gridSmoothing.ts';
+import { CornerWalls, LayerMesh, RectangleCaps, type VertexMapper } from './layerMesh.ts';
 import { messageCode } from './messageCode.ts';
 import { MessageError } from './messageError.ts';
+import {
+    countPixels,
+    packPixels,
+    repairCornerContacts,
+    unpackPixels,
+    type PixelMask,
+} from './pixelBits.ts';
 import { nextAnimationFrame } from './yield.ts';
 
 export interface MeshData {
@@ -66,54 +71,17 @@ interface SmoothMeshOptions extends MeshCapOptions {
     strength?: SmoothMeshingStrength;
 }
 
-interface Rect {
-    x: number;
-    y: number;
-    w: number;
-    h: number;
-}
-
-type PixelMask = Uint8Array | Uint8ClampedArray | boolean[];
-
-// Medium is byte-for-byte compatible with the original toggle. Aggressive starts
-// with that result, then uses one stable half-strength pass to remove residual
-// stair-step oscillation without enlarging the movement envelope.
-// Every move stays below half a pixel so neighboring grid vertices cannot cross.
-export const SMOOTH_PRESETS = {
-    minimal: { maxMove: 0.2, iterations: 2, relaxation: 0.5, finalRelaxation: 0.5 },
-    medium: { maxMove: 0.49, iterations: 10, relaxation: 0.75, finalRelaxation: 0.75 },
-    aggressive: { maxMove: 0.49, iterations: 11, relaxation: 0.75, finalRelaxation: 0.5 },
-} as const;
 export const THREE_MF_COORD_SCALE = 100_000;
 // One region's cap is triangulated without yielding. Photo regions stay well
 // below this (about 20 ms for 20,000 vertices); dithered or lattice-like
 // regions above it keep their rectangle caps, which yield as they go.
 const MAX_REGION_CAP_VERTICES = 32_768;
-// Tracing outlines runs over the whole mask at once. Photos stay near 10,000
-// rectangles; masks of dither or noise above this use rectangle caps throughout.
+// Masks of dither or noise have more rectangles than this and use rectangle caps throughout.
 const MAX_TRACED_RECTANGLES = 65_536;
 
 function progressInUnitSpan(index: number, count: number, start: number, span: number) {
     const fraction = (Math.max(0, Math.floor(index)) + 1) / Math.max(1, count);
     return Math.max(0, Math.min(1, start + Math.max(0, span) * fraction));
-}
-
-/**
- * The first pixel from `from` up to `end`, all in one row, that touches the pixel before it only
- * at a corner through the row below: both columns change between the rows, in opposite directions.
- * Returns -1 if there is none.
- */
-function findCornerContact(pixels: PixelMask, width: number, from: number, end: number) {
-    let left = pixels[from - 1] ? 1 : 0;
-    let leftDiffers = left !== (pixels[from - 1 + width] ? 1 : 0);
-    for (let index = from; index < end; index++) {
-        const top = pixels[index] ? 1 : 0;
-        const differs = top !== (pixels[index + width] ? 1 : 0);
-        if (differs && leftDiffers && top !== left) return index;
-        left = top;
-        leftDiffers = differs;
-    }
-    return -1;
 }
 
 /**
@@ -125,50 +93,8 @@ export function repairBinaryCornerContacts(
     width: number,
     height: number
 ): PixelMask {
-    if (width < 2) return activePixels;
-    let repaired: Uint8Array | null = null;
-    // Filling can make a new contact, so look again, but only at rows a filled pixel touches.
-    const pending = new Uint8Array(height).fill(1);
-    // Contacts climb a zigzag one row per pass. A filled pixel never affects the rows below, so
-    // the last pass goes from the bottom up and closes the rest. The passes before it stay so
-    // that every mask they settle keeps its shape.
-    const lastPass = 8;
-    let changed = true;
-    for (let pass = 0; changed && pass <= lastPass; pass++) {
-        changed = false;
-        for (let row = 0; row < height - 1; row++) {
-            const y = pass === lastPass ? height - 2 - row : row;
-            if (!pending[y]) continue;
-            pending[y] = 0;
-            const start = y * width + 1;
-            const end = start + width - 1;
-            let index = findCornerContact(repaired ?? activePixels, width, start, end);
-            if (index === -1) continue;
-            if (!repaired) {
-                repaired = new Uint8Array(activePixels.length);
-                for (let i = 0; i < repaired.length; i++) repaired[i] = activePixels[i] ? 1 : 0;
-            }
-            for (; index !== -1; index = findCornerContact(repaired, width, index, end)) {
-                // Always the empty one of the upper two pixels.
-                repaired[repaired[index] ? index - 1 : index] = 1;
-            }
-            changed = true;
-            // This row is settled: a filled pixel now matches the one below it.
-            if (y > 0) pending[y - 1] = 1;
-        }
-    }
-
-    return repaired ?? activePixels;
-}
-
-function countActivePixels(activePixels: PixelMask) {
-    let activePixelCount = 0;
-
-    for (let i = 0; i < activePixels.length; i++) {
-        if (activePixels[i]) activePixelCount++;
-    }
-
-    return activePixelCount;
+    const pixels = packPixels(activePixels, width, height);
+    return repairCornerContacts(pixels) ? unpackPixels(pixels) : activePixels;
 }
 
 /** What each meshing stage shows, for the greedy and the smooth mesher. */
@@ -652,176 +578,50 @@ function triangulateRounded(roundedPoints: Vector2[], count: number): Face[] | n
 }
 
 /**
- * Smooth meshing uses the same welded topology as greedy meshing, then moves only
- * shared boundary grid vertices inward at corners. This avoids tracing whole-mask
- * contours; each welded rectangle cap is triangulated independently below.
+ * Drops the outline vertices that sit exactly on the axis-aligned segment between their kept
+ * neighbors, in place, and returns how many are left: they add nothing to the shape. Greedy
+ * outlines keep only their turns; smooth outlines also keep every vertex smoothing moved off its
+ * straight run.
  */
-function createGridVertexMapper(
-    meshingPixels: PixelMask,
-    width: number,
-    height: number,
-    smoothBoundary: boolean,
-    strength: SmoothMeshingStrength = 'medium'
-) {
-    if (!smoothBoundary) {
-        return (x: number, y: number): [number, number] => [x, y];
-    }
-
-    const stride = width + 1;
-    const getCell = (x: number, y: number) =>
-        x >= 0 && y >= 0 && x < width && y < height && meshingPixels[y * width + x] ? 1 : 0;
-
-    const boundaryNeighbors = new Map<number, Set<number>>();
-    const addBoundaryEdge = (ax: number, ay: number, bx: number, by: number) => {
-        const a = ay * stride + ax;
-        const b = by * stride + bx;
-        let neighborsA = boundaryNeighbors.get(a);
-        if (!neighborsA) {
-            neighborsA = new Set();
-            boundaryNeighbors.set(a, neighborsA);
-        }
-        let neighborsB = boundaryNeighbors.get(b);
-        if (!neighborsB) {
-            neighborsB = new Set();
-            boundaryNeighbors.set(b, neighborsB);
-        }
-
-        neighborsA.add(b);
-        neighborsB.add(a);
-    };
-
-    for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-            if (!getCell(x, y)) continue;
-
-            if (!getCell(x, y - 1)) addBoundaryEdge(x, y, x + 1, y);
-            if (!getCell(x + 1, y)) addBoundaryEdge(x + 1, y, x + 1, y + 1);
-            if (!getCell(x, y + 1)) addBoundaryEdge(x + 1, y + 1, x, y + 1);
-            if (!getCell(x - 1, y)) addBoundaryEdge(x, y + 1, x, y);
-        }
-    }
-
-    return createBoundaryVertexMapper(boundaryNeighbors, width, height, strength);
-}
-
-type GridVertexMapper = (x: number, y: number) => [number, number];
-
-function createBoundaryVertexMapper(
-    boundaryNeighbors: Map<number, Set<number>>,
-    width: number,
-    height: number,
-    strength: SmoothMeshingStrength
-): GridVertexMapper {
-    const { maxMove, iterations, relaxation, finalRelaxation } =
-        SMOOTH_PRESETS[strength === 'none' ? 'medium' : strength];
-    const stride = width + 1;
-    // Resolve grid keys once. Each offset addresses an x/y pair in both buffers.
-    const offsets = new Map<number, number>();
-    let positions: number[] = [];
-    function offsetFor(key: number) {
-        const existing = offsets.get(key);
-        if (existing !== undefined) return existing;
-        const offset = positions.length;
-        offsets.set(key, offset);
-        positions.push(key % stride, Math.floor(key / stride));
-        return offset;
-    }
-
-    const movable: { offset: number; x: number; y: number; neighbors: number[] }[] = [];
-    for (const [key, neighbors] of boundaryNeighbors) {
-        if (neighbors.size >= 2) {
-            const offset = offsetFor(key);
-            movable.push({
-                offset,
-                x: positions[offset],
-                y: positions[offset + 1],
-                neighbors: Array.from(neighbors, offsetFor),
-            });
-        }
-    }
-
-    let next = positions.slice();
-    for (let iteration = 0; iteration < iterations; iteration++) {
-        const amount = iteration === iterations - 1 ? finalRelaxation : relaxation;
-        for (const { offset, x, y, neighbors } of movable) {
-            let sumX = 0;
-            let sumY = 0;
-            for (const neighbor of neighbors) {
-                sumX += positions[neighbor];
-                sumY += positions[neighbor + 1];
-            }
-
-            const currentX = positions[offset];
-            const currentY = positions[offset + 1];
-            let targetX = currentX + (sumX / neighbors.length - currentX) * amount;
-            let targetY = currentY + (sumY / neighbors.length - currentY) * amount;
-            const dx = targetX - x;
-            const dy = targetY - y;
-            const distance = Math.hypot(dx, dy);
-            if (distance > maxMove && distance > 1e-8) {
-                const scale = maxMove / distance;
-                targetX = x + dx * scale;
-                targetY = y + dy * scale;
-            }
-            next[offset] = Math.max(0, Math.min(width, targetX));
-            next[offset + 1] = Math.max(0, Math.min(height, targetY));
-        }
-        [positions, next] = [next, positions];
-    }
-
-    return (x, y) => {
-        const offset = offsets.get(y * stride + x);
-        return offset === undefined ? [x, y] : [positions[offset], positions[offset + 1]];
-    };
-}
-
-/**
- * Marks which outline vertices to keep: a vertex that sits exactly on the
- * axis-aligned segment between its kept neighbors adds nothing to the shape.
- * Greedy outlines keep only their turns; smooth outlines also keep every
- * vertex smoothing moved off its straight run.
- */
-function straightenLoop(loop: BoundaryLoop, getGridVertexXY: GridVertexMapper) {
-    const count = loop.xs.length;
-    const mappedXs = new Float64Array(count);
-    const mappedYs = new Float64Array(count);
-    for (let index = 0; index < count; index++) {
-        [mappedXs[index], mappedYs[index]] = getGridVertexXY(loop.xs[index], loop.ys[index]);
-    }
+function straightenLoop(xs: Float64Array, ys: Float64Array) {
+    const count = xs.length;
     const between = (a: number, b: number, c: number) =>
-        (mappedYs[a] === mappedYs[b] &&
-            mappedYs[b] === mappedYs[c] &&
-            (mappedXs[b] - mappedXs[a]) * (mappedXs[c] - mappedXs[b]) > 0) ||
-        (mappedXs[a] === mappedXs[b] &&
-            mappedXs[b] === mappedXs[c] &&
-            (mappedYs[b] - mappedYs[a]) * (mappedYs[c] - mappedYs[b]) > 0);
+        (ys[a] === ys[b] && ys[b] === ys[c] && (xs[b] - xs[a]) * (xs[c] - xs[b]) > 0) ||
+        (xs[a] === xs[b] && xs[b] === xs[c] && (ys[b] - ys[a]) * (ys[c] - ys[b]) > 0);
 
-    // Walk the loop with a stack, popping straight-through vertices, then
+    // Walk the loop with the kept vertices as a stack, popping straight-through ones, then
     // settle the seam where the walk wraps around.
-    const kept: number[] = [];
+    let length = 0;
     for (let index = 0; index < count; index++) {
-        while (kept.length >= 2 && between(kept[kept.length - 2], kept[kept.length - 1], index)) {
-            kept.pop();
-        }
-        kept.push(index);
+        while (length >= 2 && between(length - 2, length - 1, index)) length--;
+        xs[length] = xs[index];
+        ys[length++] = ys[index];
     }
     let first = 0;
     let changed = true;
-    while (changed && kept.length - first > 3) {
+    while (changed && length - first > 3) {
         changed = false;
-        if (between(kept[kept.length - 2], kept[kept.length - 1], kept[first])) {
-            kept.pop();
+        if (between(length - 2, length - 1, first)) {
+            length--;
             changed = true;
-        } else if (between(kept[kept.length - 1], kept[first], kept[first + 1])) {
+        } else if (between(length - 1, first, first + 1)) {
             first++;
             changed = true;
         }
     }
-    const keep = new Uint8Array(count);
-    for (let index = first; index < kept.length; index++) keep[kept[index]] = 1;
-    return keep;
+    xs.copyWithin(0, first, length);
+    ys.copyWithin(0, first, length);
+    return length - first;
 }
 
+// How many pixels, vertices or outline steps to handle between looks at the clock.
+const STEP_WORK = 1 << 14;
+
+/**
+ * Merges a layer's pixels into rectangles, then closes the slab they make with caps and walls.
+ * Every vertex of the mesh is a corner of some rectangle. The mask is one bit per pixel and the
+ * corners one bit per grid vertex, so blank and solid areas cost little time and memory.
+ */
 async function generateGridMesh(
     activePixels: PixelMask,
     width: number,
@@ -833,501 +633,268 @@ async function generateGridMesh(
     options: GridMeshOptions
 ): Promise<MeshData> {
     const startedAt = performance.now();
-    const meshingPixels = repairBinaryCornerContacts(activePixels, width, height);
-    const positions: number[] = [];
-    const indices: number[] = [];
-    let vertCount = 0;
-    const activePixelCount = countActivePixels(activePixels);
+    const steps = MESH_STEPS[options.mesher];
     const yieldIntervalMs = options.yieldIntervalMs ?? 8;
     const yieldControl = options.onYield ?? nextAnimationFrame;
     let lastYield = performance.now();
     let lastReportedProgress = 0;
     const reportProgress = (progress: MeshProgress) => {
-        const nextProgress = Math.max(
+        lastReportedProgress = Math.max(
             lastReportedProgress,
             Math.max(0, Math.min(1, progress.progress))
         );
-        lastReportedProgress = nextProgress;
-        options.onProgress?.({
-            ...progress,
-            progress: nextProgress,
-        });
+        options.onProgress?.({ ...progress, progress: lastReportedProgress });
     };
-    const maybeYield = async () => {
-        const now = performance.now();
-        if (now - lastYield >= yieldIntervalMs) {
-            await yieldControl();
-            lastYield = performance.now();
+    const isDue = () => performance.now() - lastYield >= yieldIntervalMs;
+    const pause = async () => {
+        await yieldControl();
+        lastYield = performance.now();
+    };
+    // An interval of 0 pauses wherever it can.
+    const stepWork = yieldIntervalMs > 0 ? STEP_WORK : 1;
+    /** Calls `run` for items 0 to `count` in chunks of about `stepWork`, pausing between them. */
+    const inSteps = async (
+        count: number,
+        workPerItem: number,
+        run: (from: number, to: number) => void,
+        onStep?: (done: number) => void
+    ) => {
+        const chunk = Math.max(1, Math.floor(stepWork / workPerItem));
+        for (let from = 0; from < count; from += chunk) {
+            const to = Math.min(count, from + chunk);
+            run(from, to);
+            onStep?.(to);
+            if (isDue()) await pause();
         }
     };
 
-    // Vertex welding maps: key = y * (width + 1) + x
-    const topMap = new Map<number, number>();
-    const bottomMap = new Map<number, number>();
-    const stride = width + 1;
+    const pixels = packPixels(activePixels, width, height);
+    const activePixelCount = countPixels(pixels);
+    repairCornerContacts(pixels);
+    const zBottom = zOffset * heightScale;
+    const zTop = zBottom + thickness * heightScale;
+    const strength = options.strength ?? 'medium';
+    const mapper = options.smoothBoundary
+        ? smoothOutlines(pixels, strength === 'none' ? 'medium' : strength)
+        : null;
+    const mesh = new LayerMesh(mapper, pixelSize, zTop, zBottom);
+    const capAreaEpsilon = Math.max(Number.EPSILON, 1e-8 * pixelSize * pixelSize);
 
-    const scaledThickness = thickness * heightScale;
-    const scaledZOffset = zOffset * heightScale;
-    const zBottom = scaledZOffset;
-    const zTop = scaledZOffset + scaledThickness;
-    const getGridVertexXY = createGridVertexMapper(
-        meshingPixels,
-        width,
+    reportProgress({ phase: 'rectangles', label: steps.rectangles, progress: 0 });
+    const rectangles = new GridRectangles(pixels);
+    await inSteps(
         height,
-        options.smoothBoundary,
-        options.strength
+        width,
+        (from, to) => rectangles.mergeRows(from, to),
+        (rows) =>
+            reportProgress({
+                phase: 'rectangles',
+                label: steps.rectangles,
+                progress: progressInUnitSpan(rows - 1, height, 0, 0.28),
+            })
     );
+    reportProgress({ phase: 'caps', label: steps.caps, progress: 0.42 });
 
-    const getOrAddVertex = (x: number, y: number, isTop: boolean): number => {
-        const key = y * stride + x;
-        const map = isTop ? topMap : bottomMap;
-        let idx = map.get(key);
-        if (idx !== undefined) return idx;
-
-        const [mappedX, mappedY] = getGridVertexXY(x, y);
-        idx = vertCount++;
-        map.set(key, idx);
-        positions.push(mappedX * pixelSize, mappedY * pixelSize, isTop ? zTop : zBottom);
-        return idx;
-    };
-
-    const addQuadCCW = (v0: number, v1: number, v2: number, v3: number) => {
-        indices.push(v0, v1, v2);
-        indices.push(v0, v2, v3);
-    };
-    const rectangles: Rect[] = [];
-    const visited = new Uint8Array(width * height);
-    reportProgress({
-        phase: 'rectangles',
-        label: MESH_STEPS[options.mesher].rectangles,
-        progress: 0,
-    });
-
-    for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-            const idx = y * width + x;
-            if (meshingPixels[idx] && !visited[idx]) {
-                let w = 1;
-                while (
-                    x + w < width &&
-                    meshingPixels[y * width + (x + w)] &&
-                    !visited[y * width + (x + w)]
-                ) {
-                    w++;
-                }
-
-                let h = 1;
-                let canExpand = true;
-                while (y + h < height && canExpand) {
-                    for (let k = 0; k < w; k++) {
-                        const nextIdx = (y + h) * width + (x + k);
-                        if (!meshingPixels[nextIdx] || visited[nextIdx]) {
-                            canExpand = false;
-                            break;
-                        }
-                    }
-                    if (canExpand) h++;
-                }
-
-                for (let dy = 0; dy < h; dy++) {
-                    const rowOff = (y + dy) * width;
-                    for (let dx = 0; dx < w; dx++) {
-                        visited[rowOff + x + dx] = 1;
-                    }
-                }
-
-                rectangles.push({ x, y, w, h });
-            }
-        }
-        reportProgress({
-            phase: 'rectangles',
-            label: MESH_STEPS[options.mesher].rectangles,
-            progress: progressInUnitSpan(y, height, 0, 0.28),
-        });
-        await maybeYield();
-    }
-
-    const verticesAtY = new Map<number, Set<number>>();
-    const verticesAtX = new Map<number, Set<number>>();
-
-    for (const rect of rectangles) {
-        const { x, y, w, h } = rect;
-
-        for (const yCoord of [y, y + h]) {
-            if (!verticesAtY.has(yCoord)) verticesAtY.set(yCoord, new Set());
-            verticesAtY.get(yCoord)!.add(x);
-            verticesAtY.get(yCoord)!.add(x + w);
-        }
-
-        for (const xCoord of [x, x + w]) {
-            if (!verticesAtX.has(xCoord)) verticesAtX.set(xCoord, new Set());
-            verticesAtX.get(xCoord)!.add(y);
-            verticesAtX.get(xCoord)!.add(y + h);
-        }
-
-        await maybeYield();
-    }
-
-    reportProgress({
-        phase: 'caps',
-        label: MESH_STEPS[options.mesher].caps,
-        progress: 0.42,
-    });
-
-    const sortedVerticesAtY = new Map<number, number[]>();
-    for (const [y, set] of verticesAtY) {
-        sortedVerticesAtY.set(
-            y,
-            Array.from(set).sort((a, b) => a - b)
+    const corners = rectangles.corners();
+    const outline = new RectangleOutline(rectangles, corners);
+    let rectangleCaps: RectangleCaps | undefined;
+    /** Caps one rectangle on its own, with every vertex its neighbors put on its outline. */
+    const capRectangle = (rectangle: number) => {
+        rectangleCaps ??= new RectangleCaps(
+            mesh,
+            outline,
+            corners.count,
+            options.smoothBoundary ? createCapTriangulator(capAreaEpsilon) : null
         );
-        await maybeYield();
-    }
-    const sortedVerticesAtX = new Map<number, number[]>();
-    for (const [x, set] of verticesAtX) {
-        sortedVerticesAtX.set(
-            x,
-            Array.from(set).sort((a, b) => a - b)
-        );
-        await maybeYield();
-    }
-
-    const lowerBound = (arr: number[], target: number) => {
-        let lo = 0;
-        let hi = arr.length;
-        while (lo < hi) {
-            const mid = (lo + hi) >> 1;
-            if (arr[mid] < target) lo = mid + 1;
-            else hi = mid;
-        }
-        return lo;
+        if (!rectangleCaps.add(rectangle)) throw new MessageError('messages:model.topology');
     };
+    if (rectangles.count <= MAX_TRACED_RECTANGLES) await emitRegionCapsAndWalls();
+    else await emitRectangleCapsAndWalls();
 
-    const upperBound = (arr: number[], target: number) => {
-        let lo = 0;
-        let hi = arr.length;
-        while (lo < hi) {
-            const mid = (lo + hi) >> 1;
-            if (arr[mid] <= target) lo = mid + 1;
-            else hi = mid;
-        }
-        return lo;
-    };
+    reportProgress({ phase: 'walls', label: steps.complete, progress: 1 });
 
-    const emitRectangleCap = (rect: Rect) => {
-        const { x, y, w, h } = rect;
-
-        const topLine = sortedVerticesAtY.get(y)!;
-        const rightLine = sortedVerticesAtX.get(x + w)!;
-        const bottomLine = sortedVerticesAtY.get(y + h)!;
-        const leftLine = sortedVerticesAtX.get(x)!;
-
-        const topLo = lowerBound(topLine, x);
-        const topHi = upperBound(topLine, x + w);
-        const rightLo = lowerBound(rightLine, y);
-        const rightHi = upperBound(rightLine, y + h);
-        const bottomLo = lowerBound(bottomLine, x);
-        const bottomHi = upperBound(bottomLine, x + w);
-        const leftLo = lowerBound(leftLine, y);
-        const leftHi = upperBound(leftLine, y + h);
-
-        const boundary: Array<[number, number]> = [];
-
-        for (let i = topLo; i < topHi - 1; i++) {
-            boundary.push([topLine[i], y]);
-        }
-        for (let i = rightLo; i < rightHi - 1; i++) {
-            boundary.push([x + w, rightLine[i]]);
-        }
-        for (let i = bottomHi - 1; i > bottomLo; i--) {
-            boundary.push([bottomLine[i], y + h]);
-        }
-        for (let i = leftHi - 1; i > leftLo; i--) {
-            boundary.push([x, leftLine[i]]);
-        }
-
-        if (boundary.length < 3) return;
-
-        const topLoop: number[] = new Array(boundary.length);
-        const bottomLoop: number[] = new Array(boundary.length);
-
-        for (let i = 0; i < boundary.length; i++) {
-            const [vx, vy] = boundary[i];
-            topLoop[i] = getOrAddVertex(vx, vy, true);
-            bottomLoop[i] = getOrAddVertex(vx, vy, false);
-        }
-
-        const facePoints = boundary.map(([vx, vy]) => {
-            if (!options.smoothBoundary) return new Vector2(vx, vy);
-
-            const [mappedX, mappedY] = getGridVertexXY(vx, vy);
-            return new Vector2(Math.fround(mappedX * pixelSize), Math.fround(mappedY * pixelSize));
-        });
-        // Cap points in integer 3MF coordinate units — the exact grid the
-        // exporter serializes and welds on. Degeneracy checks on these
-        // integers agree with the exporter bit-for-bit, so every cap face the
-        // mesher accepts survives export. (Checking quantized-back floats
-        // against an epsilon lets through faces whose integer area is exactly
-        // zero; the exporter then drops them, leaving holes that slicers
-        // report as non-manifold edges.)
-        const roundedFacePoints = options.smoothBoundary
-            ? facePoints.map(
-                  (point) =>
-                      new Vector2(
-                          Math.round(point.x * THREE_MF_COORD_SCALE),
-                          Math.round(point.y * THREE_MF_COORD_SCALE)
-                      )
-              )
-            : facePoints;
-        const capAreaEpsilon = Math.max(Number.EPSILON, 1e-8 * pixelSize * pixelSize);
-        const faces = options.smoothBoundary
-            ? triangulateBoundaryPreservingVertices(facePoints, roundedFacePoints, capAreaEpsilon)
-            : ShapeUtils.triangulateShape(facePoints, []);
-        if (!faces) {
-            throw new MessageError('messages:model.topology');
-        }
-
-        for (const [a, b, c] of faces) {
-            indices.push(topLoop[a], topLoop[b], topLoop[c]);
-            indices.push(bottomLoop[a], bottomLoop[c], bottomLoop[b]);
-        }
-    };
-
-    // Outlines keep every vertex a rectangle cap puts on them; smoothing moved
-    // those vertices, so they shape a smooth outline.
-    let boundary: MaskBoundary | null = null;
-    if (rectangles.length <= MAX_TRACED_RECTANGLES) {
-        const tracing = traceMaskBoundarySteps(
-            meshingPixels,
-            width,
-            height,
-            (x, y) => verticesAtY.get(y)?.has(x) ?? false
-        );
-        let step = tracing.next();
-        while (!step.done) {
-            await maybeYield();
-            step = tracing.next();
-        }
-        boundary = step.value;
-    }
-    if (boundary) {
-        await emitRegionCapsAndWalls(boundary, options.caps !== 'rectangles');
-    } else {
-        await emitRectangleCapsAndWalls();
-    }
-
-    reportProgress({
-        phase: 'walls',
-        label: MESH_STEPS[options.mesher].complete,
-        progress: 1,
-    });
-
-    const outputPositions = new Float32Array(positions);
-
+    const positions = mesh.positions.data.slice(0, mesh.positions.length);
+    const indices = mesh.indices.data.slice(0, mesh.indices.length);
     return {
-        positions: outputPositions,
+        positions,
         indices,
         metrics: {
             mesher: options.mesher,
             elapsedMs: performance.now() - startedAt,
             activePixelCount,
-            vertexCount: outputPositions.length / 3,
+            vertexCount: positions.length / 3,
             triangleCount: indices.length / 3,
         },
     };
 
     /**
-     * One wall quad per outline edge and, with `regionCaps`, one cap per solid
-     * region, triangulated across the whole region from its outline vertices
-     * alone. Outline vertices that sit exactly on a straight run are dropped
-     * first: all of them on greedy outlines, and on smooth outlines the ones
-     * smoothing left in line. A region whose cap cannot be proven exact, or
-     * every region without `regionCaps`, keeps its rectangle caps and the
-     * outline vertices those caps need.
+     * One wall quad per outline edge and one cap per solid region, triangulated
+     * across the whole region from its outline vertices alone. Outline vertices
+     * that sit exactly on a straight run are dropped first: all of them on greedy
+     * outlines, and on smooth outlines the ones smoothing left in line. A region
+     * whose cap cannot be proven exact, or every region with `rectangles` caps,
+     * keeps its rectangle caps and the outline vertices those caps need.
      */
-    async function emitRegionCapsAndWalls(
-        { loops, labels, regionCount }: MaskBoundary,
-        regionCaps: boolean
-    ) {
-        const regionLoops: BoundaryLoop[][] = Array.from({ length: regionCount }, () => []);
-        for (const loop of loops) {
-            const list = regionLoops[loop.region];
-            if (loop.area2 > 0) list.unshift(loop);
-            else list.push(loop);
+    async function emitRegionCapsAndWalls() {
+        const tracing = traceOutlines(pixels, rectangles, corners, outline, stepWork);
+        let step = tracing.next();
+        while (!step.done) {
+            if (isDue()) await pause();
+            step = tracing.next();
         }
-        const regionRects: Rect[][] = Array.from({ length: regionCount }, () => []);
-        for (const rect of rectangles) regionRects[labels[rect.y * width + rect.x]].push(rect);
+        const outlines = step.value;
+        const { regionCount, regionStarts, regionLoops, loopStarts, xs, ys } = outlines;
+        /** The rectangles of every region, one region after the other; only for a fallback. */
+        let regionRectangles: ReturnType<typeof groupRectangles> | undefined;
 
-        const capAreaEpsilon = Math.max(Number.EPSILON, 1e-8 * pixelSize * pixelSize);
-        const buildPolygon = (regionLoopList: BoundaryLoop[], straighten: boolean) => {
-            const gridXs: number[] = [];
-            const gridYs: number[] = [];
-            const polygon: CapPolygon = {
-                xs: [] as number[],
-                ys: [] as number[],
-                floatXs: [] as number[],
-                floatYs: [] as number[],
-                loopStarts: [],
-            };
-            for (const loop of regionLoopList) {
-                polygon.loopStarts.push(gridXs.length);
-                const keep = straighten ? straightenLoop(loop, getGridVertexXY) : null;
-                for (let index = 0; index < loop.xs.length; index++) {
-                    if (keep && !keep[index]) continue;
-                    const [mappedX, mappedY] = getGridVertexXY(loop.xs[index], loop.ys[index]);
-                    const floatX = Math.fround(mappedX * pixelSize);
-                    const floatY = Math.fround(mappedY * pixelSize);
-                    gridXs.push(loop.xs[index]);
-                    gridYs.push(loop.ys[index]);
-                    (polygon.floatXs as number[]).push(floatX);
-                    (polygon.floatYs as number[]).push(floatY);
-                    (polygon.xs as number[]).push(Math.round(floatX * THREE_MF_COORD_SCALE));
-                    (polygon.ys as number[]).push(Math.round(floatY * THREE_MF_COORD_SCALE));
-                }
-            }
-            return { gridXs, gridYs, polygon };
-        };
-        const emitWalls = (loopStarts: number[], topLoop: number[], bottomLoop: number[]) => {
-            for (let loop = 0; loop < loopStarts.length; loop++) {
-                const start = loopStarts[loop];
-                const end = loop + 1 < loopStarts.length ? loopStarts[loop + 1] : topLoop.length;
-                for (let index = start; index < end; index++) {
-                    const next = index + 1 < end ? index + 1 : start;
-                    // Solid lies left of index -> next, so this quad faces outward.
-                    indices.push(bottomLoop[index], bottomLoop[next], topLoop[next]);
-                    indices.push(bottomLoop[index], topLoop[next], topLoop[index]);
-                }
-            }
-        };
-
-        reportProgress({
-            phase: 'caps',
-            label: MESH_STEPS[options.mesher].caps,
-            progress: 0.5,
-        });
+        const polygon = new RegionPolygon(mapper, pixelSize);
+        reportProgress({ phase: 'caps', label: steps.caps, progress: 0.5 });
         for (let region = 0; region < regionCount; region++) {
-            const regionLoopList = regionLoops[region];
+            const loops = regionLoops.subarray(regionStarts[region], regionStarts[region + 1]);
             let outlineVertices = 0;
-            for (const loop of regionLoopList) outlineVertices += loop.xs.length;
-            const outlinesValid =
+            for (const loop of loops) outlineVertices += loopStarts[loop + 1] - loopStarts[loop];
+            const capped =
+                options.caps !== 'rectangles' &&
                 outlineVertices <= 4 * MAX_REGION_CAP_VERTICES &&
-                regionLoopList.length > 0 &&
-                regionLoopList[0].area2 > 0 &&
-                regionLoopList.every((loop, index) => index === 0 || loop.area2 < 0);
-            let emitted = false;
-            for (const straighten of [true, false]) {
-                if (!regionCaps || !outlinesValid) break;
-                const { gridXs, gridYs, polygon } = buildPolygon(regionLoopList, straighten);
-                if (polygon.xs.length > MAX_REGION_CAP_VERTICES) continue;
-                const faces = triangulateCapRegion(polygon, capAreaEpsilon);
-                if (!faces) continue;
-                const topLoop = gridXs.map((vx, index) => getOrAddVertex(vx, gridYs[index], true));
-                const bottomLoop = gridXs.map((vx, index) =>
-                    getOrAddVertex(vx, gridYs[index], false)
-                );
-                for (let offset = 0; offset < faces.length; offset += 3) {
-                    const a = faces[offset];
-                    const b = faces[offset + 1];
-                    const c = faces[offset + 2];
-                    indices.push(topLoop[a], topLoop[b], topLoop[c]);
-                    indices.push(bottomLoop[a], bottomLoop[c], bottomLoop[b]);
+                [true, false].some((straighten) => {
+                    const shape = polygon.build(outlines, loops, outlineVertices, straighten);
+                    if (shape.xs.length > MAX_REGION_CAP_VERTICES) return false;
+                    const faces = triangulateCapRegion(shape, capAreaEpsilon);
+                    if (faces) addRegion(shape, faces);
+                    return faces !== null;
+                });
+            if (!capped) {
+                regionRectangles ??= groupRectangles(outlines, rectangles.count);
+                const { list, starts } = regionRectangles;
+                await inSteps(starts[region + 1] - starts[region], 1, (from, to) => {
+                    for (let i = from; i < to; i++) capRectangle(list[starts[region] + i]);
+                });
+                const topAt = (at: number) => rectangleCaps!.topAt(corners.placeOf(xs[at], ys[at]));
+                for (const loop of loops) {
+                    const end = loopStarts[loop + 1];
+                    const first = topAt(loopStarts[loop]);
+                    for (let at = loopStarts[loop], here = first; at < end; at++) {
+                        const next = at + 1 < end ? topAt(at + 1) : first;
+                        mesh.addQuad(here + 1, next + 1, next, here);
+                        here = next;
+                    }
                 }
-                emitWalls(polygon.loopStarts, topLoop, bottomLoop);
-                emitted = true;
-                break;
-            }
-            if (!emitted) {
-                for (const rect of regionRects[region]) {
-                    emitRectangleCap(rect);
-                    await maybeYield();
-                }
-                const { gridXs, gridYs, polygon } = buildPolygon(regionLoopList, false);
-                emitWalls(
-                    polygon.loopStarts,
-                    gridXs.map((vx, index) => getOrAddVertex(vx, gridYs[index], true)),
-                    gridXs.map((vx, index) => getOrAddVertex(vx, gridYs[index], false))
-                );
             }
             reportProgress({
                 phase: 'caps',
-                label: MESH_STEPS[options.mesher].caps,
+                label: steps.caps,
                 progress: progressInUnitSpan(region, regionCount, 0.5, 0.5),
             });
-            await maybeYield();
+            if (isDue()) await pause();
         }
     }
 
-    /** Per-rectangle caps and per-line walls, for masks whose outline still pinches. */
+    /** One region's cap, whose vertices no other region has, and its walls. */
+    function addRegion({ xs, floatXs, floatYs, loopStarts }: RegionShape, faces: Int32Array) {
+        const count = xs.length;
+        const top = mesh.addLoops(floatXs, floatYs, count);
+        for (let i = 0; i < faces.length; i += 3) {
+            mesh.addCapFace(top + faces[i], top + faces[i + 1], top + faces[i + 2], count);
+        }
+        for (let loop = 0; loop < loopStarts.length; loop++) {
+            const start = top + loopStarts[loop];
+            const end = top + (loop + 1 < loopStarts.length ? loopStarts[loop + 1] : count);
+            for (let here = start; here < end; here++) {
+                const next = here + 1 < end ? here + 1 : start;
+                // Solid lies left of here -> next, so this quad faces outward.
+                mesh.addQuad(here + count, next + count, next, here);
+            }
+        }
+    }
+
+    /** Per-rectangle caps and per-line walls, for masks with too many rectangles to trace. */
     async function emitRectangleCapsAndWalls() {
-        for (const rect of rectangles) {
-            emitRectangleCap(rect);
-            await maybeYield();
-        }
-
-        reportProgress({
-            phase: 'walls',
-            label: MESH_STEPS[options.mesher].collectWalls,
-            progress: 0.62,
+        await inSteps(rectangles.count, 16, (from, to) => {
+            for (let rectangle = from; rectangle < to; rectangle++) capRectangle(rectangle);
         });
-
-        const northWalls = new Map<number, number[]>();
-        const southWalls = new Map<number, number[]>();
-        const westWalls = new Map<number, number[]>();
-        const eastWalls = new Map<number, number[]>();
-
-        const addWall = (walls: Map<number, number[]>, line: number, along: number) => {
-            const cells = walls.get(line);
-            if (cells) cells.push(along);
-            else walls.set(line, [along]);
-        };
-        // Row-major traversal already orders each line's cells along its axis.
-        for (let y = 0; y < height; y++) {
-            for (let x = 0; x < width; x++) {
-                const i = y * width + x;
-                if (!meshingPixels[i]) continue;
-                if (y === 0 || !meshingPixels[i - width]) addWall(northWalls, y, x);
-                if (y === height - 1 || !meshingPixels[i + width]) addWall(southWalls, y + 1, x);
-                if (x === 0 || !meshingPixels[i - 1]) addWall(westWalls, x, y);
-                if (x === width - 1 || !meshingPixels[i + 1]) addWall(eastWalls, x + 1, y);
-            }
-
-            await maybeYield();
-        }
-
-        reportProgress({
-            phase: 'walls',
-            label: MESH_STEPS[options.mesher].walls,
-            progress: 0.8,
-        });
-
-        // Merge contiguous wall cells, keeping every cap vertex to avoid T-junctions.
-        // Swapping the axes reverses winding, so north and east face the same way here.
-        for (const walls of [northWalls, southWalls, westWalls, eastWalls]) {
-            const vertical = walls === westWalls || walls === eastWalls;
-            const reverse = walls === northWalls || walls === eastWalls;
-            const splits = vertical ? verticesAtX : verticesAtY;
-            for (const [line, cells] of walls) {
-                const required = splits.get(line);
-                let start = cells[0];
-                for (let i = 0; i < cells.length; i++) {
-                    const end = cells[i] + 1;
-                    if (cells[i + 1] === end && !required?.has(end)) continue;
-
-                    const x0 = vertical ? line : start;
-                    const x1 = vertical ? line : end;
-                    const y0 = vertical ? start : line;
-                    const y1 = vertical ? end : line;
-                    const topLeft = getOrAddVertex(x0, y0, true);
-                    const topRight = getOrAddVertex(x1, y1, true);
-                    const bottomRight = getOrAddVertex(x1, y1, false);
-                    const bottomLeft = getOrAddVertex(x0, y0, false);
-                    if (reverse) addQuadCCW(bottomRight, topRight, topLeft, bottomLeft);
-                    else addQuadCCW(bottomLeft, topLeft, topRight, bottomRight);
-                    start = cells[i + 1];
-                }
-                await maybeYield();
-            }
+        reportProgress({ phase: 'walls', label: steps.collectWalls, progress: 0.62 });
+        const walls = new CornerWalls(mesh, rectangleCaps!, pixels, corners);
+        await inSteps(height + 1, width, (from, to) => walls.countColumns(from, to));
+        await inSteps(height + 1, width, (from, to) => walls.collectColumns(from, to));
+        reportProgress({ phase: 'walls', label: steps.walls, progress: 0.8 });
+        await inSteps(height + 1, width, (from, to) => walls.addRows(true, from, to));
+        await inSteps(height + 1, width, (from, to) => walls.addRows(false, from, to));
+        for (const west of [true, false]) {
+            const columns = west ? walls.westColumns : walls.eastColumns;
+            await inSteps(columns.length, height, (from, to) => {
+                for (let i = from; i < to; i++) walls.addColumn(west, columns[i]);
+            });
         }
     }
+}
+
+type RegionShape = CapPolygon & { floatXs: Float32Array; floatYs: Float32Array };
+
+/** Builds the cap polygon of one region after another in the same memory. */
+class RegionPolygon {
+    private readonly mapper: VertexMapper | null;
+    private readonly pixelSize: number;
+    private mapped = new Float64Array(256);
+    private rounded = new Float64Array(256);
+    private floats = new Float32Array(256);
+
+    constructor(mapper: VertexMapper | null, pixelSize: number) {
+        this.mapper = mapper;
+        this.pixelSize = pixelSize;
+    }
+
+    /** A region's outer outline and its holes, of `most` vertices, or fewer when straightened. */
+    build(outlines: GridOutlines, loops: Int32Array, most: number, straighten: boolean) {
+        const { mapper, pixelSize } = this;
+        if (this.mapped.length < 2 * most) {
+            this.mapped = new Float64Array(4 * most);
+            this.rounded = new Float64Array(4 * most);
+            this.floats = new Float32Array(4 * most);
+        }
+        const { mapped, rounded, floats } = this;
+        const loopStarts: number[] = [];
+        let count = 0;
+        for (const loop of loops) {
+            loopStarts.push(count);
+            const start = outlines.loopStarts[loop];
+            const length = outlines.loopStarts[loop + 1] - start;
+            const xs = mapped.subarray(count, count + length);
+            const ys = mapped.subarray(most + count, most + count + length);
+            for (let i = 0; i < length; i++) {
+                const x = outlines.xs[start + i];
+                const y = outlines.ys[start + i];
+                xs[i] = mapper ? mapper.mapX(x, y) : x;
+                ys[i] = mapper ? mapper.mapY(x, y) : y;
+            }
+            count += straighten ? straightenLoop(xs, ys) : length;
+        }
+        for (let i = 0; i < count; i++) {
+            const floatX = Math.fround(mapped[i] * pixelSize);
+            const floatY = Math.fround(mapped[most + i] * pixelSize);
+            floats[i] = floatX;
+            floats[most + i] = floatY;
+            rounded[i] = Math.round(floatX * THREE_MF_COORD_SCALE);
+            rounded[most + i] = Math.round(floatY * THREE_MF_COORD_SCALE);
+        }
+        return {
+            xs: rounded.subarray(0, count),
+            ys: rounded.subarray(most, most + count),
+            floatXs: floats.subarray(0, count),
+            floatYs: floats.subarray(most, most + count),
+            loopStarts,
+        };
+    }
+}
+
+/** Every region's rectangles in turn, those of region `r` from `starts[r]` to `starts[r + 1]`. */
+function groupRectangles({ regionCount, regionOf }: GridOutlines, rectangleCount: number) {
+    const starts = new Int32Array(regionCount + 1);
+    for (let i = 0; i < rectangleCount; i++) starts[regionOf(i) + 1]++;
+    for (let region = 0; region < regionCount; region++) starts[region + 1] += starts[region];
+    const filled = starts.slice();
+    const list = new Int32Array(rectangleCount);
+    for (let i = 0; i < rectangleCount; i++) list[filled[regionOf(i)]++] = i;
+    return { list, starts };
 }
 
 /**

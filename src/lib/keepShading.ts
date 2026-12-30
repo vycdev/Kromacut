@@ -191,10 +191,25 @@ export function createShadingMatcher(
         })
     );
 
+    // What each border costs with every layer on this side, for the layer its other side has. Most
+    // sides keep theirs from one round to the next, so this is worked out again only when it changes.
+    const borderCosts = neighbors.map((around) =>
+        around.map(() => ({ layer: -1, costs: new Float64Array(0) }))
+    );
+
     /** Choose a printed color per group: settle one at a time until none can improve. */
     const solve = (palette: readonly AchievableColor[], starts: readonly number[]) => {
         const errors = groups.map((group) => colorErrors(palette, group));
         const allowed = errors.map(nearClosest);
+        for (const around of borderCosts) {
+            for (const known of around) {
+                known.layer = -1;
+                if (known.costs.length < palette.length) {
+                    known.costs = new Float64Array(palette.length);
+                }
+            }
+        }
+        const sums = new Float64Array(palette.length);
         let best: number[] = [];
         let bestTotal = Infinity;
         for (const shift of starts) {
@@ -205,24 +220,31 @@ export function createShadingMatcher(
                     deltaE2000Lab(palette[entry].lab, shifted)
                 );
             });
-            const bordersOf = (group: number, entry: number) => {
-                let cost = 0;
-                for (const { to, weight } of neighbors[group]) {
-                    cost +=
-                        weight *
-                        borderCost(wanted[group][to], palette[entry].lab, palette[choice[to]].lab);
-                }
-                return cost;
+            /** Set `sums` to what a group's borders cost with each layer it may print. */
+            const sumBorders = (group: number) => {
+                const entries = allowed[group];
+                for (const entry of entries) sums[entry] = 0;
+                neighbors[group].forEach(({ to, weight }, border) => {
+                    const known = borderCosts[group][border];
+                    const { costs } = known;
+                    if (known.layer !== choice[to]) {
+                        known.layer = choice[to];
+                        const { lab } = palette[choice[to]];
+                        for (const entry of entries) {
+                            costs[entry] = borderCost(wanted[group][to], palette[entry].lab, lab);
+                        }
+                    }
+                    for (const entry of entries) sums[entry] += weight * costs[entry];
+                });
             };
             for (let round = 0; round < MAX_ROUNDS; round++) {
                 let changed = false;
                 for (let group = 0; group < groups.length; group++) {
+                    sumBorders(group);
                     // Each border counts once from either side.
                     const next = cheapest(
                         allowed[group],
-                        (entry) =>
-                            groups[group].weight * errors[group][entry] +
-                            2 * bordersOf(group, entry)
+                        (entry) => groups[group].weight * errors[group][entry] + 2 * sums[entry]
                     );
                     if (next !== choice[group]) {
                         choice[group] = next;
@@ -231,11 +253,10 @@ export function createShadingMatcher(
                 }
                 if (!changed) break;
             }
-            const total = choice.reduce(
-                (sum, entry, group) =>
-                    sum + groups[group].weight * errors[group][entry] + bordersOf(group, entry),
-                0
-            );
+            const total = choice.reduce((sum, entry, group) => {
+                sumBorders(group);
+                return sum + groups[group].weight * errors[group][entry] + sums[entry];
+            }, 0);
             if (total < bestTotal - TIE) {
                 bestTotal = total;
                 best = choice;

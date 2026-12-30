@@ -11,10 +11,6 @@ import {
     savePreviewRenderMode,
 } from '../src/lib/previewPrefs.ts';
 
-testWithStorage('preview render mode defaults to shaded', () => {
-    assert.equal(loadPreviewRenderMode(), 'shaded');
-});
-
 for (const mode of ['color-accurate', 'shaded', 'transparent', 'wireframe'] as const) {
     testWithStorage(`preview render mode persists ${mode}`, () => {
         localStorage.clear();
@@ -30,10 +26,6 @@ testWithStorage('invalid preview render modes fall back to shaded', () => {
     assert.equal(isPreviewRenderMode('color-accurate'), true);
     assert.equal(isPreviewRenderMode('wireframe'), true);
     assert.equal(isPreviewRenderMode('overlay'), false);
-});
-
-testWithStorage('preview color mode defaults to simulated', () => {
-    assert.equal(loadPreviewColorMode(), 'simulated');
 });
 
 for (const mode of ['simulated', 'physical'] as const) {

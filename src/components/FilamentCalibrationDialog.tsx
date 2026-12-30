@@ -53,11 +53,12 @@ import StackMatrixCalibrationPanel from './StackMatrixCalibrationPanel';
 import {
     activeFrontlitCalibration,
     computeFrontlitCalibration,
-    computeFrontlitCalibrationSession,
+    computeFrontlitCalibrationSessionSliced,
     predictFrontlitColor,
     confidenceLabelMessage,
     getConfidenceColor,
     type FrontlitCalibration,
+    type FrontlitCalibrationInput,
 } from '@/lib/calibration';
 import {
     generateCalibrationStl,
@@ -78,6 +79,7 @@ import { recommendedCalibrationBaseIds } from '@/lib/calibrationBases';
 import { summarizeWedgeReads, wedgePatchNumber } from '@/lib/calibrationReads';
 import { batchCalibrationTiles } from '@/lib/calibrationHeadPlan';
 import { printableFirstLayerHeight } from '@/lib/colorSliceHeight';
+import { afterNextPaint, nextFrameOrTask } from '@/lib/yield';
 
 type Step = 'select' | 'base' | 'print' | 'measure';
 type PrintFormat = 'stl' | '3mf';
@@ -598,8 +600,6 @@ export function FilamentCalibrationDialog({
         jndSource: 'default' | 'session-fit';
     } | null>(null);
     const [isFittingJnd, setIsFittingJnd] = useState(false);
-    const latestSessionKeyRef = useRef(sessionKey);
-    latestSessionKeyRef.current = sessionKey;
 
     // The JND search needs at least two multi-base filaments with complete
     // reads; anything less always resolves to the default JND. Filaments left
@@ -615,37 +615,40 @@ export function FilamentCalibrationDialog({
             return;
         }
         if (sessionJndFit?.key === sessionKey) return;
-        const ready = readInputs
-            .map((entry) => entry.input)
-            .filter((input): input is NonNullable<typeof input> => input !== null);
+        // Read back from the key, so typing a merge read does not start the search again.
+        const filaments = (JSON.parse(sessionKey) as (FrontlitCalibrationInput | null)[]).filter(
+            (input) => input !== null
+        );
 
-        const key = sessionKey;
-        const timer = window.setTimeout(() => {
-            if (latestSessionKeyRef.current !== key) return;
+        let cancelled = false;
+        const timer = window.setTimeout(async () => {
             setIsFittingJnd(true);
-            // Defer past a paint so the "fitting" state renders before the
-            // multi-second search blocks the main thread.
-            window.requestAnimationFrame(() => {
-                window.setTimeout(() => {
-                    try {
-                        if (latestSessionKeyRef.current !== key) return;
-                        const session = computeFrontlitCalibrationSession({
-                            filaments: ready,
-                            maxLayers: activeMeasurePlan.maxLayers,
-                        });
-                        setSessionJndFit({
-                            key,
-                            jnd: session.jnd,
-                            jndSource: session.jndSource,
-                        });
-                    } finally {
-                        setIsFittingJnd(false);
-                    }
-                });
-            });
+            try {
+                // Show the "fitting" state first. The search then runs in short slices and stops
+                // when a read changes or the dialog goes away.
+                await afterNextPaint();
+                const session = await computeFrontlitCalibrationSessionSliced(
+                    { filaments, maxLayers: activeMeasurePlan.maxLayers },
+                    () => cancelled,
+                    nextFrameOrTask
+                );
+                if (session && !cancelled) {
+                    setSessionJndFit({
+                        key: sessionKey,
+                        jnd: session.jnd,
+                        jndSource: session.jndSource,
+                    });
+                }
+            } finally {
+                if (!cancelled) setIsFittingJnd(false);
+            }
         }, 800);
-        return () => window.clearTimeout(timer);
-    }, [readInputs, sessionFitEligible, sessionKey, sessionJndFit, activeMeasurePlan.maxLayers]);
+        return () => {
+            cancelled = true;
+            window.clearTimeout(timer);
+            setIsFittingJnd(false);
+        };
+    }, [sessionFitEligible, sessionKey, sessionJndFit, activeMeasurePlan.maxLayers]);
 
     const activeJndFit = sessionJndFit?.key === sessionKey ? sessionJndFit : null;
     // True while an eligible session fit hasn't landed yet (debounce + search).

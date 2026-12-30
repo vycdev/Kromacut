@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { hexLuminance } from '../src/lib/colorUtils.ts';
 import {
     isResetSliceState,
     luminanceSliceOrder,
@@ -144,12 +145,39 @@ test('reset state means dark-to-light order at minimum heights', () => {
     const filtered = [white, black, gray];
     const order = luminanceSliceOrder(filtered);
     assert.deepEqual(order, [1, 2, 0]);
-    assert.equal(isResetSliceState(filtered, order, [0.2, 0.3, 0.2], 0.2, 0.3), true);
-    assert.equal(isResetSliceState(filtered, [2, 1, 0], [0.2, 0.3, 0.2], 0.2, 0.3), false);
-    assert.equal(isResetSliceState(filtered, order, [0.4, 0.3, 0.2], 0.2, 0.3), false);
+    assert.equal(isResetSliceState(order, order, [0.2, 0.3, 0.2], 0.2, 0.3), true);
+    assert.equal(isResetSliceState(order, [2, 1, 0], [0.2, 0.3, 0.2], 0.2, 0.3), false);
+    assert.equal(isResetSliceState(order, order, [0.4, 0.3, 0.2], 0.2, 0.3), false);
     // Missing heights count as one layer.
-    assert.equal(isResetSliceState([black, white], [0, 1], [0.2], 0.2, 0.2), true);
+    assert.equal(isResetSliceState([0, 1], [0, 1], [0.2], 0.2, 0.2), true);
     assert.equal(isResetSliceState([], [], [], 0.2, 0.2), true);
+});
+
+test('the luminance order reads each color once and keeps equal colors in place', () => {
+    let state = 7;
+    const byte = () => (state = (Math.imul(state, 1103515245) + 12345) >>> 0) >>> 24;
+    // Few distinct colors, so many tie, and then many.
+    for (const mask of [0xc0, 0xff]) {
+        let reads = 0;
+        const filtered = Array.from({ length: 2000 }, () => {
+            const hex = `#${[0, 0, 0].map(() => (byte() & mask).toString(16).padStart(2, '0')).join('')}`;
+            return {
+                a: 255,
+                get hex() {
+                    reads++;
+                    return hex;
+                },
+            };
+        });
+        const order = luminanceSliceOrder(filtered);
+        assert.equal(reads, filtered.length);
+        assert.deepEqual(
+            order,
+            filtered
+                .map((_, i) => i)
+                .sort((a, b) => hexLuminance(filtered[a].hex) - hexLuminance(filtered[b].hex))
+        );
+    }
 });
 
 test('sort orders are dark first, light first and most used first', () => {

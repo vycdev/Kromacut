@@ -1,4 +1,4 @@
-import { tilesCapExactly, triangulateCapRegion } from './capRegions.ts';
+import { CapTriangulator } from './capRegions.ts';
 import {
     MAX_CAP_BOUNDARY_VERTICES,
     Outline,
@@ -17,9 +17,6 @@ const PIECE_TILE = 64;
  */
 const MAX_POINT_SHARE = 0.75;
 const START_POINTS = 3000;
-
-/** The two halves of a piece with four points. */
-const QUAD = Int32Array.of(0, 1, 2, 0, 2, 3);
 
 /** The cells from one corner up to another. */
 interface Bounds {
@@ -237,46 +234,43 @@ function createPieceMaker(
         for (const buffer of [ids, xs, ys, nexts, across, easts]) buffer.length = first;
         return false;
     };
+    const cap = new CapTriangulator();
+    const order = growableInt32();
     const triangulate = (
         { xs, ys, faces }: Pieces,
         first: number,
         loops: { from: number; to: number }[],
         nudged: [point: number, y: number][]
     ) => {
+        cap.clear();
+        cap.reserve(xs.length - first);
         // The outer loop goes first, so points may stand in another order.
-        const order: number[] = [];
-        const loopStarts: number[] = [];
+        order.length = 0;
         for (const { from, to } of loops) {
-            loopStarts.push(order.length);
-            for (let i = from; i < to; i++) order.push(i);
-        }
-        const floatXs = new Float32Array(order.length);
-        const floatYs = new Float32Array(order.length);
-        const exactXs = new Float64Array(order.length);
-        const exactYs = new Float64Array(order.length);
-        for (let i = 0; i < order.length; i++) {
-            floatXs[i] = xs.data[first + order[i]];
-            floatYs[i] = ys.data[first + order[i]];
-            exactXs[i] = Math.round(floatXs[i] * THREE_MF_COORD_SCALE);
-            exactYs[i] = Math.round(floatYs[i] * THREE_MF_COORD_SCALE);
-        }
-        if (nudged.length > 0) {
-            const places = new Map(order.map((point, i) => [point, i]));
-            for (const [point, y] of nudged) {
-                const i = places.get(point)!;
-                exactXs[i]++;
-                exactYs[i] += y;
+            cap.startLoop();
+            for (let point = from; point < to; point++) {
+                const i = cap.count++;
+                const x = Math.fround(xs.data[first + point]);
+                const y = Math.fround(ys.data[first + point]);
+                cap.floatXs[i] = x;
+                cap.floatYs[i] = y;
+                cap.xs[i] = Math.round(x * THREE_MF_COORD_SCALE);
+                cap.ys[i] = Math.round(y * THREE_MF_COORD_SCALE);
+                order.push(point);
             }
         }
-        const polygon = { xs: exactXs, ys: exactYs, floatXs, floatYs, loopStarts };
-        // Most pieces of a dither are single cells, whose halves need no search.
-        const triangles =
-            order.length === 4 && tilesCapExactly(polygon, QUAD, areaEpsilon)
-                ? QUAD
-                : triangulateCapRegion(polygon, areaEpsilon, sliversAllowed);
-        if (!triangles) return false;
-        for (let i = 0; i < triangles.length; i++) faces.push(order[triangles[i]]);
-        return true;
+        if (nudged.length > 0) {
+            const places = new Map<number, number>();
+            for (let i = 0; i < order.length; i++) places.set(order.data[i], i);
+            for (const [point, y] of nudged) {
+                const i = places.get(point)!;
+                cap.xs[i]++;
+                cap.ys[i] += y;
+            }
+        }
+        const length = cap.triangulate(areaEpsilon, sliversAllowed);
+        for (let i = 0; i < length; i++) faces.push(order.data[cap.triangles[i]]);
+        return length > 0;
     };
     return {
         seen,

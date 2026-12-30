@@ -181,7 +181,7 @@ export function isImageGone(error: unknown): boolean {
  * false. An `edited` image is always a PNG; an import can hold another format than its type says.
  */
 export async function isDamagedImage(image: Blob, edited: boolean): Promise<boolean> {
-    let bytes: Uint8Array;
+    let bytes: Uint8Array<ArrayBuffer>;
     try {
         bytes = new Uint8Array(await image.arrayBuffer());
     } catch (error) {

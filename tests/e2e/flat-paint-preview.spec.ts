@@ -247,5 +247,4 @@ test('@smoke enhanced matching preserves the artwork across both Flat Paint orie
         if (previousColors) expect(surface.colors).toEqual(previousColors);
         previousColors = surface.colors;
     }
-    await page.screenshot({ path: test.info().outputPath('enhanced-face-up.png') });
 });

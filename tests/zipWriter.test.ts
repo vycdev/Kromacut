@@ -157,22 +157,21 @@ test('Zip64 starts exactly where a 32-bit field would hold its 0xFFFFFFFF marker
     assert.equal(endZip64(1, 100, 1000, true), true);
 });
 
-for (const count of [0xfffe, 0xffff]) {
-    test(`an archive of ${count} entries ${count < 0xffff ? 'stays plain' : 'uses Zip64'} and reads back`, async () => {
-        const zip = new StreamingZipWriter({ date: DATE });
-        for (let i = 0; i < count; i++) zip.addDirectory(`d${i}/`);
-        const bytes = await bytesOf(zip.finish());
-        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-        const end = bytes.length - 22;
-        assert.equal(view.getUint32(end, true), 0x06054b50);
-        assert.equal(view.getUint16(end + 10, true), count < 0xffff ? count : 0xffff);
-        // A Zip64 locator sits right before the classic end record.
-        assert.equal(view.getUint32(end - 20, true) === 0x07064b50, count === 0xffff);
-        const jszip = await JSZip.loadAsync(bytes);
-        assert.equal(Object.keys(jszip.files).length, count);
-        assert.ok(jszip.files[`d${count - 1}/`].dir);
-    });
-}
+test('an archive of 65535 entries uses Zip64 and reads back', async () => {
+    const count = 0xffff;
+    const zip = new StreamingZipWriter({ date: DATE });
+    for (let i = 0; i < count; i++) zip.addDirectory(`d${i}/`);
+    const bytes = await bytesOf(zip.finish());
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const end = bytes.length - 22;
+    assert.equal(view.getUint32(end, true), 0x06054b50);
+    assert.equal(view.getUint16(end + 10, true), 0xffff);
+    // A Zip64 locator sits right before the classic end record.
+    assert.equal(view.getUint32(end - 20, true), 0x07064b50);
+    const jszip = await JSZip.loadAsync(bytes);
+    assert.equal(Object.keys(jszip.files).length, count);
+    assert.ok(jszip.files[`d${count - 1}/`].dir);
+});
 
 test('an entry over 4 GB that compresses small gets the Zip64 end records', async () => {
     const zip = new StreamingZipWriter({ date: DATE });

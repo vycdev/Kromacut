@@ -1,4 +1,4 @@
-import { triangulatePolygon } from './polygonTriangulation.ts';
+import { PolygonTriangulator, roomFor } from './polygonTriangulation.ts';
 
 type PixelMask = Uint8Array | Uint8ClampedArray | boolean[];
 
@@ -423,6 +423,27 @@ export interface CapPolygon {
     loopStarts: number[];
 }
 
+let shared: CapTriangulator | null = null;
+
+/** A triangulator with a polygon in it. One is kept for the next call, unless it grew large. */
+function loadPolygon({ xs, ys, floatXs, floatYs, loopStarts }: CapPolygon) {
+    const cap = shared ?? new CapTriangulator();
+    shared = xs.length > 4096 ? null : cap;
+    cap.clear();
+    cap.reserve(xs.length);
+    let loop = 0;
+    for (let index = 0; index < xs.length; index++) {
+        for (; loopStarts[loop] === index; loop++) cap.startLoop();
+        cap.xs[index] = xs[index];
+        cap.ys[index] = ys[index];
+        cap.floatXs[index] = floatXs[index];
+        cap.floatYs[index] = floatYs[index];
+        cap.count++;
+    }
+    for (; loop < loopStarts.length; loop++) cap.startLoop();
+    return cap;
+}
+
 /**
  * Triangulates one solid region's cap, outer outline plus holes, using only
  * the outline vertices. Loops must run with the solid on their left.
@@ -430,48 +451,14 @@ export interface CapPolygon {
  * A sweep-line triangulation alone leaves long slivers across a region, so
  * edges are then flipped toward a Delaunay triangulation. The result is
  * returned only if `tilesCapExactly` proves it; otherwise this returns null.
- * With `sliversAllowed`, for small polygons, which have no long slivers, only
- * triangles that are empty at stored precision are flipped away.
  */
 export function triangulateCapRegion(
     polygon: CapPolygon,
-    floatAreaEpsilon: number,
-    sliversAllowed = false
+    floatAreaEpsilon: number
 ): Int32Array | null {
-    const { xs, ys, loopStarts } = polygon;
-    if (!withinExactRange(polygon)) return null;
-    const triangles = triangulatePolygon(xs, ys, loopStarts);
-    if (!triangles) return null;
-    if (sliversAllowed && tilesCapExactly(polygon, triangles, floatAreaEpsilon)) return triangles;
-    const neighbors = linkTriangles(triangles, xs.length);
-    if (!neighbors) return null;
-    const valid = validTriangle(polygon, floatAreaEpsilon);
-    flipTowardDelaunay(triangles, neighbors, xs, ys, valid, sliversAllowed);
-    // Verify from scratch: flips keep a valid triangulation valid, not an invalid one.
-    return tilesCapExactly(polygon, triangles, floatAreaEpsilon) ? triangles : null;
-}
-
-/**
- * Coordinates in [0, 2^26) keep every product of two coordinate differences
- * below 2^52, so orientation tests are exact in doubles. In exported units of
- * 1e-5 mm that is 671 mm; anything larger keeps its rectangle caps.
- */
-function withinExactRange({ xs, ys }: CapPolygon) {
-    for (let index = 0; index < xs.length; index++) {
-        if (!(xs[index] >= 0 && xs[index] < 2 ** 26 && ys[index] >= 0 && ys[index] < 2 ** 26)) {
-            return false;
-        }
-    }
-    return true;
-}
-
-function validTriangle(polygon: CapPolygon, floatAreaEpsilon: number) {
-    const { xs, ys, floatXs, floatYs } = polygon;
-    return (a: number, b: number, c: number) =>
-        (xs[b] - xs[a]) * (ys[c] - ys[a]) - (ys[b] - ys[a]) * (xs[c] - xs[a]) > 0 &&
-        (floatXs[b] - floatXs[a]) * (floatYs[c] - floatYs[a]) -
-            (floatYs[b] - floatYs[a]) * (floatXs[c] - floatXs[a]) >
-            floatAreaEpsilon;
+    const cap = loadPolygon(polygon);
+    const length = cap.triangulate(floatAreaEpsilon);
+    return length < 0 ? null : cap.triangles.slice(0, length);
 }
 
 /**
@@ -490,147 +477,357 @@ export function tilesCapExactly(
     triangles: Int32Array,
     floatAreaEpsilon: number
 ): boolean {
-    const { xs, loopStarts } = polygon;
-    const count = xs.length;
-    if (!withinExactRange(polygon)) return false;
-    for (let index = 0; index < triangles.length; index++) {
-        if (!(triangles[index] >= 0 && triangles[index] < count)) return false;
-    }
-    const neighbors = linkTriangles(triangles, count);
-    if (!neighbors) return false;
-    const valid = validTriangle(polygon, floatAreaEpsilon);
-    const loopNext = new Int32Array(count);
-    const outlineUsed = new Uint8Array(count);
-    for (let loop = 0; loop < loopStarts.length; loop++) {
-        const start = loopStarts[loop];
-        const end = loop + 1 < loopStarts.length ? loopStarts[loop + 1] : count;
-        if (end - start < 3) return false;
-        for (let index = start; index < end; index++) {
-            loopNext[index] = index + 1 < end ? index + 1 : start;
-        }
-    }
-    let outlineEdges = 0;
-    for (let edge = 0; edge < triangles.length; edge++) {
-        if (edge % 3 === 0 && !valid(triangles[edge], triangles[edge + 1], triangles[edge + 2])) {
-            return false;
-        }
-        const from = triangles[edge];
-        const to = edgeEnd(triangles, edge);
-        if (loopNext[from] === to) {
-            if (neighbors[edge] >= 0 || outlineUsed[from]) return false;
-            outlineUsed[from] = 1;
-            outlineEdges++;
-        } else if (loopNext[to] === from || neighbors[edge] < 0) {
-            return false;
-        }
-    }
-    return outlineEdges === count;
+    return loadPolygon(polygon).tiles(triangles, floatAreaEpsilon);
 }
 
-/** Corner `k` of triangle `t` is edge `3t + k`, from that corner to the next. */
-function edgeEnd(triangles: Int32Array, edge: number) {
-    return triangles[edge - (edge % 3) + ((edge + 1) % 3)];
-}
+/** Up to this many vertices, a table of all pairs finds an edge faster than hashing. */
+const MAX_TABLE_VERTICES = 64;
 
-/**
- * For every edge, the edge running the other way in the neighboring
- * triangle, or -1 on the outline. Null if a directed edge repeats.
- */
-function linkTriangles(triangles: Int32Array, count: number): Int32Array | null {
-    const edgeCount = triangles.length;
-    // Open-addressing table of directed edges, keyed by their two vertices.
-    let capacity = 16;
-    while (capacity < edgeCount * 2) capacity *= 2;
-    const mask = capacity - 1;
-    const slots = new Int32Array(capacity).fill(-1);
-    const slotOf = (from: number, to: number) => {
-        let slot = (Math.imul(from, 0x9e3779b1) ^ Math.imul(to + count, 0x85ebca77)) & mask;
-        for (;;) {
-            const edge = slots[slot];
-            if (edge < 0 || (triangles[edge] === from && edgeEnd(triangles, edge) === to)) {
-                return slot;
+/** {@link triangulateCapRegion} for many caps, keeping its working arrays between them. */
+export class CapTriangulator {
+    /** The polygon's vertices: exact integers, and as the mesh stores them. */
+    xs = new Float64Array(0);
+    ys = new Float64Array(0);
+    floatXs = new Float64Array(0);
+    floatYs = new Float64Array(0);
+    count = 0;
+    private loopStarts = new Int32Array(8);
+    private loopCount = 0;
+
+    private readonly polygon = new PolygonTriangulator();
+    private triangleValues: Int32Array = RECTANGLE;
+    /**
+     * For every edge, the edge running the other way in the neighboring triangle, or -1 on the
+     * outline. Corner k of triangle t starts edge 3t + k, which runs to the next corner.
+     */
+    private neighbors = new Int32Array(0);
+    private pending = new Int32Array(64);
+    /** Edges by their two vertices, -1 where there is none. */
+    private readonly table = new Int32Array(MAX_TABLE_VERTICES ** 2).fill(-1);
+    private slots = new Int32Array(0);
+    private loopNext = new Int32Array(0);
+
+    /** The triangles of the last cap, as vertex index triples; the rest is unused. */
+    get triangles() {
+        return this.triangleValues;
+    }
+
+    /** Forgets the polygon, for the next one. */
+    clear() {
+        this.count = 0;
+        this.loopCount = 0;
+    }
+
+    /** Vertices added from here on belong to a new loop: the outer outline first, then holes. */
+    startLoop() {
+        if (this.loopCount === this.loopStarts.length) {
+            const grown = new Int32Array(2 * this.loopCount);
+            grown.set(this.loopStarts);
+            this.loopStarts = grown;
+        }
+        this.loopStarts[this.loopCount++] = this.count;
+    }
+
+    /** Makes room for `added` more vertices, which the caller then writes and counts itself. */
+    reserve(added: number) {
+        const needed = this.count + added;
+        if (needed <= this.xs.length) return;
+        const grow = (values: Float64Array) => {
+            const grown = new Float64Array(roomFor(needed));
+            grown.set(values.subarray(0, this.count));
+            return grown;
+        };
+        this.xs = grow(this.xs);
+        this.ys = grow(this.ys);
+        this.floatXs = grow(this.floatXs);
+        this.floatYs = grow(this.floatYs);
+    }
+
+    /**
+     * Returns how many values of `triangles` it wrote, or -1 if the cap is not proven exact. With
+     * `sliversAllowed`, for small polygons, which have no long slivers, only triangles that are
+     * empty at stored precision are flipped away.
+     */
+    triangulate(floatAreaEpsilon: number, sliversAllowed = false): number {
+        if (!this.withinExactRange()) return -1;
+        if (this.isRectangle()) {
+            this.triangleValues = RECTANGLE;
+            return this.isValid(0, 1, 2, floatAreaEpsilon) &&
+                this.isValid(0, 2, 3, floatAreaEpsilon)
+                ? 6
+                : -1;
+        }
+        const { polygon, xs, ys, count, loopStarts, loopCount } = this;
+        const length = polygon.triangulate(xs, ys, count, loopStarts, loopCount);
+        this.triangleValues = polygon.triangles;
+        if (length < 0 || !this.linkTriangles(this.triangleValues, length)) return -1;
+        this.flipTowardDelaunay(length, floatAreaEpsilon, sliversAllowed);
+        // Verify from scratch: flips keep a valid triangulation valid, not an invalid one.
+        return this.linksTile(this.triangleValues, length, floatAreaEpsilon) ? length : -1;
+    }
+
+    tiles(triangles: Int32Array, floatAreaEpsilon: number) {
+        if (!this.withinExactRange()) return false;
+        for (let index = 0; index < triangles.length; index++) {
+            if (!(triangles[index] >= 0 && triangles[index] < this.count)) return false;
+        }
+        return (
+            this.linkTriangles(triangles, triangles.length) &&
+            this.linksTile(triangles, triangles.length, floatAreaEpsilon)
+        );
+    }
+
+    /**
+     * Coordinates in [0, 2^26) keep every product of two coordinate differences
+     * below 2^52, so orientation tests are exact in doubles. In exported units of
+     * 1e-5 mm that is 671 mm; anything larger keeps its rectangle caps.
+     */
+    private withinExactRange() {
+        const { xs, ys, count } = this;
+        for (let index = 0; index < count; index++) {
+            const x = xs[index];
+            const y = ys[index];
+            if (!(x >= 0 && x < 2 ** 26 && y >= 0 && y < 2 ** 26)) return false;
+        }
+        return true;
+    }
+
+    /** Whether it is an upright rectangle listed counter-clockwise from its lowest x and y. */
+    private isRectangle() {
+        const { xs, ys, floatXs, floatYs, count, loopCount } = this;
+        return (
+            count === 4 &&
+            loopCount === 1 &&
+            xs[0] === xs[3] &&
+            xs[1] === xs[2] &&
+            xs[0] < xs[1] &&
+            ys[0] === ys[1] &&
+            ys[2] === ys[3] &&
+            ys[0] < ys[2] &&
+            floatXs[0] === floatXs[3] &&
+            floatXs[1] === floatXs[2] &&
+            floatYs[0] === floatYs[1] &&
+            floatYs[2] === floatYs[3]
+        );
+    }
+
+    private isValid(a: number, b: number, c: number, floatAreaEpsilon: number) {
+        const { xs, ys, floatXs, floatYs } = this;
+        return (
+            (xs[b] - xs[a]) * (ys[c] - ys[a]) - (ys[b] - ys[a]) * (xs[c] - xs[a]) > 0 &&
+            (floatXs[b] - floatXs[a]) * (floatYs[c] - floatYs[a]) -
+                (floatYs[b] - floatYs[a]) * (floatXs[c] - floatXs[a]) >
+                floatAreaEpsilon
+        );
+    }
+
+    /** Finds every edge's neighbor. False if a directed edge repeats. */
+    private linkTriangles(triangles: Int32Array, length: number): boolean {
+        if (this.neighbors.length < length) this.neighbors = new Int32Array(roomFor(length));
+        return this.count <= MAX_TABLE_VERTICES
+            ? this.linkByTable(triangles, length)
+            : this.linkByHash(triangles, length);
+    }
+
+    private linkByTable(triangles: Int32Array, length: number) {
+        const { neighbors, table } = this;
+        let unique = true;
+        for (let first = 0; first < length; first += 3) {
+            const a = triangles[first];
+            const b = triangles[first + 1];
+            const c = triangles[first + 2];
+            const ab = a * MAX_TABLE_VERTICES + b;
+            const bc = b * MAX_TABLE_VERTICES + c;
+            const ca = c * MAX_TABLE_VERTICES + a;
+            if (table[ab] >= 0) unique = false;
+            table[ab] = first;
+            if (table[bc] >= 0) unique = false;
+            table[bc] = first + 1;
+            if (table[ca] >= 0) unique = false;
+            table[ca] = first + 2;
+        }
+        for (let first = 0; first < length; first += 3) {
+            const a = triangles[first];
+            const b = triangles[first + 1];
+            const c = triangles[first + 2];
+            neighbors[first] = table[b * MAX_TABLE_VERTICES + a];
+            neighbors[first + 1] = table[c * MAX_TABLE_VERTICES + b];
+            neighbors[first + 2] = table[a * MAX_TABLE_VERTICES + c];
+        }
+        for (let first = 0; first < length; first += 3) {
+            const a = triangles[first];
+            const b = triangles[first + 1];
+            const c = triangles[first + 2];
+            table[a * MAX_TABLE_VERTICES + b] = -1;
+            table[b * MAX_TABLE_VERTICES + c] = -1;
+            table[c * MAX_TABLE_VERTICES + a] = -1;
+        }
+        return unique;
+    }
+
+    private linkByHash(triangles: Int32Array, length: number) {
+        const { neighbors, count } = this;
+        // Open-addressing table of directed edges, keyed by their two vertices.
+        let capacity = 16;
+        while (capacity < length * 2) capacity *= 2;
+        if (this.slots.length < capacity) this.slots = new Int32Array(capacity);
+        const slots = this.slots.fill(-1, 0, capacity);
+        const mask = capacity - 1;
+        const slotOf = (from: number, to: number) => {
+            let slot = (Math.imul(from, 0x9e3779b1) ^ Math.imul(to + count, 0x85ebca77)) & mask;
+            for (;;) {
+                const edge = slots[slot];
+                if (edge < 0 || (triangles[edge] === from && edgeEnd(triangles, edge) === to)) {
+                    return slot;
+                }
+                slot = (slot + 1) & mask;
             }
-            slot = (slot + 1) & mask;
+        };
+        for (let edge = 0; edge < length; edge++) {
+            const slot = slotOf(triangles[edge], edgeEnd(triangles, edge));
+            if (slots[slot] >= 0) return false;
+            slots[slot] = edge;
         }
-    };
-    for (let edge = 0; edge < edgeCount; edge++) {
-        const slot = slotOf(triangles[edge], edgeEnd(triangles, edge));
-        if (slots[slot] >= 0) return null;
-        slots[slot] = edge;
+        for (let edge = 0; edge < length; edge++) {
+            neighbors[edge] = slots[slotOf(edgeEnd(triangles, edge), triangles[edge])];
+        }
+        return true;
     }
-    const neighbors = new Int32Array(edgeCount);
-    for (let edge = 0; edge < edgeCount; edge++) {
-        neighbors[edge] = slots[slotOf(edgeEnd(triangles, edge), triangles[edge])];
+
+    /** {@link tilesCapExactly} for linked triangles, checking the links too. */
+    private linksTile(triangles: Int32Array, length: number, floatAreaEpsilon: number) {
+        const { neighbors, loopStarts, loopCount, count } = this;
+        if (this.loopNext.length < count) this.loopNext = new Int32Array(roomFor(count));
+        const { loopNext } = this;
+        for (let loop = 0; loop < loopCount; loop++) {
+            const start = loopStarts[loop];
+            const end = loop + 1 < loopCount ? loopStarts[loop + 1] : count;
+            if (end - start < 3) return false;
+            for (let index = start; index < end; index++) loopNext[index] = index + 1;
+            loopNext[end - 1] = start;
+        }
+        let outlineEdges = 0;
+        for (let first = 0; first < length; first += 3) {
+            const a = triangles[first];
+            const b = triangles[first + 1];
+            const c = triangles[first + 2];
+            if (!this.isValid(a, b, c, floatAreaEpsilon)) return false;
+            for (let k = 0; k < 3; k++) {
+                const edge = first + k;
+                const from = k === 0 ? a : k === 1 ? b : c;
+                const to = k === 0 ? b : k === 1 ? c : a;
+                const neighbor = neighbors[edge];
+                if (loopNext[from] === to) {
+                    // Clearing it makes a second use fail.
+                    if (neighbor >= 0) return false;
+                    loopNext[from] = -1;
+                    outlineEdges++;
+                } else if (
+                    neighbor < 0 ||
+                    neighbors[neighbor] !== edge ||
+                    triangles[neighbor] !== to ||
+                    edgeEnd(triangles, neighbor) !== from
+                ) {
+                    return false;
+                }
+            }
+        }
+        return outlineEdges === count;
     }
-    return neighbors;
+
+    /**
+     * Lawson flips: an interior edge whose opposite vertex lies inside the other
+     * triangle's circumcircle is swapped for the quad's other diagonal, when both
+     * new triangles stay valid. Every flip keeps a valid triangulation valid.
+     */
+    private flipTowardDelaunay(length: number, floatAreaEpsilon: number, onlyEmpty: boolean) {
+        const { neighbors, triangleValues: triangles, xs, ys } = this;
+        // Each flip takes one edge off the list and puts four on it.
+        if (this.pending.length < length) this.pending = new Int32Array(roomFor(length));
+        let { pending } = this;
+        let waiting = 0;
+        /** Whether an edge's triangle has an area at stored precision. */
+        const isWhole = (edge: number) => {
+            const first = edge - (edge % 3);
+            const [a, b, c] = [triangles[first], triangles[first + 1], triangles[first + 2]];
+            return this.isValid(a, b, c, floatAreaEpsilon);
+        };
+        for (let edge = 0; edge < length; edge++) {
+            if (neighbors[edge] <= edge) continue;
+            if (onlyEmpty && isWhole(edge) && isWhole(neighbors[edge])) continue;
+            pending[waiting++] = edge;
+        }
+        const link = (edge: number, other: number) => {
+            neighbors[edge] = other;
+            if (other >= 0) neighbors[other] = edge;
+        };
+
+        // Rounding can leave cocircular quads flipping back and forth; bound the work.
+        let budget = length * 2 + 64;
+        while (waiting > 0 && budget > 0) {
+            const edge = pending[--waiting];
+            const twin = neighbors[edge];
+            if (twin < 0) continue;
+            // Triangle (a, b, c) holds edge a -> b; its neighbor (b, a, d) holds b -> a.
+            const first = edge - (edge % 3);
+            const second = twin - (twin % 3);
+            const nextEdge = edge - first === 2 ? first : edge + 1;
+            const lastEdge = edge === first ? first + 2 : edge - 1;
+            const nextTwin = twin - second === 2 ? second : twin + 1;
+            const lastTwin = twin === second ? second + 2 : twin - 1;
+            const a = triangles[edge];
+            const b = triangles[nextEdge];
+            const c = triangles[lastEdge];
+            const d = triangles[lastTwin];
+            if (
+                !inCircumcircle(xs, ys, a, b, c, d) ||
+                !this.isValid(a, d, c, floatAreaEpsilon) ||
+                !this.isValid(d, b, c, floatAreaEpsilon)
+            ) {
+                continue;
+            }
+
+            budget--;
+            const outerBC = neighbors[nextEdge];
+            const outerCA = neighbors[lastEdge];
+            const outerAD = neighbors[nextTwin];
+            const outerDB = neighbors[lastTwin];
+            triangles[first] = a;
+            triangles[first + 1] = d;
+            triangles[first + 2] = c;
+            triangles[second] = d;
+            triangles[second + 1] = b;
+            triangles[second + 2] = c;
+            link(first, outerAD);
+            link(first + 1, second + 2);
+            link(first + 2, outerCA);
+            link(second, outerDB);
+            link(second + 1, outerBC);
+            if (waiting + 4 > pending.length) {
+                const grown = new Int32Array(2 * pending.length);
+                grown.set(pending);
+                this.pending = pending = grown;
+            }
+            pending[waiting] = first;
+            pending[waiting + 1] = first + 2;
+            pending[waiting + 2] = second;
+            pending[waiting + 3] = second + 1;
+            waiting += 4;
+        }
+    }
 }
 
-/**
- * Lawson flips: an interior edge whose opposite vertex lies inside the other
- * triangle's circumcircle is swapped for the quad's other diagonal, when both
- * new triangles stay `valid`. Every flip keeps a valid triangulation valid.
- */
-function flipTowardDelaunay(
-    triangles: Int32Array,
-    neighbors: Int32Array,
-    xs: ArrayLike<number>,
-    ys: ArrayLike<number>,
-    valid: (a: number, b: number, c: number) => boolean,
-    /** Start only at the triangles that are not `valid` yet. */
-    onlyInvalid: boolean
-) {
-    const pending: number[] = [];
-    for (let edge = 0; edge < triangles.length; edge++) {
-        if (onlyInvalid) {
-            const first = edge - (edge % 3);
-            if (valid(triangles[first], triangles[first + 1], triangles[first + 2])) continue;
-            if (neighbors[edge] >= 0) pending.push(edge);
-        } else if (neighbors[edge] > edge) pending.push(edge);
-    }
-    const link = (edge: number, other: number) => {
-        neighbors[edge] = other;
-        if (other >= 0) neighbors[other] = edge;
-    };
+// An upright rectangle's faces. Its corners lie on one circle, so no edge is flipped.
+const RECTANGLE = Int32Array.of(0, 2, 3, 1, 2, 0);
 
-    // Rounding can leave cocircular quads flipping back and forth; bound the work.
-    let budget = triangles.length * 2 + 64;
-    while (pending.length > 0 && budget > 0) {
-        const edge = pending.pop()!;
-        const twin = neighbors[edge];
-        if (twin < 0) continue;
-        // Triangle (a, b, c) holds edge a -> b; its neighbor (b, a, d) holds b -> a.
-        const first = edge - (edge % 3);
-        const second = twin - (twin % 3);
-        const a = triangles[edge];
-        const b = triangles[first + ((edge + 1) % 3)];
-        const c = triangles[first + ((edge + 2) % 3)];
-        const d = triangles[second + ((twin + 2) % 3)];
-        if (!inCircumcircle(xs, ys, a, b, c, d) || !valid(a, d, c) || !valid(d, b, c)) continue;
-
-        budget--;
-        const outerBC = neighbors[first + ((edge + 1) % 3)];
-        const outerCA = neighbors[first + ((edge + 2) % 3)];
-        const outerAD = neighbors[second + ((twin + 1) % 3)];
-        const outerDB = neighbors[second + ((twin + 2) % 3)];
-        triangles[first] = a;
-        triangles[first + 1] = d;
-        triangles[first + 2] = c;
-        triangles[second] = d;
-        triangles[second + 1] = b;
-        triangles[second + 2] = c;
-        link(first, outerAD);
-        link(first + 1, second + 2);
-        link(first + 2, outerCA);
-        link(second, outerDB);
-        link(second + 1, outerBC);
-        pending.push(first, first + 2, second, second + 1);
-    }
+function edgeEnd(triangles: Int32Array, edge: number) {
+    return triangles[edge % 3 === 2 ? edge - 2 : edge + 1];
 }
 
 /** Whether d lies strictly inside the circumcircle of counter-clockwise a, b, c. */
 function inCircumcircle(
-    xs: ArrayLike<number>,
-    ys: ArrayLike<number>,
+    xs: Float64Array,
+    ys: Float64Array,
     a: number,
     b: number,
     c: number,

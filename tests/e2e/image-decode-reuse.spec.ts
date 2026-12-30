@@ -56,7 +56,7 @@ async function instrument(page: Page, fallback = false) {
             held: [],
         };
         (window as unknown as { imageDecodes: DecodeState }).imageDecodes = state;
-        const fileUrls = new WeakMap<File, string>();
+        const fileUrls = new WeakMap<Blob, string>();
         const validatedUrls = new Set<string>();
         const bitmapUrls = new WeakMap<ImageBitmap, string>();
         const toBlob = HTMLCanvasElement.prototype.toBlob;
@@ -85,7 +85,7 @@ async function instrument(page: Page, fallback = false) {
             state.loads[url] = 0;
             state.draws[url] = 0;
             state.urlCloses[url] = 0;
-            if (blob instanceof File) fileUrls.set(blob, url);
+            if (blob instanceof Blob) fileUrls.set(blob, url);
             return url;
         };
         const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!;
@@ -125,8 +125,10 @@ async function instrument(page: Page, fallback = false) {
         } else {
             const bitmap = window.createImageBitmap.bind(window);
             window.createImageBitmap = (async (...args: Parameters<typeof createImageBitmap>) => {
-                const url = args[0] instanceof File ? fileUrls.get(args[0]) : undefined;
-                const historyUrl = url && validatedUrls.has(url) ? url : undefined;
+                const url = args[0] instanceof Blob ? fileUrls.get(args[0]) : undefined;
+                // Edits are plain Blobs that only history decodes.
+                const edited = !(args[0] instanceof File);
+                const historyUrl = url && (edited || validatedUrls.has(url)) ? url : undefined;
                 // File import checks and history re-decodes have separate owners.
                 if (!historyUrl && args[0] instanceof File) {
                     state.bitmaps++;
@@ -334,8 +336,8 @@ for (const bits of [8, 16]) {
             await expect(page.getByTestId('quantize-apply')).toBeEnabled();
             expect(await pixel()).toEqual(baked);
             expect(await rows()).toEqual(bakedRows);
-            // Only the imported file's history decode made a bitmap to close.
-            expect(await urlCloses(page)).toEqual([fallback ? 0 : 1, 0]);
+            // Every history decode made a bitmap, and each was closed.
+            expect(await urlCloses(page)).toEqual(fallback ? [0, 0] : [1, 2]);
         });
     }
 }
@@ -530,15 +532,14 @@ test('@smoke an obsolete imported-file history decode closes its bitmap after re
     await expect.poll(() => decodes(page)).toMatchObject({ loads: [1, 1], draws: [0, 1] });
     await page.getByRole('button', { name: 'Remove image', exact: true }).click();
     await releaseHeldDecodes(page);
-    await expect.poll(() => urlCloses(page)).toEqual([1, 0]);
+    await expect.poll(() => urlCloses(page)).toEqual([1, 1]);
     expect((await decodes(page)).draws).toEqual([0, 1]);
     await expect(currentSize(page)).toContainText('No image');
     // The future entry still owns its encoded source after the current one is removed.
-    // It is a PNG, so it reloads through an image element and closes no bitmap.
     await redoButton(page).click();
     await expect.poll(() => decodes(page)).toMatchObject({ loads: [1, 2], draws: [0, 2] });
     await expect(currentSize(page)).toContainText('64 × 48');
-    expect(await urlCloses(page)).toEqual([1, 0]);
+    expect(await urlCloses(page)).toEqual([1, 2]);
 });
 
 test('@smoke an obsolete edit decode cannot repopulate a cleared image', async ({ page }) => {
@@ -557,7 +558,7 @@ test('@smoke an obsolete edit decode cannot repopulate a cleared image', async (
     await expect(currentSize(page)).toContainText('No image');
     await expect(page.getByTestId('quantize-apply')).toBeDisabled();
     await expect(page.getByText('Updating…', { exact: true })).toHaveCount(0);
-    // Wait for the held <img> to finish, then check it cannot publish its pixels.
+    // Wait for the held decode to finish, then check it cannot publish its pixels.
     await expect
         .poll(() =>
             page.evaluate(() => {
@@ -715,7 +716,8 @@ test('@smoke a failed shared snapshot ends loading and permits history recovery'
     await setDecodeState(page, { failImageLoads: true });
     await nudgeAdjustment(page);
     await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
-    await expect.poll(() => decodes(page)).toMatchObject({ loads: [0, 1], draws: [0, 0] });
+    // An <img> gets a try after createImageBitmap refused.
+    await expect.poll(() => decodes(page)).toMatchObject({ loads: [0, 2], draws: [0, 0] });
     await expect(page.getByText('Updating…', { exact: true })).toHaveCount(0);
     await expect(currentSize(page)).toContainText('No image');
     await setDecodeState(page, { failImageLoads: false });
@@ -756,4 +758,103 @@ test('@smoke undo reloads a touch-up commit skipped by a batched render', async 
     await undoButton(page).click();
     await expect.poll(() => decodes(page)).toMatchObject({ loads: [0, 1, 1], draws: [0, 1, 1] });
     await expect.poll(() => previewPixel(page, 0.75)).toEqual([32, 64, 192, 255]);
+});
+
+test('@smoke quick undo and redo on a large image end on the right pixels and colors', async ({
+    page,
+}) => {
+    const errors = collectPageErrors(page);
+    await page.goto('/app');
+    const [width, height] = [1200, 1100];
+    await uploadRectsPng(page, 'large.png', width, height, [
+        [0, 0, width / 2, height, '#c04020'],
+        [width / 2, 0, width / 2, height, '#2040c0'],
+    ]);
+    await expect(currentSize(page)).toContainText(`${width} × ${height}`);
+    // Each title has the color and its pixels.
+    const swatches = () =>
+        page
+            .locator('[data-swatch-key]')
+            .evaluateAll((elements) => elements.map((element) => element.getAttribute('title')));
+    const areListed = async (...colors: string[]) => {
+        await expect
+            .poll(async () => (await swatches()).map((title) => title?.slice(0, 7)).sort())
+            .toEqual(colors.sort());
+        return swatches();
+    };
+    const original = await areListed('#2040c0', '#c04020');
+    expect(original.every((title) => /660[.,]?000/.test(title ?? ''))).toBe(true);
+
+    const preview = previewCanvas(page);
+    const box = (await preview.boundingBox())!;
+    await page.getByTestId('touchup-tool-fill').click();
+    await preview.click({ position: { x: box.width * 0.25, y: box.height / 2 } });
+    await areListed('#000000', '#2040c0');
+    await page.getByTestId('touchup-tool-eraser').click();
+    await preview.click({ position: { x: box.width * 0.75, y: box.height / 2 } });
+    await expect.poll(async () => (await swatches()).length).toBe(3);
+    const erased = await swatches();
+
+    // Faster than an image decodes: only the last one asked for may show.
+    const press = (keys: ('undo' | 'redo')[]) =>
+        page.evaluate(async (keys) => {
+            for (const key of keys) {
+                const label = key === 'undo' ? 'Undo' : 'Redo';
+                document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!.click();
+                await new Promise((resolve) => setTimeout(resolve, 5));
+            }
+        }, keys);
+    await press(['undo', 'undo', 'redo', 'undo']);
+    await expect.poll(swatches).toEqual(original);
+    await expect.poll(() => previewPixel(page, 0.25)).toEqual([192, 64, 32, 255]);
+    await press(['redo', 'redo', 'undo', 'redo']);
+    await expect.poll(swatches).toEqual(erased);
+    await expect.poll(() => previewPixel(page, 0.25)).toEqual([0, 0, 0, 255]);
+
+    expect(errors).toEqual([]);
+});
+
+test('@smoke a canvas PNG has the same pixels from createImageBitmap as from an <img>', async ({
+    page,
+}) => {
+    await page.goto('/app');
+    const result = await page.evaluate(async () => {
+        const canvasOf = (image: CanvasImageSource | null) => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 1024;
+            const context = canvas.getContext('2d', { willReadFrequently: true })!;
+            context.imageSmoothingEnabled = false;
+            if (image) context.drawImage(image, 0, 0);
+            return { canvas, context };
+        };
+        // Every pair of a channel value and an alpha, for each channel.
+        const pixels = new ImageData(256, 1024);
+        for (let i = 0; i < 256 * 1024; i++) {
+            const [value, alpha, turn] = [i & 255, (i >> 8) & 255, i >> 16];
+            const other = Math.imul(i, 0x9e3779b1) >>> 24;
+            const color = [other, 255 - value, other ^ 85];
+            color[turn % 3] = value;
+            pixels.data.set([...color, turn === 3 ? 255 : alpha], i * 4);
+        }
+        const source = canvasOf(null);
+        source.context.putImageData(pixels, 0, 0);
+        const blob = await new Promise<Blob>((resolve) =>
+            source.canvas.toBlob((png) => resolve(png!), 'image/png')
+        );
+        const image = new Image();
+        image.src = URL.createObjectURL(blob);
+        await image.decode();
+        const bitmap = await createImageBitmap(blob);
+        const [fromImage, fromBitmap] = [image, bitmap].map(
+            (decoded) => canvasOf(decoded).context.getImageData(0, 0, 256, 1024).data
+        );
+        const start = new Uint8Array(await blob.slice(0, 41).arrayBuffer());
+        return {
+            different: fromImage.filter((value, i) => value !== fromBitmap[i]).length,
+            // The form that `isPlainPng` lets through.
+            afterHeader: String.fromCharCode(...start.subarray(37)),
+        };
+    });
+    expect(result).toEqual({ different: 0, afterHeader: 'IDAT' });
 });

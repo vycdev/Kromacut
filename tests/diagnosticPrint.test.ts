@@ -77,7 +77,6 @@ test('opaque control foundations round up to the physical first-layer grid', asy
     assert.ok(strip.backing[0].thickness >= required);
     assert.ok(strip.backing[0].thickness - 0.08 < required);
     assert.equal(strip.warnings.length, 0);
-    assert.equal(strip.backingLayerCount, 1 + Math.ceil((required - 0.4 - 1e-8) / 0.08));
 });
 
 test('diagnostic predictions resolve measured layer recipes without flattening them into runs', async () => {

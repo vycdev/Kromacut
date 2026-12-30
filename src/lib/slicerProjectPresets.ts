@@ -5,6 +5,7 @@
  */
 import { unzipSync } from 'fflate';
 import type { PrintProfileSettings, SlicerPreset } from '../types/index.ts';
+import { readBlobBytes } from './blobBytes.ts';
 import { bedFromPrintableArea } from './printerBed.ts';
 import {
     PRINT_PROFILE_BOUNDS,
@@ -102,7 +103,7 @@ export async function readSlicerProject(file: Blob): Promise<SlicerProjectPreset
     if (file.size > MAX_PROJECT_BYTES) throw new Error('invalid');
     let config: unknown;
     try {
-        const entries = unzipSync(new Uint8Array(await file.arrayBuffer()), {
+        const entries = unzipSync(await readBlobBytes(file), {
             filter: ({ name, originalSize }) =>
                 name === PROJECT_SETTINGS && originalSize <= MAX_SETTINGS_BYTES,
         });

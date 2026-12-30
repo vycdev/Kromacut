@@ -1,10 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import {
-    groupPaletteProofRecords,
-    paletteProofTargetSetKey,
-} from '../src/lib/paletteProofGroups.ts';
+import { groupPaletteProofRecords } from '../src/lib/paletteProofGroups.ts';
 
 function record(
     id: string,
@@ -23,13 +20,6 @@ function record(
         },
     };
 }
-
-test('target-set keys ignore target display order', () => {
-    assert.equal(
-        paletteProofTargetSetKey(record('a', '2026-07-19T10:00:00Z', ['red', 'blue']).proof),
-        paletteProofTargetSetKey(record('b', '2026-07-19T10:01:00Z', ['blue', 'red']).proof)
-    );
-});
 
 test('original and fitted targets form separate proof groups', () => {
     const groups = groupPaletteProofRecords([

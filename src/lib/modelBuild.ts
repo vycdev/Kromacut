@@ -8,7 +8,7 @@
 import type * as THREE from 'three';
 import type { ExportLayerData, ExportMesh, ModelMeshPart } from '../types/modelMesh.ts';
 import type { ModelBuildBounds, ModelBuildImage, ModelBuildSettings } from '../types/modelBuild.ts';
-import type { FillerSummary, MessageCode } from '../types/index.ts';
+import type { FillerSummary, MessageCode, SmoothMeshingStrength } from '../types/index.ts';
 import { buildRegionStackLayout, regionStackLabels } from './regionStacks.ts';
 import {
     generateGreedyMesh,
@@ -28,6 +28,7 @@ import {
     heightMapToLayerCounts,
     layoutFilamentColumns,
     orientFlatPaintLayerCounts,
+    type FlatPaintPart,
 } from './flatPaint.ts';
 import type { BuildExportMeshes, LoadExportGeometry } from './exportObjectModel.ts';
 import { modelPartMesh } from './modelPartMesh.ts';
@@ -100,6 +101,7 @@ interface ModelBuildSummary {
 }
 
 export interface ModelPartsResult extends ModelBuildSummary {
+    /** Every part, or none when `onPart` took them: together they can take gigabytes. */
     parts: ModelMeshPart[];
     /** Slab layouts export merged per-filament solids instead of the preview parts. */
     buildExportMeshes?: (onProgress?: (fraction: number) => void) => Promise<ExportMesh[]>;
@@ -173,6 +175,107 @@ function remapMeshZRange(
     };
 }
 
+/** Where a layer's vertices sit, as its mesh stores them. */
+function layerZRange(baseZ: number, thickness: number, heightScale: number) {
+    const bottom = baseZ * heightScale;
+    return { bottom: Math.fround(bottom), top: Math.fround(bottom + thickness * heightScale) };
+}
+
+type LayerZRange = ReturnType<typeof layerZRange>;
+
+/**
+ * The mesh a layer gets when its outline is the one below: every vertex of a layer is on its
+ * bottom or on its top, and nothing else in the mesh depends on the height. The index array is
+ * shared.
+ */
+function restackLayerMesh(mesh: MeshData, from: LayerZRange, to: LayerZRange): MeshData {
+    const startedAt = performance.now();
+    const positions = mesh.positions.slice();
+    for (let i = 2; i < positions.length; i += 3) {
+        positions[i] = positions[i] === from.top ? to.top : to.bottom;
+    }
+    return {
+        positions,
+        indices: mesh.indices,
+        metrics: mesh.metrics && {
+            ...mesh.metrics,
+            elapsedMs: performance.now() - startedAt,
+        },
+    };
+}
+
+/**
+ * Makes the 3MF export solids of a slab layout. The preview keeps one part per class for its
+ * colors; the export meshes each filament as one stepped solid, because touching shells make
+ * slicers trace walls.
+ *
+ * The result lives as long as the model does. It stands outside {@link buildModelParts} because
+ * a function made in there would keep everything the build made, every preview part included.
+ */
+function slabExportMeshes(slab: {
+    parts: FlatPaintPart[];
+    grid: Uint16Array;
+    width: number;
+    height: number;
+    pixelSize: number;
+    heightScale: number;
+    strength: SmoothMeshingStrength;
+    exportYield: MeshYieldOptions;
+}): NonNullable<ModelPartsResult['buildExportMeshes']> {
+    const { parts, grid, width, height, pixelSize, heightScale, strength, exportYield } = slab;
+    return async (onProgress) => {
+        const meshSolid = await createFlatPaintSolidMesher(
+            grid,
+            width,
+            height,
+            pixelSize,
+            strength,
+            exportYield
+        );
+        const columns = layoutFilamentColumns(parts, width * height);
+        const levels = columns.heights.map((level) => level * heightScale);
+        onProgress?.(1);
+        // Each solid is made as the export writes its object
+        // and dropped after, so one is in memory at a time.
+        // The last one also lets the tessellation and columns go.
+        let shared:
+            | {
+                  meshSolid: typeof meshSolid;
+                  profiles: Int32Array;
+                  levels: number[];
+              }
+            | undefined = { meshSolid, profiles: columns.profiles, levels };
+        let unmade = columns.filaments.length;
+        return columns.filaments.map((filament): ExportMesh => {
+            const loadGeometry: LoadExportGeometry = async (onMeshProgress) => {
+                if (!shared) throw new Error('Export solids already made');
+                const data = await shared.meshSolid(
+                    {
+                        levels: shared.levels,
+                        profiles: shared.profiles,
+                        runs: filament.runs,
+                    },
+                    {
+                        ...exportYield,
+                        onProgress: (progress) => onMeshProgress?.(progress.progress),
+                    }
+                );
+                if (--unmade === 0) shared = undefined;
+                return data;
+            };
+            return {
+                exportGroup: filament.exportGroup || undefined,
+                filamentHex: filament.filamentHex || undefined,
+                materialKey: filament.exportGroup || undefined,
+                partName: filament.partName || undefined,
+                // Self-contacts keep a vertex per side.
+                preserveVertexIndices: true,
+                loadGeometry,
+            };
+        });
+    };
+}
+
 /**
  * Build the model's meshes, one three.js mesh per color layer (relief) or per slab part. Returns
  * null when `isCurrent` turns false part-way. Errors (such as an invalid multi-head plan) throw.
@@ -242,10 +345,7 @@ export async function buildModelParts(
     const onStep = callbacks.onStep ?? (() => undefined);
     const onProgress = callbacks.onProgress ?? (() => undefined);
     const parts: ModelMeshPart[] = [];
-    const addPart = (part: ModelMeshPart) => {
-        parts.push(part);
-        callbacks.onPart?.(part);
-    };
+    const addPart = callbacks.onPart ?? ((part: ModelMeshPart) => void parts.push(part));
     let exportMeshes: ModelPartsResult['buildExportMeshes'];
     let fillerSummary: FillerSummary | null = null;
 
@@ -294,16 +394,28 @@ export async function buildModelParts(
 
     const cumulativeHeights = stackLayerTops(settings);
 
+    /**
+     * One mesh per color layer. A layer prints the pixels whose column reaches it: those whose
+     * value in `columns` is at least `reach(layerIndex, topZ)`.
+     */
     const buildReliefLayerMeshes = async (
-        fillActiveMask: (
-            layerIndex: number,
-            topZ: number,
-            activePixels: Uint8Array,
-            y: number
-        ) => number,
-        options: { attachPreviewHexes: boolean; scaleTopZ: boolean }
+        columns: Float32Array | Int16Array,
+        reach: (layerIndex: number, topZ: number) => number,
+        options: { attachPreviewHexes: boolean; scaleTopZ: boolean; rowsTopDown: boolean }
     ) => {
         const builtLayerParts: Array<ModelMeshPart | undefined> = new Array(colorOrder.length);
+        // The last outline. Many Auto-paint layers have no column ending between them, so they
+        // print the same pixels: those reuse the mask and mesh and only move to their own height.
+        let outline:
+            | {
+                  threshold: number;
+                  /** The shortest column in it. */
+                  lowest: number;
+                  activePixels: Uint8Array;
+                  activeCount: number;
+                  mesh?: { data: MeshData; z: LayerZRange };
+              }
+            | undefined;
         for (let i = 0; i < colorOrder.length; i++) {
             if (!isCurrent()) return false;
             const swatchIdx = colorOrder[i];
@@ -318,27 +430,55 @@ export async function buildModelParts(
             const baseZ = i === 0 ? 0 : cumulativeHeights[i - 1];
             const topZ = options.scaleTopZ ? baseZ + thickness * heightScale : cumulativeHeights[i];
 
-            const activePixels = new Uint8Array(boxW * boxH);
-            let activeCount = 0;
-            for (let y = 0; y < boxH; y++) {
-                activeCount += fillActiveMask(i, topZ, activePixels, y);
-                pushLayerDetail(i, SELECTING_PIXELS, progressInSpan(0, 0.35, (y + 1) / boxH));
-                if (performance.now() - lastYield > YIELD_MS) {
-                    await yieldFrame();
-                    if (!isCurrent()) return false;
-                    lastYield = performance.now();
+            const threshold = reach(i, topZ);
+            if (!outline || !(threshold >= outline.threshold && threshold <= outline.lowest)) {
+                const activePixels = new Uint8Array(boxW * boxH);
+                let activeCount = 0;
+                let lowest = Infinity;
+                for (let y = 0; y < boxH; y++) {
+                    const rowOffset = y * boxW;
+                    const maskOffset = options.rowsTopDown ? (boxH - 1 - y) * boxW : rowOffset;
+                    for (let x = 0; x < boxW; x++) {
+                        const column = columns[rowOffset + x];
+                        if (column >= threshold) {
+                            activePixels[maskOffset + x] = 1;
+                            activeCount++;
+                            if (column < lowest) lowest = column;
+                        }
+                    }
+                    pushLayerDetail(i, SELECTING_PIXELS, progressInSpan(0, 0.35, (y + 1) / boxH));
+                    if (performance.now() - lastYield > YIELD_MS) {
+                        await yieldFrame();
+                        if (!isCurrent()) return false;
+                        lastYield = performance.now();
+                    }
                 }
+                outline = { threshold, lowest, activePixels, activeCount };
             }
+            const { activePixels, activeCount } = outline;
             if (activeCount === 0) continue;
 
-            const generatedMesh = await (
-                buildSmoothMeshing ? generateSmoothMesh : generateGreedyMesh
-            )(activePixels, boxW, boxH, thickness, baseZ, pixelSize, heightScale, {
-                yieldIntervalMs: 8,
-                ...meshYield,
-                strength: buildSmoothMeshingStrength,
-                onProgress: meshProgressReporter(i),
-            });
+            const z = layerZRange(baseZ, thickness, heightScale);
+            // A layer too thin for its stored heights to differ cannot tell its top from its bottom.
+            const generatedMesh: MeshData =
+                outline.mesh && outline.mesh.z.top !== outline.mesh.z.bottom
+                    ? restackLayerMesh(outline.mesh.data, outline.mesh.z, z)
+                    : await (buildSmoothMeshing ? generateSmoothMesh : generateGreedyMesh)(
+                          activePixels,
+                          boxW,
+                          boxH,
+                          thickness,
+                          baseZ,
+                          pixelSize,
+                          heightScale,
+                          {
+                              yieldIntervalMs: 8,
+                              ...meshYield,
+                              strength: buildSmoothMeshingStrength,
+                              onProgress: meshProgressReporter(i),
+                          }
+                      );
+            outline.mesh = { data: generatedMesh, z };
             meshBuildMetrics.push({
                 layerIndex: i,
                 swatchIndex: swatchIdx,
@@ -384,7 +524,9 @@ export async function buildModelParts(
                 lastYield = performance.now();
             }
         }
-        for (const part of builtLayerParts) {
+        for (const [i, part] of builtLayerParts.entries()) {
+            // The part can go once it is handed over.
+            builtLayerParts[i] = undefined;
             if (part) addPart(part);
         }
         return true;
@@ -551,7 +693,8 @@ export async function buildModelParts(
                 meshYield
             );
             if (!isCurrent()) return null;
-            const flatMeshCache = new WeakMap<Uint8Array, Promise<MeshData>>();
+            const flatMeshCache = new Map<Uint8Array, Promise<MeshData>>();
+            const lastPartOf = new Map(layout.parts.map((part, index) => [part.mask, index]));
             const partIdxForProgress = (part: (typeof layout.parts)[number]) =>
                 layout.parts.indexOf(part);
             const getFlatMaskMesh = (part: (typeof layout.parts)[number]) => {
@@ -585,6 +728,7 @@ export async function buildModelParts(
                     part.topZ,
                     heightScale
                 );
+                if (lastPartOf.get(part.mask) === partIdx) flatMeshCache.delete(part.mask);
                 meshBuildMetrics.push({
                     layerIndex: partIdx,
                     swatchIndex: part.classIndex,
@@ -636,71 +780,21 @@ export async function buildModelParts(
                 }
             }
 
-            // The preview keeps one part per class for its colors.
-            // Export meshes each filament as one stepped solid:
-            // touching shells make slicers trace walls.
-            const exportParts = layout.parts;
-            const exportGrid = labelGrid;
-            const exportStrength = buildSmoothMeshingStrength;
-            const exportHeightScale = heightScale;
-            // Timers keep yielding while the window is hidden. Each
-            // yield can wait for a preview frame, so yield rarely.
-            const exportYield = callbacks.exportYield ?? {
-                yieldIntervalMs: 100,
-                onYield: yieldToEventLoop,
-            };
-            const buildExportMeshes: ModelPartsResult['buildExportMeshes'] = async (onProgress) => {
-                const meshSolid = await createFlatPaintSolidMesher(
-                    exportGrid,
-                    boxW,
-                    boxH,
-                    pixelSize,
-                    exportStrength,
-                    exportYield
-                );
-                const columns = layoutFilamentColumns(exportParts, boxW * boxH);
-                const levels = columns.heights.map((height) => height * exportHeightScale);
-                onProgress?.(1);
-                // Each solid is made as the export writes its object
-                // and dropped after, so one is in memory at a time.
-                // The last one also lets the tessellation and columns go.
-                let shared:
-                    | {
-                          meshSolid: typeof meshSolid;
-                          profiles: Int32Array;
-                          levels: number[];
-                      }
-                    | undefined = { meshSolid, profiles: columns.profiles, levels };
-                let unmade = columns.filaments.length;
-                return columns.filaments.map((filament): ExportMesh => {
-                    const loadGeometry: LoadExportGeometry = async (onMeshProgress) => {
-                        if (!shared) throw new Error('Export solids already made');
-                        const data = await shared.meshSolid(
-                            {
-                                levels: shared.levels,
-                                profiles: shared.profiles,
-                                runs: filament.runs,
-                            },
-                            {
-                                ...exportYield,
-                                onProgress: (progress) => onMeshProgress?.(progress.progress),
-                            }
-                        );
-                        if (--unmade === 0) shared = undefined;
-                        return data;
-                    };
-                    return {
-                        exportGroup: filament.exportGroup || undefined,
-                        filamentHex: filament.filamentHex || undefined,
-                        materialKey: filament.exportGroup || undefined,
-                        partName: filament.partName || undefined,
-                        // Self-contacts keep a vertex per side.
-                        preserveVertexIndices: true,
-                        loadGeometry,
-                    };
-                });
-            };
-            exportMeshes = buildExportMeshes;
+            exportMeshes = slabExportMeshes({
+                parts: layout.parts,
+                grid: labelGrid,
+                width: boxW,
+                height: boxH,
+                pixelSize,
+                heightScale,
+                strength: buildSmoothMeshingStrength,
+                // Timers keep yielding while the window is hidden. Each
+                // yield can wait for a preview frame, so yield rarely.
+                exportYield: callbacks.exportYield ?? {
+                    yieldIntervalMs: 100,
+                    onYield: yieldToEventLoop,
+                },
+            });
         } else if (multiHeadPlan) {
             let fillerVolume = 0;
             let totalVolume = 0;
@@ -794,19 +888,10 @@ export async function buildModelParts(
                 };
             }
             const ok = await buildReliefLayerMeshes(
-                (_layerIndex, topZ, activePixels, y) => {
-                    let count = 0;
-                    const flippedRow = (boxH - 1 - y) * boxW;
-                    for (let x = 0; x < boxW; x++) {
-                        const pixelHeight = pixelHeightMap[y * boxW + x];
-                        if (pixelHeight > 0 && pixelHeight >= topZ - LAYER_ACTIVATION_EPSILON) {
-                            activePixels[flippedRow + x] = 1;
-                            count++;
-                        }
-                    }
-                    return count;
-                },
-                { attachPreviewHexes: true, scaleTopZ: false }
+                pixelHeightMap,
+                // Above 0, the height of transparent pixels.
+                (_layerIndex, topZ) => Math.max(topZ - LAYER_ACTIVATION_EPSILON, Number.MIN_VALUE),
+                { attachPreviewHexes: true, scaleTopZ: false, rowsTopDown: true }
             );
             if (!ok) return null;
         }
@@ -845,20 +930,11 @@ export async function buildModelParts(
             }
         }
 
-        const ok = await buildReliefLayerMeshes(
-            (layerIndex, _topZ, activePixels, y) => {
-                let count = 0;
-                const rowOffset = y * boxW;
-                for (let x = 0; x < boxW; x++) {
-                    if (pixelLayerPos[rowOffset + x] >= layerIndex) {
-                        activePixels[rowOffset + x] = 1;
-                        count++;
-                    }
-                }
-                return count;
-            },
-            { attachPreviewHexes: false, scaleTopZ: true }
-        );
+        const ok = await buildReliefLayerMeshes(pixelLayerPos, (layerIndex) => layerIndex, {
+            attachPreviewHexes: false,
+            scaleTopZ: true,
+            rowsTopDown: false,
+        });
         if (!ok) return null;
     }
 
