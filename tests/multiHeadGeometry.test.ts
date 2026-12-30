@@ -14,7 +14,12 @@ import {
     multiHeadExportOptions,
     resolveNozzleIndex,
 } from '../src/lib/multiHeadBuild.ts';
-import { generateMultiHeadMeshes } from '../src/lib/multiHeadGeometry.ts';
+import {
+    generateMultiHeadMeshes,
+    generateMultiHeadParts,
+    MAX_COLORS_WITH_OWN_PARTS,
+    type MultiHeadModelPart,
+} from '../src/lib/multiHeadGeometry.ts';
 import {
     export3mfArchive,
     parseBaseMaterialNames,
@@ -48,27 +53,6 @@ function trianglesAtPrintPrecision(mesh: MeshData) {
             .sort()
             .join('|')
     ).sort();
-}
-
-/** The outline of several parts taken as one, at exact coordinates: edges inside it cancel out. */
-function joinedOutline(meshes: MeshData[]) {
-    const edges = new Map<string, number>();
-    for (const { positions, indices } of meshes) {
-        const top = positions.reduce((max, z, i) => (i % 3 === 2 ? Math.max(max, z) : max), 0);
-        for (let i = 0; i < indices.length; i += 3) {
-            const corners = Array.from(indices.slice(i, i + 3));
-            if (corners.some((index) => positions[index * 3 + 2] !== top)) continue;
-            const names = corners.map(
-                (index) => `${positions[index * 3]},${positions[index * 3 + 1]}`
-            );
-            for (let edge = 0; edge < 3; edge++) {
-                const [a, b] = [names[edge], names[(edge + 1) % 3]];
-                const key = a < b ? `${a} ${b}` : `${b} ${a}`;
-                edges.set(key, (edges.get(key) ?? 0) + (a < b ? 1 : -1));
-            }
-        }
-    }
-    return [...edges].filter(([, count]) => count !== 0).sort(([a], [b]) => (a < b ? -1 : 1));
 }
 
 function topBoundaryEdges(mesh: MeshData) {
@@ -521,9 +505,9 @@ test('multi-head 3MF parts are named by print layer, head, and filament like the
 });
 
 test('multi-head regions visit only their own pixels, not the whole image (#191)', async () => {
-    // Every color its own region: the case that used to scan the whole image
-    // once per color. Compact colors are one pixel; scattered ones are two
-    // pixels at opposite corners of the image.
+    // Every color on one shared filament path: the case that used to scan the
+    // whole image once per color. Compact colors are one pixel; scattered ones
+    // are two pixels at opposite corners of the image.
     for (const scattered of [false, true]) {
         const { state, result, colors } = multiHeadFixture();
         const plan = getMultiHeadRoutingPlan(multiHeadBuildSnapshot(state, result))!;
@@ -534,11 +518,7 @@ test('multi-head regions visit only their own pixels, not the whole image (#191)
             const color = scattered ? Math.min(i, count - 1 - i) : i;
             const hex = `#${(0x400000 + color).toString(16).toUpperCase()}`;
             plan.colorLayerFilaments.set(hex, plan.colorLayerFilaments.get(colors[0])!);
-            // A preview color of its own keeps each color a region of its own.
-            plan.perColorLayerColors.set(
-                hex,
-                plan.perColorLayerColors.get(colors[0])!.map(() => hex)
-            );
+            plan.perColorLayerColors.set(hex, plan.perColorLayerColors.get(colors[0])!);
             data.set([0x40, color >> 8, color & 255, 255], i * 4);
         }
         let scannedRows = 0;
@@ -574,119 +554,118 @@ test('multi-head regions visit only their own pixels, not the whole image (#191)
     }
 });
 
-test('colors that print and look alike share their parts, and no surface moves', async () => {
+/**
+ * A picture whose first `colorCount` pixels each have a color of their own, and the same picture
+ * with one color per stack. The colors follow two filament paths, some with a filler.
+ */
+function manyColorPicture(colorCount: number) {
     const { state, result, colors, layers } = multiHeadFixture();
-    const base = getMultiHeadRoutingPlan(multiHeadBuildSnapshot(state, result))!;
-    const [filaments, faces] = [base.colorLayerFilaments, base.perColorLayerColors];
+    const plan = getMultiHeadRoutingPlan(multiHeadBuildSnapshot(state, result))!;
+    const [filaments, faces] = [plan.colorLayerFilaments, plan.perColorLayerColors];
+    plan.colorLayerFilaments = new Map();
+    plan.perColorLayerColors = new Map();
     const tops = layers.map((layer) => layer.startZ + layer.thickness);
     const random = seededRandom(7);
-    for (const strength of ['none', 'minimal', 'medium', 'aggressive'] as const) {
-        for (const dithered of [false, true]) {
-            // Nine colors on two paths, in equal arrays of their own. One differs from its
-            // path in a preview color alone, and with a filler some start in it.
-            const plan = {
-                ...base,
-                colorLayerFilaments: new Map<string, number[]>(),
-                perColorLayerColors: new Map<string, string[]>(),
-            };
-            const fillerLayers: Record<string, number> = {};
-            const hexes = Array.from({ length: 9 }, (_, i) => `#4000${i}0`);
-            for (const [i, hex] of hexes.entries()) {
-                const path = colors[i % 2];
-                plan.colorLayerFilaments.set(hex, [...filaments.get(path)!]);
-                plan.perColorLayerColors.set(
-                    hex,
-                    faces.get(path)!.map((face, l) => (i === 8 && l === 3 ? '#123456' : face))
-                );
-                // Ends in the base layer, which is as good as none, or above it.
-                if (dithered) fillerLayers[hex] = [0, 1, 3][i % 3];
-            }
-            // Tells every color apart by its preview color, as if each had its own region.
-            const apart = {
-                ...plan,
-                perColorLayerColors: new Map(
-                    hexes.map((hex) => [hex, plan.perColorLayerColors.get(hex)!.map(() => hex)])
-                ),
-            };
-
-            const [width, height] = [23, 17];
-            const data = new Uint8ClampedArray(width * height * 4);
-            const pixelHeights = new Float32Array(width * height);
-            const stacks = tops.map(() => new Set<string>());
-            for (let i = 0; i < width * height; i++) {
-                if (random.next() < 0.05) continue;
-                // Blocks with noise, so equal colors meet along edges and at corners.
-                const block = Math.floor((i % width) / 4) + 3 * Math.floor(i / width / 4);
-                const color = random.next() < 0.3 ? random.below(9) : block % 9;
-                const top = dithered ? 5 + random.below(3) : color < 4 ? 7 : 6;
-                data.set([0x40, 0, color << 4, 255], i * 4);
-                pixelHeights[i] = tops[top];
-                const filler = dithered && color % 3 === 2;
-                const stack = `${color % 2} ${color === 8} ${top} ${filler}`;
-                for (let layer = 0; layer <= top; layer++) stacks[layer].add(stack);
-            }
-            const build = async (of: typeof plan) => {
-                const parts: MultiHeadMeshPart[] = [];
-                for await (const part of generateMultiHeadMeshes({
-                    plan: of,
-                    data,
-                    imageWidth: width,
-                    minX: 0,
-                    minY: 0,
-                    width,
-                    height,
-                    pixelHeights,
-                    pixelSize: 0.1,
-                    heightScale: 1,
-                    strength,
-                    fillerLayers,
-                    fillerStartLayer: 1,
-                    ...noYield,
-                }))
-                    parts.push(part);
-                return parts;
-            };
-            const shared = await build(plan);
-            const separate = await build(apart);
-            /** Joins the parts of a layer that print and look alike. */
-            const surfaces = (parts: MultiHeadMeshPart[], named: boolean) => {
-                const groups = new Map<string, MultiHeadMeshPart[]>();
-                for (const part of parts) {
-                    const { nozzleIndex, kromacutPartName, kromacutPreviewVirtualHex } =
-                        part.mesh.userData;
-                    const face = named
-                        ? plan.perColorLayerColors.get(kromacutPreviewVirtualHex)![part.layerIndex]
-                        : kromacutPreviewVirtualHex;
-                    const key = [part.layerIndex, nozzleIndex, kromacutPartName, face].join('|');
-                    groups.set(key, [...(groups.get(key) ?? []), part]);
-                }
-                return new Map(
-                    [...groups].map(([key, group]) => [
-                        key,
-                        {
-                            pixels: group.reduce((sum, part) => sum + part.activePixelCount, 0),
-                            outline: joinedOutline(group.map((part) => sourceMesh(part.mesh))),
-                        },
-                    ])
-                );
-            };
-            const label = `${strength}, ${dithered ? 'dithered with a filler' : 'plain'}`;
-            assert.deepEqual(surfaces(shared, false), surfaces(separate, true), label);
-            for (const [layer, expected] of stacks.entries()) {
-                const parts = shared.filter((part) => part.layerIndex === layer);
-                assert.equal(parts.length, expected.size, `${label}: parts on layer ${layer}`);
-            }
-            assert.ok(shared.length < separate.length / 1.4, `${label}: fewer parts`);
-            // Closed by vertex number: a part can touch itself at a corner, as a filament's
-            // solid in Flat Paint can, and then keeps a vertex per side.
-            for (const part of shared) {
-                const { indices } = sourceMesh(part.mesh);
-                const next = (i: number) => (i % 3 === 2 ? i - 2 : i + 1);
-                const edges = new Set(Array.from(indices, (a, i) => `${a} ${indices[next(i)]}`));
-                assert.equal(edges.size, indices.length, `${label}: an edge used twice`);
-                for (const [i, a] of indices.entries())
-                    assert.ok(edges.has(`${indices[next(i)]} ${a}`), `${label}: an open edge`);
-            }
-        }
+    const [width, height] = [72, 60];
+    const pictures = [0, 1].map(() => new Uint8ClampedArray(width * height * 4));
+    const pixelHeights = new Float32Array(width * height);
+    const fillerLayers: Record<string, number> = {};
+    const firstOfStack = new Map<string, number>();
+    const partsPerLayer = tops.map(() => new Set<string>());
+    for (let i = 0; i < colorCount; i++) {
+        // Blocks with noise, so equal stacks meet along edges and at corners.
+        const block = Math.floor((i % width) / 7) + 3 * Math.floor(i / width / 7);
+        const kind = random.next() < 0.7 ? block % 8 : random.below(8);
+        // Kinds 6 and 7 differ from 0 and 1 in one layer's filament or preview color alone.
+        const path = colors[kind % 2];
+        const hex = `#${(0x400000 + i).toString(16)}`;
+        // Equal arrays, not the same ones: what they hold decides.
+        plan.colorLayerFilaments.set(
+            hex,
+            filaments
+                .get(path)!
+                .map((filament, l) =>
+                    kind === 6 && l === 2 ? filaments.get(colors[1])![l] : filament
+                )
+        );
+        plan.perColorLayerColors.set(
+            hex,
+            faces.get(path)!.map((face, l) => (kind === 7 && l === 3 ? '#123456' : face))
+        );
+        // Ends in the base layer, which is as good as none, or above it.
+        fillerLayers[hex] = [0, 1, 3][kind % 3];
+        if (random.next() < 0.03) continue;
+        const top = 5 + random.below(3);
+        pixelHeights[i] = tops[top];
+        const stack = `${kind < 6 ? kind % 2 : kind} ${kind % 3 === 2} ${top}`;
+        if (!firstOfStack.has(stack)) firstOfStack.set(stack, i);
+        for (const [p, color] of [i, firstOfStack.get(stack)!].entries())
+            pictures[p].set([0x40, color >> 8, color & 255, 255], i * 4);
+        for (let l = 0; l <= top; l++) partsPerLayer[l].add(stack);
     }
+    const build = async (
+        data: Uint8ClampedArray,
+        strength: 'none' | 'minimal' | 'medium' | 'aggressive',
+        hexes = [...plan.colorLayerFilaments.keys()],
+        layerCount = Infinity
+    ) => {
+        const only = <T>(all: Map<string, T>) =>
+            new Map(hexes.map((hex) => [hex, all.get(hex)!] as const));
+        const parts: MultiHeadModelPart[] = [];
+        for await (const part of generateMultiHeadParts({
+            plan: {
+                ...plan,
+                colorLayerFilaments: only(plan.colorLayerFilaments),
+                perColorLayerColors: only(plan.perColorLayerColors),
+            },
+            data,
+            imageWidth: width,
+            minX: 0,
+            minY: 0,
+            width,
+            height,
+            pixelHeights,
+            pixelSize: 0.1,
+            heightScale: 1,
+            strength,
+            fillerLayers,
+            fillerStartLayer: 1,
+            ...noYield,
+        })) {
+            if (part.layerIndex >= layerCount) break;
+            delete part.metrics;
+            parts.push(part);
+        }
+        return parts;
+    };
+    const stackHexes = [...firstOfStack.values()].map(
+        (color) => `#${(0x400000 + color).toString(16)}`
+    );
+    return { pictures, stackHexes, build, partsPerLayer: partsPerLayer.map((set) => set.size) };
+}
+
+test('a multi-head picture nobody reduced builds like the same picture with one color per stack', async () => {
+    const { pictures, stackHexes, build, partsPerLayer } = manyColorPicture(
+        MAX_COLORS_WITH_OWN_PARTS + 1
+    );
+    for (const strength of ['none', 'minimal', 'medium', 'aggressive'] as const) {
+        const parts = await build(pictures[0], strength);
+        assert.deepEqual(
+            partsPerLayer.map((_, layer) => parts.filter((p) => p.layerIndex === layer).length),
+            partsPerLayer,
+            `${strength}: a part per stack on each layer`
+        );
+        assert.deepEqual(parts, await build(pictures[1], strength, stackHexes), strength);
+        for (const [i, { part }] of parts.entries())
+            assertHealthyMesh(`${strength} part ${i}`, part);
+    }
+});
+
+test('a multi-head picture with as many colors as a palette can have keeps parts per color', async () => {
+    const { pictures, build } = manyColorPicture(MAX_COLORS_WITH_OWN_PARTS);
+    const parts = await build(pictures[0], 'none', undefined, 1);
+    const printed = new Set<number>();
+    for (let i = 0; i < pictures[0].length; i += 4)
+        if (pictures[0][i + 3]) printed.add((pictures[0][i + 1] << 8) | pictures[0][i + 2]);
+    assert.equal(parts.length, printed.size);
 });

@@ -4,7 +4,7 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
-- Multi-head models of pictures with thousands of colors build and save as 3MF instead of running out of memory. Areas that print the same filaments are now one part.
+- Multi-head models of photos that were not reduced to fewer colors build and save as 3MF instead of running out of memory.
 
 ## v4.6.0 - 2026-12-24
 
