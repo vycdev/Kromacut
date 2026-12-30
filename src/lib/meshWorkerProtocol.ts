@@ -28,6 +28,16 @@ export type MeshWorkerSettings = Omit<ModelBuildSettings, 'filler'> & {
     filler?: MeshWorkerFiller;
 };
 
+/** A part as the page uses it. `indices` holds those of the build's parts so far; it is extended. */
+export function receivedPart(
+    { part, indicesOf }: Extract<MeshWorkerResponse, { type: 'part' }>,
+    indices: ModelMeshPart['indices'][]
+): ModelMeshPart {
+    if (indicesOf !== undefined) part.indices = indices[indicesOf];
+    indices.push(part.indices);
+    return part;
+}
+
 /** 3MF options without callbacks, source image or kernel, which the worker gets separately. */
 export type MeshWorker3mfOptions = Omit<
     Export3MFOptions,
@@ -80,7 +90,11 @@ export type MeshWorkerRequest =
 
 export type MeshWorkerResponse =
     | { type: 'progress'; id: number; progress?: number; step?: ModelBuildStep }
-    | { type: 'part'; id: number; part: ModelMeshPart }
+    /**
+     * A finished part. Parts with the same outline share their indices, often most of the model's
+     * memory: only the first brings them, and the others name it in `indicesOf`, counted from 0.
+     */
+    | { type: 'part'; id: number; part: ModelMeshPart; indicesOf?: number }
     | { type: 'built'; id: number; summary: MeshWorkerBuildSummary }
     | { type: 'cancelled'; id: number }
     /** The job failed: its English text, and its message code when it has one. */

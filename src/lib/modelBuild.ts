@@ -8,7 +8,7 @@
 import type * as THREE from 'three';
 import type { ExportLayerData, ExportMesh, ModelMeshPart } from '../types/modelMesh.ts';
 import type { ModelBuildBounds, ModelBuildImage, ModelBuildSettings } from '../types/modelBuild.ts';
-import type { FillerSummary, MessageCode } from '../types/index.ts';
+import type { FillerSummary, MessageCode, SmoothMeshingStrength } from '../types/index.ts';
 import { buildRegionStackLayout, regionStackLabels } from './regionStacks.ts';
 import {
     generateGreedyMesh,
@@ -28,6 +28,7 @@ import {
     heightMapToLayerCounts,
     layoutFilamentColumns,
     orientFlatPaintLayerCounts,
+    type FlatPaintPart,
 } from './flatPaint.ts';
 import type { BuildExportMeshes, LoadExportGeometry } from './exportObjectModel.ts';
 import { modelPartMesh } from './modelPartMesh.ts';
@@ -100,6 +101,7 @@ interface ModelBuildSummary {
 }
 
 export interface ModelPartsResult extends ModelBuildSummary {
+    /** Every part, or none when `onPart` took them: together they can take gigabytes. */
     parts: ModelMeshPart[];
     /** Slab layouts export merged per-filament solids instead of the preview parts. */
     buildExportMeshes?: (onProgress?: (fraction: number) => void) => Promise<ExportMesh[]>;
@@ -203,6 +205,78 @@ function restackLayerMesh(mesh: MeshData, from: LayerZRange, to: LayerZRange): M
 }
 
 /**
+ * Makes the 3MF export solids of a slab layout. The preview keeps one part per class for its
+ * colors; the export meshes each filament as one stepped solid, because touching shells make
+ * slicers trace walls.
+ *
+ * The result lives as long as the model does. It stands outside {@link buildModelParts} because
+ * a function made in there would keep everything the build made, every preview part included.
+ */
+function slabExportMeshes(slab: {
+    parts: FlatPaintPart[];
+    grid: Uint16Array;
+    width: number;
+    height: number;
+    pixelSize: number;
+    heightScale: number;
+    strength: SmoothMeshingStrength;
+    exportYield: MeshYieldOptions;
+}): NonNullable<ModelPartsResult['buildExportMeshes']> {
+    const { parts, grid, width, height, pixelSize, heightScale, strength, exportYield } = slab;
+    return async (onProgress) => {
+        const meshSolid = await createFlatPaintSolidMesher(
+            grid,
+            width,
+            height,
+            pixelSize,
+            strength,
+            exportYield
+        );
+        const columns = layoutFilamentColumns(parts, width * height);
+        const levels = columns.heights.map((level) => level * heightScale);
+        onProgress?.(1);
+        // Each solid is made as the export writes its object
+        // and dropped after, so one is in memory at a time.
+        // The last one also lets the tessellation and columns go.
+        let shared:
+            | {
+                  meshSolid: typeof meshSolid;
+                  profiles: Int32Array;
+                  levels: number[];
+              }
+            | undefined = { meshSolid, profiles: columns.profiles, levels };
+        let unmade = columns.filaments.length;
+        return columns.filaments.map((filament): ExportMesh => {
+            const loadGeometry: LoadExportGeometry = async (onMeshProgress) => {
+                if (!shared) throw new Error('Export solids already made');
+                const data = await shared.meshSolid(
+                    {
+                        levels: shared.levels,
+                        profiles: shared.profiles,
+                        runs: filament.runs,
+                    },
+                    {
+                        ...exportYield,
+                        onProgress: (progress) => onMeshProgress?.(progress.progress),
+                    }
+                );
+                if (--unmade === 0) shared = undefined;
+                return data;
+            };
+            return {
+                exportGroup: filament.exportGroup || undefined,
+                filamentHex: filament.filamentHex || undefined,
+                materialKey: filament.exportGroup || undefined,
+                partName: filament.partName || undefined,
+                // Self-contacts keep a vertex per side.
+                preserveVertexIndices: true,
+                loadGeometry,
+            };
+        });
+    };
+}
+
+/**
  * Build the model's meshes, one three.js mesh per color layer (relief) or per slab part. Returns
  * null when `isCurrent` turns false part-way. Errors (such as an invalid multi-head plan) throw.
  */
@@ -271,10 +345,7 @@ export async function buildModelParts(
     const onStep = callbacks.onStep ?? (() => undefined);
     const onProgress = callbacks.onProgress ?? (() => undefined);
     const parts: ModelMeshPart[] = [];
-    const addPart = (part: ModelMeshPart) => {
-        parts.push(part);
-        callbacks.onPart?.(part);
-    };
+    const addPart = callbacks.onPart ?? ((part: ModelMeshPart) => void parts.push(part));
     let exportMeshes: ModelPartsResult['buildExportMeshes'];
     let fillerSummary: FillerSummary | null = null;
 
@@ -453,7 +524,9 @@ export async function buildModelParts(
                 lastYield = performance.now();
             }
         }
-        for (const part of builtLayerParts) {
+        for (const [i, part] of builtLayerParts.entries()) {
+            // The part can go once it is handed over.
+            builtLayerParts[i] = undefined;
             if (part) addPart(part);
         }
         return true;
@@ -620,7 +693,8 @@ export async function buildModelParts(
                 meshYield
             );
             if (!isCurrent()) return null;
-            const flatMeshCache = new WeakMap<Uint8Array, Promise<MeshData>>();
+            const flatMeshCache = new Map<Uint8Array, Promise<MeshData>>();
+            const lastPartOf = new Map(layout.parts.map((part, index) => [part.mask, index]));
             const partIdxForProgress = (part: (typeof layout.parts)[number]) =>
                 layout.parts.indexOf(part);
             const getFlatMaskMesh = (part: (typeof layout.parts)[number]) => {
@@ -654,6 +728,7 @@ export async function buildModelParts(
                     part.topZ,
                     heightScale
                 );
+                if (lastPartOf.get(part.mask) === partIdx) flatMeshCache.delete(part.mask);
                 meshBuildMetrics.push({
                     layerIndex: partIdx,
                     swatchIndex: part.classIndex,
@@ -705,71 +780,21 @@ export async function buildModelParts(
                 }
             }
 
-            // The preview keeps one part per class for its colors.
-            // Export meshes each filament as one stepped solid:
-            // touching shells make slicers trace walls.
-            const exportParts = layout.parts;
-            const exportGrid = labelGrid;
-            const exportStrength = buildSmoothMeshingStrength;
-            const exportHeightScale = heightScale;
-            // Timers keep yielding while the window is hidden. Each
-            // yield can wait for a preview frame, so yield rarely.
-            const exportYield = callbacks.exportYield ?? {
-                yieldIntervalMs: 100,
-                onYield: yieldToEventLoop,
-            };
-            const buildExportMeshes: ModelPartsResult['buildExportMeshes'] = async (onProgress) => {
-                const meshSolid = await createFlatPaintSolidMesher(
-                    exportGrid,
-                    boxW,
-                    boxH,
-                    pixelSize,
-                    exportStrength,
-                    exportYield
-                );
-                const columns = layoutFilamentColumns(exportParts, boxW * boxH);
-                const levels = columns.heights.map((height) => height * exportHeightScale);
-                onProgress?.(1);
-                // Each solid is made as the export writes its object
-                // and dropped after, so one is in memory at a time.
-                // The last one also lets the tessellation and columns go.
-                let shared:
-                    | {
-                          meshSolid: typeof meshSolid;
-                          profiles: Int32Array;
-                          levels: number[];
-                      }
-                    | undefined = { meshSolid, profiles: columns.profiles, levels };
-                let unmade = columns.filaments.length;
-                return columns.filaments.map((filament): ExportMesh => {
-                    const loadGeometry: LoadExportGeometry = async (onMeshProgress) => {
-                        if (!shared) throw new Error('Export solids already made');
-                        const data = await shared.meshSolid(
-                            {
-                                levels: shared.levels,
-                                profiles: shared.profiles,
-                                runs: filament.runs,
-                            },
-                            {
-                                ...exportYield,
-                                onProgress: (progress) => onMeshProgress?.(progress.progress),
-                            }
-                        );
-                        if (--unmade === 0) shared = undefined;
-                        return data;
-                    };
-                    return {
-                        exportGroup: filament.exportGroup || undefined,
-                        filamentHex: filament.filamentHex || undefined,
-                        materialKey: filament.exportGroup || undefined,
-                        partName: filament.partName || undefined,
-                        // Self-contacts keep a vertex per side.
-                        preserveVertexIndices: true,
-                        loadGeometry,
-                    };
-                });
-            };
-            exportMeshes = buildExportMeshes;
+            exportMeshes = slabExportMeshes({
+                parts: layout.parts,
+                grid: labelGrid,
+                width: boxW,
+                height: boxH,
+                pixelSize,
+                heightScale,
+                strength: buildSmoothMeshingStrength,
+                // Timers keep yielding while the window is hidden. Each
+                // yield can wait for a preview frame, so yield rarely.
+                exportYield: callbacks.exportYield ?? {
+                    yieldIntervalMs: 100,
+                    onYield: yieldToEventLoop,
+                },
+            });
         } else if (multiHeadPlan) {
             let fillerVolume = 0;
             let totalVolume = 0;
